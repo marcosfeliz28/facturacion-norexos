@@ -1,5 +1,14 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-21 · Lote 1 de mejoras de `/venta/`
+
+- **Rama/base:** `chatgpt-nube/venta-lote1`, desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b` por orden de `ORDEN_VENTA_50_MEJORAS_21NOV.md`.
+- **Entrega visible:** recorrido de tres pasos, prueba de 7 días, piloto acompañado de 60 días, Pro «Más popular», pago manual en tres pasos y FAQ de precios, IA, pagos, soporte y migración; todos los textos nuevos tienen par ES/EN.
+- **SEO técnico:** título, descripción, Open Graph, favicon existente y datos estructurados en un archivo externo compatible con la guarda que prohíbe scripts en línea. `/icon.svg` es solo el respaldo temporal de `og:image`; Dot tiene asignada la imagen final.
+- **Regresión:** roja por ausencia de `apps/web/public/venta/datos-estructurados.js`; verde después, 5/5. El conjunto focal completo aprobó 21/21 contratos. Tras `pnpm db:generate` local, `pnpm check` aprobó 319 archivos y 1,812 pruebas (1 archivo y 10 pruebas omitidos), tipos, ESLint y ambos builds; la ejecución previa solo había expuesto que Prisma no estaba generado en el worktree.
+- **Autoauditoría y límites:** no se inventaron dominio, correo, número de WhatsApp, métricas ni condiciones comerciales. Los puntos 17, 19 y 34 carecen de definición en la orden y quedan documentados como bloqueo. Sin API, base, dinero, despliegue, mezcla, Render, producción ni credenciales.
+- **CI final:** pendiente de registrar tras el único push del SHA final.
+
 ## 2026-11-19 · Pantallas de producto y planes
 
 - **Rama/base:** `chatgpt-nube/producto-pantallas-19nov`, desde `origin/claude/producto-venta-19nov` `8ef351e6e178922e85f7e73a40713a4e60224618`.
@@ -145,42 +154,42 @@ Estos criterios describen la pantalla; no autorizan cambios en totales, impuesto
 
 La revisión se amplió a las 18 páginas publicadas, aunque la orden menciona 14. Los rangos agrupados cubren todos los pasos numerados de cada página.
 
-| Página | Paso(s) | Respaldo en código |
-|---|---:|---|
-| `cajera/abrir-caja` | 1 | `apps/web/src/App.tsx:470-528` |
-| `cajera/abrir-caja` | 2–5 | `apps/web/src/Management.tsx:1688-1759`, `apps/web/src/Management.tsx:2030-2068` |
-| `cajera/cerrar-caja` | 1 | `apps/web/src/Management.tsx:1708`, `apps/web/src/pendingSales.ts:382-396` |
-| `cajera/cerrar-caja` | 2–6 | `apps/web/src/Tienda.tsx:329-367`, `apps/web/src/Tienda.tsx:389-467` |
-| `cajera/cobrar-venta` | 1 | `apps/web/src/POS.tsx:1297-1306` |
-| `cajera/cobrar-venta` | 2–6 | `apps/web/src/POS.tsx:2730-3013` |
-| `cajera/escanear-con-camara` | 1–2 | `apps/web/src/POS.tsx:993-1028` |
-| `cajera/escanear-con-camara` | 3–4 | `apps/web/src/POS.tsx:3045-3072` |
-| `cajera/pedir-devolucion` | 1–5 | `apps/web/src/QuickQuestions.tsx:531-536`, `apps/web/src/Management.tsx:3388-3409`, `apps/web/src/Management.tsx:3828-3868` |
-| `cajera/poner-venta-en-espera` | 1–3 | `apps/web/src/POS.tsx:457-485`, `apps/web/src/POS.tsx:1308-1312` |
-| `cajera/poner-venta-en-espera` | 4–5 | `apps/web/src/QuickQuestions.tsx:555-560` |
-| `cajera/preparar-venta` | 1–3 | `apps/web/src/POS.tsx:963-1082`, `apps/web/src/POS.tsx:1127-1289`, `apps/web/src/POS.tsx:1360-1380` |
-| `cajera/preparar-venta` | 4–6 | `apps/web/src/POS.tsx:1106-1122`, `apps/web/src/POS.tsx:1435-1549`, `apps/web/src/POS.tsx:1281-1289` |
-| `cajera/respuesta-perdida-al-cobrar` | 1–5 | `apps/web/src/POS.tsx:2197-2212` |
-| `cajera/solicitar-anulacion` | 1–2 | `apps/web/src/Management.tsx:3372-3386` |
-| `cajera/solicitar-anulacion` | 3–6 | `apps/web/src/Management.tsx:3685-3715`, `apps/web/src/QuickQuestions.tsx:547-552` |
-| `cajera/trabajar-sin-conexion` | 1–2 | `apps/web/src/offlinePolicy.ts:3-12`, `apps/web/src/POS.tsx:2232-2252` |
-| `cajera/trabajar-sin-conexion` | 3–6 | `apps/web/src/Management.tsx:1765-1923`, `apps/web/src/pendingSales.ts:382-396` |
-| `cajera/usar-preguntas-y-encuesta` | 1–2 | `apps/web/src/POS.tsx:993-1001`, `apps/web/src/QuickQuestions.tsx:665-716` |
-| `cajera/usar-preguntas-y-encuesta` | 3–5 | `apps/web/src/QuickQuestions.tsx:588-660`, `apps/web/src/QuickQuestions.tsx:707-713` |
-| `cajera/vender-a-credito` | 1–2 | `apps/web/src/POS.tsx:1106-1122`, `apps/web/src/QuickQuestions.tsx:539-544` |
-| `cajera/vender-a-credito` | 3–4 | `apps/web/src/POS.tsx:1939-1960`, `apps/web/src/POS.tsx:2348-2360`, `apps/web/src/POS.tsx:2563-2621` |
-| `gerente/autorizar-con-pin` | 1–3 | `apps/web/src/POS.tsx:1939-1960`, `apps/web/src/POS.tsx:2348-2360`, `apps/web/src/Tienda.tsx:218-225` |
-| `gerente/procesar-devolucion` | 1–4 | `apps/web/src/Management.tsx:3388-3409`, `apps/web/src/Management.tsx:3828-3868` |
-| `gerente/procesar-devolucion` | 5–6 | `apps/api/src/sales.ts:3678-3696`, `apps/api/src/sales.ts:3783-3966` |
-| `gerente/resolver-venta-sin-conexion` | 1–3 | `apps/web/src/pendingSales.ts:293-313`, `apps/web/src/Management.tsx:1765-1923` |
-| `gerente/resolver-venta-sin-conexion` | 4–6 | `apps/web/src/pendingSales.ts:316-379` |
-| `duena/desactivar-usuaria` | 1–3 | `apps/web/src/Management.tsx:4375-4389`, `apps/web/src/Management.tsx:4455-4516`, `apps/web/src/Management.tsx:4608-4638` |
-| `duena/desactivar-usuaria` | 4 | `apps/web/src/realtime.tsx:294-463`, `apps/api/src/realtime.ts:415-430` |
-| `duena/equipo-robado` | 1 | `apps/web/src/Management.tsx:4491-4516`, `apps/api/src/admin.ts:1121-1219` |
-| `duena/equipo-robado` | 2 | `apps/web/src/realtime.tsx:442-463`, `apps/api/src/realtime.ts:415-430` |
-| `duena/equipo-robado` | 3 | `apps/web/src/Management.tsx:4045-4165` |
-| `duena/revisar-respaldos` | 1–2 | `apps/web/src/DriveBackup.tsx:154-166`, `apps/web/src/DriveBackup.tsx:203-249` |
-| `duena/revisar-respaldos` | 3–4 | `apps/web/src/DriveBackup.tsx:128-138`, `apps/web/src/DriveBackup.tsx:254-266` |
+| Página                                | Paso(s) | Respaldo en código                                                                                                          |
+| ------------------------------------- | ------: | --------------------------------------------------------------------------------------------------------------------------- |
+| `cajera/abrir-caja`                   |       1 | `apps/web/src/App.tsx:470-528`                                                                                              |
+| `cajera/abrir-caja`                   |     2–5 | `apps/web/src/Management.tsx:1688-1759`, `apps/web/src/Management.tsx:2030-2068`                                            |
+| `cajera/cerrar-caja`                  |       1 | `apps/web/src/Management.tsx:1708`, `apps/web/src/pendingSales.ts:382-396`                                                  |
+| `cajera/cerrar-caja`                  |     2–6 | `apps/web/src/Tienda.tsx:329-367`, `apps/web/src/Tienda.tsx:389-467`                                                        |
+| `cajera/cobrar-venta`                 |       1 | `apps/web/src/POS.tsx:1297-1306`                                                                                            |
+| `cajera/cobrar-venta`                 |     2–6 | `apps/web/src/POS.tsx:2730-3013`                                                                                            |
+| `cajera/escanear-con-camara`          |     1–2 | `apps/web/src/POS.tsx:993-1028`                                                                                             |
+| `cajera/escanear-con-camara`          |     3–4 | `apps/web/src/POS.tsx:3045-3072`                                                                                            |
+| `cajera/pedir-devolucion`             |     1–5 | `apps/web/src/QuickQuestions.tsx:531-536`, `apps/web/src/Management.tsx:3388-3409`, `apps/web/src/Management.tsx:3828-3868` |
+| `cajera/poner-venta-en-espera`        |     1–3 | `apps/web/src/POS.tsx:457-485`, `apps/web/src/POS.tsx:1308-1312`                                                            |
+| `cajera/poner-venta-en-espera`        |     4–5 | `apps/web/src/QuickQuestions.tsx:555-560`                                                                                   |
+| `cajera/preparar-venta`               |     1–3 | `apps/web/src/POS.tsx:963-1082`, `apps/web/src/POS.tsx:1127-1289`, `apps/web/src/POS.tsx:1360-1380`                         |
+| `cajera/preparar-venta`               |     4–6 | `apps/web/src/POS.tsx:1106-1122`, `apps/web/src/POS.tsx:1435-1549`, `apps/web/src/POS.tsx:1281-1289`                        |
+| `cajera/respuesta-perdida-al-cobrar`  |     1–5 | `apps/web/src/POS.tsx:2197-2212`                                                                                            |
+| `cajera/solicitar-anulacion`          |     1–2 | `apps/web/src/Management.tsx:3372-3386`                                                                                     |
+| `cajera/solicitar-anulacion`          |     3–6 | `apps/web/src/Management.tsx:3685-3715`, `apps/web/src/QuickQuestions.tsx:547-552`                                          |
+| `cajera/trabajar-sin-conexion`        |     1–2 | `apps/web/src/offlinePolicy.ts:3-12`, `apps/web/src/POS.tsx:2232-2252`                                                      |
+| `cajera/trabajar-sin-conexion`        |     3–6 | `apps/web/src/Management.tsx:1765-1923`, `apps/web/src/pendingSales.ts:382-396`                                             |
+| `cajera/usar-preguntas-y-encuesta`    |     1–2 | `apps/web/src/POS.tsx:993-1001`, `apps/web/src/QuickQuestions.tsx:665-716`                                                  |
+| `cajera/usar-preguntas-y-encuesta`    |     3–5 | `apps/web/src/QuickQuestions.tsx:588-660`, `apps/web/src/QuickQuestions.tsx:707-713`                                        |
+| `cajera/vender-a-credito`             |     1–2 | `apps/web/src/POS.tsx:1106-1122`, `apps/web/src/QuickQuestions.tsx:539-544`                                                 |
+| `cajera/vender-a-credito`             |     3–4 | `apps/web/src/POS.tsx:1939-1960`, `apps/web/src/POS.tsx:2348-2360`, `apps/web/src/POS.tsx:2563-2621`                        |
+| `gerente/autorizar-con-pin`           |     1–3 | `apps/web/src/POS.tsx:1939-1960`, `apps/web/src/POS.tsx:2348-2360`, `apps/web/src/Tienda.tsx:218-225`                       |
+| `gerente/procesar-devolucion`         |     1–4 | `apps/web/src/Management.tsx:3388-3409`, `apps/web/src/Management.tsx:3828-3868`                                            |
+| `gerente/procesar-devolucion`         |     5–6 | `apps/api/src/sales.ts:3678-3696`, `apps/api/src/sales.ts:3783-3966`                                                        |
+| `gerente/resolver-venta-sin-conexion` |     1–3 | `apps/web/src/pendingSales.ts:293-313`, `apps/web/src/Management.tsx:1765-1923`                                             |
+| `gerente/resolver-venta-sin-conexion` |     4–6 | `apps/web/src/pendingSales.ts:316-379`                                                                                      |
+| `duena/desactivar-usuaria`            |     1–3 | `apps/web/src/Management.tsx:4375-4389`, `apps/web/src/Management.tsx:4455-4516`, `apps/web/src/Management.tsx:4608-4638`   |
+| `duena/desactivar-usuaria`            |       4 | `apps/web/src/realtime.tsx:294-463`, `apps/api/src/realtime.ts:415-430`                                                     |
+| `duena/equipo-robado`                 |       1 | `apps/web/src/Management.tsx:4491-4516`, `apps/api/src/admin.ts:1121-1219`                                                  |
+| `duena/equipo-robado`                 |       2 | `apps/web/src/realtime.tsx:442-463`, `apps/api/src/realtime.ts:415-430`                                                     |
+| `duena/equipo-robado`                 |       3 | `apps/web/src/Management.tsx:4045-4165`                                                                                     |
+| `duena/revisar-respaldos`             |     1–2 | `apps/web/src/DriveBackup.tsx:154-166`, `apps/web/src/DriveBackup.tsx:203-249`                                              |
+| `duena/revisar-respaldos`             |     3–4 | `apps/web/src/DriveBackup.tsx:128-138`, `apps/web/src/DriveBackup.tsx:254-266`                                              |
 
 ## 2026-11-12 · Mejoras C5-1 · textos y ayuda
 

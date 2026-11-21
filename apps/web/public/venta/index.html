@@ -5,10 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Planes de Norexos para organizar ventas, inventario y operación de tu negocio."
+      content="Organiza ventas, inventario y operación con Norexos. Compara cuatro planes mensuales y solicita acceso para tu negocio."
     />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Norexos | Punto de venta, inventario e IA"
+    />
+    <meta
+      property="og:description"
+      content="Compara cuatro planes mensuales de Norexos y solicita acceso para tu negocio."
+    />
+    <meta property="og:image" content="/icon.svg" />
     <meta name="theme-color" content="#07131f" />
-    <title>Norexos | Planes</title>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Norexos | Punto de venta, inventario e IA</title>
     <style>
       :root {
         color-scheme: dark;
@@ -214,6 +225,20 @@
         font-size: clamp(1.05rem, 3vw, 1.25rem);
       }
 
+      .hero-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.75rem;
+        max-width: 32rem;
+        margin: 1.75rem auto 0;
+      }
+
+      .hero-actions .button {
+        width: 100%;
+        margin-top: 0;
+      }
+
       .button {
         display: inline-flex;
         min-height: 3rem;
@@ -287,6 +312,44 @@
         gap: 1rem;
       }
 
+      .steps-grid,
+      .payment-steps {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+
+      .step-card,
+      .payment-step {
+        min-width: 0;
+        padding: 1.25rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: rgba(16, 36, 56, 0.82);
+      }
+
+      .step-number {
+        display: inline-grid;
+        width: 2.25rem;
+        height: 2.25rem;
+        place-items: center;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-weight: 900;
+      }
+
+      .step-card h3,
+      .payment-step h3 {
+        margin: 0.8rem 0 0;
+      }
+
+      .step-card p,
+      .payment-step p {
+        margin: 0.45rem 0 0;
+        color: var(--muted);
+      }
+
       .plan-card {
         position: relative;
         display: flex;
@@ -307,6 +370,17 @@
       .plan-card.featured {
         border-width: 2px;
         border-color: var(--accent);
+      }
+
+      .popular-badge {
+        align-self: flex-start;
+        margin-bottom: 0.75rem;
+        padding: 0.3rem 0.65rem;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        font-size: 0.8rem;
+        font-weight: 900;
       }
 
       .plan-card h3 {
@@ -408,6 +482,51 @@
         font-weight: 800;
       }
 
+      .pilot-card {
+        padding: clamp(1.5rem, 6vw, 2.75rem);
+        border: 1px solid var(--accent);
+        border-radius: var(--radius);
+        background: rgba(16, 36, 56, 0.9);
+        text-align: center;
+      }
+
+      .pilot-card h2 {
+        margin: 0;
+        font-size: clamp(1.9rem, 7vw, 3rem);
+      }
+
+      .pilot-card p {
+        max-width: 44rem;
+        margin: 0.9rem auto 0;
+        color: var(--muted);
+      }
+
+      .faq-list {
+        display: grid;
+        gap: 0.75rem;
+        max-width: 50rem;
+        margin: 0 auto;
+      }
+
+      .faq-list details {
+        border: 1px solid var(--border);
+        border-radius: 0.85rem;
+        background: rgba(16, 36, 56, 0.82);
+      }
+
+      .faq-list summary {
+        min-height: 3rem;
+        padding: 0.85rem 1rem;
+        cursor: pointer;
+        font-weight: 900;
+      }
+
+      .faq-list details p {
+        margin: 0;
+        padding: 0 1rem 1rem;
+        color: var(--muted);
+      }
+
       .closing-card {
         padding: clamp(1.5rem, 7vw, 3.5rem);
         border: 1px solid var(--border);
@@ -466,6 +585,15 @@
       }
 
       @media (min-width: 34rem) {
+        .hero-actions {
+          flex-direction: row;
+          justify-content: center;
+        }
+
+        .hero-actions .button {
+          width: auto;
+        }
+
         .extras-grid,
         .payment-list {
           grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -482,6 +610,11 @@
       }
 
       @media (min-width: 48rem) {
+        .steps-grid,
+        .payment-steps {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
         .plans {
           grid-template-columns: repeat(2, minmax(0, 1fr));
         }
@@ -535,14 +668,34 @@
 
     <header class="site-header">
       <div class="container">
-        <a class="brand" href="#inicio" aria-label="Norexos, inicio"
-          >NOREXOS</a
-        >
+        <a class="brand" href="#inicio" aria-label="Norexos, inicio">NOREXOS</a>
         <div class="header-actions">
-          <a class="header-link" href="mailto:soporte@nexorapos.net" data-es="Ayuda" data-en="Help">Ayuda</a>
+          <a
+            class="header-link"
+            href="#preguntas"
+            data-es="Ayuda"
+            data-en="Help"
+            >Ayuda</a
+          >
           <div class="lang-switch" role="group" aria-label="Idioma">
-            <button type="button" class="lang-button" data-idioma="es" aria-label="Español" aria-pressed="true">ES</button>
-            <button type="button" class="lang-button" data-idioma="en" aria-label="English" aria-pressed="false">EN</button>
+            <button
+              type="button"
+              class="lang-button"
+              data-idioma="es"
+              aria-label="Español"
+              aria-pressed="true"
+            >
+              ES
+            </button>
+            <button
+              type="button"
+              class="lang-button"
+              data-idioma="en"
+              aria-label="English"
+              aria-pressed="false"
+            >
+              EN
+            </button>
           </div>
         </div>
       </div>
@@ -551,33 +704,148 @@
     <main id="contenido">
       <section class="hero" id="inicio" aria-labelledby="titulo-principal">
         <div class="container">
-          <p class="eyebrow" data-es="Tu operación, en orden" data-en="Your operation, in order">Tu operación, en orden</p>
-          <h1 id="titulo-principal" data-es="Vende con claridad. Decide con datos." data-en="Sell with clarity. Decide with data.">Vende con claridad. Decide con datos.</h1>
-          <p class="hero-copy" data-es="Norexos reúne ventas, inventario y asistencia de IA en una experiencia sencilla para tu negocio." data-en="Norexos brings sales, inventory and AI assistance together in a simple experience for your business.">
+          <p
+            class="eyebrow"
+            data-es="Tu operación, en orden"
+            data-en="Your operation, in order"
+          >
+            Tu operación, en orden
+          </p>
+          <h1
+            id="titulo-principal"
+            data-es="Vende con claridad. Decide con datos."
+            data-en="Sell with clarity. Decide with data."
+          >
+            Vende con claridad. Decide con datos.
+          </h1>
+          <p
+            class="hero-copy"
+            data-es="Norexos reúne ventas, inventario y asistencia de IA en una experiencia sencilla para tu negocio."
+            data-en="Norexos brings sales, inventory and AI assistance together in a simple experience for your business."
+          >
             Norexos reúne ventas, inventario y asistencia de IA en una
             experiencia sencilla para tu negocio.
           </p>
-          <a
-            class="button"
-            href="https://wa.me/?text=Hola%2C%20quiero%20probar%20Norexos%20gratis."
-            target="_blank"
-            rel="noopener noreferrer"
-            data-es="Quiero probarlo gratis" data-en="Try it free"
-            >Quiero probarlo gratis</a
+          <div class="hero-actions">
+            <a
+              class="button"
+              href="https://wa.me/?text=Hola%2C%20quiero%20probar%20Norexos%20gratis."
+              target="_blank"
+              rel="noopener noreferrer"
+              data-es="Solicitar prueba de 7 días"
+              data-en="Request a 7-day trial"
+              >Solicitar prueba de 7 días</a
+            >
+            <a
+              class="button button-secondary"
+              href="#como-funciona"
+              data-es="Ver cómo funciona"
+              data-en="See how it works"
+              >Ver cómo funciona</a
+            >
+          </div>
+          <p
+            class="helper"
+            data-es="La prueba de 7 días es por invitación. Confirmaremos disponibilidad y condiciones antes de activarla."
+            data-en="The 7-day trial is invitation-only. We will confirm availability and terms before activating it."
           >
-          <p class="helper" data-es="Solicita acceso por WhatsApp. Confirmaremos la disponibilidad y las condiciones de la prueba antes de activarla." data-en="Request access on WhatsApp. We will confirm availability and the trial terms before activating it.">
-            Solicita acceso por WhatsApp. Confirmaremos la disponibilidad y las
-            condiciones de la prueba antes de activarla.
+            La prueba de 7 días es por invitación. Confirmaremos disponibilidad
+            y condiciones antes de activarla.
           </p>
+        </div>
+      </section>
+
+      <section id="como-funciona" aria-labelledby="como-funciona-titulo">
+        <div class="container">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Un recorrido claro"
+              data-en="A clear path"
+            >
+              Un recorrido claro
+            </p>
+            <h2
+              id="como-funciona-titulo"
+              data-es="Cómo funciona"
+              data-en="How it works"
+            >
+              Cómo funciona
+            </h2>
+            <p
+              data-es="Conoce los planes, solicita acceso y confirma las condiciones antes de comenzar."
+              data-en="Review the plans, request access and confirm the terms before getting started."
+            >
+              Conoce los planes, solicita acceso y confirma las condiciones
+              antes de comenzar.
+            </p>
+          </div>
+          <div class="steps-grid">
+            <article class="step-card">
+              <span class="step-number" aria-hidden="true">1</span>
+              <h3 data-es="Elige un plan" data-en="Choose a plan">
+                Elige un plan
+              </h3>
+              <p
+                data-es="Compara la capacidad y las preguntas de IA incluidas."
+                data-en="Compare the included capacity and AI questions."
+              >
+                Compara la capacidad y las preguntas de IA incluidas.
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-number" aria-hidden="true">2</span>
+              <h3 data-es="Solicita acceso" data-en="Request access">
+                Solicita acceso
+              </h3>
+              <p
+                data-es="Escríbenos por WhatsApp y cuéntanos qué necesita tu negocio."
+                data-en="Message us on WhatsApp and tell us what your business needs."
+              >
+                Escríbenos por WhatsApp y cuéntanos qué necesita tu negocio.
+              </p>
+            </article>
+            <article class="step-card">
+              <span class="step-number" aria-hidden="true">3</span>
+              <h3
+                data-es="Confirma las condiciones"
+                data-en="Confirm the terms"
+              >
+                Confirma las condiciones
+              </h3>
+              <p
+                data-es="Verificaremos disponibilidad y condiciones antes de activar la prueba."
+                data-en="We will verify availability and trial terms before activation."
+              >
+                Verificaremos disponibilidad y condiciones antes de activar la
+                prueba.
+              </p>
+            </article>
+          </div>
         </div>
       </section>
 
       <section aria-labelledby="planes-titulo">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow" data-es="Planes mensuales" data-en="Monthly plans">Planes mensuales</p>
-            <h2 id="planes-titulo" data-es="Elige la capacidad que necesitas" data-en="Choose the capacity you need">Elige la capacidad que necesitas</h2>
-            <p data-es="Cada plan incluye una cantidad mensual de preguntas para la asistencia de IA." data-en="Every plan includes a monthly number of questions for AI assistance.">
+            <p
+              class="eyebrow"
+              data-es="Planes mensuales"
+              data-en="Monthly plans"
+            >
+              Planes mensuales
+            </p>
+            <h2
+              id="planes-titulo"
+              data-es="Elige la capacidad que necesitas"
+              data-en="Choose the capacity you need"
+            >
+              Elige la capacidad que necesitas
+            </h2>
+            <p
+              data-es="Cada plan incluye una cantidad mensual de preguntas para la asistencia de IA."
+              data-en="Every plan includes a monthly number of questions for AI assistance."
+            >
               Cada plan incluye una cantidad mensual de preguntas para la
               asistencia de IA.
             </p>
@@ -587,11 +855,24 @@
             <article class="plan-card">
               <h3>Autoservicio</h3>
               <p class="price">
-                RD$1,250 <span class="price-period" data-es="/ mes" data-en="/ month">/ mes</span>
+                RD$1,250
+                <span class="price-period" data-es="/ mes" data-en="/ month"
+                  >/ mes</span
+                >
               </p>
               <ul>
-                <li data-es="100 preguntas de IA al mes" data-en="100 AI questions per month">100 preguntas de IA al mes</li>
-                <li data-es="Ventas e inventario en un solo lugar" data-en="Sales and inventory in one place">Ventas e inventario en un solo lugar</li>
+                <li
+                  data-es="100 preguntas de IA al mes"
+                  data-en="100 AI questions per month"
+                >
+                  100 preguntas de IA al mes
+                </li>
+                <li
+                  data-es="Ventas e inventario en un solo lugar"
+                  data-en="Sales and inventory in one place"
+                >
+                  Ventas e inventario en un solo lugar
+                </li>
               </ul>
               <a
                 class="button button-secondary"
@@ -599,8 +880,10 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Autoservicio"
-                data-aria-es="Probar gratis el plan Autoservicio" data-aria-en="Try the Autoservicio plan for free"
-                data-es="Quiero probarlo gratis" data-en="Try it free"
+                data-aria-es="Probar gratis el plan Autoservicio"
+                data-aria-en="Try the Autoservicio plan for free"
+                data-es="Quiero probarlo gratis"
+                data-en="Try it free"
                 >Quiero probarlo gratis</a
               >
             </article>
@@ -608,11 +891,24 @@
             <article class="plan-card">
               <h3>Básico</h3>
               <p class="price">
-                RD$2,000 <span class="price-period" data-es="/ mes" data-en="/ month">/ mes</span>
+                RD$2,000
+                <span class="price-period" data-es="/ mes" data-en="/ month"
+                  >/ mes</span
+                >
               </p>
               <ul>
-                <li data-es="250 preguntas de IA al mes" data-en="250 AI questions per month">250 preguntas de IA al mes</li>
-                <li data-es="Más capacidad para tu operación diaria" data-en="More capacity for your daily operation">Más capacidad para tu operación diaria</li>
+                <li
+                  data-es="250 preguntas de IA al mes"
+                  data-en="250 AI questions per month"
+                >
+                  250 preguntas de IA al mes
+                </li>
+                <li
+                  data-es="Más capacidad para tu operación diaria"
+                  data-en="More capacity for your daily operation"
+                >
+                  Más capacidad para tu operación diaria
+                </li>
               </ul>
               <a
                 class="button button-secondary"
@@ -620,20 +916,41 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Básico"
-                data-aria-es="Probar gratis el plan Básico" data-aria-en="Try the Básico plan for free"
-                data-es="Quiero probarlo gratis" data-en="Try it free"
+                data-aria-es="Probar gratis el plan Básico"
+                data-aria-en="Try the Básico plan for free"
+                data-es="Quiero probarlo gratis"
+                data-en="Try it free"
                 >Quiero probarlo gratis</a
               >
             </article>
 
             <article class="plan-card featured">
+              <span
+                class="popular-badge"
+                data-es="Más popular"
+                data-en="Most popular"
+                >Más popular</span
+              >
               <h3>Pro</h3>
               <p class="price">
-                RD$4,000 <span class="price-period" data-es="/ mes" data-en="/ month">/ mes</span>
+                RD$4,000
+                <span class="price-period" data-es="/ mes" data-en="/ month"
+                  >/ mes</span
+                >
               </p>
               <ul>
-                <li data-es="600 preguntas de IA al mes" data-en="600 AI questions per month">600 preguntas de IA al mes</li>
-                <li data-es="Capacidad ampliada para equipos" data-en="Expanded capacity for teams">Capacidad ampliada para equipos</li>
+                <li
+                  data-es="600 preguntas de IA al mes"
+                  data-en="600 AI questions per month"
+                >
+                  600 preguntas de IA al mes
+                </li>
+                <li
+                  data-es="Capacidad ampliada para equipos"
+                  data-en="Expanded capacity for teams"
+                >
+                  Capacidad ampliada para equipos
+                </li>
               </ul>
               <a
                 class="button"
@@ -641,8 +958,10 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Pro"
-                data-aria-es="Probar gratis el plan Pro" data-aria-en="Try the Pro plan for free"
-                data-es="Quiero probarlo gratis" data-en="Try it free"
+                data-aria-es="Probar gratis el plan Pro"
+                data-aria-en="Try the Pro plan for free"
+                data-es="Quiero probarlo gratis"
+                data-en="Try it free"
                 >Quiero probarlo gratis</a
               >
             </article>
@@ -650,11 +969,24 @@
             <article class="plan-card">
               <h3>Premium</h3>
               <p class="price">
-                RD$7,000 <span class="price-period" data-es="/ mes" data-en="/ month">/ mes</span>
+                RD$7,000
+                <span class="price-period" data-es="/ mes" data-en="/ month"
+                  >/ mes</span
+                >
               </p>
               <ul>
-                <li data-es="1,500 preguntas de IA al mes" data-en="1,500 AI questions per month">1,500 preguntas de IA al mes</li>
-                <li data-es="Mayor capacidad para operaciones exigentes" data-en="Greater capacity for demanding operations">Mayor capacidad para operaciones exigentes</li>
+                <li
+                  data-es="1,500 preguntas de IA al mes"
+                  data-en="1,500 AI questions per month"
+                >
+                  1,500 preguntas de IA al mes
+                </li>
+                <li
+                  data-es="Mayor capacidad para operaciones exigentes"
+                  data-en="Greater capacity for demanding operations"
+                >
+                  Mayor capacidad para operaciones exigentes
+                </li>
               </ul>
               <a
                 class="button button-secondary"
@@ -662,8 +994,10 @@
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Premium"
-                data-aria-es="Probar gratis el plan Premium" data-aria-en="Try the Premium plan for free"
-                data-es="Quiero probarlo gratis" data-en="Try it free"
+                data-aria-es="Probar gratis el plan Premium"
+                data-aria-en="Try the Premium plan for free"
+                data-es="Quiero probarlo gratis"
+                data-en="Try it free"
                 >Quiero probarlo gratis</a
               >
             </article>
@@ -671,51 +1005,249 @@
         </div>
       </section>
 
+      <section id="piloto" aria-labelledby="piloto-titulo">
+        <div class="container">
+          <div class="pilot-card">
+            <p class="eyebrow" data-es="Acompañamiento" data-en="Guidance">
+              Acompañamiento
+            </p>
+            <h2
+              id="piloto-titulo"
+              data-es="Piloto acompañado de 60 días"
+              data-en="60-day guided pilot"
+            >
+              Piloto acompañado de 60 días
+            </h2>
+            <p
+              data-es="La prueba inicial dura 7 días. Si tu negocio continúa al piloto, confirmaremos por separado su disponibilidad, alcance y condiciones antes de activarlo."
+              data-en="The initial trial lasts 7 days. If your business continues to the pilot, we will separately confirm its availability, scope and terms before activation."
+            >
+              La prueba inicial dura 7 días. Si tu negocio continúa al piloto,
+              confirmaremos por separado su disponibilidad, alcance y
+              condiciones antes de activarlo.
+            </p>
+            <a
+              class="button"
+              href="https://wa.me/?text=Hola%2C%20quiero%20consultar%20el%20piloto%20de%2060%20d%C3%ADas%20de%20Norexos."
+              target="_blank"
+              rel="noopener noreferrer"
+              data-es="Consultar el piloto"
+              data-en="Ask about the pilot"
+              >Consultar el piloto</a
+            >
+          </div>
+        </div>
+      </section>
+
       <section aria-labelledby="extras-titulo">
         <div class="container">
           <div class="section-heading">
-            <p class="eyebrow" data-es="Capacidad adicional" data-en="Extra capacity">Capacidad adicional</p>
-            <h2 id="extras-titulo" data-es="Paquetes extra de IA" data-en="Extra AI packs">Paquetes extra de IA</h2>
-            <p data-es="Agrega más preguntas cuando las necesites, sin cambiar de plan." data-en="Add more questions when you need them, without changing plans.">
+            <p
+              class="eyebrow"
+              data-es="Capacidad adicional"
+              data-en="Extra capacity"
+            >
+              Capacidad adicional
+            </p>
+            <h2
+              id="extras-titulo"
+              data-es="Paquetes extra de IA"
+              data-en="Extra AI packs"
+            >
+              Paquetes extra de IA
+            </h2>
+            <p
+              data-es="Agrega más preguntas cuando las necesites, sin cambiar de plan."
+              data-en="Add more questions when you need them, without changing plans."
+            >
               Agrega más preguntas cuando las necesites, sin cambiar de plan.
             </p>
           </div>
           <div class="extras-grid">
             <article class="info-card">
               <h3><span class="extra-price">RD$399</span></h3>
-              <p data-es="100 preguntas adicionales de IA." data-en="100 extra AI questions.">100 preguntas adicionales de IA.</p>
+              <p
+                data-es="100 preguntas adicionales de IA."
+                data-en="100 extra AI questions."
+              >
+                100 preguntas adicionales de IA.
+              </p>
             </article>
             <article class="info-card">
               <h3><span class="extra-price">RD$999</span></h3>
-              <p data-es="300 preguntas adicionales de IA." data-en="300 extra AI questions.">300 preguntas adicionales de IA.</p>
+              <p
+                data-es="300 preguntas adicionales de IA."
+                data-en="300 extra AI questions."
+              >
+                300 preguntas adicionales de IA.
+              </p>
             </article>
           </div>
         </div>
       </section>
 
       <section aria-labelledby="pago-titulo">
-        <div class="container payment-grid">
-          <div class="section-heading" style="text-align: left; margin: 0">
-            <p class="eyebrow" data-es="Pago coordinado contigo" data-en="Payment arranged with you">Pago coordinado contigo</p>
-            <h2 id="pago-titulo" data-es="Elige cómo pagar" data-en="Choose how to pay">Elige cómo pagar</h2>
-            <p data-es="Coordinamos y confirmamos cada pago de forma manual. Esta página no captura datos de tarjeta ni procesa pagos en línea." data-en="We arrange and confirm each payment by hand. This page does not capture card details or process online payments.">
+        <div class="container">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Pago coordinado contigo"
+              data-en="Payment arranged with you"
+            >
+              Pago coordinado contigo
+            </p>
+            <h2
+              id="pago-titulo"
+              data-es="Paga en tres pasos"
+              data-en="Pay in three steps"
+            >
+              Paga en tres pasos
+            </h2>
+            <p
+              data-es="Coordinamos y confirmamos cada pago de forma manual. Esta página no captura datos de tarjeta ni procesa pagos en línea."
+              data-en="We arrange and confirm each payment by hand. This page does not capture card details or process online payments."
+            >
               Coordinamos y confirmamos cada pago de forma manual. Esta página
               no captura datos de tarjeta ni procesa pagos en línea.
             </p>
           </div>
-          <ul class="payment-list" aria-label="Formas de pago disponibles">
-            <li data-es="Transferencia" data-en="Bank transfer">Transferencia</li>
-            <li data-es="Efectivo" data-en="Cash">Efectivo</li>
-            <li data-es="Tarjeta en el local o con mensajero" data-en="Card in store or by courier">Tarjeta en el local o con mensajero</li>
-          </ul>
+          <div class="payment-steps" id="pago-pasos">
+            <article class="payment-step">
+              <span class="step-number" aria-hidden="true">1</span>
+              <h3 data-es="Elige" data-en="Choose">Elige</h3>
+              <p
+                data-es="Selecciona tu plan y una forma de pago: transferencia, efectivo o tarjeta en el local o con mensajero."
+                data-en="Select your plan and a payment method: bank transfer, cash, or card in store or by courier."
+              >
+                Selecciona tu plan y una forma de pago: transferencia, efectivo
+                o tarjeta en el local o con mensajero.
+              </p>
+            </article>
+            <article class="payment-step">
+              <span class="step-number" aria-hidden="true">2</span>
+              <h3 data-es="Coordina" data-en="Arrange">Coordina</h3>
+              <p
+                data-es="Te indicaremos los datos necesarios para completar el método elegido."
+                data-en="We will provide the details needed to complete your chosen method."
+              >
+                Te indicaremos los datos necesarios para completar el método
+                elegido.
+              </p>
+            </article>
+            <article class="payment-step">
+              <span class="step-number" aria-hidden="true">3</span>
+              <h3 data-es="Confirma" data-en="Confirm">Confirma</h3>
+              <p
+                data-es="Revisamos y confirmamos cada pago manualmente antes de continuar."
+                data-en="We review and confirm every payment manually before proceeding."
+              >
+                Revisamos y confirmamos cada pago manualmente antes de
+                continuar.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="preguntas" aria-labelledby="preguntas-titulo">
+        <div class="container">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Respuestas claras"
+              data-en="Clear answers"
+            >
+              Respuestas claras
+            </p>
+            <h2
+              id="preguntas-titulo"
+              data-es="Preguntas frecuentes"
+              data-en="Frequently asked questions"
+            >
+              Preguntas frecuentes
+            </h2>
+          </div>
+          <div class="faq-list">
+            <details>
+              <summary data-es="Precios y planes" data-en="Prices and plans">
+                Precios y planes
+              </summary>
+              <p
+                data-es="Hay cuatro planes mensuales: Autoservicio por RD$1,250, Básico por RD$2,000, Pro por RD$4,000 y Premium por RD$7,000."
+                data-en="There are four monthly plans: Autoservicio for RD$1,250, Básico for RD$2,000, Pro for RD$4,000 and Premium for RD$7,000."
+              >
+                Hay cuatro planes mensuales: Autoservicio por RD$1,250, Básico
+                por RD$2,000, Pro por RD$4,000 y Premium por RD$7,000.
+              </p>
+            </details>
+            <details>
+              <summary
+                data-es="Inteligencia artificial"
+                data-en="Artificial intelligence"
+              >
+                Inteligencia artificial
+              </summary>
+              <p
+                data-es="Cada plan incluye 100, 250, 600 o 1,500 preguntas de IA al mes. También hay paquetes de preguntas adicionales."
+                data-en="Each plan includes 100, 250, 600 or 1,500 AI questions per month. Extra question packs are also available."
+              >
+                Cada plan incluye 100, 250, 600 o 1,500 preguntas de IA al mes.
+                También hay paquetes de preguntas adicionales.
+              </p>
+            </details>
+            <details>
+              <summary data-es="Formas de pago" data-en="Payment methods">
+                Formas de pago
+              </summary>
+              <p
+                data-es="Puedes coordinar transferencia, efectivo o tarjeta en el local o con mensajero. Esta página no procesa pagos en línea."
+                data-en="You can arrange bank transfer, cash, or card in store or by courier. This page does not process online payments."
+              >
+                Puedes coordinar transferencia, efectivo o tarjeta en el local o
+                con mensajero. Esta página no procesa pagos en línea.
+              </p>
+            </details>
+            <details>
+              <summary data-es="Soporte" data-en="Support">Soporte</summary>
+              <p
+                data-es="El canal y el horario de soporte se confirman antes de activar el servicio. Puedes iniciar la solicitud por WhatsApp."
+                data-en="The support channel and schedule are confirmed before service activation. You can start your request through WhatsApp."
+              >
+                El canal y el horario de soporte se confirman antes de activar
+                el servicio. Puedes iniciar la solicitud por WhatsApp.
+              </p>
+            </details>
+            <details>
+              <summary data-es="Migración" data-en="Migration">
+                Migración
+              </summary>
+              <p
+                data-es="Cuéntanos qué sistema utilizas. Revisaremos el origen, el alcance y la disponibilidad antes de confirmar ayuda con una migración."
+                data-en="Tell us which system you use. We will review the source, scope and availability before confirming migration assistance."
+              >
+                Cuéntanos qué sistema utilizas. Revisaremos el origen, el
+                alcance y la disponibilidad antes de confirmar ayuda con una
+                migración.
+              </p>
+            </details>
+          </div>
         </div>
       </section>
 
       <section aria-labelledby="contacto-titulo">
         <div class="container">
           <div class="closing-card">
-            <h2 id="contacto-titulo" data-es="Conversemos sobre tu negocio" data-en="Let us talk about your business">Conversemos sobre tu negocio</h2>
-            <p data-es="Cuéntanos qué necesitas y te orientaremos sobre el plan adecuado antes de cualquier pago." data-en="Tell us what you need and we will guide you to the right plan before any payment.">
+            <h2
+              id="contacto-titulo"
+              data-es="Conversemos sobre tu negocio"
+              data-en="Let us talk about your business"
+            >
+              Conversemos sobre tu negocio
+            </h2>
+            <p
+              data-es="Cuéntanos qué necesitas y te orientaremos sobre el plan adecuado antes de cualquier pago."
+              data-en="Tell us what you need and we will guide you to the right plan before any payment."
+            >
               Cuéntanos qué necesitas y te orientaremos sobre el plan adecuado
               antes de cualquier pago.
             </p>
@@ -725,14 +1257,16 @@
                 href="https://wa.me/?text=Hola%2C%20quiero%20probar%20Norexos%20gratis."
                 target="_blank"
                 rel="noopener noreferrer"
-                data-es="Quiero probarlo gratis" data-en="Try it free"
+                data-es="Quiero probarlo gratis"
+                data-en="Try it free"
                 >Quiero probarlo gratis</a
               >
               <a
                 class="button button-secondary"
-                href="mailto:soporte@nexorapos.net"
-                data-es="Escribir a soporte" data-en="Email support"
-                >Escribir a soporte</a
+                href="#preguntas"
+                data-es="Ver preguntas frecuentes"
+                data-en="See frequently asked questions"
+                >Ver preguntas frecuentes</a
               >
             </div>
           </div>
@@ -742,14 +1276,17 @@
 
     <footer class="site-footer">
       <div class="container">
-        <p>
-          Norexos ·
-          <a href="mailto:soporte@nexorapos.net">[FALTA DATO: dominio]</a>
+        <p
+          data-es="Norexos · Información de planes y prueba por invitación"
+          data-en="Norexos · Plans and invitation-only trial information"
+        >
+          Norexos · Información de planes y prueba por invitación
         </p>
       </div>
     </footer>
     <script src="/venta/whatsapp.js" defer></script>
     <script src="/venta/idioma.js" defer></script>
     <script src="/venta/revelado.js" defer></script>
+    <script src="/venta/datos-estructurados.js" defer></script>
   </body>
 </html>
