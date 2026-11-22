@@ -1,3 +1,19 @@
+# COLA 22-NOV (noche) — Claude PC, orden de Marcos: «la mayor cantidad de agentes, los más baratos»
+Claude nube ya corre en la nube: 200 casos de DeepSeek (fase 2), antirrobo (8 agentes) y portales del producto. **No repitas eso.** Usa tus subagentes más baratos (Haiku) y el modelo local para borradores. Reglas: ramas `claude-pc/*` desde `origin/producto-nexora`; nada de API de producción, base real, dinero en datos reales ni despliegues; cada tarea termina con rama + commit + resultado en `docs/coordinacion/ESTADO_LOTE_LOCAL.md`. Si algo falla 2 veces, sáltalo y anótalo.
+
+| # | Tarea | Rama | Aceptación |
+|---|---|---|---|
+| Q1 | **Pruebas de regresión de los 17 hallazgos** (`docs/qa/HALLAZGOS_QA_NUBE_22NOV.md`): una prueba Vitest por hallazgo que reproduce el error, marcada `it.fails(...)` para que hoy el CI quede verde y ChatGPT la cambie a `it(...)` al arreglarlo | `claude-pc/qa-regresion` | 17 pruebas; cada una falla sin `.fails`; `pnpm check` verde |
+| Q2 | **Windows real**: corre `pnpm check` y la suite e2e del producto (`playwright.product.config.ts`) en la PC con Postgres local; anota cualquier diferencia con Linux | — (informe) | Informe en `docs/qa/WINDOWS_E2E_22NOV.md` con números |
+| Q3 | **/venta/ en Chrome real del celular emulado y en PC**: Lighthouse (rendimiento, accesibilidad, buenas prácticas, SEO) a 390 y 1366 px contra https://nexora-saas-web.onrender.com/venta/ (solo lectura) | — (informe) | `docs/qa/LIGHTHOUSE_VENTA_22NOV.md` con las 4 notas y los 10 problemas principales |
+| Q4 | **Accesibilidad del producto** con axe-core en la copia local: Inicio, Caja, Ventas, Productos, Reportes, Configuración, a 390 y 1366 px | `claude-pc/axe-producto` | Informe + prueba e2e que falle si aparecen violaciones «serious» o «critical» nuevas |
+| Q5 | **Textos de ayuda NCF**: borrador (modelo local) de una página de ayuda «Cómo cargar tus rangos de NCF B01/B02 autorizados por la DGII» y «Qué hace y qué no hace Norexos con e-CF» (no emite e-CF) | `claude-pc/ayuda-ncf` | Borrador en `docs/diseno/borradores-local/`; sin inventar leyes |
+| Q6 | **Preguntas frecuentes de venta** (modelo local): 15 preguntas con respuesta para /venta/, con los hechos de `docs/qa/FASE1_VERIFICACION_DEEPSEEK.md` (rama `claude/facturacion-app-architecture-a3bz90`) | `claude-pc/faq-venta` | Borrador; nada de testimonios ni cifras inventadas |
+| Q7 | **Carga**: con k6 o un script Node en la copia local, 50 cajas vendiendo a la vez durante 5 minutos; mide errores, p95 y que el cierre de cada caja cuadre al centavo | `claude-pc/carga-local` | Informe con p50/p95/p99, errores y cuadre |
+| Q8 | **Respaldo y restauración** en la copia local: `pg_dump` → base nueva → la app arranca y los totales de ventas coinciden | — (informe) | Informe con totales antes y después |
+| Q9 | **Educación**: anota en `docs/coordinacion/EDUCACION_MODELO_LOCAL.md` cada error del modelo local en este lote | — | Una lección por error |
+
+---
 > **Estado (29-oct, Norexos 1):** las tareas 1–14 (primitivos F2-01 y funciones de movimiento) **ya las hizo el Taller (Norexos 3)** y están en `producto-nexora` (ef063f6a); **Brazo las salta**. Sigue con los **bloques 3, 4 y 5** (documentación, borradores ES/EN, inventario de «Nexora»).
 > **Modelos:** `deepseek-r1` (7b o latest) para documentos y borradores; `qwen2.5-coder:14b` para código y pruebas pequeñas (si hay que escribir alguna función). Todo sale «sin revisar» hasta que Norexos PC lo contraste con el repo. Sin datos sensibles ni credenciales.
 
