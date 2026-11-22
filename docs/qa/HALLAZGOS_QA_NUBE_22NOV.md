@@ -152,3 +152,31 @@ V3. **Media** — El botón flotante «Mercancía» tapa el final de las tarjeta
 V4. **Baja** — Al bajar, el contenido pasa detrás de la hora y la batería del celular (zona segura).
 
 Ya hecho por Claude nube (rama `claude/inicio-portales`, pendiente de CI y del sí de Marcos): cada cifra del Inicio abre su desglose y se vuelve con «Volver al inicio» o atrás.
+
+## Fase 2 y antirrobo (22-nov, noche)
+
+### 18. ALTA — Un logo PNG dañado tumba la API para todas las empresas
+- Reproducido (copia aparte, puerto 3401): la dueña de cualquier empresa sube como logo un PNG RGBA cuyo IDAT tiene el checksum zlib alterado → `POST /api/settings/logo` lo acepta (201, solo valida el tipo) → cualquier `GET /api/sales/:id/receipt.pdf` de esa empresa responde 200 y segundos después el proceso muere con `Error: incorrect data check` (Z_DATA_ERROR, sin capturar). Todas las empresas quedan sin servicio; cada recibo nuevo lo vuelve a tumbar.
+- Causa: `receipt-pdf.ts` `drawLogo` envuelve `doc.image` en try/catch, pero PDFKit/png-js descomprime el alfa de forma asíncrona y el error escapa. `admin.ts` `setLogo` no valida la estructura del PNG.
+- Arreglo: al subir, validar la imagen completa (inflar todos los IDAT con `zlib.inflateSync` o re-codificarla) y rechazar con 400; al dibujar, validar igual antes de `doc.image` y omitir el logo si falla. Prueba: subir el PNG dañado da 400 y un recibo con un logo dañado ya guardado no tumba la API. Script: `/tmp/qa/logo/repro.mjs` (Claude nube).
+
+### 19. ALTA — Cobro en efectivo registrado como tarjeta (antirrobo)
+- La cajera cobra en efectivo, registra la venta como tarjeta y se queda el efectivo; al cerrar declara el total de tarjeta y el lote, que nadie contrasta. El cierre cuadra.
+- Causa: el total de tarjeta y el número de lote los declara la misma persona que registró las ventas; no se pide comprobante del cierre de la terminal ni se valida el código de aprobación.
+- Arreglo propuesto: exigir número de lote y foto/total del cierre de la terminal al cerrar; alerta a la dueña cuando la suma de tarjeta no coincida con lo que reporte el banco (conciliación de tarjetas, como ya existe para transferencias). [DECISIÓN DUEÑA: qué exigir].
+
+### 20. MEDIA — «Entregado» en el cierre sin quien lo reciba (antirrobo)
+- Al cerrar, la cajera declara una entrega de efectivo a gerencia que nunca ocurrió; solo se valida que no supere lo contado (`packages/shared/src/index.ts:766`).
+- Arreglo: la entrega queda pendiente hasta que la confirme con su PIN quien la recibe; si no se confirma en el día, alerta a la dueña.
+
+### 21. MEDIA — El RNC/cédula del cliente no se valida (caso RC-01 de DeepSeek)
+- `POST/PATCH /api/customers` acepta `legalId` «123» (`admin.ts:70`, solo `max(30)`). La regla `/^(\d{9}|\d{11})$/` existe solo en la venta.
+- Arreglo: aplicar la misma regla en el esquema del cliente (con o sin guiones).
+
+### 22. BAJA — Devolución a efectivo por gerencia sin alerta (antirrobo)
+- Una gerente puede devolver a efectivo una venta en efectivo sin que vuelva el producto; queda en la bitácora y en el cuadre, pero sin alerta. Arreglo: alerta a la dueña para devoluciones a efectivo hechas por gerencia, o por encima de un monto [DECISIÓN DUEÑA: umbral].
+
+### 23. BAJA — PIN de la dueña usado desde la caja de otra persona (antirrobo)
+- Se acepta (es legítimo), pero solo queda dentro del JSON de la bitácora. Arreglo: aviso a la dueña cada vez que su PIN aprueba algo en una caja ajena.
+
+Límite propio de todo punto de venta (no es un error): la venta que nunca se registra y el artículo distinto al cobrado solo los delatan los conteos de inventario. Recomendación: conteos cíclicos frecuentes.
