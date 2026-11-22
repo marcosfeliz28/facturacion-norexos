@@ -35,7 +35,10 @@ for (const { nombre, width, height } of vistas) {
 
     const captura = page.locator("img.dashboard-image");
     await expect(captura).toBeVisible();
-    await expect(captura).toHaveAttribute("src", "/venta/dashboard-demo-2880.svg");
+    await expect(captura).toHaveAttribute(
+      "src",
+      "/venta/dashboard-demo-2880.svg",
+    );
     await expect(captura).toHaveAccessibleName(/captura.+demostración/i);
     await expect
       .poll(() =>
@@ -44,7 +47,8 @@ for (const { nombre, width, height } of vistas) {
             img.complete &&
             img.naturalWidth > 0 &&
             img.naturalHeight > 0 &&
-            new URL(img.currentSrc).pathname === "/venta/dashboard-demo-2880.svg",
+            new URL(img.currentSrc).pathname ===
+              "/venta/dashboard-demo-2880.svg",
         ),
       )
       .toBe(true);
