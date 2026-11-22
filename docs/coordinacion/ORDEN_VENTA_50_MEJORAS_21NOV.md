@@ -65,3 +65,19 @@ Capturas de todas las versiones (revisadas por N1) en `docs/coordinacion/evidenc
 5. Peso: página inicial ≤ 600 KB sin contar imágenes diferidas; LCP < 2.5 s en móvil. Lazy loading para todo lo que no está en el primer pantallazo.
 6. Entregar capturas 390 y 1366 px y un video corto (o GIF) del efecto 3D antes de pedir revisión.
 Reglas igual: sin scripts en línea, sin API/BD/dinero, sin testimonios ni cifras de clientes inventadas.
+
+## Orden de Marcos (22-nov, tarde): /venta/ a nivel de inversión millonaria
+
+Estado: `chatgpt-nube/venta-3d` (con arreglo de N1 `81f4111c`) se publica hoy como base. `chatgpt-nube/venta-3d-b` tiene el tablero nítido en celular, pero el botón flotante de WhatsApp lo tapa.
+
+Marcos pide: «extremadamente profesional, actualizado, animado y con diseños que parezcan de inversiones millonarias».
+
+Para ChatGPT/Dot (rama nueva `chatgpt-nube/venta-premium` desde `producto-nexora`):
+1. Referentes de nivel: Stripe, Linear, Vercel, Ramp, Mercury. Tipografía grande y precisa, mucho aire, una sola idea por bloque.
+2. Animación con propósito: entrada del hero, tablero 3D con parallax suave, números que cuentan, secciones que se revelan al hacer scroll, microinteracciones en botones y tarjetas. Todo apagado con `prefers-reduced-motion`.
+3. Tablero nítido en 390/1366/2880 (tomar lo bueno de `venta-3d-b`), sin que nada lo tape; WhatsApp flotante aparece solo después del hero.
+4. Sección «Cómo funciona» con 3 pasos animados; bento de funciones con mini-visuales vivos (caja, inventario, IA, reportes).
+5. Planes: tarjeta recomendada destacada, comparación clara, paquetes IA, 7 días gratis, WhatsApp 18296101655.
+6. Rendimiento: ≤ 600 KB inicial, LCP < 2.5 s en celular, sin librerías > 150 KB, sin scripts en línea (CSP), español/inglés.
+7. Prohibido: testimonios, logos de clientes, métricas o urgencia inventados; tocar API, base de datos o dinero.
+8. Entrega: capturas 390 y 1366, video corto, 3 CI en verde. N1 revisa y publica con el sí de Marcos.
