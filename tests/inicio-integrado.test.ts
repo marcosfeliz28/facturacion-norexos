@@ -12,6 +12,7 @@ import {
 import { resolveAccent } from "../apps/web/src/AppearanceControls";
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { reverseDd05 } from "./dd05-preservation";
 describe("Inicio integrado: preservación", () => {
@@ -267,6 +268,49 @@ describe("Inicio: acabado premium sin alterar geometría", () => {
     expect(finish).toContain("position: absolute");
     expect(finish).not.toMatch(
       /\b(?:width|height|min-height|padding|font-size):/,
+    );
+  });
+});
+
+describe("Inicio · composición visual móvil a 390 px", () => {
+  // INICIO_VISUAL_BASE_SHA permite demostrar el rojo contra una revisión sin
+  // copiar ni reanclar hashes dentro de la prueba. En CI se lee el árbol bajo
+  // prueba normalmente.
+  const revision = process.env.INICIO_VISUAL_BASE_SHA;
+  const css = revision
+    ? execFileSync("git", ["show", `${revision}:apps/web/src/styles.css`], {
+        encoding: "utf8",
+      })
+    : readFileSync("apps/web/src/styles.css", "utf8");
+  const compact = css.replace(/\s+/g, " ");
+
+  it("da aire legible a los títulos de cada panel", () => {
+    expect(compact).toMatch(
+      /@media \(max-width: 560px\)[\s\S]*\.app-shell \.fusion-inicio-integrado \.panel-heading h2 \{[^}]*letter-spacing: -0\.01em;[^}]*word-spacing: 0\.08em;[^}]*line-height: 1\.35;/,
+    );
+  });
+
+  it("evita el hueco de una última tarjeta impar en la cuadrícula", () => {
+    expect(compact).toMatch(
+      /\.fusion-inicio-integrado \.kpi-strip \{[^}]*grid-template-columns: repeat\(2, minmax\(0, 1fr\)\);/,
+    );
+    expect(compact).toMatch(
+      /\.kpi-strip > \.kpi-strip-card:last-child:nth-child\(odd\) \{[^}]*grid-column: 1 \/ -1;/,
+    );
+  });
+
+  it("reserva el botón Mercancía y la zona segura inferior", () => {
+    expect(compact).toMatch(
+      /\.app-shell:has\(\.fusion-inicio-integrado\):has\(\.goods-mobile-bar\) \.main-content \{[^}]*padding-bottom: calc\(128px \+ env\(safe-area-inset-bottom\)\);/,
+    );
+  });
+
+  it("mantiene la topbar sobre el contenido sin perder la zona segura", () => {
+    expect(compact).toMatch(
+      /body \.app-shell:has\(\.fusion-inicio-integrado\) \.topbar \{[^}]*position: sticky;[^}]*top: 0;[^}]*isolation: isolate;/,
+    );
+    expect(compact).toMatch(
+      /@media \(max-width: 768px\)[\s\S]*\.topbar \{[^}]*min-height: calc\(67px \+ env\(safe-area-inset-top\)\);[^}]*padding-top: env\(safe-area-inset-top\);/,
     );
   });
 });
