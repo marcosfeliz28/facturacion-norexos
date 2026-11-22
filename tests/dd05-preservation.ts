@@ -15,7 +15,20 @@ const percentageEdits = JSON.parse(
   readFileSync("docs/auditoria-ui/DD-06_REVERSIBLE.json", "utf8"),
 ) as Edit[];
 
+// Portales del Inicio (orden de Marcos, 22-nov): cada cifra abre su desglose.
+const portalEdits = JSON.parse(
+  readFileSync("docs/auditoria-ui/INICIO-PORTALES_REVERSIBLE.json", "utf8"),
+) as Edit[];
+
 export function reverseDd05(source: string) {
+  for (const edit of [...portalEdits].reverse()) {
+    const occurrences = source.split(edit.after).length - 1;
+    if (occurrences !== 1)
+      throw new Error(
+        `INICIO-PORTALES: se esperaba una coincidencia reversible y hubo ${occurrences}`,
+      );
+    source = source.replace(edit.after, () => edit.before);
+  }
   for (const edit of [...percentageEdits].reverse()) {
     const occurrences = source.split(edit.after).length - 1;
     if (occurrences !== 1)
