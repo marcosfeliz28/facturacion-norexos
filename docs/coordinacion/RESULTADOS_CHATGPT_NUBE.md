@@ -2,8 +2,9 @@
 
 ## 2026-11-22 · `/venta/` 3D y HD
 
-- Rama propia `chatgpt-nube/venta-3d`, base `3f46a88d` de `venta-calidad`.
+- Rama comparativa `chatgpt-nube/venta-3d-b`, base `3f46a88d` de `venta-calidad`; no modifica `chatgpt-nube/venta-3d`.
 - Héroe 3D sin biblioteca pesada, parallax externo con fallback reduced-motion, tablero ficticio 1x/2x/3x hasta 2880 px y mini visuales con SVG/profundidad.
+- `movimiento-3d.js` declara `IntersectionObserver` en `/* global */`. A 390 px/DPR 3 Chromium selecciona el WebP 3x de 2880 px para 352 px CSS, sin ampliación borrosa.
 - Capturas 390/1366, video de 8.2 s, hashes y medición de LCP/peso en `docs/coordinacion/evidencia-venta-3d-22nov/README.md`.
 - Regresión: 5 fallos antes; 24/24 pruebas focales después. Sin API, BD, dinero, Render, producción ni despliegue.
 

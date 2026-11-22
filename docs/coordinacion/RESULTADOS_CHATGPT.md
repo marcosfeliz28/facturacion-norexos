@@ -1,5 +1,11 @@
 # Resultados de ChatGPT NUBE y ChatGPT PC
 
+## 2026-11-22 · ChatGPT NUBE · comparación `/venta/` 3D B
+
+- **Rama y alcance:** `chatgpt-nube/venta-3d-b`, sobre `c0a0f88e`; no modifica la rama comparada `chatgpt-nube/venta-3d`.
+- `movimiento-3d.js` declara `IntersectionObserver` en `/* global */`. A 390 px/DPR 3 Chromium selecciona el WebP 3x de 2880 px para 352 px CSS, sin ampliación borrosa.
+- Evidencia móvil y hash en `docs/coordinacion/evidencia-venta-3d-22nov/README.md`. Sin mezcla, despliegue, API, base, cobros, Render, producción ni credenciales.
+
 ## 2026-11-22 · ChatGPT NUBE · revisión N1 del lote 1 de `/venta/`
 
 - **Rama y alcance:** `chatgpt-nube/venta-lote1-n1`, sobre la entrega aprobada `398878c5155f538883818da13044410f79b628b6`; orden N1 leída en `origin/nexora-cloud` `29407955303b39f980e4a2448655f3509fd72e57`.

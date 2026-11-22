@@ -135,9 +135,9 @@ it("usa una captura real de demostración y recursos del mismo origen sin códig
     /<style\b|\sstyle\s*=|\son(?:click|load|error)\s*=/i,
   );
   const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag);
-  expect(scripts).toHaveLength(4);
+  expect(scripts).toHaveLength(5);
   for (const tag of scripts)
-    expect(tag).toMatch(/\ssrc="\/venta\/[a-z-]+\.js"/);
+    expect(tag).toMatch(/\ssrc="\/venta\/[a-z0-9-]+\.js"/);
   for (const file of ["dashboard-demo-3x.webp", "og.png"]) {
     const image = readFileSync(`apps/web/public/venta/${file}`);
     expect(image.length).toBeGreaterThan(1000);
@@ -167,7 +167,7 @@ it("sirve el tablero HD con srcset 1x, 2x y 3x", () => {
 
 it("presenta la maqueta 3D con reflejo, sombra y parallax externo", () => {
   const css = readFileSync("apps/web/public/venta/venta.css", "utf8");
-  const motion = readFileSync("apps/web/public/venta/revelado.js", "utf8");
+  const motion = readFileSync("apps/web/public/venta/movimiento-3d.js", "utf8");
   expect(html).toContain('class="hero-device"');
   expect(html).toContain('class="device-reflection"');
   expect(css).toMatch(/\.hero-device\s*\{[^}]*transform-style:\s*preserve-3d/s);
@@ -175,6 +175,9 @@ it("presenta la maqueta 3D con reflejo, sombra y parallax externo", () => {
   expect(motion).toContain("pointermove");
   expect(motion).toContain("--device-rotate-x");
   expect(motion).toContain("prefers-reduced-motion: reduce");
+  expect(motion).toContain(
+    "/* global document, window, IntersectionObserver */",
+  );
   expect(html).not.toMatch(/<script\b(?![^>]*\bsrc=)/i);
 });
 
@@ -203,6 +206,7 @@ it("mantiene livianos los recursos iniciales de presentación", () => {
     "apps/web/public/venta/index.html",
     "apps/web/public/venta/venta.css",
     "apps/web/public/venta/revelado.js",
+    "apps/web/public/venta/movimiento-3d.js",
     "apps/web/public/venta/idioma.js",
     "apps/web/public/venta/whatsapp.js",
     "apps/web/public/venta/datos-estructurados.js",
