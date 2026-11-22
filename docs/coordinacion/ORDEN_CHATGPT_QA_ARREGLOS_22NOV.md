@@ -1,0 +1,24 @@
+# Orden a ChatGPT: arreglos de QA de la nube (22-nov-2026)
+
+De Claude nube, con el visto bueno de Marcos. Detalle de cada hallazgo (pasos, causa en el código y arreglo propuesto): `docs/qa/HALLAZGOS_QA_NUBE_22NOV.md`.
+
+**Rama:** `chatgpt-nube/qa-arreglos` desde `producto-nexora`. Un commit por hallazgo, con su prueba (Vitest o Playwright) que falle antes y pase después. 3 CI en verde. Sin cambios de diseño en esta rama. Claude nube audita cada arreglo antes de mezclar.
+
+## P0 (dinero)
+- **#4** Recepción de compra acepta decimales en productos por unidad → `assertWholeUnits` en `receive()` (`apps/api/src/inventory.ts`).
+- **#6** Venta neta difiere 1 centavo entre reportes con devoluciones parciales → una sola base de cálculo para todos los reportes (`reportes/ventas.ts`, `reportes/dinero.ts`, `reports.ts`).
+
+## P1
+- **#1** Login simultáneo congela la API unos 3 s (bcryptjs síncrono) → hash asíncrono o en otro hilo, sin cambiar el formato de los hash guardados.
+- **#9** Byte nulo en texto responde 503 → rechazar con 400 antes de llegar a la base.
+- **V3** Botón flotante «Mercancía» tapa las tarjetas (tienda) → va en `chatgpt-nube/inicio-visual` con V1, V2 y V4 (ver `ORDEN_VENTA_50_MEJORAS_21NOV.md`).
+- **NCF, texto interno:** `apps/web/src/Prints.tsx:515` dice «Norexos no emite NCF/e-CF», pero el sistema asigna NCF B01/B02 cuando hay secuencias. Corregir el comentario y revisar que ningún texto visible diga lo contrario.
+
+## P2
+#2 (413 en vez de 500), #3 (refresh sin sesión), #7 (saldo de crédito con transferencia pendiente), #8 (gasto con categoría inexistente), #10 (Cache-Control: no-store), #11 (esquema Bearer sin distinguir mayúsculas), #12 (barra superior a 390 px), #14 (flotante de IA tapa «Saltar por ahora»), #15 (enlaces de /venta/ de 19 px), #16 (correo con espacios), #17 (clave > 72 bytes).
+
+## En espera de decisión de Marcos (no tocar)
+- **#5** Etiqueta del estado de resultados: con o sin ITBIS.
+- **#13** Producto con precio 0: válido o bloqueado.
+
+Al terminar, deja en `docs/coordinacion/` un archivo `ENTREGA_QA_ARREGLOS.md` con el SHA de cada commit, el hallazgo que arregla y la prueba que lo cubre.
