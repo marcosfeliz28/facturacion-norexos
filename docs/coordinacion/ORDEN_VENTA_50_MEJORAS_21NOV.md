@@ -55,3 +55,13 @@ No: testimonios, logos, cifras de clientes ni urgencia (sin datos reales).
    - Imagen OG 1200×630 en `/venta/og.png`.
    - Entregar capturas en celular (390 px) y computadora (1366 px) antes de pedir revisión.
    Reglas igual: sin scripts en línea, sin API/BD/dinero, sin testimonios ni cifras inventadas.
+
+## Orden de Marcos (22-nov): /venta/ en 3D y súper alta definición — ChatGPT nube + Dot
+Capturas de todas las versiones (revisadas por N1) en `docs/coordinacion/evidencia-venta-calidad-n1/`. Base: `chatgpt-nube/venta-calidad` (ac355ff7). Nueva rama: `chatgpt-nube/venta-3d`.
+1. **Héroe en 3D**: el tablero de Norexos como objeto 3D (pantalla/laptop flotando con perspectiva, reflejo y sombra realista), con parallax suave al mover el mouse o al hacer scroll. Hecho con CSS 3D transforms o una imagen 3D renderizada (WebP/AVIF); **sin librerías pesadas** (nada de three.js > 150 KB). Con prefers-reduced-motion: imagen fija.
+2. **Súper alta definición**: todas las imágenes a 2x y 3x (`srcset`), la captura del tablero nítida a 2880 px de ancho, íconos en SVG, imagen OG 1200×630 nítida.
+3. **Captura del tablero con datos de ejemplo**, no en cero: ventas de hoy RD$48,350 · 37 facturas, 3 cajas abiertas, 4 alertas de inventario, gráfico del año lleno. Empresa y personas ficticias. Quitar el recuadro de foco visible en el banner morado.
+4. Bloques de funciones (bento) con mini visuales en 3D ligero (ticket, gráfico, alerta de margen, caja).
+5. Peso: página inicial ≤ 600 KB sin contar imágenes diferidas; LCP < 2.5 s en móvil. Lazy loading para todo lo que no está en el primer pantallazo.
+6. Entregar capturas 390 y 1366 px y un video corto (o GIF) del efecto 3D antes de pedir revisión.
+Reglas igual: sin scripts en línea, sin API/BD/dinero, sin testimonios ni cifras de clientes inventadas.
