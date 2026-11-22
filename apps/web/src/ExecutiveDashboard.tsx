@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badge, Button } from "@fitstore/ui";
-import { formatMoney } from "@fitstore/shared";
+import { formatMoney, can } from "@fitstore/shared";
 import { Sparkles, ArrowUpRight, RefreshCw } from "lucide-react";
 import { api, useStore } from "./api";
 import { QueryState, today } from "./helpers";
@@ -31,6 +31,20 @@ export function useBusinessDay() {
   }, []);
   return date;
 }
+/** Portal accesible: la cifra abre su desglose. Ignora lo que ocurre en un
+ *  control interior (p. ej. «Pregúntale a Norexos»). */
+export const portalProps = (open: () => void) => ({
+  role: "button",
+  tabIndex: 0,
+  onClick: open,
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.target !== e.currentTarget) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      open();
+    }
+  },
+});
 export function AskNexora({
   label,
   topic,
@@ -49,7 +63,11 @@ export function AskNexora({
       type="button"
       className="nexora-card-question"
       aria-label={`Pregúntale a Norexos: ${label}`}
-      onClick={() => onAsk(label, dashboardQuestion(topic, from, to))}
+      onClick={(e) => {
+        e.stopPropagation();
+        onAsk(label, dashboardQuestion(topic, from, to));
+      }}
+      onKeyDown={(e) => e.stopPropagation()}
     >
       <Sparkles size={15} aria-hidden="true" /> Pregúntale a Norexos
     </button>
@@ -73,24 +91,30 @@ export function ExecutiveMetrics({
   from,
   to,
   onAsk,
+  go,
 }: {
   data: DashboardSummary;
   showProfit: boolean;
   from: string;
   to: string;
   onAsk: AskDashboard;
+  go?: (page: string) => void;
 }) {
+  const user = useStore((s) => s.user);
+  const detail = () => go?.(`month-report?from=${from}&to=${to}`);
   const metrics: {
     label: string;
     value: string;
     note: string;
     topic: DashboardTopic;
+    open: () => void;
   }[] = [
     {
       label: "Ventas del período",
       value: money(data.revenue),
       note: "Devoluciones descontadas · incluye ITBIS. No equivale a cobros.",
       topic: "sales",
+      open: detail,
     },
     showProfit
       ? {
@@ -98,12 +122,14 @@ export function ExecutiveMetrics({
           value: money(profitOf(data)),
           note: "Ventas menos costo, sin restar ITBIS; antes de gastos y comisiones.",
           topic: "profit",
+          open: detail,
         }
       : {
           label: "Inventario actual a la venta",
           value: money(data.inventoryRetail),
           note: "Foto actual de almacenes. No es inventario histórico.",
           topic: "inventory",
+          open: () => go?.("inventory"),
         },
     {
       label: "Ventas registradas",
@@ -112,18 +138,27 @@ export function ExecutiveMetrics({
         : "No disponible",
       note: "Ventas completadas en el período seleccionado.",
       topic: "invoices",
+      open: () =>
+        user && can(user.permissions, "sale:write") ? go?.("sales") : detail(),
     },
     {
       label: "Ticket promedio",
       value: money(data.ticketAverage),
       note: "Ventas netas de devoluciones / ventas completadas.",
       topic: "ticket",
+      open: detail,
     },
   ];
   return (
     <section aria-label="Indicadores del período" className="executive-metrics">
       {metrics.map((m) => (
-        <article className="panel executive-metric" key={m.label}>
+        <article
+          className={`panel executive-metric${go ? " kpi-portal" : ""}`}
+          key={m.label}
+          {...(go
+            ? { ...portalProps(m.open), "aria-label": `${m.label}: ${m.value}` }
+            : {})}
+        >
           <h2>{m.label}</h2>
           <strong className="amount">{m.value}</strong>
           <p>{m.note}</p>
@@ -144,9 +179,11 @@ export function ExecutiveMetrics({
 export function DailyBrief({
   showProfit,
   onAsk,
+  go,
 }: {
   showProfit: boolean;
   onAsk: AskDashboard;
+  go?: (page: string) => void;
 }) {
   const date = useBusinessDay();
   const { user, online } = useStore();
@@ -224,7 +261,17 @@ export function DailyBrief({
         <Sparkles size={21} aria-hidden="true" />
       </header>
       <QueryState query={query}>
-        <p className="daily-brief-facts">
+        <p
+          className={`daily-brief-facts${go ? " kpi-portal" : ""}`}
+          {...(go
+            ? {
+                ...portalProps(() =>
+                  go(`month-report?from=${date}&to=${date}`),
+                ),
+                "aria-label": "Ventas de hoy: abrir desglose",
+              }
+            : {})}
+        >
           {number(query.data?.invoices) && query.data.invoices === 0
             ? "Todavía no hay ventas completadas hoy."
             : `${number(query.data?.invoices) ? query.data.invoices.toLocaleString("es-DO") : "Cantidad no disponible"} ventas completadas hoy.`}{" "}
@@ -355,7 +402,17 @@ export function IntelligentAlerts({
           <span className="eyebrow">PENDIENTES ACTUALES</span>
           <h2 id="intelligent-alerts-title">Necesita atención</h2>
         </div>
-        <Badge>{alerts.length} visibles</Badge>
+        {canReview ? (
+          <span
+            className="kpi-portal"
+            aria-label={`Alertas: ${alerts.length} visibles`}
+            {...portalProps(() => go("alerts"))}
+          >
+            <Badge>{alerts.length} visibles</Badge>
+          </span>
+        ) : (
+          <Badge>{alerts.length} visibles</Badge>
+        )}
       </header>
       <p className="executive-source">
         Hasta 6 alertas guardadas sin resolver, priorizadas por severidad dentro

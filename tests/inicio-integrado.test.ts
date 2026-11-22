@@ -210,6 +210,11 @@ describe("Inicio integrado: preservación", () => {
           before: "                <div className=\"category-row\" key={c.name}>\n",
           after: "                <div\n                  className=\"category-row kpi-portal\"\n                  key={c.name}\n                  aria-label={`${c.name}: ${rounded}%`}\n                  {...portal(() => detail())}\n                >\n",
         },
+        // Portales del tablero ejecutivo: las cifras de ExecutiveDashboard abren su desglose.
+        {
+          before: "              onAsk={onAsk}\n            />\n            <div className=\"executive-overview\">\n              <DailyBrief showProfit={showProfit} onAsk={onAsk} />",
+          after: "              onAsk={onAsk}\n              go={go}\n            />\n            <div className=\"executive-overview\">\n              <DailyBrief showProfit={showProfit} onAsk={onAsk} go={go} />",
+        },
       ];
       for (const edit of [...productReversible].reverse()) {
         expect(source.split(edit.after)).toHaveLength(2);

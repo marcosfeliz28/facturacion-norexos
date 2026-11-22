@@ -78,6 +78,51 @@ test("el gráfico, los destacados y las categorías abren su desglose y se vuelv
   const desglose =
     /^#month-report\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/;
 
+  // Tarjetas de cifras del tablero ejecutivo (dueña).
+  await page.getByRole("button", { name: /^Ventas del período:/ }).click();
+  await expect
+    .poll(hash)
+    .toMatch(/^#month-report\?from=\d{4}-\d{2}-\d{2}&to=\d{4}-\d{2}-\d{2}$/);
+  await page.getByRole("button", { name: /Volver al inicio/ }).click();
+  await expect(grafico).toBeVisible();
+
+  const ganancia = page.getByRole("button", { name: /^Ganancia bruta:/ });
+  await ganancia.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(hash).toMatch(desglose);
+  await volver();
+
+  await page.getByRole("button", { name: /^Ticket promedio:/ }).click();
+  await expect.poll(hash).toMatch(desglose);
+  await volver();
+
+  await page.getByRole("button", { name: /^Ventas registradas:/ }).click();
+  await expect.poll(hash).toBe("#sales");
+  await volver();
+
+  await page.getByRole("button", { name: /^Ventas de hoy:/ }).click();
+  await expect
+    .poll(hash)
+    .toMatch(/^#month-report\?from=(\d{4}-\d{2}-\d{2})&to=\1$/);
+  await volver();
+
+  await page.getByRole("button", { name: /^Alertas: \d+ visibles/ }).click();
+  await expect.poll(hash).toBe("#alerts");
+  await volver();
+
+  // «Pregúntale a Norexos» sigue siendo de la IA: no abre el desglose.
+  await page
+    .getByRole("button", { name: "Pregúntale a Norexos: Ventas del período" })
+    .click();
+  await expect.poll(hash).toBe("#dashboard");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Pregúntale a Norexos: Ganancia bruta" })
+    .focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(hash).toBe("#dashboard");
+  await page.keyboard.press("Escape");
+
   await grafico.getByRole("button", { name: /Ver detalle/ }).click();
   await expect.poll(hash).toMatch(desglose);
   await page.getByRole("button", { name: /Volver al inicio/ }).click();

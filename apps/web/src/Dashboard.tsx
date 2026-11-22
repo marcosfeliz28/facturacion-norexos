@@ -398,9 +398,10 @@ export function Dashboard({
               from={from}
               to={to}
               onAsk={onAsk}
+              go={go}
             />
             <div className="executive-overview">
-              <DailyBrief showProfit={showProfit} onAsk={onAsk} />
+              <DailyBrief showProfit={showProfit} onAsk={onAsk} go={go} />
               <IntelligentAlerts
                 alerts={data?.alerts || []}
                 canReview={can(user.permissions, "alerts:write")}
