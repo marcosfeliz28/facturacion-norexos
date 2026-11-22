@@ -1,5 +1,14 @@
 # Resultados de ChatGPT NUBE y ChatGPT PC
 
+## 2026-11-22 · ChatGPT NUBE · `/venta/` premium
+
+- **Rama/base:** `chatgpt-nube/venta-premium`, desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`; sin merge ni despliegue.
+- **Presentación:** héroe 3D nítido con fuentes 960/1920/2880, recorrido animado de tres pasos, bento vivo, métricas ficticias contadas, cuatro planes, paquetes IA y microinteracciones. `prefers-reduced-motion` deja todo estático. El WhatsApp móvil permanece oculto mientras el héroe está visible y aparece después.
+- **Regresión:** `tests/venta-premium.test.ts` falló antes 4/6 y pasa después 6/6. Con las guardas heredadas, el conjunto focal pasa 25/25; Playwright pasa 2/2 en 390 y 1366.
+- **Evidencia:** `docs/coordinacion/evidencia-venta-premium-22nov/` contiene capturas 390/1366 y WebM reproducible, con hashes y límites. Carga inicial estática medida: 112,031 bytes a 1×, sin contar recursos diferidos/OG.
+- **Autoauditoría:** no hay testimonios, logos, urgencia ni métricas de clientes inventadas; las cifras del tablero dicen explícitamente que son demostración. No se tocó API, base, dinero, Render, producción ni credenciales.
+- **Puerta:** N1 debe comparar y publicar solo con los tres trabajos de CI verdes sobre el SHA final.
+
 ## 2026-11-19 · ChatGPT NUBE · pantallas de producto y planes
 
 - **Rama/base:** `chatgpt-nube/producto-pantallas-19nov`, creada desde `origin/claude/producto-venta-19nov` `8ef351e6e178922e85f7e73a40713a4e60224618`. El SHA final es el commit que contiene esta sección; no se mezcló en `nexora-cloud`.

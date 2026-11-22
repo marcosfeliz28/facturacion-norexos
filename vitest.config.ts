@@ -15,6 +15,8 @@ export default defineConfig({
       "tests/landing-texto-sin-ecf.test.ts",
       "tests/i18n-selector-portada.test.ts",
       "tests/venta-sin-script-en-linea.test.ts",
+      "tests/venta-lote1-21nov.test.ts",
+      "tests/venta-premium.test.ts",
       "tests/change-requests-validacion.test.ts",
       "tests/change-requests-migracion.test.ts",
       "tests/visual-fase1-gemini.test.ts",

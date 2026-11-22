@@ -1,5 +1,13 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-22 · `/venta/` premium
+
+- Rama `chatgpt-nube/venta-premium`, base `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`.
+- Se elevó la portada a una presentación 3D/HD con movimiento útil, tres pasos, bento, métricas ficticias animadas, planes e IA; el modo reducido elimina todo movimiento y el WhatsApp no tapa el tablero móvil.
+- Regresión nueva: rojo 4/6 antes, verde 6/6 después. Con guardas relacionadas: 25/25; navegador real 390/1366: 2/2.
+- Capturas, video, hashes, presupuesto de 112,031 bytes y límites: `docs/coordinacion/evidencia-venta-premium-22nov/README.md`.
+- Sin API, base, dinero, producción, Render, credenciales, merge ni despliegue. N1 conserva la revisión/publicación después de los tres CI verdes del SHA final.
+
 ## 2026-11-19 · Pantallas de producto y planes
 
 - **Rama/base:** `chatgpt-nube/producto-pantallas-19nov`, desde `origin/claude/producto-venta-19nov` `8ef351e6e178922e85f7e73a40713a4e60224618`.
