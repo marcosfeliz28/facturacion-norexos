@@ -11,6 +11,9 @@ De Claude nube, con el visto bueno de Marcos. Detalle de cada hallazgo (pasos, c
 - **#6** Venta neta difiere 1 centavo entre reportes con devoluciones parciales → una sola base de cálculo para todos los reportes (`reportes/ventas.ts`, `reportes/dinero.ts`, `reports.ts`).
 
 ## P1
+- **#25** Recepción de compra ciega (opción) y alerta si se recibe menos de lo facturado.
+- **#26** Pago a proveedor con número de factura y bloqueo de pago doble.
+- **#28** Tolerancia de reloj (5 min) para ventas sin conexión.
 - **#20** «Entregado» en el cierre: pendiente hasta que lo confirme con PIN quien lo recibe; alerta si no se confirma en el día.
 - **#21** RNC/cédula del cliente: misma regla que en la venta (`admin.ts:70`).
 - **#1** Login simultáneo congela la API unos 3 s (bcryptjs síncrono) → hash asíncrono o en otro hilo, sin cambiar el formato de los hash guardados.
@@ -22,6 +25,8 @@ De Claude nube, con el visto bueno de Marcos. Detalle de cada hallazgo (pasos, c
 #23 (aviso cuando el PIN de la dueña aprueba en caja ajena), #2 (413 en vez de 500), #3 (refresh sin sesión), #7 (saldo de crédito con transferencia pendiente), #8 (gasto con categoría inexistente), #10 (Cache-Control: no-store), #11 (esquema Bearer sin distinguir mayúsculas), #12 (barra superior a 390 px), #14 (flotante de IA tapa «Saltar por ahora»), #15 (enlaces de /venta/ de 19 px), #16 (correo con espacios), #17 (clave > 72 bytes).
 
 ## En espera de decisión de Marcos (no tocar)
+- **#24** Monto de la alerta de faltantes acumulados por cajera.
+- **#27** Monto de gastos que piden aprobación de la dueña.
 - **#22** Umbral de alerta para devoluciones a efectivo de gerencia.
 - **#5** Etiqueta del estado de resultados: con o sin ITBIS.
 - **#13** Producto con precio 0: válido o bloqueado.
