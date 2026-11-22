@@ -137,6 +137,8 @@ Copia local de producto-nexora 81f4111c, API en modo producto. Solo reporte: Cha
 - La cabecera x-tenant-id se ignora cuando hay token: la empresa sale de la firma del token. Es lo seguro.
 - 400 en vez de 401 sin token (ya conocido).
 
-## Sin cubrir todavía
-- Caja: solo 30 casos en la ronda 2 (la suite no terminó). Se repite.
-- Aislamiento de dinero con ventas, cajas y cobros reales: probado solo con ids inexistentes. Se repite.
+## Ronda 3 (cubre lo que faltaba)
+- Caja: 3,866 casos (matriz de ventas, pagos mixtos, idempotencia, concurrencia, anulaciones, devoluciones, cierre al centavo). 0 hallazgos. Nota: el descuento de cajera por debajo de 15 % se cobra y deja aviso (Decisión 4 de la dueña, 20-nov); bloquearlo sería decisión nueva.
+- Aislamiento de dinero con registros reales: 14,244 peticiones en 12 pares de empresas. 0 fugas, 0 cambios en la empresa víctima.
+
+Total de las 3 rondas: unos 41,000 casos; 14 hallazgos (4 medios, 10 bajos), ninguno crítico ni alto.
