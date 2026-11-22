@@ -1,5 +1,12 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-22 · `/venta/` 3D y HD
+
+- Rama propia `chatgpt-nube/venta-3d`, base `3f46a88d` de `venta-calidad`.
+- Héroe 3D sin biblioteca pesada, parallax externo con fallback reduced-motion, tablero ficticio 1x/2x/3x hasta 2880 px y mini visuales con SVG/profundidad.
+- Capturas 390/1366, video de 8.2 s, hashes y medición de LCP/peso en `docs/coordinacion/evidencia-venta-3d-22nov/README.md`.
+- Regresión: 5 fallos antes; 24/24 pruebas focales después. Sin API, BD, dinero, Render, producción ni despliegue.
+
 ## 2026-11-22 · Revisión N1 del lote 1 de `/venta/`
 
 - **Orden/base/rama:** revisión N1 de `ORDEN_VENTA_50_MEJORAS_21NOV.md`, publicada en `origin/nexora-cloud` `29407955303b39f980e4a2448655f3509fd72e57`; corrección aislada `chatgpt-nube/venta-lote1-n1` sobre la entrega aprobada `398878c5155f538883818da13044410f79b628b6`.

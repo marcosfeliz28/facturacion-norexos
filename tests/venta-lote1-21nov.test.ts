@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { expect, it } from "vitest";
 
 const html = readFileSync("apps/web/public/venta/index.html", "utf8");
@@ -126,10 +126,10 @@ it("retira la marca y los datos provisionales sin inventar contacto", () => {
 it("usa una captura real de demostración y recursos del mismo origen sin código en línea", () => {
   expect(html).toContain('href="/venta/venta.css"');
   expect(html).toMatch(
-    /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo\.webp"/,
+    /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo-1x\.webp"/,
   );
   expect(html).toContain(
-    'alt="Captura del tablero de Norexos con datos de demostración"',
+    'alt="Captura del tablero de Norexos con datos ficticios de demostración"',
   );
   expect(html).not.toMatch(
     /<style\b|\sstyle\s*=|\son(?:click|load|error)\s*=/i,
@@ -138,7 +138,7 @@ it("usa una captura real de demostración y recursos del mismo origen sin códig
   expect(scripts).toHaveLength(4);
   for (const tag of scripts)
     expect(tag).toMatch(/\ssrc="\/venta\/[a-z-]+\.js"/);
-  for (const file of ["dashboard-demo.webp", "og.png"]) {
+  for (const file of ["dashboard-demo-3x.webp", "og.png"]) {
     const image = readFileSync(`apps/web/public/venta/${file}`);
     expect(image.length).toBeGreaterThan(1000);
     if (file.endsWith(".png")) {
@@ -150,4 +150,67 @@ it("usa una captura real de demostración y recursos del mismo origen sin códig
       expect(image.subarray(8, 12).toString("ascii")).toBe("WEBP");
     }
   }
+});
+
+it("sirve el tablero HD con srcset 1x, 2x y 3x", () => {
+  expect(html).toContain('src="/venta/dashboard-demo-1x.webp"');
+  expect(html).toContain("/venta/dashboard-demo-2x.webp 2x");
+  expect(html).toContain("/venta/dashboard-demo-3x.webp 3x");
+  expect(html).toContain('width="960"');
+  expect(html).toContain('height="600"');
+  for (const scale of ["1x", "2x", "3x"]) {
+    const path = `apps/web/public/venta/dashboard-demo-${scale}.webp`;
+    expect(existsSync(path)).toBe(true);
+    expect(statSync(path).size).toBeGreaterThan(1_000);
+  }
+});
+
+it("presenta la maqueta 3D con reflejo, sombra y parallax externo", () => {
+  const css = readFileSync("apps/web/public/venta/venta.css", "utf8");
+  const motion = readFileSync("apps/web/public/venta/revelado.js", "utf8");
+  expect(html).toContain('class="hero-device"');
+  expect(html).toContain('class="device-reflection"');
+  expect(css).toMatch(/\.hero-device\s*\{[^}]*transform-style:\s*preserve-3d/s);
+  expect(css).toMatch(/\.device-reflection\s*\{[^}]*transform:/s);
+  expect(motion).toContain("pointermove");
+  expect(motion).toContain("--device-rotate-x");
+  expect(motion).toContain("prefers-reduced-motion: reduce");
+  expect(html).not.toMatch(/<script\b(?![^>]*\bsrc=)/i);
+});
+
+it("muestra los datos ficticios pedidos sin afirmar cifras de clientes", () => {
+  for (const value of [
+    "RD$48,350",
+    "37 facturas",
+    "3 cajas abiertas",
+    "4 alertas de inventario",
+  ])
+    expect(html).toContain(value);
+  expect(html).toContain("Datos ficticios para demostración");
+});
+
+it("aplica profundidad ligera a los cuatro mini visuales y difiere lo no crítico", () => {
+  const css = readFileSync("apps/web/public/venta/venta.css", "utf8");
+  expect(html.match(/class="visual-3d/g)).toHaveLength(4);
+  expect(css).toMatch(/\.visual-3d\s*\{[^}]*transform-style:\s*preserve-3d/s);
+  expect(css).toContain("translateZ(");
+  expect(html).toContain('loading="lazy"');
+  expect(html).toContain('decoding="async"');
+});
+
+it("mantiene livianos los recursos iniciales de presentación", () => {
+  const critical = [
+    "apps/web/public/venta/index.html",
+    "apps/web/public/venta/venta.css",
+    "apps/web/public/venta/revelado.js",
+    "apps/web/public/venta/idioma.js",
+    "apps/web/public/venta/whatsapp.js",
+    "apps/web/public/venta/datos-estructurados.js",
+    "apps/web/public/venta/dashboard-demo-1x.webp",
+  ];
+  const bytes = critical.reduce(
+    (total, path) => total + statSync(path).size,
+    0,
+  );
+  expect(bytes).toBeLessThanOrEqual(600 * 1024);
 });

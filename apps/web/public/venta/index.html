@@ -128,31 +128,57 @@
               Prueba por invitación. Coordinamos la activación contigo.
             </p>
           </div>
-          <div class="browser-frame">
-            <div class="browser-bar" aria-hidden="true">
-              <span class="dot"></span><span class="dot"></span
-              ><span class="dot"></span>
-              <span class="address">Norexos / Inicio</span>
+          <div class="hero-device" data-device-3d>
+            <span class="device-glow" aria-hidden="true"></span>
+            <div class="browser-frame">
+              <div class="browser-bar" aria-hidden="true">
+                <span class="dot"></span><span class="dot"></span
+                ><span class="dot"></span>
+                <span class="address">Norexos / Inicio</span>
+              </div>
+              <div class="dashboard-preview">
+                <img
+                  class="dashboard-image"
+                  src="/venta/dashboard-demo-1x.webp"
+                  srcset="
+                    /venta/dashboard-demo-2x.webp 2x,
+                    /venta/dashboard-demo-3x.webp 3x
+                  "
+                  width="960"
+                  height="600"
+                  alt="Captura del tablero de Norexos con datos ficticios de demostración"
+                  data-alt-es="Captura del tablero de Norexos con datos ficticios de demostración"
+                  data-alt-en="Screenshot of the Norexos dashboard with fictional demonstration data"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+                <div
+                  class="demo-metrics"
+                  aria-label="Datos ficticios para demostración"
+                >
+                  <span><strong>RD$48,350</strong> · 37 facturas</span>
+                  <span>3 cajas abiertas</span>
+                  <span>4 alertas de inventario</span>
+                </div>
+                <span
+                  class="demo-badge"
+                  data-es="Datos ficticios para demostración"
+                  data-en="Fictional demonstration data"
+                  >Datos ficticios para demostración</span
+                >
+              </div>
             </div>
-            <div class="dashboard-preview">
-              <img
-                class="dashboard-image"
-                src="/venta/dashboard-demo.webp"
-                width="1440"
-                height="900"
-                alt="Captura del tablero de Norexos con datos de demostración"
-                data-alt-es="Captura del tablero de Norexos con datos de demostración"
-                data-alt-en="Screenshot of the Norexos dashboard with demonstration data"
-                fetchpriority="high"
-                decoding="async"
-              />
-              <span
-                class="demo-badge"
-                data-es="Datos de demostración"
-                data-en="Demo data"
-                >Datos de demostración</span
-              >
-            </div>
+            <span class="device-base" aria-hidden="true"></span>
+            <img
+              class="device-reflection"
+              src="/venta/dashboard-demo-1x.webp"
+              width="960"
+              height="600"
+              alt=""
+              loading="lazy"
+              decoding="async"
+              aria-hidden="true"
+            />
           </div>
         </div>
       </section>
@@ -180,7 +206,10 @@
               >
                 Cobra y revisa cada línea sin perder contexto.
               </p>
-              <div class="ticket">
+              <div class="visual-3d ticket">
+                <svg aria-hidden="true">
+                  <use href="/venta/visual-icons.svg#ticket" />
+                </svg>
                 <div class="ticket-line">
                   <span>Producto</span><strong>RD$</strong>
                 </div>
@@ -193,7 +222,10 @@
               <h3 data-es="Tendencia de ventas" data-en="Sales trend">
                 Tendencia de ventas
               </h3>
-              <div class="bars">
+              <div class="visual-3d bars">
+                <svg aria-hidden="true">
+                  <use href="/venta/visual-icons.svg#chart" />
+                </svg>
                 <span class="bar-1"></span><span class="bar-2"></span
                 ><span class="bar-3"></span><span class="bar-4"></span
                 ><span class="bar-5"></span>
@@ -204,10 +236,13 @@
                 Margen bajo, a tiempo
               </h3>
               <div
-                class="alert-preview"
+                class="visual-3d alert-preview"
                 data-es="Revisa el margen antes de decidir."
                 data-en="Review margin before deciding."
               >
+                <svg aria-hidden="true">
+                  <use href="/venta/visual-icons.svg#alert" />
+                </svg>
                 Revisa el margen antes de decidir.
               </div>
             </article>
@@ -215,17 +250,22 @@
               <h3 data-es="Inventario legible" data-en="Readable inventory">
                 Inventario legible
               </h3>
-              <div class="inventory-row">
-                <span class="product-thumb"></span><span>Producto A</span
-                ><span class="status" data-es="Disponible" data-en="Available"
-                  >Disponible</span
-                >
-              </div>
-              <div class="inventory-row">
-                <span class="product-thumb"></span><span>Producto B</span
-                ><span class="status" data-es="Revisar" data-en="Review"
-                  >Revisar</span
-                >
+              <div class="visual-3d inventory-visual">
+                <svg aria-hidden="true">
+                  <use href="/venta/visual-icons.svg#box" />
+                </svg>
+                <div class="inventory-row">
+                  <span class="product-thumb"></span><span>Producto A</span
+                  ><span class="status" data-es="Disponible" data-en="Available"
+                    >Disponible</span
+                  >
+                </div>
+                <div class="inventory-row">
+                  <span class="product-thumb"></span><span>Producto B</span
+                  ><span class="status" data-es="Revisar" data-en="Review"
+                    >Revisar</span
+                  >
+                </div>
               </div>
             </article>
           </div>

@@ -66,6 +66,14 @@
 
 Aquí cada asistente deja, por entrega, lo que hizo para que Claude lo lea sin que la dueña lo pegue. Sin secretos ni datos de clientes. Una sección por entrega, la más nueva arriba.
 
+## 2026-11-22 · ChatGPT NUBE · `/venta/` 3D y súper alta definición
+
+- Rama `chatgpt-nube/venta-3d`, sobre `origin/chatgpt-nube/venta-calidad` `3f46a88d`; no duplica lote 1b ni elimina las guardas posteriores a `ac355ff7`.
+- El héroe presenta el tablero como pantalla 3D con base, reflejo, sombra y parallax ligero por puntero/scroll. Movimiento reducido conserva una versión estática. No se añadió three.js ni otra biblioteca.
+- Tablero ficticio en WebP 960/1920/2880 px mediante `srcset`: RD$48,350, 37 facturas, 3 cajas abiertas, 4 alertas y gráfico anual lleno. Los cuatro mini visuales usan profundidad ligera e íconos SVG.
+- Presupuesto inicial medido: 100,158 bytes. En Chromium móvil con red emulada, LCP 788 ms. Evidencia: capturas completas 390/1366 y video WebM de 8.2 s en `docs/coordinacion/evidencia-venta-3d-22nov/`.
+- Regresión roja: 5 contratos nuevos fallaron. Verde: 24/24 pruebas focales, incluidas CSP, i18n, ARIA/ancho y reduced-motion. Sin API, base, dinero, producción, Render ni despliegue.
+
 ## 2026-10-19 · ChatGPT PC · `producto-nexora` · continuación de fase 0 desde `81935d2`
 
 - **Alcance:** integré `origin/nexora-cloud` hacia `producto-nexora`; nunca al revés. No ejecuté Render ni accedí a la base de la tienda. Cambios sobre el trabajo aprobado: modo producto falla cerrado sin empresa, login por código `Tenant.slug` conservando UUID en JWT, claves y contadores únicos por empresa, 153 rutas protegidas con casos A/B reales, trabajos de fondo con `tenantScope` por empresa activa y bootstrap del rol RLS para una base SaaS nueva.
