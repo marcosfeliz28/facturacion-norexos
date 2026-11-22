@@ -338,6 +338,7 @@ export default defineConfig({
       "tests/config-rates-survey-language.test.ts",
       "tests/auditoria-lote-a.test.ts",
       "tests/respaldo-externo.test.ts",
+      "tests/hallazgos-qa-22nov.test.ts",
     ],
   },
 });
