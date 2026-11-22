@@ -199,3 +199,7 @@ Límite propio de todo punto de venta (no es un error): la venta que nunca se re
 - Cualquier usuario con `expense:write` registra gastos en un paso (`admin.ts` ~720-790); queda en bitácora. Arreglo: aprobación de la dueña por encima de un monto [DECISIÓN DUEÑA: monto].
 
 Correcciones a DeepSeek (los 3 verificadores coinciden): la cajera no puede cambiar el precio (#4), la tasa del dólar la fija solo la dueña y se guarda en cada pago (#14), el servidor aplica la promoción (#19), el cierre es ciego y exige conteo (#22), el NCF lo asigna el servidor (#26), devolver en efectivo una venta con tarjeta sí genera alerta alta (#7) y solo la dueña aprueba anulaciones (#1).
+
+### 28. MEDIA — Venta sin conexión rechazada si el reloj del equipo va adelantado (caso IL-09)
+- La venta sin conexión toma como fecha el `capturedAt` del equipo. `cashLock` (`sales.ts` ~558-563) la rechaza si es mayor que la hora del servidor, sin margen: con el reloj 2 s adelantado la venta cae en conflicto («no corresponde al horario de esta caja») y requiere revisión de gerencia. `local-license.ts` ya usa una tolerancia de 5 minutos para el mismo problema.
+- Arreglo: tolerancia de unos minutos (como `CLOCK_TOLERANCE`) y guardar también la hora del servidor al recibirla.
