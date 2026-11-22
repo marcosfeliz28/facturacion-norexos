@@ -7255,14 +7255,42 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
   });
 
   it("Tienda-ajustes: sucursal, segundo teléfono, logo, impresión automática y tasas del día", async () => {
-    // PNG real de 1×1: la API comprueba la firma de la imagen.
+    // PNG real de 1×1. Para probar el límite sin fabricar un archivo dañado,
+    // se rellena con un chunk tEXt auxiliar y su CRC correcto: IHDR/IDAT/zlib
+    // permanecen íntegros y el resultado mide exactamente lo solicitado.
     const png =
       "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=";
-    const pngBytes = (size: number) =>
-      Buffer.concat([
-        Buffer.from("89504e470d0a1a0a", "hex"),
-        Buffer.alloc(size - 8, 1),
+    const crc32 = (bytes: Buffer) => {
+      let crc = 0xffffffff;
+      for (const byte of bytes) {
+        crc ^= byte;
+        for (let bit = 0; bit < 8; bit += 1)
+          crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+      }
+      return (crc ^ 0xffffffff) >>> 0;
+    };
+    const pngBytes = (size: number) => {
+      const base = Buffer.from(png.slice(png.indexOf(",") + 1), "base64");
+      const iendOffset = base.length - 12;
+      const dataLength = size - base.length - 12;
+      if (dataLength < 3)
+        throw new Error("El tamaño pedido no admite el chunk tEXt.");
+      const type = Buffer.from("tEXt");
+      const data = Buffer.concat([
+        Buffer.from("qa\0"),
+        Buffer.alloc(dataLength - 3, 0x20),
       ]);
+      const chunk = Buffer.alloc(12 + dataLength);
+      chunk.writeUInt32BE(dataLength, 0);
+      type.copy(chunk, 4);
+      data.copy(chunk, 8);
+      chunk.writeUInt32BE(crc32(Buffer.concat([type, data])), 8 + dataLength);
+      return Buffer.concat([
+        base.subarray(0, iendOffset),
+        chunk,
+        base.subarray(iendOffset),
+      ]);
+    };
     const saved = await must(
       "/settings",
       {

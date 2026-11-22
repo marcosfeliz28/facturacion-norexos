@@ -61,6 +61,7 @@ import {
 import { RequestRateLimitService } from "./rate-limit";
 import { applyUsdRate } from "./usd-rate";
 import { promotionCostFloor } from "./inventory";
+import { isValidPng } from "./png-validator";
 
 const customerSchema = z.object({
   creditLimit: amount.optional(),
@@ -175,8 +176,12 @@ const receivableShiftLimit = (data: Record<string, unknown> | undefined) =>
     : RECEIVABLE_SHIFT_LIMIT;
 function checkLogo(logo: string) {
   const [head, data] = logo.split(",");
-  if (imageType(Buffer.from(data, "base64")) !== head.slice(11, -7))
+  const buffer = Buffer.from(data, "base64");
+  const type = imageType(buffer);
+  if (type !== head.slice(11, -7))
     bad("El logo debe ser una imagen PNG, JPEG, WebP o GIF.");
+  if (type === "png" && !isValidPng(buffer))
+    bad("El archivo PNG del logo está dañado o no es válido.");
 }
 // La bitácora no guarda la imagen completa, sólo que cambió.
 const auditSettings = (data: any) =>
@@ -1057,6 +1062,8 @@ export class AdminController {
       bad("El logo debe pesar como máximo 200 KB.");
     const type = imageType(file.buffer);
     if (!type) bad("El logo debe ser una imagen PNG, JPEG, WebP o GIF.");
+    if (type === "png" && !isValidPng(file.buffer))
+      bad("El archivo PNG del logo está dañado o no es válido.");
     const logo = `data:image/${type};base64,${file.buffer.toString("base64")}`;
     return this.db.$transaction(async (tx) => {
       const row = await tx.settings.findUniqueOrThrow({
