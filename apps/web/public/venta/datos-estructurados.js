@@ -12,8 +12,8 @@
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: "DOP",
-      lowPrice: "1,250",
-      highPrice: "7,000",
+      lowPrice: "1250",
+      highPrice: "7000",
       offerCount: 4,
     },
   };

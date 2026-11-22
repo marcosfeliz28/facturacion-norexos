@@ -1,5 +1,12 @@
 # Resultados de ChatGPT NUBE y ChatGPT PC
 
+## 2026-11-22 · ChatGPT NUBE · revisión N1 del lote 1 de `/venta/`
+
+- **Rama y alcance:** `chatgpt-nube/venta-lote1-n1`, sobre la entrega aprobada `398878c5155f538883818da13044410f79b628b6`; orden N1 leída en `origin/nexora-cloud` `29407955303b39f980e4a2448655f3509fd72e57`.
+- Se retiraron las comas de `lowPrice`/`highPrice` en el JSON-LD y se fijó la URL OG absoluta con dimensiones 1200 × 630. No se tocó `og.png`, que pertenece a Dot, ni se resolvieron las decisiones pendientes de Marcos.
+- **Prueba:** roja con la metadata anterior y verde después; 7/7 contratos focales de metadata/CSP. Tipos y ESLint pasan. La suite completa dejó 1,812 pruebas aprobadas y 10 omitidas, con un único fallo heredado en `product-route-lote19-postgres.test.ts:288`; el mismo fallo se reproduce en la rama original limpia `398878c5`.
+- **Autoauditoría:** cambio limitado a metadata, regresión e informes. Sin API, base, cobros, producción, Render, credenciales, mezcla ni despliegue. El SHA y los tres trabajos CI se comprueban tras la única publicación.
+
 ## 2026-11-21 · ChatGPT NUBE · lote 1 de mejoras de `/venta/`
 
 - **Orden/base/rama:** `ORDEN_VENTA_50_MEJORAS_21NOV.md`; rama `chatgpt-nube/venta-lote1` creada desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`. No se mezcló ni desplegó.

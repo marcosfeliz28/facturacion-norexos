@@ -1,5 +1,14 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-22 · Revisión N1 del lote 1 de `/venta/`
+
+- **Orden/base/rama:** revisión N1 de `ORDEN_VENTA_50_MEJORAS_21NOV.md`, publicada en `origin/nexora-cloud` `29407955303b39f980e4a2448655f3509fd72e57`; corrección aislada `chatgpt-nube/venta-lote1-n1` sobre la entrega aprobada `398878c5155f538883818da13044410f79b628b6`.
+- **Arreglo mínimo:** `AggregateOffer` usa `lowPrice: "1250"` y `highPrice: "7000"`, sin separadores de miles. `og:image` apunta a `https://nexora-saas-web.onrender.com/venta/og.png` y declara `1200` × `630`. La imagen continúa bajo propiedad de Dot y no se añadió ni modificó aquí.
+- **Regresión roja → verde:** la prueba focal falló antes en la URL OG antigua; después aprobaron 7/7 pruebas de metadata y CSP. El control de marca sigue prohibiendo «Nexora» en el contenido y exceptúa únicamente la URL exacta exigida por la revisión.
+- **Verificación local:** Prisma se generó solo en el worktree. TypeScript y ESLint aprobaron. La suite completa ejecutó 1,812 pruebas aprobadas y 10 omitidas, pero una prueba ajena falló: `product-route-lote19-postgres.test.ts:288` recibió un informe vacío en vez de `FS-EMPRESAB`. La repetición focal falla igual en la rama original limpia `398878c5`, por lo que es un bloqueo heredado y no se corrigió fuera de alcance.
+- **Autoauditoría y límites:** solo se tocaron dos archivos públicos de metadata, su regresión y los dos informes. No se tocaron API, imagen de Dot, decisiones de prueba/piloto/WhatsApp, base, cobros, Render, producción ni credenciales; no hubo mezcla ni despliegue.
+- **CI final:** se comprobará sobre el SHA de la única publicación; el fallo heredado anterior queda registrado y no se oculta.
+
 ## 2026-11-21 · Lote 1 de mejoras de `/venta/`
 
 - **Rama/base:** `chatgpt-nube/venta-lote1`, desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b` por orden de `ORDEN_VENTA_50_MEJORAS_21NOV.md`.
