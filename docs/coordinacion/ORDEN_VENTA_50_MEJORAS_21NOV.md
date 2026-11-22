@@ -42,3 +42,16 @@ Datos reales, no inventar (fuente `apps/api/src/billing-plans.ts` y `platform-ai
 9. **Pie** en columnas (Marca, Secciones, Contacto, Legal). Sin correo ni dominio hasta que Marcos los fije.
 10. Bloque corto «¿Necesitas más sucursales o integración? Habla con ventas».
 No: testimonios, logos, cifras de clientes ni urgencia (sin datos reales).
+
+## Decisiones de Marcos (22-nov) y orden de calidad para ChatGPT nube + Dot
+1. **Solo prueba de 7 días.** Quitar la sección «Piloto acompañado de 60 días» y toda mención al piloto. CTA principal: «Probar 7 días gratis».
+2. **WhatsApp de ventas: 18296101655** (RD +1 829-610-1655). Ponerlo en `whatsapp.js` (`WHATSAPP_NUMERO = "18296101655"`) o directo en los enlaces `https://wa.me/18296101655?text=...`. Botón flotante de WhatsApp en móvil.
+3. **Marcos no aprueba el diseño actual: quiere más calidad.** Rehacer el visual (sobre `venta-lote1-n1` + lote 1b), nivel SaaS B2B de primera (referencia de estilo: Linear, Stripe, Vercel; sin copiar):
+   - Héroe en 2 columnas: texto + CTA a la izquierda; a la derecha una **captura real del tablero de Norexos** (Dot la toma de la app con datos de demostración) en marco de navegador, perspectiva ligera y sombra suave.
+   - Sistema de diseño: violeta #6d28d9 como acento, neutros oscuros con más profundidad (fondo con malla de gradiente sutil o grid fino), Inter/Manrope, radios 16 px, bordes 1 px, sombras multicapa.
+   - Funciones en **bento** asimétrico, cada bloque con un mini visual propio (ticket, gráfico de ventas, alerta de margen, inventario), no solo íconos.
+   - Planes: tarjetas con alturas iguales, botón alineado abajo, plan Pro elevado con «Más popular», montos grandes con tabular-nums.
+   - Microinteracciones suaves (150–250 ms), revelado al hacer scroll, respetando prefers-reduced-motion.
+   - Imagen OG 1200×630 en `/venta/og.png`.
+   - Entregar capturas en celular (390 px) y computadora (1366 px) antes de pedir revisión.
+   Reglas igual: sin scripts en línea, sin API/BD/dinero, sin testimonios ni cifras inventadas.
