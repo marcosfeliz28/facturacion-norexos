@@ -28,3 +28,17 @@ Aprobada en contenido (marca, precios = billing-plans.ts, IA 100/250/600/1500, s
 2. **ChatGPT nube:** og:image con URL absoluta (`https://nexora-saas-web.onrender.com/venta/og.png`) apuntando a la imagen de Dot; añadir og:image:width 1200 y height 630.
 3. **Dot:** entregar `apps/web/public/venta/og.png` 1200×630 (B2).
 4. Espera a Marcos: ¿prueba de 7 días, piloto de 60 días o ambos? y número de WhatsApp (va en `whatsapp.js`).
+
+## Lote 1b para ChatGPT nube (segunda lista de Marcos, 22-nov) — sobre `chatgpt-nube/venta-lote1-n1`
+Datos reales, no inventar (fuente `apps/api/src/billing-plans.ts` y `platform-ai-packs.ts`):
+1. **Diferenciar planes** en cada tarjeta: Autoservicio 1 sucursal · 1 caja · 2 usuarios · 100 IA; Básico 1 · 2 · 3 · 250; Pro 2 · 6 · 10 · 600; Premium 5 · 20 · 30 · 1,500. Una micro-línea distinta por plan.
+2. **Precios**: «Precios en RD$, mensuales» y `font-variant-numeric: tabular-nums` en todos los montos.
+3. **Paquetes extra de IA**: RD$399 = 100 (RD$3.99 c/u) y RD$999 = 300 (RD$3.33 c/u, ahorra 17 %); botón «Pedir paquete» con WhatsApp prellenado; vigencia: solo el mes en que se acreditan.
+4. **Al agotar la IA**: «Te avisamos; el resto del sistema sigue funcionando igual y puedes pedir un paquete extra.»
+5. **Qué hace la IA**: 3 ejemplos (qué se vende más, resumen del día, alertas de margen bajo).
+6. **Navegación con anclas**: Planes · Paquetes IA · Pagos · Preguntas · Contacto.
+7. **Pagos** como 3 tarjetas (transferencia, efectivo, tarjeta en local) y frase positiva en vez de «esta página no captura tarjetas».
+8. **WhatsApp prellenado por plan** con el nombre y el monto del plan.
+9. **Pie** en columnas (Marca, Secciones, Contacto, Legal). Sin correo ni dominio hasta que Marcos los fije.
+10. Bloque corto «¿Necesitas más sucursales o integración? Habla con ventas».
+No: testimonios, logos, cifras de clientes ni urgencia (sin datos reales).
