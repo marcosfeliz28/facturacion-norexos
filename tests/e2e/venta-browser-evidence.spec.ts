@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./apoyo";
 
 test.use({ deviceScaleFactor: 1, serviceWorkers: "block" });
 
@@ -53,11 +53,15 @@ for (const { nombre, width, height } of vistas) {
     // El reporte y el artifact heredado incluyen esta misma captura local.
     const archivo = `venta-${nombre}-${width}x${height}.png`;
     const path = testInfo.outputPath(archivo);
-    await page.screenshot({ path, scale: "css" });
+    await page.screenshot({ path: testInfo.outputPath(archivo), scale: "css" });
     await testInfo.attach(archivo, { path, contentType: "image/png" });
     const completa = `venta-${nombre}-completa.png`;
     const rutaCompleta = testInfo.outputPath(completa);
-    await page.screenshot({ path: rutaCompleta, fullPage: true, scale: "css" });
+    await page.screenshot({
+      path: testInfo.outputPath(completa),
+      fullPage: true,
+      scale: "css",
+    });
     await testInfo.attach(completa, {
       path: rutaCompleta,
       contentType: "image/png",
