@@ -91,3 +91,9 @@ description: Lecciones operativas de Norexos 1 (cómo hacer las cosas rápido y 
 - Un mensaje de la dueña que llega a mitad de un workflow lo ven los agentes: «déjalo en 20» (gasto IA) lo tomaron como «20 pruebas». Repetir la meta numérica explícita en el prompt.
 - Antes de commitear en la copia principal, mirar `git branch --show-current`: estaba en `fotos-fajas` y el push creó esa rama en remoto. Commits míos solo en worktrees de la rama correcta.
 - Una prueba e2e de evidencia fija el nombre de la imagen: si ChatGPT cambia el recurso, actualizar la prueba (falla solo en verify, a los 36 min).
+
+## 22-nov (noche)
+- Tocar `apps/web/src/Dashboard.tsx` rompe `tests/inicio-integrado.test.ts` (hash de preservación). Solución: guardar los cambios como pares antes/después en `docs/auditoria-ui/<NOMBRE>_REVERSIBLE.json` y sumarlos a `reverseDd05` en `tests/dd05-preservation.ts`. Ver `INICIO-PORTALES_REVERSIBLE.json`.
+- Si el contenedor se reinicia, la copia local se cae: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /tmp/pgdata -o '-p 5435 -k /tmp' -l /tmp/pg.log start"` y luego el `start.sh` del scratchpad.
+- Antes de desplegar solo web: comparar el último commit desplegado de la API con `git diff --stat <commit> HEAD -- apps/api packages`; si está vacío, basta la web.
+- Verificar lo que traen otras IA antes de aplicarlo: en la fase 1, 6 de 20 afirmaciones de DeepSeek eran falsas o inexactas (NCF, cookies, WhatsApp, TuFacturaRD).
