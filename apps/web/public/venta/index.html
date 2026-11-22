@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Organiza ventas, inventario y operación con Norexos. Compara cuatro planes mensuales y solicita acceso para tu negocio."
+      content="Norexos organiza ventas, inventario y decisiones con IA. Compara cuatro planes mensuales y prueba 7 días gratis."
     />
     <meta property="og:type" content="website" />
     <meta
@@ -14,7 +14,7 @@
     />
     <meta
       property="og:description"
-      content="Compara cuatro planes mensuales de Norexos y solicita acceso para tu negocio."
+      content="Compara cuatro planes mensuales de Norexos y prueba 7 días gratis."
     />
     <meta
       property="og:image"
@@ -22,647 +22,610 @@
     />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta name="theme-color" content="#07131f" />
+    <meta name="theme-color" content="#09090b" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <title>Norexos | Punto de venta, inventario e IA</title>
     <style>
       :root {
         color-scheme: dark;
-        --background: #07131f;
-        --surface: #102438;
-        --surface-raised: #17324b;
-        --border: #52728f;
-        --text: #f7fbff;
-        --muted: #c7d6e2;
-        --accent: #38e6be;
-        --accent-strong: #21c9a3;
-        --accent-ink: #041b16;
-        --focus: #ffd166;
-        --radius: 1.25rem;
-        --shadow: 0 1.25rem 3.5rem rgba(0, 0, 0, 0.3);
+        --bg: #09090b;
+        --panel: #15151b;
+        --border: #30303a;
+        --text: #fafafa;
+        --muted: #b9b9c5;
+        --violet: #6d28d9;
+        --violet2: #8b5cf6;
+        --focus: #fbbf24;
+        --radius: 1rem;
+        --shadow: 0 24px 70px rgba(0, 0, 0, 0.42);
       }
-
-      *,
-      *::before,
-      *::after {
+      * {
         box-sizing: border-box;
       }
-
       html {
         scroll-behavior: smooth;
       }
-
       body {
         min-width: 20rem;
         margin: 0;
         background:
           radial-gradient(
-            circle at 85% 5%,
-            rgba(56, 230, 190, 0.16),
-            transparent 22rem
+            circle at 80% 3%,
+            rgba(109, 40, 217, 0.22),
+            transparent 28rem
           ),
-          radial-gradient(
-            circle at 5% 36%,
-            rgba(81, 135, 255, 0.13),
-            transparent 24rem
+          linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+          linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.025) 1px,
+            transparent 1px
           ),
-          var(--background);
+          var(--bg);
+        background-size:
+          auto,
+          3rem 3rem,
+          3rem 3rem,
+          auto;
         color: var(--text);
         font-family:
           Inter,
+          Manrope,
           ui-sans-serif,
           system-ui,
           -apple-system,
-          BlinkMacSystemFont,
           "Segoe UI",
           sans-serif;
         font-size: 1rem;
-        line-height: 1.6;
+        line-height: 1.55;
       }
-
       a {
         color: inherit;
       }
-
-      a:focus-visible {
-        border-radius: 0.4rem;
+      a:focus-visible,
+      button:focus-visible,
+      summary:focus-visible {
         outline: 0.2rem solid var(--focus);
         outline-offset: 0.2rem;
       }
-
+      .container {
+        width: min(70rem, calc(100% - 2rem));
+        margin: auto;
+      }
       .skip-link {
         position: fixed;
+        z-index: 20;
         top: 0.5rem;
         left: 0.5rem;
-        z-index: 10;
-        min-height: 2.75rem;
-        padding: 0.65rem 1rem;
+        padding: 0.7rem 1rem;
         translate: 0 -150%;
         border-radius: 0.6rem;
         background: var(--focus);
-        color: #1d1600;
+        color: #181000;
         font-weight: 800;
       }
-
       .skip-link:focus {
         translate: 0;
       }
-
-      .container {
-        width: min(70rem, calc(100% - 2rem));
-        margin-inline: auto;
-      }
-
       .site-header {
-        border-bottom: 1px solid rgba(82, 114, 143, 0.55);
-        background: rgba(7, 19, 31, 0.92);
+        position: sticky;
+        z-index: 10;
+        top: 0;
+        border-bottom: 1px solid var(--border);
+        background: rgba(9, 9, 11, 0.88);
+        backdrop-filter: blur(16px);
       }
-
-      .site-header .container {
+      .header-inner {
         display: flex;
+        min-height: 4.5rem;
         align-items: center;
         justify-content: space-between;
-        min-height: 4.5rem;
         gap: 1rem;
       }
-
       .brand {
-        display: inline-flex;
-        min-height: 2.75rem;
-        align-items: center;
-        text-decoration: none;
-        font-size: 1.15rem;
         font-weight: 900;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.08em;
+        text-decoration: none;
       }
-
+      .desktop-nav {
+        display: none;
+        gap: 1.1rem;
+      }
+      .desktop-nav a,
+      .footer-links a {
+        color: var(--muted);
+        font-weight: 700;
+        text-decoration: none;
+      }
       .header-actions {
         display: flex;
+        gap: 0.4rem;
+      }
+      .lang-button {
+        min-width: 2.75rem;
+        min-height: 2.75rem;
+        border: 1px solid var(--border);
+        border-radius: 0.65rem;
+        background: transparent;
+        color: var(--muted);
+        font-weight: 800;
+      }
+      .lang-button[aria-pressed="true"] {
+        border-color: var(--violet2);
+        color: var(--text);
+      }
+      section {
+        padding-block: 4.5rem;
+      }
+      .hero {
+        padding-block: clamp(4rem, 9vw, 7rem);
+      }
+      .hero-grid {
+        display: grid;
+        gap: 2.5rem;
         align-items: center;
+      }
+      .eyebrow {
+        margin: 0 0 0.8rem;
+        color: #c4b5fd;
+        font-size: 0.82rem;
+        font-weight: 900;
+        letter-spacing: 0.13em;
+        text-transform: uppercase;
+      }
+      .hero h1,
+      .section-heading h2 {
+        margin: 0;
+        line-height: 1.02;
+        letter-spacing: -0.045em;
+      }
+      .hero h1 {
+        max-width: 12ch;
+        font-size: clamp(2.7rem, 10vw, 5.4rem);
+      }
+      .hero-copy {
+        max-width: 38rem;
+        margin: 1.25rem 0 0;
+        color: var(--muted);
+        font-size: clamp(1.05rem, 2vw, 1.25rem);
+      }
+      .hero-actions,
+      .contact-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-top: 1.6rem;
+      }
+      .button {
+        display: inline-flex;
+        min-height: 3.1rem;
+        align-items: center;
+        justify-content: center;
+        padding: 0.75rem 1.15rem;
+        border: 1px solid var(--violet2);
+        border-radius: 0.8rem;
+        background: linear-gradient(135deg, var(--violet), #7c3aed);
+        box-shadow: 0 10px 28px rgba(109, 40, 217, 0.3);
+        font-weight: 850;
+        text-align: center;
+        text-decoration: none;
+        transition:
+          transform 180ms ease,
+          filter 180ms ease;
+      }
+      .button:hover {
+        transform: translateY(-2px);
+        filter: brightness(1.12);
+      }
+      .button-secondary {
+        border-color: var(--border);
+        background: rgba(255, 255, 255, 0.025);
+        box-shadow: none;
+      }
+      .helper,
+      .section-note {
+        color: var(--muted);
+        font-size: 0.88rem;
+      }
+      .browser-frame {
+        overflow: hidden;
+        border: 1px solid #3b3b48;
+        border-radius: var(--radius);
+        background: #0d0d12;
+        box-shadow: var(--shadow);
+      }
+      .browser-bar {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--border);
+        background: #17171d;
+      }
+      .dot {
+        width: 0.65rem;
+        height: 0.65rem;
+        border-radius: 50%;
+        background: #575762;
+      }
+      .address {
+        height: 1.7rem;
+        flex: 1;
+        margin-left: 0.4rem;
+        border: 1px solid var(--border);
+        border-radius: 0.45rem;
+        background: #0d0d12;
+      }
+      .dashboard-preview {
+        display: grid;
+        grid-template-columns: 4rem 1fr;
+        min-height: 23rem;
+      }
+      .preview-nav {
+        padding: 1rem 0.65rem;
+        border-right: 1px solid var(--border);
+      }
+      .nav-mark {
+        height: 2.25rem;
+        margin-bottom: 0.6rem;
+        border-radius: 0.55rem;
+        background: #24242c;
+      }
+      .nav-mark.active {
+        background: var(--violet);
+      }
+      .preview-main {
+        padding: 1rem;
+      }
+      .preview-head {
+        display: flex;
+        justify-content: space-between;
+      }
+      .skeleton {
+        display: block;
+        border-radius: 0.5rem;
+        background: #30303a;
+      }
+      .skeleton.title {
+        width: 42%;
+        height: 1.25rem;
+      }
+      .skeleton.action {
+        width: 6rem;
+        height: 2rem;
+        background: var(--violet);
+      }
+      .preview-cards {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.7rem;
+        margin-top: 1rem;
+      }
+      .preview-card {
+        min-height: 5rem;
+        padding: 0.7rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: #18181f;
+      }
+      .preview-chart {
+        height: 8rem;
+        margin-top: 0.8rem;
+        border: 1px solid var(--border);
+        border-radius: 0.75rem;
+        background: linear-gradient(
+          145deg,
+          transparent 45%,
+          var(--violet2) 46%,
+          var(--violet2) 48%,
+          rgba(109, 40, 217, 0.18) 49%
+        );
+      }
+      .preview-note {
+        color: var(--muted);
+        font-size: 0.76rem;
+        text-align: center;
+      }
+      .section-heading {
+        max-width: 44rem;
+        margin: 0 auto 2.2rem;
+        text-align: center;
+      }
+      .section-heading h2 {
+        font-size: clamp(2rem, 7vw, 3.5rem);
+      }
+      .section-heading p {
+        color: var(--muted);
+      }
+      .bento,
+      .plans,
+      .packs,
+      .payments,
+      .ai-examples {
+        display: grid;
         gap: 1rem;
       }
-
-      /* Revelado suave de secciones: solo transform y opacity, 180 ms. */
+      .bento-card,
+      .step-card,
+      .plan-card,
+      .pack-card,
+      .payment-card,
+      .faq-list details,
+      .custom-card {
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        background: linear-gradient(
+          145deg,
+          rgba(24, 24, 31, 0.96),
+          rgba(14, 14, 18, 0.96)
+        );
+        box-shadow: 0 12px 35px rgba(0, 0, 0, 0.22);
+      }
+      .bento-card,
+      .step-card {
+        min-height: 12rem;
+        padding: 1.35rem;
+      }
+      .bento-card h3,
+      .step-card h3,
+      .pack-card h3,
+      .payment-card h3 {
+        margin: 0;
+      }
+      .bento-card p,
+      .step-card p,
+      .pack-card p,
+      .payment-card p {
+        color: var(--muted);
+      }
+      .ticket {
+        margin: 1rem auto 0;
+        padding: 1rem;
+        border: 1px dashed #656572;
+        border-radius: 0.7rem;
+        background: #f4f4f5;
+        color: #18181b;
+      }
+      .ticket-line {
+        display: flex;
+        justify-content: space-between;
+        padding: 0.25rem 0;
+        border-bottom: 1px solid #d4d4d8;
+      }
+      .bars {
+        display: flex;
+        height: 5rem;
+        align-items: flex-end;
+        gap: 0.5rem;
+      }
+      .bars span {
+        flex: 1;
+        border-radius: 0.3rem 0.3rem 0 0;
+        background: linear-gradient(var(--violet2), var(--violet));
+      }
+      .alert-preview {
+        padding: 1rem;
+        border: 1px solid #713f12;
+        border-radius: 0.7rem;
+        background: #261b0c;
+        color: #fde68a;
+      }
+      .inventory-row {
+        display: grid;
+        grid-template-columns: 2rem 1fr auto;
+        align-items: center;
+        gap: 0.6rem;
+        margin-top: 0.7rem;
+      }
+      .product-thumb {
+        height: 2rem;
+        border-radius: 0.4rem;
+        background: #30303a;
+      }
+      .status {
+        color: #c4b5fd;
+        font-size: 0.8rem;
+        font-weight: 800;
+      }
+      .plan-card {
+        display: flex;
+        flex-direction: column;
+        padding: 1.35rem;
+      }
+      .plan-card.featured {
+        border-color: var(--violet2);
+        box-shadow: 0 20px 55px rgba(109, 40, 217, 0.22);
+      }
+      .popular-badge,
+      .save-badge {
+        align-self: flex-start;
+        padding: 0.3rem 0.6rem;
+        border-radius: 999px;
+        background: var(--violet);
+        font-size: 0.78rem;
+        font-weight: 900;
+      }
+      .plan-card h3 {
+        margin: 0.7rem 0 0;
+        font-size: 1.35rem;
+      }
+      .plan-line {
+        min-height: 3rem;
+        margin: 0.45rem 0 0;
+        color: #d8b4fe;
+        font-weight: 750;
+      }
+      .price {
+        margin: 1rem 0 0;
+        font-size: 2.15rem;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: -0.04em;
+      }
+      .price small {
+        color: var(--muted);
+        font-size: 0.8rem;
+        letter-spacing: 0;
+      }
+      .plan-card ul {
+        display: grid;
+        gap: 0.55rem;
+        margin: 1.15rem 0 1.5rem;
+        padding: 0;
+        list-style: none;
+        color: var(--muted);
+      }
+      .plan-card li::before {
+        margin-right: 0.45rem;
+        color: #a78bfa;
+        content: "✓";
+      }
+      .plan-card .button {
+        margin-top: auto;
+      }
+      .pack-card,
+      .payment-card {
+        padding: 1.35rem;
+      }
+      .pack-price {
+        font-size: 2rem;
+        font-weight: 900;
+        font-variant-numeric: tabular-nums;
+      }
+      .ai-status,
+      .ai-example {
+        margin-top: 1rem;
+        padding: 1.15rem;
+        border: 1px solid #4c1d95;
+        border-radius: var(--radius);
+        background: rgba(76, 29, 149, 0.18);
+      }
+      .ai-status p,
+      .ai-example p {
+        margin: 0.4rem 0 0;
+        color: var(--muted);
+      }
+      .ai-example {
+        border-left: 3px solid var(--violet2);
+        background: #15151b;
+      }
+      .ai-example h3 {
+        margin: 0;
+      }
+      .faq-list {
+        display: grid;
+        gap: 0.75rem;
+        max-width: 52rem;
+        margin: auto;
+      }
+      .faq-list summary {
+        min-height: 3.2rem;
+        padding: 1rem;
+        cursor: pointer;
+        font-weight: 850;
+      }
+      .faq-list p {
+        margin: 0;
+        padding: 0 1rem 1rem;
+        color: var(--muted);
+      }
+      .custom-card {
+        padding: clamp(1.5rem, 5vw, 2.5rem);
+        text-align: center;
+      }
+      .custom-card h2 {
+        margin: 0;
+      }
+      .site-footer {
+        padding-block: 3rem;
+        border-top: 1px solid var(--border);
+      }
+      .footer-grid {
+        display: grid;
+        gap: 1.5rem;
+      }
+      .footer-column h3 {
+        margin: 0 0 0.55rem;
+      }
+      .footer-links {
+        display: grid;
+        gap: 0.5rem;
+      }
+      .whatsapp-float {
+        position: fixed;
+        z-index: 12;
+        right: 1rem;
+        bottom: 1rem;
+        display: grid;
+        width: 3.5rem;
+        height: 3.5rem;
+        place-items: center;
+        border: 1px solid #86efac;
+        border-radius: 50%;
+        background: #22c55e;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+        color: #052e16;
+        font-weight: 950;
+        text-decoration: none;
+      }
       .reveal {
         opacity: 0;
-        transform: translateY(8px);
+        transform: translateY(10px);
         transition:
-          opacity 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
-          transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+          opacity 180ms ease,
+          transform 180ms ease;
       }
-
       .reveal.is-visible {
         opacity: 1;
         transform: none;
       }
-
+      @media (min-width: 40rem) {
+        .hero-actions,
+        .contact-actions {
+          flex-direction: row;
+        }
+        .packs {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .payments,
+        .ai-examples {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .footer-grid {
+          grid-template-columns: 1.4fr repeat(3, 1fr);
+        }
+      }
+      @media (min-width: 52rem) {
+        .desktop-nav {
+          display: flex;
+        }
+        .hero-grid {
+          grid-template-columns: 0.9fr 1.1fr;
+        }
+        .bento,
+        .plans {
+          grid-template-columns: repeat(2, 1fr);
+        }
+      }
+      @media (min-width: 70rem) {
+        .plans {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .plan-card.featured {
+          transform: translateY(-0.75rem);
+        }
+      }
       @media (prefers-reduced-motion: reduce) {
         .reveal {
           opacity: 1;
           transform: none;
           transition: none;
         }
-      }
-
-      .lang-switch {
-        display: inline-flex;
-        gap: 0.25rem;
-      }
-
-      .lang-button {
-        min-width: 2.75rem;
-        min-height: 2.75rem;
-        border: 1px solid rgba(82, 114, 143, 0.55);
-        border-radius: 0.5rem;
-        background: transparent;
-        color: var(--muted);
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      .lang-button[aria-pressed="true"] {
-        color: var(--text, #f5f5f7);
-        border-color: currentColor;
-      }
-
-      .header-link {
-        display: inline-flex;
-        min-height: 2.75rem;
-        align-items: center;
-        color: var(--muted);
-        font-weight: 700;
-        text-underline-offset: 0.25rem;
-      }
-
-      .hero {
-        padding-block: clamp(3.5rem, 10vw, 7rem) clamp(3rem, 8vw, 5.5rem);
-        text-align: center;
-      }
-
-      .eyebrow {
-        margin: 0 0 0.75rem;
-        color: var(--accent);
-        font-size: 0.875rem;
-        font-weight: 900;
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-      }
-
-      h1,
-      h2,
-      h3,
-      p {
-        overflow-wrap: anywhere;
-      }
-
-      h1 {
-        max-width: 15ch;
-        margin: 0 auto;
-        font-size: clamp(2.35rem, 11vw, 5.4rem);
-        line-height: 0.98;
-        letter-spacing: -0.055em;
-      }
-
-      .hero-copy {
-        max-width: 42rem;
-        margin: 1.4rem auto 0;
-        color: var(--muted);
-        font-size: clamp(1.05rem, 3vw, 1.25rem);
-      }
-
-      .hero-actions {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.75rem;
-        max-width: 32rem;
-        margin: 1.75rem auto 0;
-      }
-
-      .hero-actions .button {
-        width: 100%;
-        margin-top: 0;
-      }
-
-      .button {
-        display: inline-flex;
-        min-height: 3rem;
-        align-items: center;
-        justify-content: center;
-        margin-top: 1.75rem;
-        padding: 0.75rem 1.25rem;
-        border: 2px solid var(--accent);
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--accent-ink);
-        font-weight: 900;
-        text-align: center;
-        text-decoration: none;
-        transition:
-          background-color 160ms ease,
-          border-color 160ms ease,
-          transform 160ms ease;
-      }
-
-      .button:hover {
-        border-color: #73f6d7;
-        background: #73f6d7;
-        transform: translateY(-2px);
-      }
-
-      .button-secondary {
-        margin-top: 0;
-        border-color: var(--border);
-        background: transparent;
-        color: var(--text);
-      }
-
-      .button-secondary:hover {
-        border-color: var(--accent);
-        background: rgba(56, 230, 190, 0.1);
-      }
-
-      .helper {
-        max-width: 38rem;
-        margin: 0.85rem auto 0;
-        color: var(--muted);
-        font-size: 0.875rem;
-      }
-
-      section {
-        padding-block: 3.5rem;
-      }
-
-      .section-heading {
-        max-width: 42rem;
-        margin: 0 auto 2rem;
-        text-align: center;
-      }
-
-      .section-heading h2 {
-        margin: 0;
-        font-size: clamp(1.9rem, 7vw, 3.2rem);
-        line-height: 1.08;
-        letter-spacing: -0.035em;
-      }
-
-      .section-heading p {
-        margin: 0.8rem 0 0;
-        color: var(--muted);
-      }
-
-      .plans {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 1rem;
-      }
-
-      .steps-grid,
-      .payment-steps {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 1rem;
-      }
-
-      .step-card,
-      .payment-step {
-        min-width: 0;
-        padding: 1.25rem;
-        border: 1px solid var(--border);
-        border-radius: 1rem;
-        background: rgba(16, 36, 56, 0.82);
-      }
-
-      .step-number {
-        display: inline-grid;
-        width: 2.25rem;
-        height: 2.25rem;
-        place-items: center;
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--accent-ink);
-        font-weight: 900;
-      }
-
-      .step-card h3,
-      .payment-step h3 {
-        margin: 0.8rem 0 0;
-      }
-
-      .step-card p,
-      .payment-step p {
-        margin: 0.45rem 0 0;
-        color: var(--muted);
-      }
-
-      .plan-card {
-        position: relative;
-        display: flex;
-        min-width: 0;
-        flex-direction: column;
-        padding: 1.35rem;
-        overflow: hidden;
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: linear-gradient(
-          145deg,
-          rgba(23, 50, 75, 0.95),
-          rgba(12, 31, 48, 0.96)
-        );
-        box-shadow: var(--shadow);
-      }
-
-      .plan-card.featured {
-        border-width: 2px;
-        border-color: var(--accent);
-      }
-
-      .popular-badge {
-        align-self: flex-start;
-        margin-bottom: 0.75rem;
-        padding: 0.3rem 0.65rem;
-        border-radius: 999px;
-        background: var(--accent);
-        color: var(--accent-ink);
-        font-size: 0.8rem;
-        font-weight: 900;
-      }
-
-      .plan-card h3 {
-        margin: 0;
-        font-size: 1.4rem;
-      }
-
-      .price {
-        margin: 1rem 0 0;
-        color: var(--text);
-        font-size: clamp(2rem, 11vw, 2.75rem);
-        font-weight: 900;
-        line-height: 1;
-        letter-spacing: -0.045em;
-      }
-
-      .price-period {
-        color: var(--muted);
-        font-size: 0.875rem;
-        font-weight: 700;
-        letter-spacing: 0;
-      }
-
-      .plan-card ul {
-        display: grid;
-        gap: 0.65rem;
-        margin: 1.25rem 0 0;
-        padding: 0;
-        list-style: none;
-      }
-
-      .plan-card li {
-        position: relative;
-        padding-left: 1.6rem;
-        color: var(--muted);
-      }
-
-      .plan-card li::before {
-        position: absolute;
-        top: 0;
-        left: 0;
-        color: var(--accent);
-        content: "✓";
-        font-weight: 900;
-      }
-
-      .plan-card .button {
-        width: 100%;
-        margin-top: auto;
-        translate: 0 1rem;
-      }
-
-      .extras-grid,
-      .payment-grid {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 1rem;
-      }
-
-      .info-card {
-        min-width: 0;
-        padding: 1.25rem;
-        border: 1px solid var(--border);
-        border-radius: 1rem;
-        background: rgba(16, 36, 56, 0.82);
-      }
-
-      .info-card h3 {
-        margin: 0;
-        font-size: 1.2rem;
-      }
-
-      .info-card p {
-        margin: 0.45rem 0 0;
-        color: var(--muted);
-      }
-
-      .extra-price {
-        color: var(--text);
-        font-size: 1.65rem;
-        font-weight: 900;
-      }
-
-      .payment-list {
-        display: grid;
-        grid-template-columns: 1fr;
-        gap: 0.75rem;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
-
-      .payment-list li {
-        min-height: 2.75rem;
-        padding: 0.65rem 0.8rem;
-        border: 1px solid var(--border);
-        border-radius: 0.75rem;
-        background: rgba(7, 19, 31, 0.5);
-        font-weight: 800;
-      }
-
-      .pilot-card {
-        padding: clamp(1.5rem, 6vw, 2.75rem);
-        border: 1px solid var(--accent);
-        border-radius: var(--radius);
-        background: rgba(16, 36, 56, 0.9);
-        text-align: center;
-      }
-
-      .pilot-card h2 {
-        margin: 0;
-        font-size: clamp(1.9rem, 7vw, 3rem);
-      }
-
-      .pilot-card p {
-        max-width: 44rem;
-        margin: 0.9rem auto 0;
-        color: var(--muted);
-      }
-
-      .faq-list {
-        display: grid;
-        gap: 0.75rem;
-        max-width: 50rem;
-        margin: 0 auto;
-      }
-
-      .faq-list details {
-        border: 1px solid var(--border);
-        border-radius: 0.85rem;
-        background: rgba(16, 36, 56, 0.82);
-      }
-
-      .faq-list summary {
-        min-height: 3rem;
-        padding: 0.85rem 1rem;
-        cursor: pointer;
-        font-weight: 900;
-      }
-
-      .faq-list details p {
-        margin: 0;
-        padding: 0 1rem 1rem;
-        color: var(--muted);
-      }
-
-      .closing-card {
-        padding: clamp(1.5rem, 7vw, 3.5rem);
-        border: 1px solid var(--border);
-        border-radius: var(--radius);
-        background: linear-gradient(
-          135deg,
-          rgba(35, 82, 105, 0.9),
-          rgba(15, 49, 63, 0.95)
-        );
-        box-shadow: var(--shadow);
-        text-align: center;
-      }
-
-      .closing-card h2 {
-        margin: 0;
-        font-size: clamp(1.9rem, 7vw, 3rem);
-        line-height: 1.08;
-      }
-
-      .closing-card p {
-        max-width: 38rem;
-        margin: 0.9rem auto 0;
-        color: var(--muted);
-      }
-
-      .contact-actions {
-        display: flex;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 0.75rem;
-        margin-top: 1.5rem;
-      }
-
-      .contact-actions .button {
-        width: 100%;
-        margin-top: 0;
-      }
-
-      .site-footer {
-        padding-block: 2rem;
-        color: var(--muted);
-        text-align: center;
-      }
-
-      .site-footer p {
-        margin: 0;
-      }
-
-      .site-footer a {
-        display: inline-flex;
-        min-height: 2.75rem;
-        align-items: center;
-        color: var(--text);
-        font-weight: 800;
-        text-underline-offset: 0.25rem;
-      }
-
-      @media (min-width: 34rem) {
-        .hero-actions {
-          flex-direction: row;
-          justify-content: center;
-        }
-
-        .hero-actions .button {
-          width: auto;
-        }
-
-        .extras-grid,
-        .payment-list {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .contact-actions {
-          flex-direction: row;
-          justify-content: center;
-        }
-
-        .contact-actions .button {
-          width: auto;
-        }
-      }
-
-      @media (min-width: 48rem) {
-        .steps-grid,
-        .payment-steps {
-          grid-template-columns: repeat(3, minmax(0, 1fr));
-        }
-
-        .plans {
-          grid-template-columns: repeat(2, minmax(0, 1fr));
-        }
-
-        .payment-grid {
-          grid-template-columns: 1.15fr 0.85fr;
-          align-items: stretch;
-        }
-      }
-
-      @media (min-width: 68rem) {
-        .plans {
-          grid-template-columns: repeat(4, minmax(0, 1fr));
-        }
-
-        .plan-card {
-          padding-inline: 1.1rem;
-        }
-
-        .price {
-          font-size: 2.15rem;
-        }
-
-        .price-period,
-        .plan-card .button {
-          white-space: nowrap;
-        }
-
-        .plan-card .button {
-          padding-inline: 0.75rem;
-          font-size: 0.9rem;
-        }
-      }
-
-      @media (prefers-reduced-motion: reduce) {
         html {
           scroll-behavior: auto;
         }
-
         *,
         *::before,
         *::after {
-          scroll-behavior: auto !important;
           transition-duration: 0.01ms !important;
         }
       }
@@ -670,265 +633,306 @@
   </head>
   <body>
     <a class="skip-link" href="#contenido">Saltar al contenido</a>
-
     <header class="site-header">
-      <div class="container">
+      <div class="container header-inner">
         <a class="brand" href="#inicio" aria-label="Norexos, inicio">NOREXOS</a>
+        <nav class="desktop-nav" aria-label="Secciones">
+          <a href="#planes" data-es="Planes" data-en="Plans">Planes</a
+          ><a href="#paquetes-ia" data-es="Paquetes IA" data-en="AI packs"
+            >Paquetes IA</a
+          ><a href="#pagos" data-es="Pagos" data-en="Payments">Pagos</a
+          ><a href="#preguntas" data-es="Preguntas" data-en="Questions"
+            >Preguntas</a
+          ><a href="#contacto" data-es="Contacto" data-en="Contact">Contacto</a>
+        </nav>
         <div class="header-actions">
-          <a
-            class="header-link"
-            href="#preguntas"
-            data-es="Ayuda"
-            data-en="Help"
-            >Ayuda</a
+          <button
+            class="lang-button"
+            data-idioma="es"
+            aria-label="Español"
+            aria-pressed="true"
           >
-          <div class="lang-switch" role="group" aria-label="Idioma">
-            <button
-              type="button"
-              class="lang-button"
-              data-idioma="es"
-              aria-label="Español"
-              aria-pressed="true"
-            >
-              ES
-            </button>
-            <button
-              type="button"
-              class="lang-button"
-              data-idioma="en"
-              aria-label="English"
-              aria-pressed="false"
-            >
-              EN
-            </button>
-          </div>
+            ES</button
+          ><button
+            class="lang-button"
+            data-idioma="en"
+            aria-label="English"
+            aria-pressed="false"
+          >
+            EN
+          </button>
         </div>
       </div>
     </header>
-
     <main id="contenido">
-      <section class="hero" id="inicio" aria-labelledby="titulo-principal">
-        <div class="container">
-          <p
-            class="eyebrow"
-            data-es="Tu operación, en orden"
-            data-en="Your operation, in order"
-          >
-            Tu operación, en orden
-          </p>
-          <h1
-            id="titulo-principal"
-            data-es="Vende con claridad. Decide con datos."
-            data-en="Sell with clarity. Decide with data."
-          >
-            Vende con claridad. Decide con datos.
-          </h1>
-          <p
-            class="hero-copy"
-            data-es="Norexos reúne ventas, inventario y asistencia de IA en una experiencia sencilla para tu negocio."
-            data-en="Norexos brings sales, inventory and AI assistance together in a simple experience for your business."
-          >
-            Norexos reúne ventas, inventario y asistencia de IA en una
-            experiencia sencilla para tu negocio.
-          </p>
-          <div class="hero-actions">
-            <a
-              class="button"
-              href="https://wa.me/?text=Hola%2C%20quiero%20probar%20Norexos%20gratis."
-              target="_blank"
-              rel="noopener noreferrer"
-              data-es="Solicitar prueba de 7 días"
-              data-en="Request a 7-day trial"
-              >Solicitar prueba de 7 días</a
-            >
-            <a
-              class="button button-secondary"
-              href="#como-funciona"
-              data-es="Ver cómo funciona"
-              data-en="See how it works"
-              >Ver cómo funciona</a
-            >
-          </div>
-          <p
-            class="helper"
-            data-es="La prueba de 7 días es por invitación. Confirmaremos disponibilidad y condiciones antes de activarla."
-            data-en="The 7-day trial is invitation-only. We will confirm availability and terms before activating it."
-          >
-            La prueba de 7 días es por invitación. Confirmaremos disponibilidad
-            y condiciones antes de activarla.
-          </p>
-        </div>
-      </section>
-
-      <section id="como-funciona" aria-labelledby="como-funciona-titulo">
-        <div class="container">
-          <div class="section-heading">
+      <section class="hero" id="inicio">
+        <div class="container hero-grid">
+          <div>
             <p
               class="eyebrow"
-              data-es="Un recorrido claro"
-              data-en="A clear path"
+              data-es="Operación clara, decisiones rápidas"
+              data-en="Clear operations, faster decisions"
             >
-              Un recorrido claro
+              Operación clara, decisiones rápidas
+            </p>
+            <h1
+              data-es="Vende con control. Crece con datos."
+              data-en="Sell with clarity. Decide with data."
+            >
+              Vende con control. Crece con datos.
+            </h1>
+            <p
+              class="hero-copy"
+              data-es="Norexos reúne ventas, inventario y asistencia de IA en una experiencia profesional y fácil de usar."
+              data-en="Norexos brings sales, inventory and AI assistance together in one professional, easy-to-use experience."
+            >
+              Norexos reúne ventas, inventario y asistencia de IA en una
+              experiencia profesional y fácil de usar.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="button"
+                href="https://wa.me/?text=Hola%2C%20quiero%20probar%20Norexos%207%20d%C3%ADas%20gratis."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Probar 7 días gratis"
+                data-en="Try it free"
+                >Probar 7 días gratis</a
+              ><a
+                class="button button-secondary"
+                href="#planes"
+                data-es="Comparar planes"
+                data-en="Compare plans"
+                >Comparar planes</a
+              >
+            </div>
+            <p
+              class="helper"
+              data-es="Sin pago en línea. Coordinamos la activación contigo."
+              data-en="No online payment. We arrange activation with you."
+            >
+              Sin pago en línea. Coordinamos la activación contigo.
+            </p>
+          </div>
+          <div
+            class="browser-frame"
+            aria-label="Vista conceptual del tablero de Norexos"
+          >
+            <div class="browser-bar">
+              <span class="dot"></span><span class="dot"></span
+              ><span class="dot"></span><span class="address"></span>
+            </div>
+            <div class="dashboard-preview">
+              <div class="preview-nav">
+                <div class="nav-mark active"></div>
+                <div class="nav-mark"></div>
+                <div class="nav-mark"></div>
+              </div>
+              <div class="preview-main">
+                <div class="preview-head">
+                  <span class="skeleton title"></span
+                  ><span class="skeleton action"></span>
+                </div>
+                <div class="preview-cards">
+                  <div class="preview-card">
+                    <strong data-es="Ventas" data-en="Sales">Ventas</strong>
+                  </div>
+                  <div class="preview-card">
+                    <strong data-es="Inventario" data-en="Inventory"
+                      >Inventario</strong
+                    >
+                  </div>
+                </div>
+                <div class="preview-chart"></div>
+                <p
+                  class="preview-note"
+                  data-es="Marco preparado para la captura real de Dot; sin datos inventados."
+                  data-en="Frame prepared for Dot's real screenshot; no invented data."
+                >
+                  Marco preparado para la captura real de Dot; sin datos
+                  inventados.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="como-funciona">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow" data-es="Cómo funciona" data-en="How it works">
+              Cómo funciona
             </p>
             <h2
-              id="como-funciona-titulo"
-              data-es="Cómo funciona"
-              data-en="How it works"
+              data-es="Lo importante, visible y accionable"
+              data-en="What matters, visible and actionable"
             >
-              Cómo funciona
+              Lo importante, visible y accionable
             </h2>
-            <p
-              data-es="Conoce los planes, solicita acceso y confirma las condiciones antes de comenzar."
-              data-en="Review the plans, request access and confirm the terms before getting started."
-            >
-              Conoce los planes, solicita acceso y confirma las condiciones
-              antes de comenzar.
-            </p>
           </div>
-          <div class="steps-grid">
+          <div class="bento">
             <article class="step-card">
-              <span class="step-number" aria-hidden="true">1</span>
-              <h3 data-es="Elige un plan" data-en="Choose a plan">
-                Elige un plan
+              <h3 data-es="Ticket claro" data-en="Clear receipt">
+                Ticket claro
               </h3>
               <p
-                data-es="Compara la capacidad y las preguntas de IA incluidas."
-                data-en="Compare the included capacity and AI questions."
+                data-es="Cobra y revisa cada línea sin perder contexto."
+                data-en="Charge and review each line without losing context."
               >
-                Compara la capacidad y las preguntas de IA incluidas.
+                Cobra y revisa cada línea sin perder contexto.
               </p>
+              <div class="ticket">
+                <div class="ticket-line">
+                  <span>Producto</span><strong>RD$</strong>
+                </div>
+                <div class="ticket-line">
+                  <span>Total</span><strong>—</strong>
+                </div>
+              </div>
             </article>
             <article class="step-card">
-              <span class="step-number" aria-hidden="true">2</span>
-              <h3 data-es="Solicita acceso" data-en="Request access">
-                Solicita acceso
+              <h3 data-es="Tendencia de ventas" data-en="Sales trend">
+                Tendencia de ventas
               </h3>
-              <p
-                data-es="Escríbenos por WhatsApp y cuéntanos qué necesita tu negocio."
-                data-en="Message us on WhatsApp and tell us what your business needs."
-              >
-                Escríbenos por WhatsApp y cuéntanos qué necesita tu negocio.
-              </p>
+              <div class="bars">
+                <span style="height: 35%"></span
+                ><span style="height: 58%"></span
+                ><span style="height: 48%"></span
+                ><span style="height: 78%"></span
+                ><span style="height: 92%"></span>
+              </div>
             </article>
             <article class="step-card">
-              <span class="step-number" aria-hidden="true">3</span>
-              <h3
-                data-es="Confirma las condiciones"
-                data-en="Confirm the terms"
-              >
-                Confirma las condiciones
+              <h3 data-es="Margen bajo, a tiempo" data-en="Low margin, on time">
+                Margen bajo, a tiempo
               </h3>
-              <p
-                data-es="Verificaremos disponibilidad y condiciones antes de activar la prueba."
-                data-en="We will verify availability and trial terms before activation."
+              <div
+                class="alert-preview"
+                data-es="Revisa el margen antes de decidir."
+                data-en="Review margin before deciding."
               >
-                Verificaremos disponibilidad y condiciones antes de activar la
-                prueba.
-              </p>
+                Revisa el margen antes de decidir.
+              </div>
+            </article>
+            <article class="bento-card">
+              <h3 data-es="Inventario legible" data-en="Readable inventory">
+                Inventario legible
+              </h3>
+              <div class="inventory-row">
+                <span class="product-thumb"></span><span>Producto A</span
+                ><span class="status" data-es="Disponible" data-en="Available"
+                  >Disponible</span
+                >
+              </div>
+              <div class="inventory-row">
+                <span class="product-thumb"></span><span>Producto B</span
+                ><span class="status" data-es="Revisar" data-en="Review"
+                  >Revisar</span
+                >
+              </div>
             </article>
           </div>
         </div>
       </section>
-
       <section aria-labelledby="planes-titulo">
-        <div class="container">
+        <div class="container" id="planes">
           <div class="section-heading">
             <p
               class="eyebrow"
-              data-es="Planes mensuales"
-              data-en="Monthly plans"
+              data-es="Precios en RD$, mensuales"
+              data-en="Monthly prices in RD$"
             >
-              Planes mensuales
+              Precios en RD$, mensuales
             </p>
             <h2
               id="planes-titulo"
-              data-es="Elige la capacidad que necesitas"
-              data-en="Choose the capacity you need"
+              data-es="Capacidad para cada etapa"
+              data-en="Capacity for every stage"
             >
-              Elige la capacidad que necesitas
+              Capacidad para cada etapa
             </h2>
-            <p
-              data-es="Cada plan incluye una cantidad mensual de preguntas para la asistencia de IA."
-              data-en="Every plan includes a monthly number of questions for AI assistance."
-            >
-              Cada plan incluye una cantidad mensual de preguntas para la
-              asistencia de IA.
-            </p>
           </div>
-
           <div class="plans">
             <article class="plan-card">
               <h3>Autoservicio</h3>
+              <p
+                class="plan-line"
+                data-es="Para empezar con lo esencial."
+                data-en="Start with the essentials."
+              >
+                Para empezar con lo esencial.
+              </p>
               <p class="price">
-                RD$1,250
-                <span class="price-period" data-es="/ mes" data-en="/ month"
-                  >/ mes</span
-                >
+                RD$1,250 <small data-es="/ mes" data-en="/ month">/ mes</small>
               </p>
               <ul>
+                <li
+                  data-es="1 sucursal · 1 caja · 2 usuarios"
+                  data-en="1 branch · 1 register · 2 users"
+                >
+                  1 sucursal · 1 caja · 2 usuarios
+                </li>
                 <li
                   data-es="100 preguntas de IA al mes"
                   data-en="100 AI questions per month"
                 >
                   100 preguntas de IA al mes
                 </li>
-                <li
-                  data-es="Ventas e inventario en un solo lugar"
-                  data-en="Sales and inventory in one place"
-                >
-                  Ventas e inventario en un solo lugar
-                </li>
               </ul>
               <a
                 class="button button-secondary"
-                href="https://wa.me/?text=Hola%2C%20quiero%20probar%20el%20plan%20Autoservicio%20de%20Norexos."
+                data-plan="Autoservicio"
+                href="https://wa.me/?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20Autoservicio%20de%20RD%241%2C250%20mensuales."
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Autoservicio"
                 data-aria-es="Probar gratis el plan Autoservicio"
                 data-aria-en="Try the Autoservicio plan for free"
-                data-es="Quiero probarlo gratis"
-                data-en="Try it free"
-                >Quiero probarlo gratis</a
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
               >
             </article>
-
             <article class="plan-card">
               <h3>Básico</h3>
+              <p
+                class="plan-line"
+                data-es="Más cajas para el ritmo diario."
+                data-en="More registers for daily operations."
+              >
+                Más cajas para el ritmo diario.
+              </p>
               <p class="price">
-                RD$2,000
-                <span class="price-period" data-es="/ mes" data-en="/ month"
-                  >/ mes</span
-                >
+                RD$2,000 <small data-es="/ mes" data-en="/ month">/ mes</small>
               </p>
               <ul>
+                <li
+                  data-es="1 sucursal · 2 cajas · 3 usuarios"
+                  data-en="1 branch · 2 registers · 3 users"
+                >
+                  1 sucursal · 2 cajas · 3 usuarios
+                </li>
                 <li
                   data-es="250 preguntas de IA al mes"
                   data-en="250 AI questions per month"
                 >
                   250 preguntas de IA al mes
                 </li>
-                <li
-                  data-es="Más capacidad para tu operación diaria"
-                  data-en="More capacity for your daily operation"
-                >
-                  Más capacidad para tu operación diaria
-                </li>
               </ul>
               <a
                 class="button button-secondary"
-                href="https://wa.me/?text=Hola%2C%20quiero%20probar%20el%20plan%20B%C3%A1sico%20de%20Norexos."
+                data-plan="Básico"
+                href="https://wa.me/?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20B%C3%A1sico%20de%20RD%242%2C000%20mensuales."
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Básico"
                 data-aria-es="Probar gratis el plan Básico"
                 data-aria-en="Try the Básico plan for free"
-                data-es="Quiero probarlo gratis"
-                data-en="Try it free"
-                >Quiero probarlo gratis</a
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
               >
             </article>
-
             <article class="plan-card featured">
               <span
                 class="popular-badge"
@@ -937,115 +941,89 @@
                 >Más popular</span
               >
               <h3>Pro</h3>
+              <p
+                class="plan-line"
+                data-es="Equipos que coordinan más de una sucursal."
+                data-en="Teams coordinating more than one branch."
+              >
+                Equipos que coordinan más de una sucursal.
+              </p>
               <p class="price">
-                RD$4,000
-                <span class="price-period" data-es="/ mes" data-en="/ month"
-                  >/ mes</span
-                >
+                RD$4,000 <small data-es="/ mes" data-en="/ month">/ mes</small>
               </p>
               <ul>
+                <li
+                  data-es="2 sucursales · 6 cajas · 10 usuarios"
+                  data-en="2 branches · 6 registers · 10 users"
+                >
+                  2 sucursales · 6 cajas · 10 usuarios
+                </li>
                 <li
                   data-es="600 preguntas de IA al mes"
                   data-en="600 AI questions per month"
                 >
                   600 preguntas de IA al mes
                 </li>
-                <li
-                  data-es="Capacidad ampliada para equipos"
-                  data-en="Expanded capacity for teams"
-                >
-                  Capacidad ampliada para equipos
-                </li>
               </ul>
               <a
                 class="button"
-                href="https://wa.me/?text=Hola%2C%20quiero%20probar%20el%20plan%20Pro%20de%20Norexos."
+                data-plan="Pro"
+                href="https://wa.me/?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20Pro%20de%20RD%244%2C000%20mensuales."
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Pro"
                 data-aria-es="Probar gratis el plan Pro"
                 data-aria-en="Try the Pro plan for free"
-                data-es="Quiero probarlo gratis"
-                data-en="Try it free"
-                >Quiero probarlo gratis</a
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
               >
             </article>
-
             <article class="plan-card">
               <h3>Premium</h3>
+              <p
+                class="plan-line"
+                data-es="Mayor escala y capacidad operativa."
+                data-en="Greater scale and operating capacity."
+              >
+                Mayor escala y capacidad operativa.
+              </p>
               <p class="price">
-                RD$7,000
-                <span class="price-period" data-es="/ mes" data-en="/ month"
-                  >/ mes</span
-                >
+                RD$7,000 <small data-es="/ mes" data-en="/ month">/ mes</small>
               </p>
               <ul>
+                <li
+                  data-es="5 sucursales · 20 cajas · 30 usuarios"
+                  data-en="5 branches · 20 registers · 30 users"
+                >
+                  5 sucursales · 20 cajas · 30 usuarios
+                </li>
                 <li
                   data-es="1,500 preguntas de IA al mes"
                   data-en="1,500 AI questions per month"
                 >
                   1,500 preguntas de IA al mes
                 </li>
-                <li
-                  data-es="Mayor capacidad para operaciones exigentes"
-                  data-en="Greater capacity for demanding operations"
-                >
-                  Mayor capacidad para operaciones exigentes
-                </li>
               </ul>
               <a
                 class="button button-secondary"
-                href="https://wa.me/?text=Hola%2C%20quiero%20probar%20el%20plan%20Premium%20de%20Norexos."
+                data-plan="Premium"
+                href="https://wa.me/?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20Premium%20de%20RD%247%2C000%20mensuales."
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Probar gratis el plan Premium"
                 data-aria-es="Probar gratis el plan Premium"
                 data-aria-en="Try the Premium plan for free"
-                data-es="Quiero probarlo gratis"
-                data-en="Try it free"
-                >Quiero probarlo gratis</a
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
               >
             </article>
           </div>
         </div>
       </section>
-
-      <section id="piloto" aria-labelledby="piloto-titulo">
-        <div class="container">
-          <div class="pilot-card">
-            <p class="eyebrow" data-es="Acompañamiento" data-en="Guidance">
-              Acompañamiento
-            </p>
-            <h2
-              id="piloto-titulo"
-              data-es="Piloto acompañado de 60 días"
-              data-en="60-day guided pilot"
-            >
-              Piloto acompañado de 60 días
-            </h2>
-            <p
-              data-es="La prueba inicial dura 7 días. Si tu negocio continúa al piloto, confirmaremos por separado su disponibilidad, alcance y condiciones antes de activarlo."
-              data-en="The initial trial lasts 7 days. If your business continues to the pilot, we will separately confirm its availability, scope and terms before activation."
-            >
-              La prueba inicial dura 7 días. Si tu negocio continúa al piloto,
-              confirmaremos por separado su disponibilidad, alcance y
-              condiciones antes de activarlo.
-            </p>
-            <a
-              class="button"
-              href="https://wa.me/?text=Hola%2C%20quiero%20consultar%20el%20piloto%20de%2060%20d%C3%ADas%20de%20Norexos."
-              target="_blank"
-              rel="noopener noreferrer"
-              data-es="Consultar el piloto"
-              data-en="Ask about the pilot"
-              >Consultar el piloto</a
-            >
-          </div>
-        </div>
-      </section>
-
       <section aria-labelledby="extras-titulo">
-        <div class="container">
+        <div class="container" id="paquetes-ia">
           <div class="section-heading">
             <p
               class="eyebrow"
@@ -1062,99 +1040,170 @@
               Paquetes extra de IA
             </h2>
             <p
-              data-es="Agrega más preguntas cuando las necesites, sin cambiar de plan."
-              data-en="Add more questions when you need them, without changing plans."
+              data-es="Si llegas al límite, te avisamos. El resto del sistema sigue funcionando y puedes pedir un paquete."
+              data-en="If you reach the limit, we notify you. The rest of the system keeps working and you can request a pack."
             >
-              Agrega más preguntas cuando las necesites, sin cambiar de plan.
+              Si llegas al límite, te avisamos. El resto del sistema sigue
+              funcionando y puedes pedir un paquete.
             </p>
           </div>
-          <div class="extras-grid">
-            <article class="info-card">
-              <h3><span class="extra-price">RD$399</span></h3>
-              <p
-                data-es="100 preguntas adicionales de IA."
-                data-en="100 extra AI questions."
+          <div class="packs">
+            <article class="pack-card">
+              <h3><span class="pack-price">RD$399</span> · 100</h3>
+              <p data-es="RD$3.99 por pregunta" data-en="RD$3.99 per question">
+                RD$3.99 por pregunta
+              </p>
+              <a
+                class="button button-secondary"
+                href="https://wa.me/?text=Hola%2C%20quiero%20pedir%20el%20paquete%20de%20100%20preguntas%20de%20IA%20por%20RD%24399."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Pedir paquete"
+                data-en="Request pack"
+                >Pedir paquete</a
               >
-                100 preguntas adicionales de IA.
+            </article>
+            <article class="pack-card">
+              <span class="save-badge" data-es="Ahorra 17%" data-en="Save 17%"
+                >Ahorra 17%</span
+              >
+              <h3><span class="pack-price">RD$999</span> · 300</h3>
+              <p data-es="RD$3.33 por pregunta" data-en="RD$3.33 per question">
+                RD$3.33 por pregunta
+              </p>
+              <a
+                class="button"
+                href="https://wa.me/?text=Hola%2C%20quiero%20pedir%20el%20paquete%20de%20300%20preguntas%20de%20IA%20por%20RD%24999."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Pedir paquete"
+                data-en="Request pack"
+                >Pedir paquete</a
+              >
+            </article>
+          </div>
+          <p
+            class="section-note"
+            data-es="Solo son válidas durante el mes en que se acreditan."
+            data-en="Extra questions are valid only during the month in which they are credited."
+          >
+            Solo son válidas durante el mes en que se acreditan.
+          </p>
+          <div class="ai-status">
+            <strong
+              data-es="Tu operación no se detiene"
+              data-en="Your operation does not stop"
+              >Tu operación no se detiene</strong
+            >
+            <p
+              data-es="Al agotarse las preguntas, la IA se pausa y recibes una notificación; ventas, inventario y el resto del sistema siguen funcionando."
+              data-en="When questions run out, AI pauses and you receive a notification; sales, inventory and the rest of the system keep working."
+            >
+              Al agotarse las preguntas, la IA se pausa y recibes una
+              notificación; ventas, inventario y el resto del sistema siguen
+              funcionando.
+            </p>
+          </div>
+          <div class="ai-examples">
+            <article class="ai-example">
+              <h3 data-es="Producto más vendido" data-en="Top-selling product">
+                Producto más vendido
+              </h3>
+              <p
+                data-es="Consulta qué producto lidera el período."
+                data-en="Ask which product leads the period."
+              >
+                Consulta qué producto lidera el período.
               </p>
             </article>
-            <article class="info-card">
-              <h3><span class="extra-price">RD$999</span></h3>
+            <article class="ai-example">
+              <h3 data-es="Resumen diario" data-en="Daily summary">
+                Resumen diario
+              </h3>
               <p
-                data-es="300 preguntas adicionales de IA."
-                data-en="300 extra AI questions."
+                data-es="Obtén una lectura breve del día."
+                data-en="Get a concise reading of the day."
               >
-                300 preguntas adicionales de IA.
+                Obtén una lectura breve del día.
+              </p>
+            </article>
+            <article class="ai-example">
+              <h3 data-es="Alerta de margen bajo" data-en="Low-margin alert">
+                Alerta de margen bajo
+              </h3>
+              <p
+                data-es="Identifica qué merece revisión."
+                data-en="Identify what needs review."
+              >
+                Identifica qué merece revisión.
               </p>
             </article>
           </div>
         </div>
       </section>
-
-      <section aria-labelledby="pago-titulo">
+      <section id="pagos">
         <div class="container">
           <div class="section-heading">
             <p
               class="eyebrow"
-              data-es="Pago coordinado contigo"
-              data-en="Payment arranged with you"
+              data-es="Elige cómo pagar"
+              data-en="Choose how to pay"
             >
-              Pago coordinado contigo
+              Elige cómo pagar
             </p>
-            <h2
-              id="pago-titulo"
-              data-es="Paga en tres pasos"
-              data-en="Pay in three steps"
-            >
-              Paga en tres pasos
+            <h2 data-es="Tres formas sencillas" data-en="Three simple options">
+              Tres formas sencillas
             </h2>
             <p
-              data-es="Coordinamos y confirmamos cada pago de forma manual. Esta página no captura datos de tarjeta ni procesa pagos en línea."
-              data-en="We arrange and confirm each payment by hand. This page does not capture card details or process online payments."
+              data-es="Coordinamos contigo y confirmamos el pago antes de activar el servicio."
+              data-en="We coordinate with you and confirm payment before activating service."
             >
-              Coordinamos y confirmamos cada pago de forma manual. Esta página
-              no captura datos de tarjeta ni procesa pagos en línea.
+              Coordinamos contigo y confirmamos el pago antes de activar el
+              servicio.
             </p>
           </div>
-          <div class="payment-steps" id="pago-pasos">
-            <article class="payment-step">
-              <span class="step-number" aria-hidden="true">1</span>
-              <h3 data-es="Elige" data-en="Choose">Elige</h3>
-              <p
-                data-es="Selecciona tu plan y una forma de pago: transferencia, efectivo o tarjeta en el local o con mensajero."
-                data-en="Select your plan and a payment method: bank transfer, cash, or card in store or by courier."
-              >
-                Selecciona tu plan y una forma de pago: transferencia, efectivo
-                o tarjeta en el local o con mensajero.
-              </p>
+          <div class="payments" id="pago-pasos">
+            <article class="payment-card">
+              <div class="payment-step">
+                <h3 data-es="Transferencia" data-en="Bank transfer">
+                  Transferencia
+                </h3>
+                <p
+                  data-es="Recibe los datos y envía tu comprobante para validación."
+                  data-en="Receive the details and send your receipt for validation."
+                >
+                  Recibe los datos y envía tu comprobante para validación.
+                </p>
+              </div>
             </article>
-            <article class="payment-step">
-              <span class="step-number" aria-hidden="true">2</span>
-              <h3 data-es="Coordina" data-en="Arrange">Coordina</h3>
-              <p
-                data-es="Te indicaremos los datos necesarios para completar el método elegido."
-                data-en="We will provide the details needed to complete your chosen method."
-              >
-                Te indicaremos los datos necesarios para completar el método
-                elegido.
-              </p>
+            <article class="payment-card">
+              <div class="payment-step">
+                <h3 data-es="Efectivo" data-en="Cash">Efectivo</h3>
+                <p
+                  data-es="Coordina el pago directamente con nuestro equipo."
+                  data-en="Arrange payment directly with our team."
+                >
+                  Coordina el pago directamente con nuestro equipo.
+                </p>
+              </div>
             </article>
-            <article class="payment-step">
-              <span class="step-number" aria-hidden="true">3</span>
-              <h3 data-es="Confirma" data-en="Confirm">Confirma</h3>
-              <p
-                data-es="Revisamos y confirmamos cada pago manualmente antes de continuar."
-                data-en="We review and confirm every payment manually before proceeding."
-              >
-                Revisamos y confirmamos cada pago manualmente antes de
-                continuar.
-              </p>
+            <article class="payment-card">
+              <div class="payment-step">
+                <h3 data-es="Tarjeta en el local" data-en="Card in store">
+                  Tarjeta en el local
+                </h3>
+                <p
+                  data-es="Paga con tarjeta de forma presencial en el punto acordado."
+                  data-en="Pay by card in person at the agreed location."
+                >
+                  Paga con tarjeta de forma presencial en el punto acordado.
+                </p>
+              </div>
             </article>
           </div>
         </div>
       </section>
-
-      <section id="preguntas" aria-labelledby="preguntas-titulo">
+      <section id="preguntas">
         <div class="container">
           <div class="section-heading">
             <p
@@ -1165,9 +1214,8 @@
               Respuestas claras
             </p>
             <h2
-              id="preguntas-titulo"
-              data-es="Preguntas frecuentes"
               data-en="Frequently asked questions"
+              data-es="Preguntas frecuentes"
             >
               Preguntas frecuentes
             </h2>
@@ -1178,11 +1226,11 @@
                 Precios y planes
               </summary>
               <p
-                data-es="Hay cuatro planes mensuales: Autoservicio por RD$1,250, Básico por RD$2,000, Pro por RD$4,000 y Premium por RD$7,000."
-                data-en="There are four monthly plans: Autoservicio for RD$1,250, Básico for RD$2,000, Pro for RD$4,000 and Premium for RD$7,000."
+                data-es="Hay cuatro planes mensuales en RD$: Autoservicio, Básico, Pro y Premium."
+                data-en="There are four monthly plans in RD$: Autoservicio, Básico, Pro and Premium."
               >
-                Hay cuatro planes mensuales: Autoservicio por RD$1,250, Básico
-                por RD$2,000, Pro por RD$4,000 y Premium por RD$7,000.
+                Hay cuatro planes mensuales en RD$: Autoservicio, Básico, Pro y
+                Premium.
               </p>
             </details>
             <details>
@@ -1193,11 +1241,10 @@
                 Inteligencia artificial
               </summary>
               <p
-                data-es="Cada plan incluye 100, 250, 600 o 1,500 preguntas de IA al mes. También hay paquetes de preguntas adicionales."
-                data-en="Each plan includes 100, 250, 600 or 1,500 AI questions per month. Extra question packs are also available."
+                data-es="Cada plan incluye una cuota mensual y hay paquetes adicionales."
+                data-en="Each plan includes a monthly allowance and extra packs are available."
               >
-                Cada plan incluye 100, 250, 600 o 1,500 preguntas de IA al mes.
-                También hay paquetes de preguntas adicionales.
+                Cada plan incluye una cuota mensual y hay paquetes adicionales.
               </p>
             </details>
             <details>
@@ -1205,21 +1252,19 @@
                 Formas de pago
               </summary>
               <p
-                data-es="Puedes coordinar transferencia, efectivo o tarjeta en el local o con mensajero. Esta página no procesa pagos en línea."
-                data-en="You can arrange bank transfer, cash, or card in store or by courier. This page does not process online payments."
+                data-es="Puedes coordinar transferencia, efectivo o tarjeta en el local."
+                data-en="You can arrange bank transfer, cash or card in store."
               >
-                Puedes coordinar transferencia, efectivo o tarjeta en el local o
-                con mensajero. Esta página no procesa pagos en línea.
+                Puedes coordinar transferencia, efectivo o tarjeta en el local.
               </p>
             </details>
             <details>
               <summary data-es="Soporte" data-en="Support">Soporte</summary>
               <p
-                data-es="El canal y el horario de soporte se confirman antes de activar el servicio. Puedes iniciar la solicitud por WhatsApp."
-                data-en="The support channel and schedule are confirmed before service activation. You can start your request through WhatsApp."
+                data-es="Confirmamos canal y horario antes de activar el servicio."
+                data-en="We confirm the channel and schedule before activating service."
               >
-                El canal y el horario de soporte se confirman antes de activar
-                el servicio. Puedes iniciar la solicitud por WhatsApp.
+                Confirmamos canal y horario antes de activar el servicio.
               </p>
             </details>
             <details>
@@ -1227,68 +1272,98 @@
                 Migración
               </summary>
               <p
-                data-es="Cuéntanos qué sistema utilizas. Revisaremos el origen, el alcance y la disponibilidad antes de confirmar ayuda con una migración."
-                data-en="Tell us which system you use. We will review the source, scope and availability before confirming migration assistance."
+                data-es="Revisamos el sistema de origen y el alcance antes de confirmar ayuda."
+                data-en="We review the source system and scope before confirming assistance."
               >
-                Cuéntanos qué sistema utilizas. Revisaremos el origen, el
-                alcance y la disponibilidad antes de confirmar ayuda con una
-                migración.
+                Revisamos el sistema de origen y el alcance antes de confirmar
+                ayuda.
               </p>
             </details>
           </div>
         </div>
       </section>
-
-      <section aria-labelledby="contacto-titulo">
+      <section id="contacto">
         <div class="container">
-          <div class="closing-card">
+          <div class="custom-card">
             <h2
-              id="contacto-titulo"
-              data-es="Conversemos sobre tu negocio"
-              data-en="Let us talk about your business"
+              data-es="¿Necesitas más sucursales o integración?"
+              data-en="Need more branches or an integration?"
             >
-              Conversemos sobre tu negocio
+              ¿Necesitas más sucursales o integración?
             </h2>
             <p
-              data-es="Cuéntanos qué necesitas y te orientaremos sobre el plan adecuado antes de cualquier pago."
-              data-en="Tell us what you need and we will guide you to the right plan before any payment."
+              data-es="Habla con ventas y cuéntanos qué requiere tu operación."
+              data-en="Talk to sales and tell us what your operation requires."
             >
-              Cuéntanos qué necesitas y te orientaremos sobre el plan adecuado
-              antes de cualquier pago.
+              Habla con ventas y cuéntanos qué requiere tu operación.
             </p>
             <div class="contact-actions">
               <a
                 class="button"
-                href="https://wa.me/?text=Hola%2C%20quiero%20probar%20Norexos%20gratis."
+                href="https://wa.me/?text=Hola%2C%20necesito%20m%C3%A1s%20sucursales%20o%20una%20integraci%C3%B3n%20para%20Norexos."
                 target="_blank"
                 rel="noopener noreferrer"
-                data-es="Quiero probarlo gratis"
-                data-en="Try it free"
-                >Quiero probarlo gratis</a
-              >
-              <a
+                data-es="Hablar con ventas"
+                data-en="Talk to sales"
+                >Hablar con ventas</a
+              ><a
                 class="button button-secondary"
-                href="#preguntas"
-                data-es="Ver preguntas frecuentes"
-                data-en="See frequently asked questions"
-                >Ver preguntas frecuentes</a
+                href="#planes"
+                data-es="Ver planes"
+                data-en="See plans"
+                >Ver planes</a
               >
             </div>
           </div>
         </div>
       </section>
     </main>
-
     <footer class="site-footer">
-      <div class="container">
-        <p
-          data-es="Norexos · Información de planes y prueba por invitación"
-          data-en="Norexos · Plans and invitation-only trial information"
-        >
-          Norexos · Información de planes y prueba por invitación
-        </p>
+      <div class="container footer-grid">
+        <div class="footer-column">
+          <h3>NOREXOS</h3>
+          <p
+            data-es="Ventas, inventario y decisiones en una experiencia conectada."
+            data-en="Sales, inventory and decisions in one connected experience."
+          >
+            Ventas, inventario y decisiones en una experiencia conectada.
+          </p>
+        </div>
+        <div class="footer-column">
+          <h3 data-es="Secciones" data-en="Sections">Secciones</h3>
+          <div class="footer-links">
+            <a href="#planes">Planes</a><a href="#paquetes-ia">Paquetes IA</a
+            ><a href="#pagos">Pagos</a>
+          </div>
+        </div>
+        <div class="footer-column">
+          <h3 data-es="Contacto" data-en="Contact">Contacto</h3>
+          <div class="footer-links">
+            <a
+              href="https://wa.me/?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20Norexos."
+              target="_blank"
+              rel="noopener noreferrer"
+              >WhatsApp</a
+            ><a href="#preguntas">Preguntas</a>
+          </div>
+        </div>
+        <div class="footer-column">
+          <h3>Legal</h3>
+          <div class="footer-links">
+            <span>Información comercial</span
+            ><span>Condiciones por confirmar</span>
+          </div>
+        </div>
       </div>
     </footer>
+    <a
+      class="whatsapp-float"
+      href="https://wa.me/?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20Norexos."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Contactar ventas por WhatsApp"
+      >W</a
+    >
     <script src="/venta/whatsapp.js" defer></script>
     <script src="/venta/idioma.js" defer></script>
     <script src="/venta/revelado.js" defer></script>

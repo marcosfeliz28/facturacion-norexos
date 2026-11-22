@@ -1,5 +1,15 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-22 · Lote 1b de `/venta/`
+
+- **Orden/base/rama:** lote 1b de `ORDEN_VENTA_50_MEJORAS_21NOV.md`, leído en `origin/nexora-cloud` `c6c5f355409c8d5f343e0e256532a1eaf8716046`; rama `chatgpt-nube/venta-lote1b-22nov` sobre `origin/chatgpt-nube/venta-lote1-n1` `9baa7cd4090bb4b774fe7423d03118bcd3922866`. Se conservó `og.png`.
+- **Entrega:** rediseño SaaS B2B violeta/neutral con hero en dos columnas, marco de tablero sin datos ficticios, bento visual, navegación por anclas, cuatro tarjetas iguales y Pro destacado. Se retiró por completo el piloto de 60 días y el CTA es «Probar 7 días gratis».
+- **Datos comerciales verificados:** planes 1/1/2/100, 1/2/3/250, 2/6/10/600 y 5/20/30/1500; precios mensuales RD$1,250/2,000/4,000/7,000; paquetes RD$399/100 y RD$999/300 con precios unitarios, ahorro de 17 %, vigencia del mes y comportamiento al agotar IA. Fuente: `origin/producto-nexora`, `billing-plans.ts` y `platform-ai-packs.ts`.
+- **Contacto y pago:** WhatsApp `18296101655`, mensaje prellenado por plan/importe, paquetes y necesidades especiales; botón flotante móvil. Tres tarjetas positivas: transferencia, efectivo y tarjeta en el local. Pie en cuatro columnas sin inventar dominio ni correo.
+- **Regresión roja → verde:** 4 controles nuevos fallaron antes y 8/8 pruebas focales pasan después. Tras generar Prisma localmente, la suite amplia aprobó 1,814 pruebas y omitió 10; una aserción de limpieza temporal en `product-tenant-export-postgres.test.ts:216` falló en esa corrida y su repetición focal pasó 3/3. No se alteró esa prueba.
+- **Evidencia visual revisada:** `docs/coordinacion/evidencia-venta-lote1b-22nov/venta-390.png` (390×7942, SHA-256 `6a6a2aa154181164dadfdd1b6429f77f39b0cdd824bca6fd2ca0866e4730fb74`) y `venta-1366.png` (1366×4880, SHA-256 `fb0b24a46593f6d35e6cd8479450239ebfb29becbb53e2b0b0989ab0d58f2c28`). Se comprobaron jerarquía, tarjetas, ausencia de recorte horizontal y contenido completo tras el revelado.
+- **Límite explícito:** la captura real del tablero pertenece a Dot y aún no está en esta rama; el marco se identifica como conceptual y no inventa cifras. No se tocaron API, base, cobros, producción, Render ni credenciales; no hubo mezcla ni despliegue.
+
 ## 2026-11-22 · Revisión N1 del lote 1 de `/venta/`
 
 - **Orden/base/rama:** revisión N1 de `ORDEN_VENTA_50_MEJORAS_21NOV.md`, publicada en `origin/nexora-cloud` `29407955303b39f980e4a2448655f3509fd72e57`; corrección aislada `chatgpt-nube/venta-lote1-n1` sobre la entrega aprobada `398878c5155f538883818da13044410f79b628b6`.

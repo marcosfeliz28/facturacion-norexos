@@ -21,11 +21,52 @@ it("presenta el recorrido comercial del lote 1 en español e inglés", () => {
   expect(html).toContain('data-en="Frequently asked questions"');
 });
 
-it("distingue la prueba de 7 días del piloto acompañado de 60 días", () => {
+it("ofrece únicamente la prueba de 7 días decidida por Marcos", () => {
   expect(html).toMatch(/7 días/);
-  expect(html).toMatch(/60 días/);
-  expect(html).toContain('id="piloto"');
-  expect(html).toContain('data-en="60-day guided pilot"');
+  expect(html).toContain('data-es="Probar 7 días gratis"');
+  expect(html).not.toMatch(/60 días|60-day|piloto/i);
+});
+
+it("publica la navegación, capacidades y precios exactos del lote 1b", () => {
+  for (const id of [
+    "planes",
+    "paquetes-ia",
+    "pagos",
+    "preguntas",
+    "contacto",
+  ]) {
+    expect(html).toContain(`href="#${id}"`);
+    expect(html).toContain(`id="${id}"`);
+  }
+  for (const value of [
+    "1 sucursal · 1 caja · 2 usuarios",
+    "1 sucursal · 2 cajas · 3 usuarios",
+    "2 sucursales · 6 cajas · 10 usuarios",
+    "5 sucursales · 20 cajas · 30 usuarios",
+    "RD$3.99 por pregunta",
+    "RD$3.33 por pregunta",
+    "Ahorra 17%",
+  ])
+    expect(html).toContain(value);
+  expect(html).toContain("Precios en RD$, mensuales");
+  expect(html).toContain("Solo son válidas durante el mes en que se acreditan");
+});
+
+it("usa WhatsApp de ventas con mensajes por plan y botón flotante", () => {
+  const whatsapp = readFileSync("apps/web/public/venta/whatsapp.js", "utf8");
+  expect(whatsapp).toContain('const WHATSAPP_NUMERO = "18296101655"');
+  expect(html).toContain('class="whatsapp-float"');
+  for (const plan of ["Autoservicio", "Básico", "Pro", "Premium"]) {
+    expect(html).toContain(`data-plan="${plan}"`);
+  }
+});
+
+it("presenta tres formas de pago y tres ejemplos verificables de IA", () => {
+  expect(html.match(/class="payment-card"/g)).toHaveLength(3);
+  expect(html).toContain("Producto más vendido");
+  expect(html).toContain("Resumen diario");
+  expect(html).toContain("Alerta de margen bajo");
+  expect(html).toContain("El resto del sistema sigue funcionando");
 });
 
 it("marca Pro como Más popular y explica el pago en tres pasos", () => {
