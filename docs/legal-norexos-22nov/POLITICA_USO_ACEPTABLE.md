@@ -58,7 +58,9 @@ Está prohibido:
 ## 8. Lavado de activos
 
 8.1. No se puede usar el Servicio para operaciones relacionadas con lavado de activos o financiamiento del terrorismo.
-8.2. Norexos cooperará con las autoridades competentes cuando la ley lo exija. [VERIFICAR: si Norexos o sus clientes pueden ser sujetos obligados según la Ley 155-17 contra el Lavado de Activos y el Financiamiento del Terrorismo; en principio un proveedor de software no lo es, pero algunos clientes (por ejemplo, joyerías o comercios de alto valor) sí podrían serlo]
+8.2. Norexos no se considera sujeto obligado de la Ley 155-17; si la ley o la autoridad dispusieran lo contrario, cumplirá sus obligaciones. [VERIFICAR: condición de Norexos según la Ley 155-17 contra el Lavado de Activos y el Financiamiento del Terrorismo; y si algunos Clientes (por ejemplo, joyerías o comercios de alto valor) sí son sujetos obligados]
+
+8.3. Ante un requerimiento de autoridad competente, Norexos entregará solo lo que la ley o la orden exijan y avisará al Cliente, salvo que una prohibición legal expresa se lo impida. [VERIFICAR: autoridad y procedimiento aplicables a cada requerimiento]
 
 ## 9. Qué pasa si se incumple
 

@@ -32,17 +32,19 @@
 3.3. Cargar solo los datos necesarios y mantenerlos exactos.
 3.4. Atender los derechos de los titulares (cláusula 8).
 3.5. Dar instrucciones lícitas. Las instrucciones del Cliente son este acuerdo, el Contrato y las acciones que sus usuarios hacen en el Servicio.
+3.6. **Datos de menores:** si el Cliente carga datos de menores de edad, es responsable de obtener la autorización de sus padres o tutores, conforme a la Ley 136-03 [VERIFICAR: artículos aplicables de la Ley 136-03 y base legal exacta del tratamiento de datos de menores]. Norexos no se responsabiliza por esa autorización.
 
 ## 4. Obligaciones de Norexos (encargado)
 
 4.1. Tratar los datos **solo según las instrucciones documentadas** del Cliente y para prestar el Servicio. Si una instrucción le parece ilegal, avisará al Cliente y podrá no ejecutarla.
-4.2. **No usar los datos para fines propios**, no venderlos, no usarlos para publicidad ni para entrenar modelos de IA.
+4.2. **No usar los datos para fines propios**, no venderlos, no usarlos para publicidad ni para entrenar modelos de IA, salvo lo previsto en la cláusula 4.9.
 4.3. No comunicarlos a terceros salvo a los subencargados autorizados (cláusula 6) o por obligación legal (cláusula 4.7).
 4.4. Garantizar que su personal y colaboradores con acceso estén obligados a **confidencialidad** y accedan solo cuando haga falta.
 4.5. Aplicar las **medidas de seguridad** de la cláusula 5.
 4.6. Ayudar al Cliente a atender los derechos de los titulares y a cumplir sus obligaciones de seguridad y aviso de incidentes.
-4.7. Si una autoridad le exige los datos, avisar al Cliente antes de entregarlos, salvo que la ley lo prohíba, y entregar solo lo exigido.
+4.7. **Orden de autoridad:** si una autoridad judicial o administrativa le exige entregar datos del Cliente o suspender el Servicio, Norexos avisará al Cliente antes de cumplir, salvo que la ley lo prohíba, y entregará solo lo que la orden exija. [VERIFICAR: procedimiento legal de requerimientos de datos en la República Dominicana]
 4.8. Llevar registro de los accesos de soporte y de las acciones sensibles.
+4.9. **Estadísticas anónimas y agregadas:** Norexos puede generar estadísticas anónimas y agregadas sobre el uso del Servicio (por ejemplo, número de ventas o tiempos de respuesta) para operarlo y mejorarlo, siempre que no identifiquen al Cliente, a sus clientes ni a sus empleados y que no permitan reconstruirlos. [VERIFICAR: si los datos anonimizados quedan fuera de la Ley 172-13 y del concepto de dato personal] [DECISIÓN DUEÑA: ¿se permiten estadísticas agregadas? (hoy: no hay analítica ni publicidad en el producto)]
 
 ## 5. Medidas de seguridad
 
@@ -55,36 +57,36 @@
 5.7. Gestión de vulnerabilidades y actualizaciones de seguridad.
 5.8. Si se activa monitoreo de errores, los mensajes se limpian de correos, cédulas, teléfonos, tokens e identificadores antes de enviarse.
 5.9. Norexos puede mejorar estas medidas; no las reducirá por debajo del nivel aquí descrito.
+5.10. **Plazo de conservación de bitácoras:** las bitácoras de acciones sensibles y de accesos de soporte se conservan por [DECISIÓN DUEÑA: 12 meses propuesto] [VERIFICAR en el código: si hoy la IP registrada en la bitácora se borra a los 90 días; no se encontró el «inventario de datos» que lo diría]. Después se borran, salvo lo que la cláusula 10.3 permita conservar.
 
 ## 6. Subencargados
 
-6.1. El Cliente **autoriza** a Norexos a usar los siguientes subencargados:
-
-[LISTA: completar y mantener al día]
+6.1. El Cliente **autoriza** a Norexos a usar los siguientes subencargados (lista vigente; se actualiza con el aviso de la cláusula 6.4):
 
 | Subencargado | Servicio | Ubicación | Datos que recibe |
 |---|---|---|---|
-| Render | Servidores, base de datos y almacenamiento | Estados Unidos (región Virginia) | Todos los datos del Servicio |
-| [PROVEEDOR DE IA] | Asistente de IA y lectura de facturas | [PAÍS] | La pregunta y los datos necesarios para responderla; imágenes o PDF de facturas que el usuario envía |
-| [PROVEEDOR DE CORREO] | Envío de avisos y resúmenes | [PAÍS] | Correo del destinatario y contenido del aviso |
-| [ALMACENAMIENTO DE RESPALDOS, si es distinto de Render] | Respaldos cifrados | [PAÍS] | Respaldos cifrados |
-| [MONITOREO DE ERRORES, p. ej. Sentry, solo si se activa] [DECISIÓN DUEÑA] | Diagnóstico de fallas | [PAÍS] | Mensajes técnicos sin datos personales |
+| Render | Servidores, base de datos y respaldos cifrados [VERIFICAR: si los respaldos quedan en Render o en otro proveedor; la Política de Privacidad 6 aún lo deja abierto] | Estados Unidos (región Virginia) | Todos los datos del Servicio, incluidos los respaldos |
+| Anthropic (Claude) | Asistente de IA y lectura de facturas | Estados Unidos | La pregunta y los datos necesarios para responderla; imágenes o PDF de facturas que el usuario envía |
+| Resend (si se activa) | Envío de avisos y resúmenes por correo | Estados Unidos (los datos de cuenta se guardan en EE. UU. aunque se elija otra región de envío) | Correo del destinatario y contenido del aviso |
+| Sentry (monitoreo de errores) [DECISIÓN DUEÑA: ¿se activa el monitoreo de errores? (hoy: apagado)] | Diagnóstico de fallas | [PAÍS: VERIFICAR] | Mensajes técnicos, sin datos personales (se limpian antes de enviarse, cláusula 5.8) |
 
-6.2. **Respaldo en Google Drive del propio Cliente:** si el Cliente conecta su propia cuenta de Google Drive para recibir respaldos, Google actúa por cuenta del Cliente, no de Norexos. [VERIFICAR: si esta función está activa en la versión nube]
+6.2. **Google Drive (solo en la versión instalada):** en la versión instalada, el Cliente puede conectar su propia cuenta de Google Drive para recibir respaldos. Google actúa por cuenta del Cliente y **no es subencargado de Norexos**. En la versión en la nube esta función **no está disponible**, por eso Google Drive no aparece en la lista de la cláusula 6.1.
 
 6.3. Norexos impone a cada subencargado, por contrato, obligaciones de confidencialidad y seguridad al menos equivalentes a las de este acuerdo, y **sigue siendo responsable** frente al Cliente por ellos.
 
 6.4. **Cambios:** Norexos avisará con al menos **30 días** antes de agregar o cambiar un subencargado. El Cliente puede oponerse por motivos razonables de protección de datos; si no se llega a una solución, puede terminar el Contrato sin penalidad y con reembolso de la parte pagada no usada.
 
+6.5. **Uso de IA:** las preguntas y los datos que el asistente necesita se envían al proveedor de IA de la cláusula 6.1. Según los términos comerciales de ese proveedor, no entrena sus modelos con datos de clientes de la API y borra las entradas y salidas en un plazo de 30 días por defecto. [VERIFICAR: vigencia de estos términos y sus excepciones antes de publicar]
+
 ## 7. Transferencias internacionales
 
 7.1. Los datos se alojan y procesan fuera de la República Dominicana (cláusula 6). El Cliente autoriza esas transferencias.
 7.2. Norexos solo usa subencargados con compromisos contractuales de seguridad y confidencialidad.
-7.3. [VERIFICAR: requisitos de la Ley 172-13 para transferencias internacionales; si exige país con nivel adecuado, consentimiento expreso del titular o cláusulas contractuales específicas, añadirlas aquí.]
+7.3. **Garantías para transferencias:** para las transferencias internacionales, Norexos exigirá a cada subencargado, por contrato, garantías de protección equivalentes a las que exige la Ley 172-13, y mantendrá la lista de subencargados con su país en la cláusula 6.1. [VERIFICAR: requisitos de la Ley 172-13 para transferencias internacionales; si exige país con nivel adecuado o consentimiento expreso del titular, añadirlo aquí]
 
 ## 8. Derechos de los titulares
 
-8.1. Si un titular escribe a Norexos para ejercer acceso, rectificación, cancelación u oposición sobre datos del Cliente, Norexos **pasará la solicitud al Cliente** en un máximo de [5 días laborables] y no responderá por su cuenta salvo instrucción del Cliente.
+8.1. Si un titular escribe a Norexos para ejercer acceso, rectificación, cancelación u oposición sobre datos del Cliente, Norexos **pasará la solicitud al Cliente** en un máximo de [DECISIÓN DUEÑA: 2 días hábiles propuestos (antes 5 días laborables)] y no responderá por su cuenta salvo instrucción del Cliente.
 8.2. El Servicio permite al Cliente consultar, corregir, exportar y borrar los datos de sus clientes. Si hace falta una ayuda técnica adicional, Norexos la prestará en un plazo razonable.
 
 ## 9. Incidentes de seguridad
@@ -93,6 +95,7 @@
 9.2. El aviso dirá, en lo posible: qué pasó, qué datos y cuántas personas podrían estar afectados, consecuencias probables, medidas tomadas y propuestas, y un contacto.
 9.3. Norexos ayudará al Cliente si este debe avisar a autoridades o titulares. [VERIFICAR: obligación legal de notificación en la República Dominicana]
 9.4. El aviso de un incidente no es reconocimiento de culpa.
+9.5. **Qué es un incidente de seguridad:** para este acuerdo, todo acceso, uso, pérdida, alteración, divulgación o destrucción no autorizados de datos personales del Cliente, o de los sistemas que los guardan, que Norexos confirme. [VERIFICAR: definición de incidente o violación de seguridad en la Ley 172-13]
 
 ## 10. Fin del encargo: devolución y borrado
 

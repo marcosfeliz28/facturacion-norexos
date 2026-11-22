@@ -28,7 +28,7 @@
 - **Datos del Cliente:** toda la información que el Cliente o sus Usuarios cargan o generan en el Servicio (productos, precios, ventas, cajas, clientes, proveedores, empleados, facturas, imágenes, etc.).
 - **Plan:** el nivel de suscripción contratado, con sus límites de sucursales, cajas, usuarios y preguntas de IA.
 - **Pregunta de IA:** cada consulta que un Usuario hace al asistente de IA y que el Servicio registra como tal.
-- **Mes de servicio:** el mes calendario en la zona horaria configurada para la Empresa.
+- **Mes de servicio:** el período de un mes que se paga por adelantado para la Empresa. [DECISIÓN DUEÑA: depende de la fecha de pago de la cláusula 6.2: (a) un mes contado desde la fecha de pago de cada Empresa (aniversario) o (b) el mes calendario, si se elige día fijo]
 
 ## Cláusula 3. Objeto
 
@@ -49,7 +49,7 @@
 | Pro | RD$4,000 | 2 | 6 | 10 | 600 |
 | Premium | RD$7,000 | 5 | 20 | 30 | 1,500 |
 
-4.2. **ITBIS:** [DECISIÓN DUEÑA: indicar si los precios **incluyen** el 18 % de ITBIS o si el ITBIS se **suma** al precio]. El Proveedor emitirá el comprobante fiscal que corresponda por cada pago según las normas de la DGII. [VERIFICAR: tratamiento del ITBIS para servicios de software en la nube, Código Tributario, Ley 11-92, título III, y tasa vigente]
+4.2. **ITBIS:** [DECISIÓN DUEÑA: indicar si los precios **incluyen** el 18 % de ITBIS o si el ITBIS se **suma** al precio (hoy la página de venta muestra los precios sin decir si incluyen el ITBIS)]. El Proveedor emitirá el comprobante que corresponda por cada pago, según las normas de la DGII. [VERIFICAR con la contadora: qué comprobante emite Norexos por sus cobros y desde cuándo debe ser e-CF] [VERIFICAR: tratamiento del ITBIS para servicios de software en la nube, Código Tributario, Ley 11-92, título III, y tasa vigente]
 
 4.3. **Límites del Plan.** El Servicio no deja pasar de los límites del Plan (sucursales, cajas abiertas a la vez, equipos aprobados y usuarios activos). Para ampliar, el Cliente cambia de Plan.
 
@@ -61,7 +61,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 4.5. **Al llegar al límite de IA,** el asistente deja de responder hasta el mes siguiente o hasta que se acredite un paquete. **El resto del Servicio (caja, ventas, inventario, reportes) sigue funcionando igual.**
 
-4.6. **Pago anual.** [DECISIÓN DUEÑA: el sistema contempla pago anual equivalente a 10 meses (2 gratis). Confirmar si se ofrece y si un pago anual se reembolsa en parte al terminar antes de tiempo.]
+4.6. **Pago anual.** [DECISIÓN DUEÑA: el sistema contempla pago anual equivalente a 10 meses (2 gratis). Confirmar si se ofrece y si un pago anual se reembolsa en parte al terminar antes de tiempo por decisión propia del Cliente.] Si el Cliente termina por incumplimiento grave de Norexos (cláusula 8.5) o por rechazar un cambio que le perjudica (cláusula 18.3), Norexos le reembolsa de forma prorrateada la parte pagada y no usada.
 
 4.7. **Cambio de Plan.** Subir de Plan se aplica al acreditar el pago de la diferencia [DECISIÓN DUEÑA: prorrateo o mes completo]. Bajar de Plan se aplica desde el siguiente Mes de servicio, y el Cliente debe ajustar antes sus usuarios, cajas y sucursales al nuevo límite.
 
@@ -81,13 +81,13 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 6.1. **Medio de pago:** transferencia o depósito bancario a la cuenta [CUENTA BANCARIA] a nombre de [NOMBRE LEGAL], u otro medio que Norexos publique por escrito.
 
-6.2. **Pago por adelantado:** cada Mes de servicio se paga antes de su inicio, a más tardar el día [DECISIÓN DUEÑA: día 5 propuesto] del mes.
+6.2. **Pago por adelantado:** cada Mes de servicio se paga antes de su inicio. [DECISIÓN DUEÑA: fecha de pago. Opción (a): el aniversario de la suscripción de cada Empresa, que es lo que hace hoy el sistema (cada Empresa vence según su fecha de pago). Opción (b): un día fijo del mes, con prorrateo del primer mes (este borrador tenía el día 5 y el análisis anterior citaba el día 10; hoy el sistema no cobra por día fijo).]
 
 6.3. **Pago verificado:** el pago se considera hecho cuando Norexos **verifica la acreditación** en su cuenta. El Cliente debe enviar la referencia de la transferencia a [CORREO DE SOPORTE] o por el medio indicado en el Servicio. Cada referencia se acredita una sola vez.
 
 6.4. Los gastos o comisiones bancarias del envío corren por cuenta del Cliente.
 
-6.5. **Sin reembolsos por meses parciales**, salvo lo previsto en las cláusulas 4.8, 9.5 y 18.3, o cuando la ley lo exija.
+6.5. **Sin reembolsos por meses parciales**, salvo lo previsto en las cláusulas 4.6, 4.8, 8.3, 8.5, 9.5, 15.6, 17.3 y 18.3, o cuando la ley lo exija.
 
 ## Cláusula 7. Estados de la cuenta y mora
 
@@ -100,7 +100,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 | **Mora** | Pasó la fecha de pago sin pago verificado. El Servicio sigue completo durante el período de gracia y muestra avisos. |
 | **Suspendido (solo lectura)** | Terminó la gracia sin pago. El Cliente **puede entrar, consultar y exportar** sus datos, pero no puede registrar ventas ni cambios. |
 
-7.2. **Período de gracia:** [DECISIÓN DUEÑA: 7 días propuestos] desde la fecha de pago.
+7.2. **Período de gracia:** [DECISIÓN DUEÑA: 7 o 10 días desde la fecha de pago (hoy el sistema usa 7 días de mora y avisa 2 días antes de suspender). Una sola cifra debe usarse en este contrato, en los Términos y en los avisos de la aplicación.]
 
 7.3. **Sin intereses ni penalidades** por mora. [DECISIÓN DUEÑA: confirmar; si se quieren intereses, el abogado debe revisar su validez]
 
@@ -108,7 +108,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 7.5. **Norexos no borra datos por falta de pago** mientras la Empresa esté en mora o suspendida. Si la suspensión dura más de [DECISIÓN DUEÑA: 60 días propuestos], Norexos puede terminar el contrato con aviso escrito de 15 días, y se aplica la cláusula 15.
 
-7.6. Antes de suspender, Norexos avisa al Cliente al menos **dos veces** por correo o dentro del Servicio.
+7.6. **Canal de avisos:** antes de suspender, Norexos avisa al Cliente al menos **dos veces**, por correo a la dirección registrada de la Empresa y con un aviso dentro del Servicio. El Cliente debe mantener actualizado su correo. Los avisos valen según la cláusula 20.5.
 
 ## Cláusula 8. Duración, terminación y suspensión
 
@@ -124,28 +124,28 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 9. Niveles de servicio
 
-9.1. **Objetivo de disponibilidad:** Norexos **busca** que el Servicio esté disponible el **[DECISIÓN DUEÑA: 99.5 % propuesto]** del tiempo de cada mes, sin contar mantenimientos avisados ni las causas de la cláusula 9.3. Es un **objetivo, no una garantía**.
+9.1. **Objetivo de disponibilidad:** Norexos **busca** que el Servicio esté disponible el **[DECISIÓN DUEÑA: 99.5 % propuesto (hoy no está fijado: es una propuesta pendiente)]** del tiempo de cada mes, sin contar mantenimientos avisados ni las causas de la cláusula 9.3. Es un **objetivo, no una garantía**.
 
 9.2. **Mantenimientos:** se avisan con al menos 24 horas, se procuran fuera del horario comercial, y los urgentes de seguridad pueden hacerse sin aviso previo.
 
 9.3. **No cuentan como caída:** fallas de internet, electricidad, equipos o navegadores del Cliente; fallas generales de proveedores de nube o de internet fuera del control razonable de Norexos (sin perjuicio de su deber de mitigarlas); uso contrario a este contrato; fuerza mayor (cláusula 17); suspensión por mora o por causa.
 
-9.4. **Funcionamiento sin conexión:** [DECISIÓN DUEÑA: confirmar si la caja sigue vendiendo sin internet en la versión nube y en qué condiciones; si no, borrar este punto.]
+9.4. **Ventas sin conexión (opcional):** el Servicio tiene un modo de venta sin conexión que viene **apagado**; la Empresa lo activa desde el Servicio si lo quiere. Mientras esté activo, las ventas hechas sin conexión se guardan en el equipo y se sincronizan con el Servicio al volver la conexión. El Cliente responde por lo hecho en ese lapso, incluidos el registro, el cobro y el comprobante de esas ventas. [VERIFICAR: dónde se guardan esas ventas en el equipo y qué pasa si el equipo se pierde o se daña antes de sincronizar]
 
 9.5. **Compensación:** si en un mes la disponibilidad real queda por debajo del objetivo por causas imputables a Norexos, el Cliente puede pedir dentro de los 30 días siguientes un crédito de [DECISIÓN DUEÑA: 10 % del mes por cada punto porcentual por debajo, con tope del 50 % propuesto] para el siguiente mes. Ese crédito es la compensación única por indisponibilidad, salvo dolo o falta grave de Norexos.
 
-9.6. **Respaldos:** Norexos hace respaldos **cifrados** de los datos de cada Empresa con frecuencia [DECISIÓN DUEÑA: diaria] y los guarda [DECISIÓN DUEÑA: 30 días] en rotación. Los respaldos son para recuperar el Servicio ante fallas, no para recuperar a pedido datos que el Cliente borró; esa restauración puntual se puede ofrecer como servicio aparte. [DECISIÓN DUEÑA]
+9.6. **Respaldos:** Norexos hace respaldos **cifrados** de los datos de cada Empresa con frecuencia [DECISIÓN DUEÑA: diaria] y los guarda [DECISIÓN DUEÑA: 30 días] en rotación. Los respaldos son para recuperar el Servicio ante fallas, no para recuperar a pedido datos que el Cliente borró; esa restauración puntual se puede ofrecer como servicio aparte. [DECISIÓN DUEÑA] La copia en Google Drive no está disponible en la versión nube; en la versión instalada, la conecta el propio Cliente con su cuenta, y los datos quedan en esa cuenta.
 
 ## Cláusula 10. Soporte
 
-10.1. **Canales:** [CORREO DE SOPORTE] y [DECISIÓN DUEÑA: WhatsApp u otro]. **Horario:** [DECISIÓN DUEÑA: horario y días].
+10.1. **Canales:** [CORREO DE SOPORTE] y [DECISIÓN DUEÑA: WhatsApp u otro (hoy la página de venta muestra WhatsApp en el pie y en los botones)]. **Horario:** [DECISIÓN DUEÑA: horario y días (hoy la página de venta no publica horario; dice «Confirmamos canal y horario»)].
 
-10.2. **Tiempos de respuesta objetivo** (primera respuesta, no solución): Servicio caído para toda la Empresa: [4 horas en horario]; función importante falla: [1 día laborable]; consulta general: [2 días laborables]. [DECISIÓN DUEÑA]
+10.2. **Tiempos de respuesta objetivo** (primera respuesta, no solución): Servicio caído para toda la Empresa: [4 horas en horario]; función importante falla: [1 día laborable]; consulta general: [2 días laborables]. [DECISIÓN DUEÑA: tiempos de respuesta (hoy no encontramos tiempos publicados; [VERIFICAR] con el equipo qué aplica)]
 
 10.3. **Acceso de soporte de solo lectura:** Norexos **no entra** a los datos de la Empresa sin autorización. Para resolver un caso, el Cliente puede **activar** desde el Servicio un acceso de soporte que:
 - dura **24 horas** y luego se cierra solo (el Cliente puede cerrarlo antes);
 - **solo permite ver**, nunca crear, cambiar ni borrar;
-- queda registrado en una bitácora que el Cliente puede consultar.
+- queda registrado en una bitácora que el Cliente puede consultar, que se conserva por el plazo de la cláusula 5.10 del Acuerdo de Tratamiento de Datos [DECISIÓN DUEÑA: plazo; 12 meses propuesto].
 
 10.4. Norexos nunca pide contraseñas, PIN ni códigos de los Usuarios.
 
@@ -164,9 +164,9 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 12. Comprobantes fiscales y asesoría
 
-12.1. **El Servicio NO emite Números de Comprobante Fiscal (NCF) ni comprobantes fiscales electrónicos (e-CF)** a nombre del Cliente, ni se conecta con la DGII para ese fin.
+12.1. **El Servicio asigna Números de Comprobante Fiscal (NCF, tipos B01 y B02)** de los rangos que el Cliente autorizó ante la DGII y carga en el Servicio. **El Servicio NO emite comprobantes fiscales electrónicos (e-CF) ni envía información a la DGII.**
 
-12.2. El Servicio puede **avisar o recordar** datos útiles (por ejemplo, que una venta requiere comprobante), pero **el Cliente sigue emitiendo sus comprobantes por su propio medio autorizado** y es el único responsable de hacerlo, de sus declaraciones y del pago de sus impuestos. [VERIFICAR: Ley 32-23 de Facturación Electrónica y calendario de obligatoriedad de e-CF para el tipo de contribuyente del Cliente]
+12.2. El Servicio puede **avisar o recordar** datos útiles (por ejemplo, que una venta requiere comprobante). **El Cliente es el único responsable** de sus comprobantes, de tener vigentes y autorizados los rangos de NCF que carga, de emitir e-CF por su propio medio autorizado cuando la ley se lo exija, de sus declaraciones y del pago de sus impuestos. [VERIFICAR: Ley 32-23 de Facturación Electrónica y calendario de obligatoriedad de e-CF para el tipo de contribuyente del Cliente]
 
 12.3. Los reportes del Servicio son herramientas de gestión. **No constituyen asesoría contable, fiscal, legal ni financiera** y no sustituyen a un contador.
 
@@ -182,7 +182,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 13.4. **Seguridad:** Norexos aplica medidas técnicas y organizativas razonables (conexión cifrada, respaldos cifrados, contraseñas guardadas con función resumen irreversible, permisos por rol, bitácoras). Ningún sistema es invulnerable; Norexos no garantiza ausencia total de incidentes, pero sí cumplir el procedimiento de aviso del Acuerdo de Tratamiento de Datos.
 
-13.5. **Ubicación:** los datos se alojan en servidores de terceros fuera de la República Dominicana (actualmente Render, región Virginia, Estados Unidos) y el asistente de IA envía a un proveedor externo lo necesario para responder. El Cliente autoriza esas transferencias en los términos de la Política de Privacidad y del Acuerdo de Tratamiento de Datos. [VERIFICAR: requisitos de la Ley 172-13 para transferencias internacionales]
+13.5. **Ubicación y proveedores:** los datos se alojan en servidores de terceros fuera de la República Dominicana: Render, región Virginia, Estados Unidos. El asistente de IA envía lo necesario para responder a Anthropic (Estados Unidos), según la cláusula 14.4. El correo del Servicio, cuando está activo, pasa por Resend (Estados Unidos), donde también se guardan los datos de la cuenta de correo. La lista completa está en el Acuerdo de Tratamiento de Datos. El Cliente autoriza esas transferencias en los términos de la Política de Privacidad y del Acuerdo de Tratamiento de Datos. [VERIFICAR: requisitos de la Ley 172-13 para transferencias internacionales]
 
 13.6. **Datos agregados:** Norexos puede usar estadísticas de uso **anónimas y agregadas** (que no identifiquen al Cliente ni a personas) para operar y mejorar el Servicio. [DECISIÓN DUEÑA: confirmar o eliminar]
 
@@ -196,7 +196,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 14.3. **La IA no ejecuta por sí sola** cambios de dinero, inventario ni precios: cualquier cambio requiere la aprobación de un Usuario autorizado.
 
-14.4. Para responder, el Servicio envía al proveedor de IA [DECISIÓN DUEÑA: nombre del proveedor] la pregunta y los datos de la Empresa que la respuesta necesita. Nunca envía contraseñas, PIN ni credenciales. Norexos usa el servicio comercial del proveedor bajo condiciones que, según su contrato, no entrenan sus modelos con esos datos. [VERIFICAR: términos y retención del proveedor de IA elegido]
+14.4. Para responder, el Servicio envía a **Anthropic** (proveedor del asistente de IA Claude, Estados Unidos) la pregunta y los datos de la Empresa que la respuesta necesita. Nunca envía contraseñas, PIN ni credenciales. Norexos usa el servicio comercial de Anthropic: según sus Términos Comerciales, Anthropic **no entrena sus modelos con los datos de la API** y **borra las entradas y salidas en 30 días por defecto**, salvo las excepciones que esos términos prevén. [VERIFICAR: vigencia de estos términos y del plazo de 30 días]
 
 14.5. El Cliente no debe usar la IA para decisiones que produzcan efectos jurídicos sobre personas (por ejemplo, despidos o negación de crédito) basadas solo en el resultado automático.
 
@@ -214,6 +214,8 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 15.5. El Cliente es responsable de conservar sus propios registros fiscales y contables por el tiempo que la ley le exija; por eso debe exportar antes del borrado.
 
+15.6. **Si Norexos cierra el Servicio:** Norexos avisa por escrito con al menos **90 días** de anticipación, indicando la fecha de cierre. Durante ese plazo el Servicio sigue funcionando según este contrato. Antes de la fecha de cierre, Norexos entrega al Cliente una **exportación completa** de sus Datos del Cliente en el formato de la cláusula 15.1, y el Cliente puede seguir exportándolos después, en solo lectura, por el plazo de la cláusula 15.2. El contrato termina en la fecha de cierre, sin penalidad y con reembolso de la parte pagada no usada. [DECISIÓN DUEÑA: confirmar los 90 días, el reembolso y si se designa una empresa sucesora que custodie los datos (hoy no está definido)]
+
 ## Cláusula 16. Garantías y límites de responsabilidad
 
 16.1. Norexos se compromete a prestar el Servicio con diligencia profesional, según su descripción y este contrato.
@@ -224,7 +226,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 16.4. **Exclusiones:** Norexos no responde por lucro cesante, pérdida de oportunidades, daño a la reputación ni daños indirectos; por errores en los datos cargados por el Cliente; por decisiones tomadas sin revisar resultados de la IA; por obligaciones fiscales del Cliente; ni por fallas de equipos o conexión del Cliente.
 
-16.5. **Lo que no se limita:** los límites anteriores **no aplican** en caso de dolo o falta grave de Norexos, de violación de la confidencialidad o de la protección de datos imputable a Norexos [DECISIÓN DUEÑA: confirmar o poner un tope mayor], ni en los casos en que la ley prohíba limitar la responsabilidad. [VERIFICAR: validez de cláusulas limitativas de responsabilidad en el derecho dominicano, Código Civil, arts. 1147, 1150 y 1152, y su tratamiento en contratos de adhesión]
+16.5. **Lo que no se limita:** los límites anteriores **no aplican** en caso de dolo o falta grave de Norexos, de violación de la confidencialidad o de la protección de datos imputable a Norexos [DECISIÓN DUEÑA: mantener sin tope la violación de la confidencialidad y de la protección de datos (texto actual) o poner un tope especial mayor (propuesta del análisis: 3 veces lo pagado por el Cliente en los últimos 12 meses, sin tope solo por dolo o falta grave, y contratar seguro de responsabilidad cibernética)], ni en los casos en que la ley prohíba limitar la responsabilidad. [VERIFICAR: validez de cláusulas limitativas de responsabilidad en el derecho dominicano, Código Civil, arts. 1134 y 1147, y su tratamiento en contratos de adhesión]
 
 16.6. El Cliente responde frente a Norexos por los daños que cause el uso ilícito del Servicio por él o sus Usuarios, o la carga de datos sin base legal.
 
@@ -242,21 +244,21 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 18.2. Los cambios que solo mejoran la posición del Cliente, o que exige la ley con plazo menor, pueden aplicar antes.
 
-18.3. Si el Cliente no acepta un cambio que le perjudica, puede terminar el contrato antes de que entre en vigor, sin penalidad y con reembolso de la parte pagada no usada. Seguir usando el Servicio después de la fecha de vigencia vale como aceptación. [VERIFICAR: validez de la aceptación tácita de modificaciones en contratos de adhesión]
+18.3. [DECISIÓN DUEÑA: aceptación expresa de los cambios que perjudican al Cliente (propuesta de este texto) o aceptación tácita (borrador anterior: seguir usando el Servicio después de la fecha de vigencia vale como aceptación); y si Norexos puede terminar con 30 días de aviso a quien no acepte ni termine] Los cambios que perjudican al Cliente requieren su **aceptación expresa** (por ejemplo, marcar una casilla en el Servicio). Si el Cliente no acepta un cambio que le perjudica, puede terminar el contrato antes de que entre en vigor, sin penalidad y con reembolso prorrateado de la parte pagada no usada (cláusula 4.6). Si no acepta y no termina, el Servicio continúa con las condiciones anteriores hasta el fin del Mes de servicio en curso; después, Norexos puede terminar el contrato con 30 días de aviso. [VERIFICAR: validez de la aceptación en contratos de adhesión y del plazo de 30 días]
 
 18.4. Las mejoras o cambios normales de funciones del Servicio no requieren modificar el contrato, siempre que no quiten funciones esenciales del Plan contratado.
 
 ## Cláusula 19. Cesión y subcontratación
 
 19.1. El Cliente no puede ceder este contrato sin autorización escrita de Norexos.
-19.2. Norexos puede ceder el contrato a quien continúe el Servicio (por ejemplo, por venta o reorganización), avisando al Cliente con 30 días, y el Cliente puede terminar sin penalidad si no está de acuerdo.
+19.2. Norexos puede ceder el contrato a quien continúe el Servicio (por ejemplo, por venta o reorganización), avisando al Cliente con 30 días, y el Cliente puede terminar sin penalidad si no está de acuerdo. Norexos no cederá el contrato a un competidor directo del Cliente sin su consentimiento. [DECISIÓN DUEÑA: confirmar si se asume este compromiso] [VERIFICAR con el abogado: cómo definir «competidor directo» y la forma del consentimiento]
 19.3. Norexos puede usar proveedores (subencargados) según el Acuerdo de Tratamiento de Datos y sigue siendo responsable frente al Cliente por ellos.
 
 ## Cláusula 20. Ley aplicable, jurisdicción y consumidor
 
 20.1. Este contrato se rige por las leyes de la **República Dominicana**, en particular el Código Civil (arts. 1101, 1108 y 1134), la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, la Ley 172-13 sobre protección de datos personales, la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial.
 
-20.2. Las partes intentarán resolver cualquier diferencia de buena fe en 30 días desde el aviso escrito. Si no, se someten a los **tribunales competentes de Santo Domingo** [VERIFICAR: precisar Distrito Nacional y si conviene pactar mediación o arbitraje, por ejemplo ante el Centro de Resolución Alternativa de Controversias de la Cámara de Comercio y Producción de Santo Domingo].
+20.2. Las partes intentarán resolver cualquier diferencia de buena fe en 30 días desde el aviso escrito. Si no, se someten a los **tribunales competentes del Distrito Nacional, República Dominicana** [VERIFICAR con abogado: confirmar Distrito Nacional (los Términos 17.2 dicen «Santo Domingo») y si conviene pactar mediación o arbitraje, por ejemplo ante el Centro de Resolución Alternativa de Controversias de la Cámara de Comercio y Producción de Santo Domingo].
 
 20.3. **Consumidor:** el Servicio está pensado para negocios. Si un Cliente califica como consumidor o usuario según la Ley 358-05 General de Protección de los Derechos del Consumidor o Usuario, conserva los derechos que esa ley le da y que no pueden renunciarse, y ninguna cláusula de este contrato se interpretará para limitarlos. [VERIFICAR: alcance de la Ley 358-05 a micro y pequeñas empresas que adquieren servicios para su negocio, y artículos sobre contratos de adhesión y cláusulas abusivas]
 
@@ -266,7 +268,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 21. Propiedad intelectual
 
-21.1. El software, su código, diseño, bases de datos propias, documentación, el nombre y la marca **Norexos** son de [NOMBRE LEGAL] o de sus licenciantes, y están protegidos por la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial. [DECISIÓN DUEÑA: registrar la marca ante ONAPI si aún no está]
+21.1. El software, su código, diseño, bases de datos propias, documentación, el nombre y la marca **Norexos** son de [NOMBRE LEGAL] o de sus licenciantes, y están protegidos por la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial.
 
 21.2. El Cliente no adquiere ningún derecho sobre ellos fuera del uso del Servicio, y no puede copiar, descompilar, revender ni crear productos derivados del software, salvo lo que la ley permita expresamente.
 
@@ -276,7 +278,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 22. Aceptación y firma
 
-22.1. **Aceptación electrónica:** el Cliente puede aceptar este contrato **en línea**, marcando la casilla de aceptación al registrar su Empresa o al pasar de prueba a pago, después de haber tenido acceso al texto completo. Norexos guarda constancia de la versión aceptada, fecha, hora, usuario y dirección IP. Esa aceptación tiene la misma validez que una firma en papel, conforme a la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, que reconoce valor jurídico a los documentos digitales y mensajes de datos. [VERIFICAR: artículos aplicables de la Ley 126-02 y de su reglamento, Decreto 335-03, y si una aceptación por casilla basta o conviene firma digital ante entidad certificadora]
+22.1. **Aceptación electrónica:** el Cliente puede aceptar este contrato **en línea**, marcando la casilla de aceptación al registrar su Empresa o al pasar de prueba a pago, después de haber tenido acceso al texto completo. Norexos conserva constancia de la aceptación (versión aceptada, fecha, hora, usuario y dirección IP). [VERIFICAR: hoy el sistema registra la versión y la fecha de aceptación; confirmar que también guarda usuario e IP] Esa aceptación tiene la misma validez que una firma en papel, conforme a la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, que reconoce valor jurídico a los documentos digitales y mensajes de datos. [VERIFICAR: artículos aplicables de la Ley 126-02 y de su reglamento, Decreto 335-03, y si una aceptación por casilla basta o conviene firma digital ante entidad certificadora]
 
 22.2. El Cliente puede pedir una copia en PDF del contrato aceptado en cualquier momento.
 

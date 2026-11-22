@@ -4,7 +4,7 @@
 >
 > **Marcas:** `[DATO]` = falta llenar; `[DECISIÓN DUEÑA: …]` = decisión comercial; `[VERIFICAR]` = cita legal por confirmar.
 >
-> **Cambios frente al borrador anterior:** prueba de 14 a **7 días por invitación**; precios reales; paquetes de IA; acceso de soporte solo de **24 horas**; aclaración de que **no se emiten NCF ni e-CF**; límites de responsabilidad y cláusulas de cambio, ley y jurisdicción completadas; la versión instalada queda fuera (se regirá por anexo aparte).
+> **Cambios frente al borrador anterior:** prueba de 14 a **7 días por invitación**; precios reales; paquetes de IA; acceso de soporte solo de **24 horas**; aclaración fiscal: Norexos **asigna NCF** de los rangos que la DGII autorizó al Cliente, y **no emite e-CF ni envía nada a la DGII**; avisos de borrado durante la solo lectura (fechas pendientes de decisión); ventas sin conexión como opción que activa el Cliente; límites de responsabilidad y cláusulas de cambio, ley y jurisdicción completadas; la versión instalada queda fuera (se regirá por anexo aparte).
 
 **Proveedor:** [NOMBRE LEGAL] · RNC [RNC] · [DOMICILIO] · Soporte: [CORREO DE SOPORTE] · Sitio: [DOMINIO]
 **Versión:** 1.0-borrador · **Vigencia desde:** [FECHA DE VIGENCIA]
@@ -37,23 +37,24 @@
 | Pro | RD$4,000 | 2 | 6 | 10 | 600 |
 | Premium | RD$7,000 | 5 | 20 | 30 | 1,500 |
 
-3.2. ITBIS: [DECISIÓN DUEÑA: «precios con ITBIS incluido» o «más ITBIS»].
+3.2. ITBIS: [DECISIÓN DUEÑA: «precios con ITBIS incluido» o «más ITBIS» (hoy la página de venta muestra los precios sin decir si incluyen el ITBIS)].
 3.3. El sistema no deja pasar de los límites del plan. Para más, se cambia de plan.
 3.4. **Paquetes extra de IA:** 100 preguntas por RD$399 o 300 por RD$999. **Valen solo en el mes en que se acreditan**; lo que no se use no pasa al mes siguiente ni se devuelve.
 3.5. **Al llegar al límite de IA, el resto del sistema sigue funcionando igual.** Solo el asistente se detiene hasta el mes siguiente o hasta acreditar un paquete.
 3.6. Los cambios de precio se avisan con al menos 30 días [DECISIÓN DUEÑA]. Si el Cliente no está de acuerdo, puede cancelar sin penalidad antes de que apliquen.
+3.7. **Ventas sin conexión (opcional).** Esta función viene **apagada**. Solo la activa el Cliente desde el Servicio. Mientras esté activa, las ventas hechas sin conexión se guardan en el equipo y se sincronizan con el Servicio al volver la conexión. El Cliente responde por esas ventas, incluidos el registro, el cobro y el comprobante. [VERIFICAR: dónde se guardan esas ventas en el equipo y qué pasa si el equipo se daña o se pierde antes de sincronizar]
 
 ## 4. Prueba gratis
 
 4.1. Prueba gratis de **7 días, por invitación**, sin pago previo.
-4.2. Al terminar sin pago, la empresa queda en **solo lectura** por [DECISIÓN DUEÑA: 30 días] para que el Cliente exporte sus datos; después puede borrarse.
+4.2. Al terminar sin pago, la empresa queda en **solo lectura** por [DECISIÓN DUEÑA: 30 días] para que el Cliente exporte sus datos. Norexos avisará por correo al Cliente antes de borrar la empresa [DECISIÓN DUEÑA: fechas de los avisos (se propuso día 20 y día 28 del período); VERIFICAR en el código si el sistema envía esos avisos; el Contrato 5.3 aún no los menciona]. Después del período, la empresa puede borrarse según la cláusula 15.
 4.3. No hay cobros automáticos al terminar la prueba.
 
 ## 5. Pagos
 
-5.1. Se paga **por adelantado** cada mes, por **transferencia o depósito** a [CUENTA BANCARIA] a nombre de [NOMBRE LEGAL], a más tardar el día [DECISIÓN DUEÑA: 5] del mes.
+5.1. Se paga **por adelantado** cada mes, por **transferencia o depósito** a [CUENTA BANCARIA] a nombre de [NOMBRE LEGAL], en la fecha de pago de cada empresa. [DECISIÓN DUEÑA: fecha de pago, (a) aniversario de la suscripción de cada empresa o (b) un día fijo del mes con prorrateo del primer mes; ver Contrato 6.2 (hoy el sistema vence cada empresa según su fecha de pago, es decir, por aniversario, no por día fijo)].
 5.2. El pago cuenta cuando Norexos **verifica** que llegó. El Cliente envía la referencia a [CORREO DE SOPORTE] o por el Servicio.
-5.3. Norexos emite el comprobante fiscal que corresponda por cada pago.
+5.3. Norexos emitirá el comprobante fiscal que corresponda por cada pago. [VERIFICAR con la contadora: qué comprobante emite Norexos por sus cobros y desde cuándo debe ser e-CF]
 5.4. No se devuelven meses parciales, salvo los casos que dice el Contrato o la ley.
 
 ## 6. Estados de la cuenta
@@ -62,7 +63,7 @@
 |---|---|
 | **Prueba** | Usar el sistema durante los 7 días de invitación. |
 | **Activo** | Todo lo de su plan. |
-| **Mora** | Todo lo de su plan, con avisos, durante [DECISIÓN DUEÑA: 7 días] de gracia. |
+| **Mora** | Todo lo de su plan, con avisos, durante [DECISIÓN DUEÑA: 7 o 10 días desde la fecha de pago] de gracia (hoy el sistema usa 7 días de mora y avisa 2 días antes de suspender; Contrato 7.2 deja la cifra abierta). |
 | **Suspendido (solo lectura)** | Entrar, consultar y **exportar** sus datos. No puede vender ni hacer cambios. |
 
 6.1. No se cobran intereses por mora [DECISIÓN DUEÑA].
@@ -83,13 +84,14 @@
 8.1. El asistente responde preguntas, resume y propone (por ejemplo, lee una factura de proveedor).
 8.2. **Sus resultados son orientativos y pueden equivocarse.** Una persona del negocio debe revisarlos antes de decidir.
 8.3. **La IA no mueve dinero, inventario ni precios por sí sola.** Todo cambio lo aprueba un usuario autorizado.
-8.4. Para responder se envía al proveedor de IA [DECISIÓN DUEÑA: nombre] solo lo necesario. Nunca contraseñas ni PIN.
+8.4. Para responder se envía al proveedor de IA (Anthropic, Estados Unidos; ver Contrato 14.4) solo lo necesario. Nunca contraseñas ni PIN.
 
 ## 9. Comprobantes fiscales
 
-9.1. **Norexos no emite NCF ni e-CF.** Puede avisar cuando una venta lo necesita, pero **el Cliente sigue emitiendo sus comprobantes por su propio medio** y es responsable de sus obligaciones con la DGII. [VERIFICAR: Ley 32-23 de Facturación Electrónica]
-9.2. Los reportes **no son asesoría contable, fiscal ni legal**.
-9.3. Toda venta queda registrada; toda anulación deja rastro con usuario, fecha y motivo. Norexos no ofrece funciones para ocultar ventas.
+9.1. **Norexos asigna Números de Comprobante Fiscal (NCF, tipos B01 y B02)** de los rangos que el Cliente autorizó ante la DGII y carga en el Servicio. **Norexos no emite comprobantes fiscales electrónicos (e-CF) ni envía información a la DGII.**
+9.2. El Servicio puede avisar o recordar datos útiles (por ejemplo, que una venta requiere comprobante). **El Cliente es el único responsable** de sus comprobantes, de tener vigentes y autorizados los rangos de NCF que carga, de emitir e-CF por su propio medio autorizado cuando la ley se lo exija, de sus declaraciones y del pago de sus impuestos. [VERIFICAR: Ley 32-23 de Facturación Electrónica y calendario de obligatoriedad de e-CF para el Cliente]
+9.3. Los reportes **no son asesoría contable, fiscal ni legal**.
+9.4. Toda venta queda registrada; toda anulación deja rastro con usuario, fecha y motivo. Norexos no ofrece funciones para ocultar ventas.
 
 ## 10. Soporte
 
@@ -98,7 +100,7 @@
 
 ## 11. Disponibilidad
 
-11.1. Norexos **busca** una disponibilidad de [DECISIÓN DUEÑA: 99.5 %] al mes. Es un objetivo, no una garantía.
+11.1. Norexos **busca** una disponibilidad de [DECISIÓN DUEÑA: 99.5 % (hoy no está fijado: es una propuesta pendiente)] al mes. Es un objetivo, no una garantía.
 11.2. Puede haber mantenimientos (avisados con 24 horas salvo urgencias de seguridad) y fallas de internet o de proveedores.
 11.3. Si la disponibilidad baja del objetivo por causa de Norexos, el Cliente puede pedir un crédito según el Contrato.
 
@@ -121,7 +123,7 @@
 ## 15. Cancelación y baja
 
 15.1. El Cliente puede cancelar cuando quiera; termina al final del mes pagado, sin penalidad.
-15.2. Después de la baja, la empresa queda en solo lectura por [DECISIÓN DUEÑA: 90 días] para exportar. Luego se borra de los sistemas activos y, de los respaldos, al cumplirse su rotación, salvo lo que la ley obligue a conservar.
+15.2. Después de la baja, la empresa queda en solo lectura por [DECISIÓN DUEÑA: 90 días] para exportar. Norexos avisará por correo al Cliente antes del borrado [DECISIÓN DUEÑA: fechas de los avisos (se propuso día 20 y día 28, que no encajan con un período de 90 días); VERIFICAR en el código si el sistema envía esos avisos; el Contrato 15.2 aún no los menciona]. Luego se borra de los sistemas activos y, de los respaldos, al cumplirse su rotación, salvo lo que la ley obligue a conservar.
 15.3. El Cliente debe exportar y guardar lo que la ley le obliga a conservar (por ejemplo, registros contables).
 
 ## 16. Cambios
@@ -137,4 +139,4 @@
 
 ## 18. Aceptación electrónica
 
-Aceptar en línea tiene el mismo valor que firmar en papel, conforme a la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales. Norexos guarda la versión aceptada, fecha, hora, usuario y dirección IP. [VERIFICAR: artículos aplicables]
+Aceptar en línea tiene el mismo valor que firmar en papel, conforme a la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales. Norexos guarda la versión aceptada, fecha, hora, usuario y dirección IP. [VERIFICAR: hoy el sistema registra la versión y la fecha de aceptación; confirmar que también guarda usuario e IP] [VERIFICAR: artículos aplicables]

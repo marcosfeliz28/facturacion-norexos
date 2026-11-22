@@ -11,7 +11,7 @@
 
 1.1. Esta política se basa en la Ley 172-13 que tiene por objeto la protección integral de los datos personales [VERIFICAR: nombre oficial completo], y en los derechos a la intimidad (artículo 44) y de hábeas data (artículo 70) de la Constitución de la República Dominicana. [VERIFICAR: artículos constitucionales]
 
-1.2. Nota para el abogado: buena parte de la Ley 172-13 regula sociedades de información crediticia. Hay que confirmar qué artículos aplican a un proveedor de software en la nube y si existe una autoridad de control con competencia general. [VERIFICAR]
+1.2. Nota para el abogado: buena parte de la Ley 172-13 regula sociedades de información crediticia. Hay que confirmar qué artículos aplican a un proveedor de software en la nube. Hoy no existe una autoridad general de protección de datos en la República Dominicana: la Ley 172-13 se hace valer por hábeas data, y la Superintendencia de Bancos solo tiene competencia sobre datos de crédito. [VERIFICAR]
 
 ## 2. Dos papeles distintos
 
@@ -33,6 +33,8 @@ No pedimos ni guardamos datos de tarjetas de pago.
 
 ## 4. Para qué los usamos y con qué base
 
+4.1. **(a) Datos de la cuenta del Cliente:** nombre y RNC del negocio, persona de contacto, correo, teléfono, pagos del plan, usuarios y registros de acceso. Aquí **Norexos es responsable** y usa estas bases:
+
 | Finalidad | Base legal propuesta |
 |---|---|
 | Crear la cuenta, prestar el Servicio y aplicar los límites del plan | Ejecución del contrato |
@@ -40,18 +42,25 @@ No pedimos ni guardamos datos de tarjetas de pago.
 | Seguridad: separar empresas, bitácoras, detectar accesos indebidos | Interés legítimo y obligación de seguridad |
 | Soporte, incluido el acceso de solo lectura que el negocio activa | Ejecución del contrato y autorización del negocio |
 | Avisos del Servicio (pagos, cambios, incidentes) | Ejecución del contrato |
-| Estadísticas anónimas y agregadas para mejorar el Servicio | Interés legítimo [DECISIÓN DUEÑA] |
+| Estadísticas anónimas y agregadas para mejorar el Servicio | Interés legítimo [DECISIÓN DUEÑA] (HOY: no hay analítica ni publicidad en el producto) |
 | Cumplir órdenes de autoridades competentes | Obligación legal |
 | Mensajes comerciales sobre Norexos | **Consentimiento**, que se puede retirar en cualquier momento |
 
+Base general de esta sección, salvo donde la tabla indica otra: ejecución del contrato y obligación legal [VERIFICAR: que la Ley 172-13 admita estas bases, y no solo el consentimiento, para los datos de la cuenta].
+
 [VERIFICAR: la Ley 172-13 se apoya sobre todo en el **consentimiento** y sus excepciones; el abogado debe confirmar si «interés legítimo» y «ejecución del contrato» encajan en esas excepciones o si hay que pedir consentimiento expreso al registrarse.]
+
+4.2. **(b) Datos de clientes, empleados y proveedores que el negocio carga** (nombre, teléfono, cédula o RNC, compras, fotos de facturas, etc.). Aquí **Norexos es encargado**:
+- Trata estos datos solo por cuenta del negocio y según sus instrucciones, conforme al Acuerdo de Tratamiento de Datos.
+- El negocio decide para qué usa esos datos y es quien **recaba el consentimiento** de sus titulares cuando la ley lo exige [VERIFICAR: que la Ley 172-13 exija ese consentimiento al negocio y en qué forma].
+- Si un titular pregunta por sus datos en un negocio que usa Norexos, la solicitud va a ese negocio (ver sección 10).
 
 **No vendemos datos personales** ni los usamos para publicidad de terceros.
 
 ## 5. Inteligencia artificial
 
-5.1. Cuando un usuario usa el asistente, Norexos envía al proveedor de IA [DECISIÓN DUEÑA: nombre del proveedor] la pregunta y solo los datos de esa empresa que la respuesta necesita, o la imagen o PDF de la factura que se va a leer.
-5.2. Se usa el servicio comercial del proveedor, que según su contrato no entrena sus modelos con esos datos y los retiene [VERIFICAR: plazo de retención del proveedor].
+5.1. Cuando un usuario usa el asistente, Norexos envía a Anthropic (EE. UU.), proveedor de IA, la pregunta y solo los datos de esa empresa que la respuesta necesita, o la imagen o PDF de la factura que se va a leer.
+5.2. Se usa el servicio comercial de Anthropic, que según sus Términos Comerciales no entrena sus modelos con datos de la API de sus clientes, y que por defecto borra las entradas y salidas en 30 días [VERIFICAR: vigencia de este plazo en los términos vigentes de Anthropic].
 5.3. Nunca se envían contraseñas, PIN, tokens de acceso ni datos de tarjetas.
 5.4. La IA no toma decisiones automáticas con efectos jurídicos sobre personas: solo propone, y una persona revisa.
 
@@ -60,17 +69,19 @@ No pedimos ni guardamos datos de tarjetas de pago.
 | Proveedor | Para qué | Dónde |
 |---|---|---|
 | Render | Servidores y base de datos | Estados Unidos (región Virginia) |
-| [PROVEEDOR DE IA] | Funciones de IA | [PAÍS] |
-| [ALMACENAMIENTO DE RESPALDOS] | Respaldos cifrados | [PAÍS] |
-| [PROVEEDOR DE CORREO] | Avisos y resúmenes por correo | [PAÍS] |
+| Anthropic | Funciones de IA (asistente y lectura de facturas) | Estados Unidos |
+| [ALMACENAMIENTO DE RESPALDOS] [VERIFICAR: proveedor de respaldos] | Respaldos cifrados | [PAÍS] |
+| Resend (si se activa) | Avisos y resúmenes por correo | Estados Unidos |
 | Banco del Proveedor | Recibir transferencias | República Dominicana |
 | Autoridades competentes | Solo cuando la ley u orden judicial lo exige | República Dominicana |
 
 La lista vigente de proveedores está en el Acuerdo de Tratamiento de Datos.
 
+Google Drive no está disponible en la versión en la nube de Norexos. En la versión instalada, es una opción de respaldo que conecta el propio negocio; no es un proveedor que Norexos contrate para tratar datos.
+
 ## 7. Transferencias internacionales
 
-7.1. Los datos se guardan y procesan **fuera de la República Dominicana**, principalmente en **Estados Unidos** (Render, región Virginia) y en los servidores del proveedor de IA.
+7.1. Los datos se guardan y procesan **fuera de la República Dominicana**, principalmente en **Estados Unidos**: en Render (región Virginia), Anthropic (IA) y Resend (correo).
 7.2. Norexos elige proveedores con contratos que los obligan a confidencialidad y seguridad, y les entrega solo lo necesario.
 7.3. Al aceptar esta política y el Contrato, el negocio **autoriza** esas transferencias y declara que, como responsable de los datos de sus clientes y empleados, cuenta con la base legal para permitirlas.
 7.4. [VERIFICAR: requisitos de la Ley 172-13 para transferencias internacionales (nivel de protección adecuado o consentimiento expreso del titular) y si hace falta cláusula modelo o aviso específico a los titulares.]
@@ -83,8 +94,8 @@ La lista vigente de proveedores está en el Acuerdo de Tratamiento de Datos.
 | Datos del negocio tras la baja | [DECISIÓN DUEÑA: 90 días] en solo lectura para exportar; luego se borran |
 | Respaldos | Se borran al cumplirse su rotación de [DECISIÓN DUEÑA: 30 días] |
 | Empresas de prueba no convertidas | [DECISIÓN DUEÑA: 30 días] después de terminar la prueba |
-| Registros de facturación del plan | El plazo que exige la ley fiscal [VERIFICAR: Código Tributario, Ley 11-92, plazo de conservación] |
-| Bitácoras de seguridad | [DECISIÓN DUEÑA: 12 meses] |
+| Registros de facturación del plan | **10 años**, según el Código Tributario (Ley 11-92) [VERIFICAR: artículo exacto] |
+| Bitácoras de seguridad | [DECISIÓN DUEÑA: 12 meses] (ver Acuerdo de Tratamiento de Datos 5.10) [VERIFICAR en el código: si hoy la IP de la bitácora se borra a los 90 días] |
 
 ## 9. Seguridad
 
@@ -99,13 +110,13 @@ La lista vigente de proveedores está en el Acuerdo de Tratamiento de Datos.
 
 10.2. **Cómo ejercerlos:**
 - Si se trata de datos de la cuenta del negocio o de usuarios: escribir a [CORREO DE PRIVACIDAD] indicando nombre, empresa, el derecho que ejerce y una forma de confirmar su identidad.
-- Si es cliente, empleado o proveedor de un negocio que usa Norexos: dirigirse a **ese negocio**. Si escribe a Norexos, le pasaremos la solicitud al negocio en [5 días laborables] y le avisaremos.
+- Si es cliente, empleado o proveedor de un negocio que usa Norexos: dirigirse a **ese negocio**. Si escribe a Norexos, le pasaremos la solicitud al negocio en [DECISIÓN DUEÑA: 2 días hábiles propuestos, igual que el Acuerdo de Tratamiento de Datos 8.1] y le avisaremos. Si el negocio no responde en 30 días, Norexos le informará cómo ejercer su derecho [DECISIÓN DUEÑA: confirmar este compromiso] [VERIFICAR: plazo y forma de ese aviso].
 
-10.3. **Plazo de respuesta:** [VERIFICAR: plazo legal]; Norexos se compromete a responder en un máximo de [DECISIÓN DUEÑA: 10 días laborables].
+10.3. **Plazo de respuesta:** [VERIFICAR: plazo legal]; Norexos se compromete a responder en un máximo de [DECISIÓN DUEÑA: 10 días laborables]. El plazo corre desde que el responsable recibe la solicitud (en los casos de la sección 10.2, desde que la recibe el negocio cliente).
 
 10.4. El ejercicio de estos derechos es gratuito.
 
-10.5. Si la respuesta no le satisface, puede acudir a la acción de **hábeas data** ante los tribunales (Constitución, artículo 70) [VERIFICAR] o a la autoridad que resulte competente.
+10.5. Si la respuesta no le satisface, puede acudir a la acción de **hábeas data** ante los tribunales (Constitución, artículo 70) [VERIFICAR].
 
 ## 11. Menores de edad
 
