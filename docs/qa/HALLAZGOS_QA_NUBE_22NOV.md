@@ -141,14 +141,14 @@ Copia local de producto-nexora 81f4111c, API en modo producto. Solo reporte: Cha
 - Caja: 3,866 casos (matriz de ventas, pagos mixtos, idempotencia, concurrencia, anulaciones, devoluciones, cierre al centavo). 0 hallazgos. Nota: el descuento de cajera por debajo de 15 % se cobra y deja aviso (Decisión 4 de la dueña, 20-nov); bloquearlo sería decisión nueva.
 - Aislamiento de dinero con registros reales: 14,244 peticiones en 12 pares de empresas. 0 fugas, 0 cambios en la empresa víctima.
 
-Total de las 3 rondas: unos 41,000 casos; 14 hallazgos (4 medios, 10 bajos), ninguno crítico ni alto.
+Total de las 3 rondas: unos 41,000 casos; 17 hallazgos (5 medios, 12 bajos) más 4 visuales (V1–V4); ninguno crítico ni alto. (Corregido el 22-nov por observación de DeepSeek.)
 
 ## Visuales del Inicio (capturas de Marcos, 22-nov) — orden a ChatGPT
 Detalle y entrega en `docs/coordinacion/ORDEN_VENTA_50_MEJORAS_21NOV.md` (nexora-cloud, sección «arreglos visuales del Inicio»). Rama `chatgpt-nube/inicio-visual`.
 
-15. **Baja** — Títulos con letras pegadas («Así van» se lee «Asívan»).
-16. **Baja** — «Alertas de inventario» sola en su fila con hueco a la derecha.
-17. **Media** — El botón flotante «Mercancía» tapa el final de las tarjetas al bajar.
-18. **Baja** — Al bajar, el contenido pasa detrás de la hora y la batería del celular (zona segura).
+V1. **Baja** — Títulos con letras pegadas («Así van» se lee «Asívan»).
+V2. **Baja** — «Alertas de inventario» sola en su fila con hueco a la derecha.
+V3. **Media** — El botón flotante «Mercancía» tapa el final de las tarjetas al bajar.
+V4. **Baja** — Al bajar, el contenido pasa detrás de la hora y la batería del celular (zona segura).
 
 Ya hecho por Claude nube (rama `claude/inicio-portales`, pendiente de CI y del sí de Marcos): cada cifra del Inicio abre su desglose y se vuelve con «Volver al inicio» o atrás.

@@ -210,14 +210,14 @@ Un «caso» = una petición o comprobación con resultado esperado definido y ve
 1. Los scripts (para que Claude nube pueda repetirlos).
 2. Un conteo por área: ejecutados, pasados, fallidos.
 3. Cada falla con la plantilla de la sección 6, incluyendo cómo reproducirla en la copia local.
-4. No repetir lo ya conocido: los 18 hallazgos de `docs/qa/HALLAZGOS_QA_NUBE_22NOV.md` y los descartes por diseño (la cabecera `x-tenant-id` se ignora con token; el descuento de cajera bajo 15 % se cobra y avisa).
+4. No repetir lo ya conocido: los 17 hallazgos y 4 visuales de `docs/qa/HALLAZGOS_QA_NUBE_22NOV.md` y los descartes por diseño (la cabecera `x-tenant-id` se ignora con token; el descuento de cajera bajo 15 % se cobra y avisa).
 5. No cambiar el código del producto: solo reportar. ChatGPT arregla y Claude nube audita.
 
 ## Obligatorio antes de lanzar vs. mejora recomendada
 
 | Obligatorio | Recomendado |
 |---|---|
-| Arreglar los 4 medios (recepción decimal, etiqueta ITBIS del estado de resultados, centavo en devoluciones, byte nulo 503) | Los 14 bajos |
+| Arreglar los 5 medios (login simultáneo, recepción decimal, etiqueta ITBIS del estado de resultados, centavo en devoluciones, byte nulo 503) y V3 | Los 12 bajos y V1, V2, V4 |
 | Contrato alineado con el sistema (gracia 7 o 10 días, día de pago, ventas sin conexión) | Seguro cibernético |
 | Tope de IA confirmado en US$20 | Pruebas de usabilidad con 5 personas |
 | Flujo 2.2 en celular y PC, sin fallas | Lighthouse ≥ 90 |
