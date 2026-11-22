@@ -6886,3 +6886,25 @@ td strong {
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* Portales del Inicio: cada cifra abre su desglose (22-nov). */
+.kpi-portal {
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.kpi-portal:hover {
+  transform: translateY(-2px);
+}
+.kpi-portal:focus-visible {
+  outline: 3px solid var(--fi-accent, #8b5cf6);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-portal,
+  .kpi-portal:hover {
+    transition: none;
+    transform: none;
+  }
+}
