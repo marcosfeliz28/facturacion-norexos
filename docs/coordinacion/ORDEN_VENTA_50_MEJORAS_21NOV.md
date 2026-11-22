@@ -81,3 +81,14 @@ Para ChatGPT/Dot (rama nueva `chatgpt-nube/venta-premium` desde `producto-nexora
 6. Rendimiento: ≤ 600 KB inicial, LCP < 2.5 s en celular, sin librerías > 150 KB, sin scripts en línea (CSP), español/inglés.
 7. Prohibido: testimonios, logos de clientes, métricas o urgencia inventados; tocar API, base de datos o dinero.
 8. Entrega: capturas 390 y 1366, video corto, 3 CI en verde. N1 revisa y publica con el sí de Marcos.
+
+## Orden de Marcos (22-nov, noche): arreglos visuales del Inicio de la tienda (celular)
+
+Rama `chatgpt-nube/inicio-visual` desde `nexora-cloud` **después** de que se mezcle `claude/inicio-portales` (las tarjetas ya abren su desglose; no quitar eso). Solo CSS/maquetación; sin API, base de datos ni dinero. Capturas de Marcos a 390 px (nexora-pos-web, 22-nov 15:26).
+
+1. **Títulos con letras pegadas**: «Así van tus ventas» se lee «Asívan»; igual, más leve, «Accesos rápidos», «Cada categoría cuenta», «Pequeñas decisiones.». Corregir el espaciado entre letras de los títulos.
+2. **Hueco en la cuadrícula**: «Alertas de inventario» queda sola en su fila con un espacio vacío a la derecha. Que ocupe el ancho completo o se reacomode la tira.
+3. **Botón flotante «Mercancía» tapa contenido**: cubre el final de cada tarjeta al bajar. Dejar espacio inferior en la página (o reducir/ocultar el botón al desplazarse) para que nada quede debajo.
+4. **Contenido bajo la barra del celular**: al bajar, el texto de las tarjetas pasa detrás de la hora y la batería. Respetar la zona segura (`env(safe-area-inset-top)`) o dar fondo opaco a la barra superior.
+
+Entrega: capturas 390×844 antes/después de cada punto y los 3 CI verdes. Claude nube revisa y publica con el sí de Marcos.
