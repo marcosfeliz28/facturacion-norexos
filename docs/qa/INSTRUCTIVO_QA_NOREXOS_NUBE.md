@@ -167,6 +167,52 @@ Severidad: **crítica** = dinero, fuga entre empresas, seguridad o pérdida de d
 
 **C. Orden de ejecución:** P0 aislamiento → P0 caja → P0 roles y sesión → P0 estados de cuenta → P1 inventario → P1 reportes → P1 seguridad → P2 pantallas, rendimiento y accesibilidad.
 
+## 11. Misión DeepSeek: al menos 100,000 pruebas (orden de Marcos, 22-nov)
+
+**Libertad total, con una sola regla: no tocar ninguna base de datos real.** Puedes probar cualquier ruta, pantalla, rol, combinación o ataque, crear y borrar lo que quieras, siempre en una **copia local con una base de datos desechable** que tú mismo creas y puedes borrar. Prohibido: la URL de producción (`*.onrender.com`), la base de datos de Render, la tienda de Marcos y cualquier clave real. Si un caso necesita algo externo (IA, correo, banco), simúlalo.
+
+### 11.1 Montar la copia local (una vez)
+Marcos te entrega el código de la rama `producto-nexora` (zip o acceso al repositorio). Requisitos: Node 22 o 24, pnpm 11, Docker (o PostgreSQL 16+).
+
+```bash
+docker run -d --name norexos-qa -p 55432:5432 -e POSTGRES_USER=qa -e POSTGRES_PASSWORD=qa -e POSTGRES_DB=norexos postgres:16
+export DATABASE_URL=postgresql://qa:qa@127.0.0.1:55432/norexos
+export JWT_SECRET=solo-para-pruebas-locales-cambiar-$(date +%s)
+export SEED_DEMO_PASSWORD='Demo-Local-2026!'
+pnpm install --frozen-lockfile
+pnpm db:generate && pnpm db:migrate && pnpm db:seed   # 60 productos, 848 ventas de demo
+pnpm build
+PORT=3101 node apps/api/dist/main.js &                # API en http://127.0.0.1:3101/api
+FITSTORE_API_PROXY=http://127.0.0.1:3101 pnpm --filter @fitstore/web exec vite preview --port 4273 &
+```
+- Modo multiempresa como en la nube: añade `NODE_ENV=production PRODUCT_TENANCY=required` y un `PLATFORM_ADMIN_TOKEN_SHA256` (el sha256 de un token inventado por ti) para crear empresas por `/api/platform/tenants`.
+- Volver a cero cuando quieras: `docker rm -f norexos-qa` y repetir. Esa base es tuya; rómpela sin miedo.
+- Límites por IP (login fallido, plataforma, invitación) son a propósito: crea las empresas primero, inicia sesión **una vez** por empresa y reutiliza el token; reparte los ataques de fuerza bruta en una empresa aparte.
+
+### 11.2 Reparto de las 100,000 pruebas (mínimo por área)
+
+| Área | Casos | Ideas para llegar (parametrizar) |
+|---|---|---|
+| Caja y cobro | 20,000 | precio × cantidad × descuento × método × multilínea; cambio; mixtos; anulación; devolución parcial; cierre al centavo |
+| Aislamiento entre empresas | 20,000 | 4–6 empresas con registros reales; cada ruta × cada par × id en ruta/query/cuerpo; comparar antes y después |
+| Inventario | 12,000 | compras, recepciones, costo promedio a mano, ajustes, traspasos, conteos, unidades enteras vs. a granel |
+| Reportes y cuadres | 12,000 | ventas conocidas → comparar día, caja, cajera, método, margen, exportaciones |
+| Seguridad | 12,000 | inyección, XSS, byte nulo, tamaños, tipos de archivo, token alterado, rol × acción (403) |
+| Sesión y usuarios | 6,000 | login, renovación, clave, PIN, desactivar, varios equipos |
+| Estados de cuenta y planes | 6,000 | prueba, vence, gracia, suspendido, límites de plan (simular fechas) |
+| Pantallas (Playwright) | 8,000 | ruta × 390/768/1366 px × es/en × claro/oscuro × comprobación (consola, desborde, foco, nombre accesible); portales del Inicio |
+| Ventas sin conexión y concurrencia | 4,000 | lotes repetidos, envíos simultáneos sobre el mismo stock |
+| **Total** | **100,000** | |
+
+Un «caso» = una petición o comprobación con resultado esperado definido y verificado. Pedidos repetidos sin aserción no cuentan.
+
+### 11.3 Qué entregar
+1. Los scripts (para que Claude nube pueda repetirlos).
+2. Un conteo por área: ejecutados, pasados, fallidos.
+3. Cada falla con la plantilla de la sección 6, incluyendo cómo reproducirla en la copia local.
+4. No repetir lo ya conocido: los 18 hallazgos de `docs/qa/HALLAZGOS_QA_NUBE_22NOV.md` y los descartes por diseño (la cabecera `x-tenant-id` se ignora con token; el descuento de cajera bajo 15 % se cobra y avisa).
+5. No cambiar el código del producto: solo reportar. ChatGPT arregla y Claude nube audita.
+
 ## Obligatorio antes de lanzar vs. mejora recomendada
 
 | Obligatorio | Recomendado |
