@@ -724,6 +724,109 @@ body {
   background: #2d2141;
   border-color: #4c3768;
 }
+
+/* Objeto de demostración: la fuente SVG mide 2880 px de ancho y conserva
+   nitidez a densidad 2x/3x sin descargar una librería de gráficos. */
+.hero-object {
+  --hero-rx: 2deg;
+  --hero-ry: -5deg;
+  --hero-y: 0px;
+  position: relative;
+  transform: perspective(1500px) translate3d(0, var(--hero-y), 0)
+    rotateX(var(--hero-rx)) rotateY(var(--hero-ry));
+  transform-style: preserve-3d;
+  transition: transform 180ms ease-out;
+  will-change: transform;
+}
+.browser-frame--3d {
+  overflow: visible;
+  transform: none;
+  transform-style: preserve-3d;
+}
+.browser-frame--3d::before {
+  position: absolute;
+  z-index: -1;
+  right: 7%;
+  bottom: -15%;
+  left: 7%;
+  height: 26%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse,
+    #000000c4 0%,
+    #1a083b7d 34%,
+    transparent 70%
+  );
+  content: "";
+  filter: blur(18px);
+  transform: translateZ(-35px);
+}
+.browser-frame--3d::after {
+  position: absolute;
+  right: 4%;
+  bottom: -17%;
+  left: 4%;
+  height: 18%;
+  border-radius: 0 0 48% 48%;
+  background: linear-gradient(180deg, #a879ff23, transparent 72%);
+  content: "";
+  opacity: 0.8;
+  filter: blur(1px);
+  transform: scaleY(-1) translateZ(-20px);
+  transform-origin: top;
+}
+.browser-frame--3d .dashboard-image {
+  border-radius: 0 0 15px 15px;
+}
+.whatsapp-float.is-hero-visible {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(0.75rem);
+}
+.step-card,
+.bento-card {
+  overflow: hidden;
+  transform: translateZ(0);
+}
+.step-card::after,
+.bento-card::after {
+  position: absolute;
+  top: -35%;
+  right: -20%;
+  width: 9rem;
+  height: 9rem;
+  border: 1px solid #c8adff36;
+  border-radius: 2rem;
+  background: linear-gradient(145deg, #bd9cff38, #5220a108);
+  box-shadow: 0 22px 32px #00000042;
+  content: "";
+  transform: rotate(21deg) skewY(-8deg);
+}
+.ticket,
+.bars,
+.alert-preview,
+.inventory-row {
+  position: relative;
+  z-index: 1;
+  transform: perspective(700px) rotateX(4deg) rotateY(-3deg);
+  box-shadow:
+    0 12px 20px #0301096b,
+    inset 0 1px #ffffff17;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-object {
+    transform: none;
+    transition: none;
+    will-change: auto;
+  }
+  .browser-frame--3d::before,
+  .browser-frame--3d::after {
+    display: none;
+  }
+  .whatsapp-float.is-hero-visible {
+    transition: none;
+  }
+}
 .dashboard-preview {
   display: block;
   min-height: 0;

@@ -123,11 +123,17 @@ it("retira la marca y los datos provisionales sin inventar contacto", () => {
   expect(html).not.toMatch(/mailto:/i);
 });
 
-it("usa una captura real de demostración y recursos del mismo origen sin código en línea", () => {
+it("usa una demostración 3D nítida y recursos del mismo origen sin código en línea", () => {
   expect(html).toContain('href="/venta/venta.css"');
+  expect(html).toContain('class="hero-object" data-hero-object');
   expect(html).toMatch(
-    /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo\.webp"/,
+    /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo-2880\.svg"/,
   );
+  expect(html).toMatch(
+    /srcset="\s*\/venta\/dashboard-demo-2880\.svg 2x,\s*\/venta\/dashboard-demo-2880\.svg 3x\s*"/,
+  );
+  expect(html).toContain('width="2880"');
+  expect(html).toContain('height="1800"');
   expect(html).toContain(
     'alt="Captura del tablero de Norexos con datos de demostración"',
   );
@@ -135,19 +141,40 @@ it("usa una captura real de demostración y recursos del mismo origen sin códig
     /<style\b|\sstyle\s*=|\son(?:click|load|error)\s*=/i,
   );
   const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag);
-  expect(scripts).toHaveLength(4);
+  expect(scripts).toHaveLength(5);
   for (const tag of scripts)
-    expect(tag).toMatch(/\ssrc="\/venta\/[a-z-]+\.js"/);
-  for (const file of ["dashboard-demo.webp", "og.png"]) {
+    expect(tag).toMatch(/\ssrc="\/venta\/[a-z0-9-]+\.js"/);
+  const dashboard = readFileSync(
+    "apps/web/public/venta/dashboard-demo-2880.svg",
+    "utf8",
+  );
+  expect(dashboard).toContain('width="2880"');
+  expect(dashboard).toContain("RD$48,350");
+  expect(dashboard).toContain(">37<");
+  expect(dashboard).toContain(">3<");
+  expect(dashboard).toContain(">4<");
+  for (const file of ["og.png"]) {
     const image = readFileSync(`apps/web/public/venta/${file}`);
     expect(image.length).toBeGreaterThan(1000);
     if (file.endsWith(".png")) {
       expect(image.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
       expect(image.readUInt32BE(16)).toBe(1200);
       expect(image.readUInt32BE(20)).toBe(630);
-    } else {
-      expect(image.subarray(0, 4).toString("ascii")).toBe("RIFF");
-      expect(image.subarray(8, 12).toString("ascii")).toBe("WEBP");
     }
   }
+});
+
+it("carga el parallax desde archivo externo y respeta reducir movimiento", () => {
+  const motion = readFileSync("apps/web/public/venta/movimiento-3d.js", "utf8");
+  const css = readFileSync("apps/web/public/venta/venta.css", "utf8");
+  expect(html).toContain(
+    '<script src="/venta/movimiento-3d.js" defer></script>',
+  );
+  expect(motion).toContain("prefers-reduced-motion: reduce");
+  expect(motion).toContain("requestAnimationFrame");
+  expect(motion).toContain("is-hero-visible");
+  expect(motion).not.toMatch(/three\.js|import\s/m);
+  expect(css).toContain(".browser-frame--3d");
+  expect(css).toContain(".whatsapp-float.is-hero-visible");
+  expect(css).toContain("@media (prefers-reduced-motion: reduce)");
 });
