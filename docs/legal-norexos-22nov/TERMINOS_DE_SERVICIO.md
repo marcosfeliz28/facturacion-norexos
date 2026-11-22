@@ -88,7 +88,7 @@
 
 ## 9. Comprobantes fiscales
 
-9.1. **Norexos asigna Números de Comprobante Fiscal (NCF, tipos B01 y B02)** de los rangos que el Cliente autorizó ante la DGII y carga en el Servicio. **Norexos no emite comprobantes fiscales electrónicos (e-CF) ni envía información a la DGII.**
+9.1. **Norexos asigna Números de Comprobante Fiscal (NCF, tipos B01 y B02)** de los rangos que el Cliente autorizó ante la DGII y carga en el Servicio. **A la fecha de esta versión, Norexos no emite comprobantes fiscales electrónicos (e-CF) ni envía información a la DGII.**
 9.2. El Servicio puede avisar o recordar datos útiles (por ejemplo, que una venta requiere comprobante). **El Cliente es el único responsable** de sus comprobantes, de tener vigentes y autorizados los rangos de NCF que carga, de emitir e-CF por su propio medio autorizado cuando la ley se lo exija, de sus declaraciones y del pago de sus impuestos. [VERIFICAR: Ley 32-23 de Facturación Electrónica y calendario de obligatoriedad de e-CF para el Cliente]
 9.3. Los reportes **no son asesoría contable, fiscal ni legal**.
 9.4. Toda venta queda registrada; toda anulación deja rastro con usuario, fecha y motivo. Norexos no ofrece funciones para ocultar ventas.

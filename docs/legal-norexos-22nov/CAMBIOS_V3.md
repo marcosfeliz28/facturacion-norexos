@@ -1,5 +1,7 @@
 # Paquete legal v3 — cambios (22-nov-2026, noche)
 
+> **Corrección (22-nov, noche, tras revisión de DeepSeek verificada 3 veces):** las tablas de abajo son las de los redactores, **anteriores** a las correcciones del revisor. Si una fila choca con el texto del documento, **manda el documento**. Diferencias confirmadas: (1) Acuerdo 5.10: no hay «inventario del proyecto»; el plazo de la IP en bitácora es [VERIFICAR en el código]. (2) Acuerdo 6.1: el proveedor de los respaldos sigue [VERIFICAR] (no se confirmó que sea Render). (3) Contrato 6.5: las excepciones también incluyen 8.3 y 15.6. (4) Términos 4.2 y 15.2: los avisos de los días 20 y 28 no quedaron; las fechas son [DECISIÓN DUEÑA]. (5) Acuerdo 7.3: que no haya autoridad general de datos viene de fuentes secundarias, no está «verificado». Además: Términos 9.1 dice ahora «a la fecha de esta versión» y la Ley 172-13 se nombra igual en Contrato y Privacidad.
+
 Borrador para el abogado, no asesoría legal. 6 redactores baratos + 1 revisor, con los hechos verificados en `docs/qa/FASE1_VERIFICACION_DEEPSEEK.md`. Las decisiones de la dueña siguen marcadas [DECISIÓN DUEÑA], con lo que hace hoy el sistema al lado.
 
 ## ACUERDO_TRATAMIENTO_DATOS.md

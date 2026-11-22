@@ -176,7 +176,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 13.1. **Los Datos del Cliente son del Cliente.** Norexos solo los usa para prestar, mantener, asegurar y mejorar el Servicio para ese Cliente, cumplir la ley y atender el soporte autorizado. **Norexos no vende los Datos del Cliente** ni los usa para publicidad.
 
-13.2. **Papeles:** respecto de los datos personales de los clientes, empleados y proveedores del Cliente, **el Cliente es el responsable del tratamiento y Norexos es el encargado del tratamiento**, en los términos de la Ley 172-13 sobre protección de datos de carácter personal. Las condiciones del encargo están en el **Acuerdo de Tratamiento de Datos**, que forma parte de este contrato. Respecto de los datos de la cuenta (contacto, facturación, uso), Norexos es responsable según la Política de Privacidad.
+13.2. **Papeles:** respecto de los datos personales de los clientes, empleados y proveedores del Cliente, **el Cliente es el responsable del tratamiento y Norexos es el encargado del tratamiento**, en los términos de la Ley 172-13 que tiene por objeto la protección integral de los datos personales [VERIFICAR: nombre oficial completo]. Las condiciones del encargo están en el **Acuerdo de Tratamiento de Datos**, que forma parte de este contrato. Respecto de los datos de la cuenta (contacto, facturación, uso), Norexos es responsable según la Política de Privacidad.
 
 13.3. **Separación:** los datos de cada Empresa están separados lógicamente de los de otras empresas, con controles en el programa y en la base de datos.
 
@@ -256,7 +256,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 20. Ley aplicable, jurisdicción y consumidor
 
-20.1. Este contrato se rige por las leyes de la **República Dominicana**, en particular el Código Civil (arts. 1101, 1108 y 1134), la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, la Ley 172-13 sobre protección de datos personales, la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial.
+20.1. Este contrato se rige por las leyes de la **República Dominicana**, en particular el Código Civil (arts. 1101, 1108 y 1134), la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, la Ley 172-13 que tiene por objeto la protección integral de los datos personales [VERIFICAR: nombre oficial completo], la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial.
 
 20.2. Las partes intentarán resolver cualquier diferencia de buena fe en 30 días desde el aviso escrito. Si no, se someten a los **tribunales competentes del Distrito Nacional, República Dominicana** [VERIFICAR con abogado: confirmar Distrito Nacional (los Términos 17.2 dicen «Santo Domingo») y si conviene pactar mediación o arbitraje, por ejemplo ante el Centro de Resolución Alternativa de Controversias de la Cámara de Comercio y Producción de Santo Domingo].
 

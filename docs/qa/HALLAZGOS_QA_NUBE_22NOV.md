@@ -180,3 +180,22 @@ Ya hecho por Claude nube (rama `claude/inicio-portales`, pendiente de CI y del s
 - Se acepta (es legítimo), pero solo queda dentro del JSON de la bitácora. Arreglo: aviso a la dueña cada vez que su PIN aprueba algo en una caja ajena.
 
 Límite propio de todo punto de venta (no es un error): la venta que nunca se registra y el artículo distinto al cobrado solo los delatan los conteos de inventario. Recomendación: conteos cíclicos frecuentes.
+
+## De los 30 robos de DeepSeek (verificados por 3 agentes contra el código)
+
+### 24. MEDIA — Faltantes pequeños repetidos en cierres sin alerta acumulada
+- Cada cierre con diferencia pide PIN de gerente y justificación, pero no hay alerta por patrón (la misma cajera con faltantes chicos varios días). `cash.ts` ~1448-1480; la alerta `cash_difference` es por sesión y por encima de `cashDifferenceLimit`.
+- Arreglo: alerta a la dueña cuando la suma de faltantes de una persona en 7 días pase un monto [DECISIÓN DUEÑA: monto].
+
+### 25. MEDIA — Recepción de compra sin conteo ciego
+- Quien recibe escribe la cantidad (puede ver lo pedido) y el sistema solo valida que no pase de lo pendiente (`inventory.ts` ~1165-1290). Se puede recibir menos y firmar completo.
+- Arreglo: opción de recepción ciega (no mostrar la cantidad pedida) y alerta cuando la recepción quede por debajo de lo facturado por el proveedor.
+
+### 26. MEDIA — Pago doble a proveedor por la misma factura
+- Los pagos a proveedor no se ligan a una factura u orden (`admin.ts` ~633-690); solo hay idempotencia por `operationId`.
+- Arreglo: número de factura del proveedor en el pago y bloqueo (o aviso con PIN) si ya existe un pago con ese número y proveedor.
+
+### 27. BAJA — Gastos sin doble aprobación
+- Cualquier usuario con `expense:write` registra gastos en un paso (`admin.ts` ~720-790); queda en bitácora. Arreglo: aprobación de la dueña por encima de un monto [DECISIÓN DUEÑA: monto].
+
+Correcciones a DeepSeek (los 3 verificadores coinciden): la cajera no puede cambiar el precio (#4), la tasa del dólar la fija solo la dueña y se guarda en cada pago (#14), el servidor aplica la promoción (#19), el cierre es ciego y exige conteo (#22), el NCF lo asigna el servidor (#26), devolver en efectivo una venta con tarjeta sí genera alerta alta (#7) y solo la dueña aprueba anulaciones (#1).

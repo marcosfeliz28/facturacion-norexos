@@ -1,6 +1,6 @@
 # Política de privacidad de Norexos (BORRADOR)
 
-> **Borrador para auditoría, no es asesoría legal.** Reescrita el 22-nov-2026 sobre el borrador del 24-oct-2026. Debe revisarse con un abogado según la **Ley 172-13 sobre protección de datos de carácter personal**. La política interna de la tienda de la dueña es otro documento (`docs/legal/POLITICA_PRIVACIDAD.md`) y no se toca aquí.
+> **Borrador para auditoría, no es asesoría legal.** Reescrita el 22-nov-2026 sobre el borrador del 24-oct-2026. Debe revisarse con un abogado según la **Ley 172-13 que tiene por objeto la protección integral de los datos personales [VERIFICAR: nombre oficial completo]**. La política interna de la tienda de la dueña es otro documento (`docs/legal/POLITICA_PRIVACIDAD.md`) y no se toca aquí.
 >
 > **Marcas:** `[DATO]` = falta llenar; `[DECISIÓN DUEÑA: …]` = decisión comercial; `[VERIFICAR]` = cita legal por confirmar.
 
