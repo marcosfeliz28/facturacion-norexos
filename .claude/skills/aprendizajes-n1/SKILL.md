@@ -85,3 +85,9 @@ description: Lecciones operativas de Norexos 1 (cómo hacer las cosas rápido y 
 - 21-nov: la API del producto es **srv-dbema1nb9u1s73a77jn0** (termina en 77jn0; la web es srv-dbem9lvb9u1s73a76l0g). Con el ID viejo Render da 404.
 - 21-nov: tras «worker restarted» revisar si quedó un paso a medias (p. ej. API live y web sin desplegar) en vez de contestar «sin acción»; se perdieron 2,5 h con la web del producto.
 - 21-nov: mezcla que choca solo en docs/sistema por citas: tomar el lado de la rama base (`git checkout --ours`) y `node scripts/citas-reanclar.mjs`, luego `--revisar` debe dar 0 movidas.
+
+## 22-nov
+- QA con muchos agentes en la misma máquina: los límites de intentos son por IP (127.0.0.1) y compartidos. Un agente que prueba credenciales falsas de plataforma bloquea a todos. Crear antes las empresas de prueba (con espera entre aceptaciones de invitación) y prohibir a los agentes /platform y accept-invitation.
+- Un mensaje de la dueña que llega a mitad de un workflow lo ven los agentes: «déjalo en 20» (gasto IA) lo tomaron como «20 pruebas». Repetir la meta numérica explícita en el prompt.
+- Antes de commitear en la copia principal, mirar `git branch --show-current`: estaba en `fotos-fajas` y el push creó esa rama en remoto. Commits míos solo en worktrees de la rama correcta.
+- Una prueba e2e de evidencia fija el nombre de la imagen: si ChatGPT cambia el recurso, actualizar la prueba (falla solo en verify, a los 36 min).
