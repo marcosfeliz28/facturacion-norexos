@@ -1,0 +1,293 @@
+# Contrato de suscripción al servicio Norexos (BORRADOR)
+
+> **Borrador para auditoría, no es asesoría legal.** Preparado el 22-nov-2026 para que la dueña lo pase a revisión de 3 IA (Gemini, DeepSeek, ChatGPT) y luego a un abogado dominicano. Nada aquí vale como contrato firmado hasta que el abogado lo apruebe.
+>
+> **Marcas usadas:** `[NOMBRE LEGAL]`, `[RNC]`, etc. = dato que falta llenar. `[DECISIÓN DUEÑA: …]` = decisión comercial pendiente (se propone un valor). `[VERIFICAR]` = cita legal que el abogado debe confirmar. Las citas sin esa marca son las que el redactor considera seguras, pero igual deben revisarse.
+>
+> **Documentos que forman parte de este contrato** (en caso de contradicción manda este orden): 1) este Contrato; 2) el Acuerdo de Tratamiento de Datos (`ACUERDO_TRATAMIENTO_DATOS.md`); 3) los Términos de Servicio (`TERMINOS_DE_SERVICIO.md`); 4) la Política de Uso Aceptable (`POLITICA_USO_ACEPTABLE.md`); 5) la Política de Privacidad (`POLITICA_PRIVACIDAD.md`) y la Política de Cookies (`POLITICA_COOKIES.md`).
+
+**Versión:** 1.0-borrador · **Vigencia desde:** [FECHA DE VIGENCIA]
+
+---
+
+## Cláusula 1. Partes
+
+1.1. **El Proveedor:** [NOMBRE LEGAL], RNC [RNC], con domicilio en [DOMICILIO], República Dominicana, representada por [REPRESENTANTE], en calidad de [CARGO DEL REPRESENTANTE]. En adelante, «Norexos» o «el Proveedor». Correo de soporte: [CORREO DE SOPORTE]. Sitio: [DOMINIO].
+
+1.2. **El Cliente:** [NOMBRE O RAZÓN SOCIAL DEL CLIENTE], RNC o cédula [RNC/CÉDULA DEL CLIENTE], con domicilio en [DOMICILIO DEL CLIENTE], representado por [REPRESENTANTE DEL CLIENTE], en calidad de [CARGO]. En adelante, «el Cliente».
+
+1.3. El Cliente declara que contrata **para su negocio o actividad profesional**, no como consumidor final para uso personal o doméstico. Ver cláusula 20.3 sobre el alcance de la Ley 358-05.
+
+1.4. Quien acepta en nombre del Cliente declara tener poder suficiente para obligarlo.
+
+## Cláusula 2. Definiciones
+
+- **Servicio:** el software Norexos de punto de venta, inventario, cajas, reportes y asistente de inteligencia artificial, ofrecido en la nube como servicio por suscripción (SaaS), en [DOMINIO].
+- **Empresa:** el espacio separado del Cliente dentro del Servicio, con sus sucursales, cajas, usuarios y datos.
+- **Usuario:** cada persona a quien el Cliente da acceso con su propio usuario y contraseña.
+- **Datos del Cliente:** toda la información que el Cliente o sus Usuarios cargan o generan en el Servicio (productos, precios, ventas, cajas, clientes, proveedores, empleados, facturas, imágenes, etc.).
+- **Plan:** el nivel de suscripción contratado, con sus límites de sucursales, cajas, usuarios y preguntas de IA.
+- **Pregunta de IA:** cada consulta que un Usuario hace al asistente de IA y que el Servicio registra como tal.
+- **Mes de servicio:** el mes calendario en la zona horaria configurada para la Empresa.
+
+## Cláusula 3. Objeto
+
+3.1. Norexos otorga al Cliente un **derecho de uso no exclusivo, intransferible y temporal** del Servicio mientras la suscripción esté vigente y pagada, según el Plan contratado.
+
+3.2. El contrato **no vende ni transfiere** el software, su código ni ninguna licencia perpetua.
+
+3.3. El Servicio se presta en la nube. Una versión instalada en computadoras del Cliente, si se ofrece, se regirá por un anexo aparte. [DECISIÓN DUEÑA: confirmar si la versión instalada queda fuera de este contrato]
+
+## Cláusula 4. Planes y precios
+
+4.1. Planes mensuales vigentes a la fecha de este borrador (precios en pesos dominicanos, RD$):
+
+| Plan | Precio mensual | Sucursales | Cajas | Usuarios activos | Preguntas de IA al mes |
+|---|---|---|---|---|---|
+| Autoservicio | RD$1,250 | 1 | 1 | 2 | 100 |
+| Básico | RD$2,000 | 1 | 2 | 3 | 250 |
+| Pro | RD$4,000 | 2 | 6 | 10 | 600 |
+| Premium | RD$7,000 | 5 | 20 | 30 | 1,500 |
+
+4.2. **ITBIS:** [DECISIÓN DUEÑA: indicar si los precios **incluyen** el 18 % de ITBIS o si el ITBIS se **suma** al precio]. El Proveedor emitirá el comprobante fiscal que corresponda por cada pago según las normas de la DGII. [VERIFICAR: tratamiento del ITBIS para servicios de software en la nube, Código Tributario, Ley 11-92, título III, y tasa vigente]
+
+4.3. **Límites del Plan.** El Servicio no deja pasar de los límites del Plan (sucursales, cajas abiertas a la vez, equipos aprobados y usuarios activos). Para ampliar, el Cliente cambia de Plan.
+
+4.4. **Paquetes extra de IA.** El Cliente puede comprar preguntas adicionales:
+- 100 preguntas: RD$399.
+- 300 preguntas: RD$999.
+
+Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las preguntas no usadas no pasan al mes siguiente ni se reembolsan. El mes siguiente vuelve la cuota normal del Plan.
+
+4.5. **Al llegar al límite de IA,** el asistente deja de responder hasta el mes siguiente o hasta que se acredite un paquete. **El resto del Servicio (caja, ventas, inventario, reportes) sigue funcionando igual.**
+
+4.6. **Pago anual.** [DECISIÓN DUEÑA: el sistema contempla pago anual equivalente a 10 meses (2 gratis). Confirmar si se ofrece y si un pago anual se reembolsa en parte al terminar antes de tiempo.]
+
+4.7. **Cambio de Plan.** Subir de Plan se aplica al acreditar el pago de la diferencia [DECISIÓN DUEÑA: prorrateo o mes completo]. Bajar de Plan se aplica desde el siguiente Mes de servicio, y el Cliente debe ajustar antes sus usuarios, cajas y sucursales al nuevo límite.
+
+4.8. **Cambio de precios.** Norexos puede cambiar precios avisando por escrito (correo y aviso dentro del Servicio) con al menos **30 días** de anticipación [DECISIÓN DUEÑA: plazo]. El nuevo precio aplica desde el siguiente Mes de servicio después del aviso. Si el Cliente no está de acuerdo, puede terminar el contrato sin penalidad antes de que aplique.
+
+## Cláusula 5. Prueba gratis
+
+5.1. Norexos puede ofrecer, **por invitación**, una prueba gratis de **7 días** con las funciones del Plan que indique la invitación.
+
+5.2. No se pide pago para la prueba y no se cobra nada automáticamente al terminar.
+
+5.3. Al terminar la prueba sin pago, la Empresa pasa a **solo lectura** por [DECISIÓN DUEÑA: 30 días propuestos], tiempo en que el Cliente puede exportar sus datos. Después, Norexos puede borrar la Empresa de prueba según la cláusula 15.
+
+5.4. Durante la prueba el Servicio se ofrece «tal como está», sin el objetivo de disponibilidad de la cláusula 9, pero con las mismas obligaciones de seguridad y confidencialidad.
+
+## Cláusula 6. Pago
+
+6.1. **Medio de pago:** transferencia o depósito bancario a la cuenta [CUENTA BANCARIA] a nombre de [NOMBRE LEGAL], u otro medio que Norexos publique por escrito.
+
+6.2. **Pago por adelantado:** cada Mes de servicio se paga antes de su inicio, a más tardar el día [DECISIÓN DUEÑA: día 5 propuesto] del mes.
+
+6.3. **Pago verificado:** el pago se considera hecho cuando Norexos **verifica la acreditación** en su cuenta. El Cliente debe enviar la referencia de la transferencia a [CORREO DE SOPORTE] o por el medio indicado en el Servicio. Cada referencia se acredita una sola vez.
+
+6.4. Los gastos o comisiones bancarias del envío corren por cuenta del Cliente.
+
+6.5. **Sin reembolsos por meses parciales**, salvo lo previsto en las cláusulas 4.8, 9.5 y 18.3, o cuando la ley lo exija.
+
+## Cláusula 7. Estados de la cuenta y mora
+
+7.1. La Empresa puede estar en uno de estos estados, visibles para el Cliente en «Plan y facturación»:
+
+| Estado | Qué significa |
+|---|---|
+| **Prueba** | Período gratis por invitación (cláusula 5). |
+| **Activo** | Suscripción pagada; Servicio completo dentro del Plan. |
+| **Mora** | Pasó la fecha de pago sin pago verificado. El Servicio sigue completo durante el período de gracia y muestra avisos. |
+| **Suspendido (solo lectura)** | Terminó la gracia sin pago. El Cliente **puede entrar, consultar y exportar** sus datos, pero no puede registrar ventas ni cambios. |
+
+7.2. **Período de gracia:** [DECISIÓN DUEÑA: 7 días propuestos] desde la fecha de pago.
+
+7.3. **Sin intereses ni penalidades** por mora. [DECISIÓN DUEÑA: confirmar; si se quieren intereses, el abogado debe revisar su validez]
+
+7.4. Al pagar, Norexos reactiva la Empresa en un plazo máximo de [DECISIÓN DUEÑA: 1 día laborable] desde la verificación.
+
+7.5. **Norexos no borra datos por falta de pago** mientras la Empresa esté en mora o suspendida. Si la suspensión dura más de [DECISIÓN DUEÑA: 60 días propuestos], Norexos puede terminar el contrato con aviso escrito de 15 días, y se aplica la cláusula 15.
+
+7.6. Antes de suspender, Norexos avisa al Cliente al menos **dos veces** por correo o dentro del Servicio.
+
+## Cláusula 8. Duración, terminación y suspensión
+
+8.1. **Duración:** mes a mes, renovable automáticamente con cada pago, desde la aceptación.
+
+8.2. **Terminación por el Cliente:** en cualquier momento, avisando por escrito a [CORREO DE SOPORTE] o desde el Servicio. Termina al final del Mes de servicio pagado. No hay penalidad.
+
+8.3. **Terminación por Norexos sin causa:** avisando por escrito con [DECISIÓN DUEÑA: 60 días propuestos] de anticipación, devolviendo la parte pagada no usada.
+
+8.4. **Terminación o suspensión por causa:** Norexos puede suspender de inmediato el acceso de un Usuario o de la Empresa, avisando con la razón, si hay: a) violación grave de la Política de Uso Aceptable; b) riesgo actual para la seguridad del Servicio o de otros clientes; c) orden de autoridad competente. Si la causa no se corrige en 15 días después del aviso (cuando pueda corregirse), Norexos puede terminar el contrato. La suspensión por causa se limita a lo necesario y, siempre que sea legal y seguro, se mantiene la posibilidad de exportar los datos.
+
+8.5. **Terminación por incumplimiento grave de Norexos:** el Cliente puede terminar si Norexos incumple de forma grave y no lo corrige en 15 días después del aviso, con reembolso de la parte pagada no usada. Esto no limita la condición resolutoria tácita del artículo 1184 del Código Civil.
+
+## Cláusula 9. Niveles de servicio
+
+9.1. **Objetivo de disponibilidad:** Norexos **busca** que el Servicio esté disponible el **[DECISIÓN DUEÑA: 99.5 % propuesto]** del tiempo de cada mes, sin contar mantenimientos avisados ni las causas de la cláusula 9.3. Es un **objetivo, no una garantía**.
+
+9.2. **Mantenimientos:** se avisan con al menos 24 horas, se procuran fuera del horario comercial, y los urgentes de seguridad pueden hacerse sin aviso previo.
+
+9.3. **No cuentan como caída:** fallas de internet, electricidad, equipos o navegadores del Cliente; fallas generales de proveedores de nube o de internet fuera del control razonable de Norexos (sin perjuicio de su deber de mitigarlas); uso contrario a este contrato; fuerza mayor (cláusula 17); suspensión por mora o por causa.
+
+9.4. **Funcionamiento sin conexión:** [DECISIÓN DUEÑA: confirmar si la caja sigue vendiendo sin internet en la versión nube y en qué condiciones; si no, borrar este punto.]
+
+9.5. **Compensación:** si en un mes la disponibilidad real queda por debajo del objetivo por causas imputables a Norexos, el Cliente puede pedir dentro de los 30 días siguientes un crédito de [DECISIÓN DUEÑA: 10 % del mes por cada punto porcentual por debajo, con tope del 50 % propuesto] para el siguiente mes. Ese crédito es la compensación única por indisponibilidad, salvo dolo o falta grave de Norexos.
+
+9.6. **Respaldos:** Norexos hace respaldos **cifrados** de los datos de cada Empresa con frecuencia [DECISIÓN DUEÑA: diaria] y los guarda [DECISIÓN DUEÑA: 30 días] en rotación. Los respaldos son para recuperar el Servicio ante fallas, no para recuperar a pedido datos que el Cliente borró; esa restauración puntual se puede ofrecer como servicio aparte. [DECISIÓN DUEÑA]
+
+## Cláusula 10. Soporte
+
+10.1. **Canales:** [CORREO DE SOPORTE] y [DECISIÓN DUEÑA: WhatsApp u otro]. **Horario:** [DECISIÓN DUEÑA: horario y días].
+
+10.2. **Tiempos de respuesta objetivo** (primera respuesta, no solución): Servicio caído para toda la Empresa: [4 horas en horario]; función importante falla: [1 día laborable]; consulta general: [2 días laborables]. [DECISIÓN DUEÑA]
+
+10.3. **Acceso de soporte de solo lectura:** Norexos **no entra** a los datos de la Empresa sin autorización. Para resolver un caso, el Cliente puede **activar** desde el Servicio un acceso de soporte que:
+- dura **24 horas** y luego se cierra solo (el Cliente puede cerrarlo antes);
+- **solo permite ver**, nunca crear, cambiar ni borrar;
+- queda registrado en una bitácora que el Cliente puede consultar.
+
+10.4. Norexos nunca pide contraseñas, PIN ni códigos de los Usuarios.
+
+10.5. El soporte no incluye capacitación extensa, carga de inventario, asesoría contable, fiscal ni legal, salvo contratación aparte.
+
+## Cláusula 11. Obligaciones del Cliente
+
+11.1. Pagar a tiempo.
+11.2. Usar el Servicio de forma lícita y según la Política de Uso Aceptable.
+11.3. Cuidar sus credenciales, dar de baja a tiempo a los Usuarios que ya no trabajan con él, y responder por lo que hagan sus Usuarios.
+11.4. Tener la base legal para cargar datos personales de sus clientes, empleados y proveedores (es el **responsable** de esos datos; ver cláusula 13).
+11.5. Revisar la exactitud de los datos que carga (precios, costos, existencias, impuestos).
+11.6. **Cumplir sus obligaciones fiscales**: ver cláusula 12.
+11.7. Tener equipos, navegador y conexión adecuados.
+11.8. Avisar sin demora a Norexos si sospecha un acceso indebido.
+
+## Cláusula 12. Comprobantes fiscales y asesoría
+
+12.1. **El Servicio NO emite Números de Comprobante Fiscal (NCF) ni comprobantes fiscales electrónicos (e-CF)** a nombre del Cliente, ni se conecta con la DGII para ese fin.
+
+12.2. El Servicio puede **avisar o recordar** datos útiles (por ejemplo, que una venta requiere comprobante), pero **el Cliente sigue emitiendo sus comprobantes por su propio medio autorizado** y es el único responsable de hacerlo, de sus declaraciones y del pago de sus impuestos. [VERIFICAR: Ley 32-23 de Facturación Electrónica y calendario de obligatoriedad de e-CF para el tipo de contribuyente del Cliente]
+
+12.3. Los reportes del Servicio son herramientas de gestión. **No constituyen asesoría contable, fiscal, legal ni financiera** y no sustituyen a un contador.
+
+12.4. El Servicio no permite ocultar ni borrar ventas registradas: toda anulación deja rastro con usuario, fecha y motivo.
+
+## Cláusula 13. Datos, protección de datos y confidencialidad
+
+13.1. **Los Datos del Cliente son del Cliente.** Norexos solo los usa para prestar, mantener, asegurar y mejorar el Servicio para ese Cliente, cumplir la ley y atender el soporte autorizado. **Norexos no vende los Datos del Cliente** ni los usa para publicidad.
+
+13.2. **Papeles:** respecto de los datos personales de los clientes, empleados y proveedores del Cliente, **el Cliente es el responsable del tratamiento y Norexos es el encargado del tratamiento**, en los términos de la Ley 172-13 sobre protección de datos de carácter personal. Las condiciones del encargo están en el **Acuerdo de Tratamiento de Datos**, que forma parte de este contrato. Respecto de los datos de la cuenta (contacto, facturación, uso), Norexos es responsable según la Política de Privacidad.
+
+13.3. **Separación:** los datos de cada Empresa están separados lógicamente de los de otras empresas, con controles en el programa y en la base de datos.
+
+13.4. **Seguridad:** Norexos aplica medidas técnicas y organizativas razonables (conexión cifrada, respaldos cifrados, contraseñas guardadas con función resumen irreversible, permisos por rol, bitácoras). Ningún sistema es invulnerable; Norexos no garantiza ausencia total de incidentes, pero sí cumplir el procedimiento de aviso del Acuerdo de Tratamiento de Datos.
+
+13.5. **Ubicación:** los datos se alojan en servidores de terceros fuera de la República Dominicana (actualmente Render, región Virginia, Estados Unidos) y el asistente de IA envía a un proveedor externo lo necesario para responder. El Cliente autoriza esas transferencias en los términos de la Política de Privacidad y del Acuerdo de Tratamiento de Datos. [VERIFICAR: requisitos de la Ley 172-13 para transferencias internacionales]
+
+13.6. **Datos agregados:** Norexos puede usar estadísticas de uso **anónimas y agregadas** (que no identifiquen al Cliente ni a personas) para operar y mejorar el Servicio. [DECISIÓN DUEÑA: confirmar o eliminar]
+
+13.7. **Confidencialidad:** cada parte guardará en reserva la información no pública de la otra que conozca por este contrato, y solo la usará para cumplirlo. Esta obligación dura mientras el contrato esté vigente y [3] años después [DECISIÓN DUEÑA], y no aplica a información pública, ya conocida legítimamente, desarrollada de forma independiente o que deba revelarse por orden de autoridad competente (avisando a la otra parte si la ley lo permite).
+
+## Cláusula 14. Asistente de inteligencia artificial
+
+14.1. El asistente responde preguntas sobre el negocio, resume información y puede proponer acciones (por ejemplo, leer una factura de proveedor y sugerir la entrada).
+
+14.2. **Los resultados son orientativos.** La IA puede equivocarse, omitir datos o interpretar mal un documento. **Una persona del Cliente debe revisar** cualquier resultado antes de usarlo para decidir sobre dinero, precios, inventario, personal, impuestos o terceros.
+
+14.3. **La IA no ejecuta por sí sola** cambios de dinero, inventario ni precios: cualquier cambio requiere la aprobación de un Usuario autorizado.
+
+14.4. Para responder, el Servicio envía al proveedor de IA [DECISIÓN DUEÑA: nombre del proveedor] la pregunta y los datos de la Empresa que la respuesta necesita. Nunca envía contraseñas, PIN ni credenciales. Norexos usa el servicio comercial del proveedor bajo condiciones que, según su contrato, no entrenan sus modelos con esos datos. [VERIFICAR: términos y retención del proveedor de IA elegido]
+
+14.5. El Cliente no debe usar la IA para decisiones que produzcan efectos jurídicos sobre personas (por ejemplo, despidos o negación de crédito) basadas solo en el resultado automático.
+
+14.6. Norexos no responde por decisiones del Cliente tomadas sin revisar el resultado de la IA, dentro de los límites de la cláusula 16.
+
+## Cláusula 15. Exportación y borrado al terminar
+
+15.1. **Exportación en cualquier momento:** el Cliente puede descargar sus datos desde el Servicio en formato de uso común [DECISIÓN DUEÑA: CSV/Excel/JSON] en cualquier estado, incluido el de solo lectura.
+
+15.2. **Después de terminar el contrato,** la Empresa queda en solo lectura por **[DECISIÓN DUEÑA: 90 días propuestos]** para que el Cliente exporte. Pasado ese plazo, Norexos **borra** los Datos del Cliente de los sistemas activos, y de los respaldos al cumplirse su ciclo de rotación (cláusula 9.6).
+
+15.3. Norexos puede conservar, por el plazo que la ley exija, solo lo necesario para cumplir obligaciones legales propias (por ejemplo, sus registros de facturación al Cliente) o defenderse en reclamaciones. [VERIFICAR: plazo de conservación de registros contables y fiscales del Proveedor, Código Tributario y Código de Comercio]
+
+15.4. A pedido escrito del Cliente, Norexos puede borrar antes del plazo y confirmar el borrado por escrito.
+
+15.5. El Cliente es responsable de conservar sus propios registros fiscales y contables por el tiempo que la ley le exija; por eso debe exportar antes del borrado.
+
+## Cláusula 16. Garantías y límites de responsabilidad
+
+16.1. Norexos se compromete a prestar el Servicio con diligencia profesional, según su descripción y este contrato.
+
+16.2. Fuera de lo dicho en este contrato, Norexos no garantiza que el Servicio sea apto para un fin particular del Cliente, que esté libre de todo error o que funcione sin interrupción.
+
+16.3. **Límite:** en la medida que la ley lo permita, la responsabilidad total de Norexos por cualquier reclamación derivada del contrato, en conjunto, no pasará del **monto pagado por el Cliente en los [DECISIÓN DUEÑA: 12] meses anteriores** al hecho que la origina.
+
+16.4. **Exclusiones:** Norexos no responde por lucro cesante, pérdida de oportunidades, daño a la reputación ni daños indirectos; por errores en los datos cargados por el Cliente; por decisiones tomadas sin revisar resultados de la IA; por obligaciones fiscales del Cliente; ni por fallas de equipos o conexión del Cliente.
+
+16.5. **Lo que no se limita:** los límites anteriores **no aplican** en caso de dolo o falta grave de Norexos, de violación de la confidencialidad o de la protección de datos imputable a Norexos [DECISIÓN DUEÑA: confirmar o poner un tope mayor], ni en los casos en que la ley prohíba limitar la responsabilidad. [VERIFICAR: validez de cláusulas limitativas de responsabilidad en el derecho dominicano, Código Civil, arts. 1147, 1150 y 1152, y su tratamiento en contratos de adhesión]
+
+16.6. El Cliente responde frente a Norexos por los daños que cause el uso ilícito del Servicio por él o sus Usuarios, o la carga de datos sin base legal.
+
+## Cláusula 17. Fuerza mayor
+
+17.1. Ninguna parte responde por el incumplimiento causado por fuerza mayor o caso fortuito, según el artículo 1148 del Código Civil: por ejemplo, desastres naturales, huracanes, apagones generales, fallas generales de internet o de proveedores de nube, actos de autoridad, guerras o ataques informáticos masivos que no pudieron evitarse con medidas razonables.
+
+17.2. La parte afectada avisa lo antes posible y hace lo razonable para reducir el efecto. **La fuerza mayor no excusa la obligación de pagar** por el Servicio ya prestado.
+
+17.3. Si dura más de 30 días seguidos, cualquiera de las partes puede terminar el contrato sin penalidad, con reembolso de la parte pagada no usada.
+
+## Cláusula 18. Cambios al contrato
+
+18.1. Norexos puede actualizar este contrato y sus documentos anexos. Los cambios se avisan por correo y dentro del Servicio con al menos **30 días** de anticipación [DECISIÓN DUEÑA], indicando qué cambia.
+
+18.2. Los cambios que solo mejoran la posición del Cliente, o que exige la ley con plazo menor, pueden aplicar antes.
+
+18.3. Si el Cliente no acepta un cambio que le perjudica, puede terminar el contrato antes de que entre en vigor, sin penalidad y con reembolso de la parte pagada no usada. Seguir usando el Servicio después de la fecha de vigencia vale como aceptación. [VERIFICAR: validez de la aceptación tácita de modificaciones en contratos de adhesión]
+
+18.4. Las mejoras o cambios normales de funciones del Servicio no requieren modificar el contrato, siempre que no quiten funciones esenciales del Plan contratado.
+
+## Cláusula 19. Cesión y subcontratación
+
+19.1. El Cliente no puede ceder este contrato sin autorización escrita de Norexos.
+19.2. Norexos puede ceder el contrato a quien continúe el Servicio (por ejemplo, por venta o reorganización), avisando al Cliente con 30 días, y el Cliente puede terminar sin penalidad si no está de acuerdo.
+19.3. Norexos puede usar proveedores (subencargados) según el Acuerdo de Tratamiento de Datos y sigue siendo responsable frente al Cliente por ellos.
+
+## Cláusula 20. Ley aplicable, jurisdicción y consumidor
+
+20.1. Este contrato se rige por las leyes de la **República Dominicana**, en particular el Código Civil (arts. 1101, 1108 y 1134), la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, la Ley 172-13 sobre protección de datos personales, la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial.
+
+20.2. Las partes intentarán resolver cualquier diferencia de buena fe en 30 días desde el aviso escrito. Si no, se someten a los **tribunales competentes de Santo Domingo** [VERIFICAR: precisar Distrito Nacional y si conviene pactar mediación o arbitraje, por ejemplo ante el Centro de Resolución Alternativa de Controversias de la Cámara de Comercio y Producción de Santo Domingo].
+
+20.3. **Consumidor:** el Servicio está pensado para negocios. Si un Cliente califica como consumidor o usuario según la Ley 358-05 General de Protección de los Derechos del Consumidor o Usuario, conserva los derechos que esa ley le da y que no pueden renunciarse, y ninguna cláusula de este contrato se interpretará para limitarlos. [VERIFICAR: alcance de la Ley 358-05 a micro y pequeñas empresas que adquieren servicios para su negocio, y artículos sobre contratos de adhesión y cláusulas abusivas]
+
+20.4. Si una cláusula resulta nula, las demás siguen vigentes y la nula se reemplaza por la válida más cercana a su intención.
+
+20.5. **Avisos:** los avisos se envían por correo electrónico a las direcciones registradas (por Norexos: [CORREO DE SOPORTE]) o dentro del Servicio, y valen desde su envío salvo prueba de no recepción.
+
+## Cláusula 21. Propiedad intelectual
+
+21.1. El software, su código, diseño, bases de datos propias, documentación, el nombre y la marca **Norexos** son de [NOMBRE LEGAL] o de sus licenciantes, y están protegidos por la Ley 65-00 sobre Derecho de Autor y la Ley 20-00 sobre Propiedad Industrial. [DECISIÓN DUEÑA: registrar la marca ante ONAPI si aún no está]
+
+21.2. El Cliente no adquiere ningún derecho sobre ellos fuera del uso del Servicio, y no puede copiar, descompilar, revender ni crear productos derivados del software, salvo lo que la ley permita expresamente.
+
+21.3. Si el Cliente envía sugerencias, Norexos puede usarlas libremente sin obligación de pago, sin usar datos confidenciales del Cliente.
+
+21.4. Los Datos del Cliente y sus marcas siguen siendo del Cliente. El Cliente da a Norexos solo el permiso necesario para alojarlos y procesarlos con el fin de prestar el Servicio.
+
+## Cláusula 22. Aceptación y firma
+
+22.1. **Aceptación electrónica:** el Cliente puede aceptar este contrato **en línea**, marcando la casilla de aceptación al registrar su Empresa o al pasar de prueba a pago, después de haber tenido acceso al texto completo. Norexos guarda constancia de la versión aceptada, fecha, hora, usuario y dirección IP. Esa aceptación tiene la misma validez que una firma en papel, conforme a la Ley 126-02 sobre Comercio Electrónico, Documentos y Firmas Digitales, que reconoce valor jurídico a los documentos digitales y mensajes de datos. [VERIFICAR: artículos aplicables de la Ley 126-02 y de su reglamento, Decreto 335-03, y si una aceptación por casilla basta o conviene firma digital ante entidad certificadora]
+
+22.2. El Cliente puede pedir una copia en PDF del contrato aceptado en cualquier momento.
+
+22.3. **Firma en papel:** las partes también pueden firmarlo en papel, en dos originales, uno para cada parte.
+
+Hecho en [CIUDAD], República Dominicana, el [FECHA].
+
+| Por Norexos | Por el Cliente |
+|---|---|
+| [NOMBRE LEGAL] | [NOMBRE O RAZÓN SOCIAL DEL CLIENTE] |
+| RNC [RNC] | RNC/Cédula [RNC/CÉDULA DEL CLIENTE] |
+| [REPRESENTANTE] | [REPRESENTANTE DEL CLIENTE] |
+| Firma: ______________________ | Firma: ______________________ |
+| Plan contratado: — | Plan: [PLAN] · Fecha de inicio: [FECHA] |
