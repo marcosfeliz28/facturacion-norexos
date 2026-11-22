@@ -1,4 +1,4 @@
-/* global document, window */
+/* global document, window, IntersectionObserver */
 // Movimiento decorativo pequeño, sin dependencias. Se apaga por completo si la
 // persona pidió menos movimiento: en ese caso la captura permanece fija.
 (function () {
