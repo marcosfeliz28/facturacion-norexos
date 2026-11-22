@@ -7,11 +7,21 @@
     textos.forEach(function (el) {
       el.textContent = el.getAttribute("data-" + idioma);
     });
-    document.querySelectorAll("[data-aria-es][data-aria-en]").forEach(function (el) {
-      el.setAttribute("aria-label", el.getAttribute("data-aria-" + idioma));
-    });
+    document
+      .querySelectorAll("[data-aria-es][data-aria-en]")
+      .forEach(function (el) {
+        el.setAttribute("aria-label", el.getAttribute("data-aria-" + idioma));
+      });
+    document
+      .querySelectorAll("[data-alt-es][data-alt-en]")
+      .forEach(function (el) {
+        el.setAttribute("alt", el.getAttribute("data-alt-" + idioma));
+      });
     document.querySelectorAll("[data-idioma]").forEach(function (b) {
-      b.setAttribute("aria-pressed", String(b.getAttribute("data-idioma") === idioma));
+      b.setAttribute(
+        "aria-pressed",
+        String(b.getAttribute("data-idioma") === idioma),
+      );
     });
   }
   document.querySelectorAll("[data-idioma]").forEach(function (b) {

@@ -21,14 +21,63 @@ it("presenta el recorrido comercial del lote 1 en español e inglés", () => {
   expect(html).toContain('data-en="Frequently asked questions"');
 });
 
-it("distingue la prueba de 7 días del piloto acompañado de 60 días", () => {
+it("ofrece únicamente la prueba de 7 días decidida por Marcos", () => {
   expect(html).toMatch(/7 días/);
-  expect(html).toMatch(/60 días/);
-  expect(html).toContain('id="piloto"');
-  expect(html).toContain('data-en="60-day guided pilot"');
+  expect(html).toContain('data-es="Probar 7 días gratis"');
+  expect(html).toContain("La prueba gratis de 7 días se activa por invitación");
+  expect(html).not.toMatch(/60 días|60-day|piloto/i);
 });
 
-it("marca Pro como Más popular y explica el pago en tres pasos", () => {
+it("publica la navegación, capacidades y precios exactos del lote 1b", () => {
+  for (const id of [
+    "planes",
+    "paquetes-ia",
+    "pagos",
+    "preguntas",
+    "contacto",
+  ]) {
+    expect(html).toContain(`href="#${id}"`);
+    expect(html).toContain(`id="${id}"`);
+  }
+  for (const value of [
+    "1 sucursal · 1 caja · 2 usuarios",
+    "1 sucursal · 2 cajas · 3 usuarios",
+    "2 sucursales · 6 cajas · 10 usuarios",
+    "5 sucursales · 20 cajas · 30 usuarios",
+    "RD$3.99 por pregunta",
+    "RD$3.33 por pregunta",
+    "Ahorra 17%",
+  ])
+    expect(html).toContain(value);
+  expect(html).toContain("Precios en RD$, mensuales");
+  expect(html).toContain("Solo son válidas durante el mes en que se acreditan");
+});
+
+it("usa WhatsApp de ventas con mensajes por plan y botón flotante", () => {
+  const whatsapp = readFileSync("apps/web/public/venta/whatsapp.js", "utf8");
+  expect(whatsapp).toContain('const WHATSAPP_NUMERO = "18296101655"');
+  expect(html).toContain('class="whatsapp-float"');
+  const links = [...html.matchAll(/href="(https:\/\/wa\.me\/[^"]+)"/g)];
+  expect(links.length).toBeGreaterThanOrEqual(10);
+  for (const [, href] of links) {
+    const url = new URL(href);
+    expect(url.pathname).toBe("/18296101655");
+    expect(url.searchParams.get("text")).toBeTruthy();
+  }
+  for (const plan of ["Autoservicio", "Básico", "Pro", "Premium"]) {
+    expect(html).toContain(`data-plan="${plan}"`);
+  }
+});
+
+it("presenta tres formas de pago y tres ejemplos verificables de IA", () => {
+  expect(html.match(/class="payment-card"/g)).toHaveLength(3);
+  expect(html).toContain("Producto más vendido");
+  expect(html).toContain("Resumen diario");
+  expect(html).toContain("Alerta de margen bajo");
+  expect(html).toContain("El resto del sistema sigue funcionando");
+});
+
+it("destaca Pro como recomendado y explica el pago en tres pasos", () => {
   const pro = html.slice(
     html.indexOf('<article class="plan-card featured">'),
     html.indexOf(
@@ -36,8 +85,8 @@ it("marca Pro como Más popular y explica el pago en tres pasos", () => {
       html.indexOf('<article class="plan-card featured">'),
     ),
   );
-  expect(pro).toContain("Más popular");
-  expect(pro).toContain('data-en="Most popular"');
+  expect(pro).toContain("Recomendado");
+  expect(pro).toContain('data-en="Recommended"');
   expect(html).toContain('id="pago-pasos"');
   expect(html.match(/class="payment-step"/g)).toHaveLength(3);
 });
@@ -72,4 +121,33 @@ it("retira la marca y los datos provisionales sin inventar contacto", () => {
   expect(htmlWithoutRequiredOgUrl).not.toMatch(/Nexora|nexorapos/i);
   expect(html).not.toContain("[FALTA DATO]");
   expect(html).not.toMatch(/mailto:/i);
+});
+
+it("usa una captura real de demostración y recursos del mismo origen sin código en línea", () => {
+  expect(html).toContain('href="/venta/venta.css"');
+  expect(html).toMatch(
+    /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo\.webp"/,
+  );
+  expect(html).toContain(
+    'alt="Captura del tablero de Norexos con datos de demostración"',
+  );
+  expect(html).not.toMatch(
+    /<style\b|\sstyle\s*=|\son(?:click|load|error)\s*=/i,
+  );
+  const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag);
+  expect(scripts).toHaveLength(4);
+  for (const tag of scripts)
+    expect(tag).toMatch(/\ssrc="\/venta\/[a-z-]+\.js"/);
+  for (const file of ["dashboard-demo.webp", "og.png"]) {
+    const image = readFileSync(`apps/web/public/venta/${file}`);
+    expect(image.length).toBeGreaterThan(1000);
+    if (file.endsWith(".png")) {
+      expect(image.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");
+      expect(image.readUInt32BE(16)).toBe(1200);
+      expect(image.readUInt32BE(20)).toBe(630);
+    } else {
+      expect(image.subarray(0, 4).toString("ascii")).toBe("RIFF");
+      expect(image.subarray(8, 12).toString("ascii")).toBe("WEBP");
+    }
+  }
 });
