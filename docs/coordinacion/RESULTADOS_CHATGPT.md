@@ -1,5 +1,14 @@
 # Resultados de ChatGPT NUBE y ChatGPT PC
 
+## 2026-11-22 · ChatGPT NUBE · QA #18, logo PNG corrupto
+
+- **Rama/base:** `chatgpt-nube/qa-arreglos`, desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`. Commit funcional: `e49f27c8`.
+- **Corrección:** la carga JSON y multipart del logo valida la estructura PNG, dimensiones, chunks, flujo zlib completo, tamaño descomprimido y filtros antes de persistir. El recibo aplica la misma validación y omite un PNG antiguo dañado en vez de entregárselo a PDFKit, evitando el fallo asíncrono del proceso.
+- **Regresión roja → verde:** sobre la base, el PNG con IDAT corrupto era aceptado y el recibo con ese logo no terminaba en 8 s; con el cambio, la carga se rechaza antes de abrir transacción y el recibo termina como PDF sin el logo. `tests/sales-pdf.test.ts`: 10/10; conjunto focal con registro y aislamiento: 14/14.
+- **Control local:** `pnpm check` aprobó tipos, lint, compilaciones, 318 archivos de prueba (1 omitido) y 1,797 pruebas (10 omitidas). La integración aprobó 45/46 archivos y 629/644 casos; los 15 fallos son exclusivamente `tests/drive-backup.test.ts` porque este entorno no contiene `pg_dump`, por lo que Playwright no se inició. CI dispone de PostgreSQL/`pg_dump` y queda como puerta final del SHA publicado.
+- **Autoauditoría:** no cambió rutas, esquema, dinero, caja, permisos, diseño ni `tests/e2e/**`. Se conservaron PNG históricos que decodifican correctamente aunque tengan CRC IDAT legado; la defensa del incidente verifica el flujo zlib y la forma completa de los píxeles, que es el punto que provocaba el cierre del proceso. Los reanclajes automáticos de `docs/sistema/**` no forman parte del commit.
+- **Límites:** sin mezcla, despliegue, Render, producción, base real ni credenciales.
+
 ## 2026-11-19 · ChatGPT NUBE · pantallas de producto y planes
 
 - **Rama/base:** `chatgpt-nube/producto-pantallas-19nov`, creada desde `origin/claude/producto-venta-19nov` `8ef351e6e178922e85f7e73a40713a4e60224618`. El SHA final es el commit que contiene esta sección; no se mezcló en `nexora-cloud`.
