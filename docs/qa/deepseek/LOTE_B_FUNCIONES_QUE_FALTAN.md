@@ -1,0 +1,59 @@
+# Funciones que NO existen en Norexos (de tus 200 casos)
+
+Probado contra el sistema el 22-nov. Formato: ID · Categoría: situación → lo que esperabas.
+
+- AP-10 · Apagones: Cajera nueva, apagón → Mensaje claro «modo offline activo»
+- FI-03 · Fiado: Cédula duplicada → Aviso de duplicado
+- FI-07 · Fiado: Abono en dólares → Convierte a tasa del día, guarda tasa
+- FI-08 · Fiado: Moroso 90 días → Alerta en Inicio del dueño
+- FI-09 · Fiado: Incobrable → Sale de cartera activa, bitácora
+- FI-11 · Fiado: Fiado a empleado → Cuenta de empleado
+- FI-14 · Fiado: Pago con cheque → Número de cheque, por cobrar
+- FI-15 · Fiado: Fiado sin firma → Exige nombre y teléfono
+- FI-18 · Fiado: A paga por B → Doble autorización
+- US-07 · Dólares: Billete grande → Aviso de cambio grande
+- US-10 · Dólares: Abono en US$ → Convierte y actualiza saldo
+- PR-01 · Propinas: Propina efectivo → Cobrado 1100, propina separada
+- PR-02 · Propinas: Propina tarjeta → Banco 1100, propina separada
+- PR-03 · Propinas: ITBIS sobre propina → ITBIS solo sobre productos
+- PR-04 · Propinas: Recibo con propina → Distingue productos y propina
+- PR-05 · Propinas: 2 meseros → Asignable a ambos
+- PR-06 · Propinas: Cierre con propinas → Reporte de propinas por turno
+- PR-08 · Propinas: Propina en fiado → Se cobra al saldar
+- PR-09 · Propinas: Devolución con propina → Propina también
+- PR-10 · Propinas: Propina en US$ → Registrar moneda
+- NF-06 · NCF: De otra caja → Segregación por caja
+- CE-04 · Cajera: Olvida propina → Cierre la muestra pendiente
+- DS-01 · Devoluciones: Sin recibo → Buscar por fecha/cliente/producto
+- DS-03 · Devoluciones: Perecedero → Aviso de no revender
+- DS-06 · Devoluciones: Con NCF → Nota de crédito
+- DS-07 · Devoluciones: En US$ → Misma moneda y tasa
+- DS-08 · Devoluciones: Con propina → Devuelve propina
+- DS-10 · Devoluciones: Tardía >90 días → Pide aprobación
+- CT-01 · Turnos: Cambio con caja abierta → Cierre parcial y nueva apertura
+- CT-05 · Turnos: Sale sin cerrar → Aviso al dueño
+- IL-07 · Red: Exportar 10k → Progreso
+- BF-02 · Billetes: Reportar falso → Bitácora
+- BF-03 · Billetes: Billete grande → Aviso de cambio grande
+- SC-01 · Sencillo: Sin monedas → Aviso
+- SC-03 · Sencillo: Redondeo → Redondeo visible
+- SC-05 · Sencillo: Fondo 0 → Aviso sin fondo
+- SC-07 · Sencillo: Cambio con propina → Vuelto 0
+- SC-10 · Sencillo: Redondeo automático → 5000 según config
+- CI-01 · Interés: 5 % → 1050
+- CI-02 · Interés: Sin interés → Cero
+- CI-05 · Interés: Con NCF → ITBIS sobre interés (verificar)
+- CI-06 · Interés: Cierre → Separado de ventas
+- CI-07 · Interés: Mora → Interés adicional (legal)
+- CI-08 · Interés: Simple/compuesto → Correcto
+- CI-09 · Interés: Reporte → Total interés
+- CI-10 · Interés: Devolución → Revertido o no
+- RC-04 · RNC: RNC + cédula → Guarda ambos
+- RC-05 · RNC: Duplicado → Avisar
+- RC-09 · RNC: Dígito verificador → Validar
+- RC-10 · RNC: Exportar → Incluye RNC
+- DN-01 · Dev NCF: Devolver con NCF → Nota de crédito
+- DN-05 · Dev NCF: A DGII → Integración o manual
+- TM-02 · Mixtos: Devolución mixta → A ambos
+- TM-05 · Mixtos: Propina + venta → Propina separada
+- CP-06 · Problemático: Factura a tercero → Cambiar cliente; venta queda
