@@ -21,3 +21,10 @@ Falta: og:image/og:title, favicon, datos estructurados, lazy loading, plan «Má
 
 ## Espera decisión de Marcos
 15, 38, 39 (número de WhatsApp de ventas), 50 (qué analítica).
+
+## Revisión N1 de chatgpt-nube/venta-lote1 (398878c5, CI verde) — 22-nov
+Aprobada en contenido (marca, precios = billing-plans.ts, IA 100/250/600/1500, sin scripts en línea, sin datos inventados). Antes de publicar:
+1. **ChatGPT nube:** en `datos-estructurados.js` lowPrice/highPrice como número sin coma: `"1250"` y `"7000"`.
+2. **ChatGPT nube:** og:image con URL absoluta (`https://nexora-saas-web.onrender.com/venta/og.png`) apuntando a la imagen de Dot; añadir og:image:width 1200 y height 630.
+3. **Dot:** entregar `apps/web/public/venta/og.png` 1200×630 (B2).
+4. Espera a Marcos: ¿prueba de 7 días, piloto de 60 días o ambos? y número de WhatsApp (va en `whatsapp.js`).
