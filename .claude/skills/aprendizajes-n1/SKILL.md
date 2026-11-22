@@ -97,3 +97,7 @@ description: Lecciones operativas de Norexos 1 (cómo hacer las cosas rápido y 
 - Si el contenedor se reinicia, la copia local se cae: `su postgres -c "/usr/lib/postgresql/16/bin/pg_ctl -D /tmp/pgdata -o '-p 5435 -k /tmp' -l /tmp/pg.log start"` y luego el `start.sh` del scratchpad.
 - Antes de desplegar solo web: comparar el último commit desplegado de la API con `git diff --stat <commit> HEAD -- apps/api packages`; si está vacío, basta la web.
 - Verificar lo que traen otras IA antes de aplicarlo: en la fase 1, 6 de 20 afirmaciones de DeepSeek eran falsas o inexactas (NCF, cookies, WhatsApp, TuFacturaRD).
+- Nunca `pkill -f "apps/api/dist/main.js" -n`: mató la copia local que usaban 20 agentes. Para pruebas aparte, usar otro puerto y matar por PID.
+- Si la copia local se cae sola al pedir recibos: buscar logos PNG dañados en `Settings.data` (hallazgo 18) y quitarlos con `data - 'logo'`.
+- Verificar un despliegue de la web del producto: el Dashboard va en un chunk aparte (`assets/Dashboard-*.js`), no en `index-*.js`.
+- DeepSeek tiene límite de largo: mandar archivos cortos, un lote por chat.

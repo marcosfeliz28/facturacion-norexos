@@ -22,7 +22,7 @@ De Claude nube, con el visto bueno de Marcos. Detalle de cada hallazgo (pasos, c
 - **NCF, texto interno:** `apps/web/src/Prints.tsx:515` dice «Norexos no emite NCF/e-CF», pero el sistema asigna NCF B01/B02 cuando hay secuencias. Corregir el comentario y revisar que ningún texto visible diga lo contrario.
 
 ## P2
-#23 (aviso cuando el PIN de la dueña aprueba en caja ajena), #2 (413 en vez de 500), #3 (refresh sin sesión), #7 (saldo de crédito con transferencia pendiente), #8 (gasto con categoría inexistente), #10 (Cache-Control: no-store), #11 (esquema Bearer sin distinguir mayúsculas), #12 (barra superior a 390 px), #14 (flotante de IA tapa «Saltar por ahora»), #15 (enlaces de /venta/ de 19 px), #16 (correo con espacios), #17 (clave > 72 bytes).
+Accesibilidad: en el tablero ejecutivo, la tarjeta-portal contiene el botón «Pregúntale a Norexos» (interactivo dentro de interactivo); separar el área clicable del botón sin perder ninguna de las dos acciones. #23 (aviso cuando el PIN de la dueña aprueba en caja ajena), #2 (413 en vez de 500), #3 (refresh sin sesión), #7 (saldo de crédito con transferencia pendiente), #8 (gasto con categoría inexistente), #10 (Cache-Control: no-store), #11 (esquema Bearer sin distinguir mayúsculas), #12 (barra superior a 390 px), #14 (flotante de IA tapa «Saltar por ahora»), #15 (enlaces de /venta/ de 19 px), #16 (correo con espacios), #17 (clave > 72 bytes).
 
 ## En espera de decisión de Marcos (no tocar)
 - **#24** Monto de la alerta de faltantes acumulados por cajera.
