@@ -763,3 +763,29 @@ describe("Hallazgo 27 · alerta por gasto alto", () => {
     expect(await expenseAlerts()).toHaveLength(before + 1);
   });
 });
+
+// Auditoría · los umbrales antirrobo no se muestran a quien no es la dueña.
+describe("Umbrales antirrobo en GET /settings", () => {
+  const KEYS = [
+    "returnCashAlertLimit",
+    "shortfallWeekLimit",
+    "expenseAlertLimit",
+  ];
+  const getAs = (uid: string) =>
+    t.http
+      .get("/api/settings")
+      .set("Authorization", uid === OWNER ? t.token : bearer[uid]);
+
+  it("la dueña recibe los tres; cajera y gerencia no los conocen", async () => {
+    const owner = await getAs(OWNER);
+    expect(owner.status).toBe(200);
+    for (const k of KEYS) expect(typeof owner.body[k]).toBe("number");
+    for (const who of [SELLER, MANAGER]) {
+      const r = await getAs(who);
+      expect(r.status, JSON.stringify(r.body)).toBe(200);
+      for (const k of KEYS) expect(r.body).not.toHaveProperty(k);
+      // El resto de la configuración sigue llegando.
+      expect(r.body.name).toBe("Negocio Antirrobo");
+    }
+  });
+});

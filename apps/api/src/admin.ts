@@ -57,7 +57,7 @@ import {
   temporaryPasswordExpiry,
 } from "./password-policy";
 import { RequestRateLimitService } from "./rate-limit";
-import { antirroboLimit } from "./antirrobo";
+import { ANTIROBO_LIMITS, antirroboLimit } from "./antirrobo";
 // B5 (auditoría 19-nov): los únicos permisos que entiende el sistema.
 const KNOWN_PERMISSIONS = new Set(Object.values(ROLE_PERMISSIONS).flat());
 
@@ -918,7 +918,7 @@ export class AdminController {
     ).data as Record<string, unknown>;
     // Instalaciones anteriores no tienen esta clave. El cliente y cualquier
     // integración reciben siempre el valor efectivo seguro, no undefined.
-    return {
+    const effective = {
       ...data,
       allowOfflineSales: data.allowOfflineSales === true,
       blockZeroCostSales: data.blockZeroCostSales === true,
@@ -930,6 +930,12 @@ export class AdminController {
       expenseAlertLimit: antirroboLimit(data, "expenseAlertLimit"),
       requireCustomer: true,
     };
+    // Los umbrales antirrobo (auditoría, 23-nov) solo los conoce la dueña: ni
+    // la cajera ni gerencia los reciben, tampoco los guardados en el JSON.
+    if (!can(actor.permissions, "*"))
+      for (const key of Object.keys(ANTIROBO_LIMITS))
+        delete (effective as Record<string, unknown>)[key];
+    return effective;
   }
   @Put("settings")
   @Permit("*")
