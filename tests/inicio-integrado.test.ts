@@ -165,6 +165,56 @@ describe("Inicio integrado: preservación", () => {
           before: "<strong>{percent.toFixed(0)}%</strong>",
           after: "<strong>{rounded}%</strong>",
         },
+        // Portales del Inicio (orden de Marcos, 22-nov): cada cifra abre su desglose.
+        {
+          before: "import { dashboardCategoryShares } from \"./dashboardCategoryShares\";\n",
+          after: "import { dashboardCategoryShares } from \"./dashboardCategoryShares\";\nimport { chartSalesLabel } from \"./chartSalesLabel\";\n",
+        },
+        {
+          before: "            : to.slice(0, 8) + \"01\";\n  const query = useQuery({",
+          after: "            : to.slice(0, 8) + \"01\";\n  // Cada cifra del Inicio abre su desglose (orden de Marcos, 22-nov).\n  const detail = (f = from, tt = to) => go(`month-report?from=${f}&to=${tt}`);\n  const portal = (open: () => void) => ({\n    role: \"button\",\n    tabIndex: 0,\n    onClick: open,\n    onKeyDown: (e: React.KeyboardEvent) => {\n      if (e.key === \"Enter\" || e.key === \" \") {\n        e.preventDefault();\n        open();\n      }\n    },\n  });\n  const query = useQuery({",
+        },
+        {
+          before: "      trend: data?.trend,\n    },\n",
+          after: "      trend: data?.trend,\n      open: () => detail(),\n    },\n",
+        },
+        {
+          before: "        : \"Valor del stock disponible\",\n    },\n",
+          after: "        : \"Valor del stock disponible\",\n      open: () => (showProfit ? detail() : go(\"inventory\")),\n    },\n",
+        },
+        {
+          before: "      note: \"Cada venta cuenta\",\n    },\n",
+          after: "      note: \"Cada venta cuenta\",\n      open: () => (can(user.permissions, \"sale:write\") ? go(\"sales\") : detail()),\n    },\n",
+        },
+        {
+          before: "      note: \"Por cada visita a tu tienda\",\n    },\n",
+          after: "      note: \"Por cada visita a tu tienda\",\n      open: () => detail(),\n    },\n",
+        },
+        {
+          before: "                <article className=\"kpi-card\" key={m.label}>\n",
+          after: "                <article\n                  className=\"kpi-card kpi-portal\"\n                  key={m.label}\n                  aria-label={`${m.label}: ${m.value}`}\n                  {...portal(m.open)}\n                >\n",
+        },
+        {
+          before: "                    stroke=\"#8b5cf6\"\n                    strokeWidth={3}\n                    fill=\"url(#salesFill)\"\n                  />",
+          after: "                    stroke=\"#8b5cf6\"\n                    strokeWidth={3}\n                    fill=\"url(#salesFill)\"\n                    dot={(point: {\n                      cx?: number;\n                      cy?: number;\n                      value?: unknown;\n                      payload?: { total?: unknown };\n                    }) => (\n                      <circle\n                        cx={point.cx}\n                        cy={point.cy}\n                        r={5}\n                        className=\"fi-chart-point kpi-portal\"\n                        {...portal(() => {\n                          const d = String(\n                            (point.payload as { day?: unknown } | undefined)?.day ?? \"\",\n                          ).slice(0, 10);\n                          if (d) detail(d, d);\n                        })}\n                        aria-label={chartSalesLabel(point, formatMoney)}\n                      >\n                        <title>{chartSalesLabel(point, formatMoney)}</title>\n                      </circle>\n                    )}\n                  />",
+        },
+        {
+          before: "                Datos de ventas registradas\n              </span>\n              <button onClick={() => go(\"reports\")}>",
+          after: "                Datos de ventas registradas\n              </span>\n              <button onClick={() => detail()}>",
+        },
+        {
+          before: "                    <tr key={p.name}>\n",
+          after: "                    <tr key={p.name} className=\"kpi-portal\" {...portal(() => detail())}>\n",
+        },
+        {
+          before: "                <div className=\"category-row\" key={c.name}>\n",
+          after: "                <div\n                  className=\"category-row kpi-portal\"\n                  key={c.name}\n                  aria-label={`${c.name}: ${rounded}%`}\n                  {...portal(() => detail())}\n                >\n",
+        },
+        // Portales del tablero ejecutivo: las cifras de ExecutiveDashboard abren su desglose.
+        {
+          before: "              onAsk={onAsk}\n            />\n            <div className=\"executive-overview\">\n              <DailyBrief showProfit={showProfit} onAsk={onAsk} />",
+          after: "              onAsk={onAsk}\n              go={go}\n            />\n            <div className=\"executive-overview\">\n              <DailyBrief showProfit={showProfit} onAsk={onAsk} go={go} />",
+        },
       ];
       for (const edit of [...productReversible].reverse()) {
         expect(source.split(edit.after)).toHaveLength(2);

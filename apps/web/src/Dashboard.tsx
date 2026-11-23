@@ -1,4 +1,5 @@
 import { dashboardCategoryShares } from "./dashboardCategoryShares";
+import { chartSalesLabel } from "./chartSalesLabel";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -168,6 +169,19 @@ export function Dashboard({
           : period === "week"
             ? lastDaysStart(7)
             : to.slice(0, 8) + "01";
+  // Cada cifra del Inicio abre su desglose (orden de Marcos, 22-nov).
+  const detail = (f = from, tt = to) => go(`month-report?from=${f}&to=${tt}`);
+  const portal = (open: () => void) => ({
+    role: "button",
+    tabIndex: 0,
+    onClick: open,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        open();
+      }
+    },
+  });
   const query = useQuery({
     queryKey: ["dashboard", from, to],
     queryFn: () => api("/dashboard/summary?from=" + from + "&to=" + to),
@@ -194,6 +208,7 @@ export function Dashboard({
       tone: "violet",
       note: "vs. período anterior",
       trend: data?.trend,
+      open: () => detail(),
     },
     {
       label: showProfit ? "Ganancia bruta" : "Inventario a la venta",
@@ -205,6 +220,7 @@ export function Dashboard({
       note: showProfit
         ? `${data?.margin ?? 0}% de margen`
         : "Valor del stock disponible",
+      open: () => (showProfit ? detail() : go("inventory")),
     },
     {
       label: "Ventas registradas",
@@ -212,6 +228,7 @@ export function Dashboard({
       icon: ReceiptText,
       tone: "pink",
       note: "Cada venta cuenta",
+      open: () => (can(user.permissions, "sale:write") ? go("sales") : detail()),
     },
     {
       label: "Ticket promedio",
@@ -219,6 +236,7 @@ export function Dashboard({
       icon: Wallet,
       tone: "orange",
       note: "Por cada visita a tu tienda",
+      open: () => detail(),
     },
   ];
   return (
@@ -380,9 +398,10 @@ export function Dashboard({
               from={from}
               to={to}
               onAsk={onAsk}
+              go={go}
             />
             <div className="executive-overview">
-              <DailyBrief showProfit={showProfit} onAsk={onAsk} />
+              <DailyBrief showProfit={showProfit} onAsk={onAsk} go={go} />
               <IntelligentAlerts
                 alerts={data?.alerts || []}
                 canReview={can(user.permissions, "alerts:write")}
@@ -442,7 +461,12 @@ export function Dashboard({
             <DayCard />
             <div className="kpi-grid tablero-kpis">
               {metric.map((m) => (
-                <article className="kpi-card" key={m.label}>
+                <article
+                  className="kpi-card kpi-portal"
+                  key={m.label}
+                  aria-label={`${m.label}: ${m.value}`}
+                  {...portal(m.open)}
+                >
                   <div className="kpi-top">
                     <span>{m.label}</span>
                     <div className={`metric-icon ${m.tone}`}>
@@ -560,6 +584,28 @@ export function Dashboard({
                     stroke="#8b5cf6"
                     strokeWidth={3}
                     fill="url(#salesFill)"
+                    dot={(point: {
+                      cx?: number;
+                      cy?: number;
+                      value?: unknown;
+                      payload?: { total?: unknown };
+                    }) => (
+                      <circle
+                        cx={point.cx}
+                        cy={point.cy}
+                        r={5}
+                        className="fi-chart-point kpi-portal"
+                        {...portal(() => {
+                          const d = String(
+                            (point.payload as { day?: unknown } | undefined)?.day ?? "",
+                          ).slice(0, 10);
+                          if (d) detail(d, d);
+                        })}
+                        aria-label={chartSalesLabel(point, formatMoney)}
+                      >
+                        <title>{chartSalesLabel(point, formatMoney)}</title>
+                      </circle>
+                    )}
                   />
                 </AreaChart>
               </ResponsiveContainer>
@@ -569,7 +615,7 @@ export function Dashboard({
                 <span className="live-dot" />
                 Datos de ventas registradas
               </span>
-              <button onClick={() => go("reports")}>
+              <button onClick={() => detail()}>
                 Ver detalle <ChevronRight size={15} />
               </button>
             </div>
@@ -666,7 +712,7 @@ export function Dashboard({
                 </thead>
                 <tbody>
                   {data?.top?.slice(0, 5).map((p: any, i: number) => (
-                    <tr key={p.name}>
+                    <tr key={p.name} className="kpi-portal" {...portal(() => detail())}>
                       <td>
                         <div className="rank-product">
                           <span className={`rank ${i === 0 ? "first" : ""}`}>
@@ -705,7 +751,12 @@ export function Dashboard({
             {data?.category?.map((c: any, index: number) => {
               const { exact: percent, rounded } = categoryShares[index];
               return (
-                <div className="category-row" key={c.name}>
+                <div
+                  className="category-row kpi-portal"
+                  key={c.name}
+                  aria-label={`${c.name}: ${rounded}%`}
+                  {...portal(() => detail())}
+                >
                   <div>
                     <span>
                       <i style={{ background: c.color }} />

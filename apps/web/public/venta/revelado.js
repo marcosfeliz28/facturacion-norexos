@@ -3,7 +3,11 @@
 // todo el contenido ya es visible.
 (function () {
   if (!("IntersectionObserver" in window)) return;
-  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (
+    window.matchMedia &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  )
+    return;
   var secciones = document.querySelectorAll("main > section:not(.hero)");
   secciones.forEach(function (s) {
     s.classList.add("reveal");
@@ -17,7 +21,7 @@
         }
       });
     },
-    { threshold: 0.12 }
+    { threshold: 0.12 },
   );
   secciones.forEach(function (s) {
     observador.observe(s);
