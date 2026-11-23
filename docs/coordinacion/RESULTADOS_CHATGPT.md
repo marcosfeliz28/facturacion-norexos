@@ -1,5 +1,14 @@
 # Resultados de ChatGPT NUBE y ChatGPT PC
 
+## 2026-11-23 · ChatGPT NUBE · accesibilidad del tablero ejecutivo
+
+- **Asignación nueva y no duplicada:** `origin/nexora-cloud` `33e4ff6e` añadió el P2 después de QA #18. La base `origin/producto-nexora` `87708e44` aún tenía el `article[role=button]` alrededor del botón «Pregúntale a Norexos».
+- **Rama/commit:** continuación fast-forward de `chatgpt-nube/qa-arreglos`, actualizada con la punta del producto; commit funcional `b3a441d1`.
+- **Arreglo:** el portal del desglose y el botón de IA son controles hermanos. Se mantienen el nombre accesible, foco, clic, Enter/Espacio y ambas acciones independientes.
+- **Regresión:** roja 1/15 antes y verde 15/15 después en `tests/inicio-integrado.test.ts`; typecheck y build web verdes. El control completo aprobó tipos, lint, 318 archivos y 1,819 pruebas, con un único fallo heredado en `product-route-lote19-postgres.test.ts:288`, reproducido igual en la base limpia `87708e44`.
+- **Límite E2E:** el escenario focal no arrancó porque su fixture no encontró API en `127.0.0.1:3101` (`ECONNREFUSED`); no se modificó ni relajó. CI queda como comprobación final.
+- **Autoauditoría:** solo presentación semántica y su regresión; sin API, base, dinero, caja, permisos, producción, Render, credenciales, mezcla ni despliegue.
+
 ## 2026-11-22 · ChatGPT NUBE · QA #18, logo PNG corrupto
 
 - **Rama/base:** `chatgpt-nube/qa-arreglos`, desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`. Commit funcional: `e49f27c8`.

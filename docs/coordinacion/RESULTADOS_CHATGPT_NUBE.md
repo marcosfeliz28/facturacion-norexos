@@ -1,5 +1,12 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-23 · P2 de accesibilidad en el tablero ejecutivo
+
+- **Orden/base:** `origin/nexora-cloud` `33e4ff6e` incorporó esta asignación después de la entrega QA #18; `origin/producto-nexora` `87708e44` todavía reproducía el control anidado. Se continuó `chatgpt-nube/qa-arreglos` sin repetir QA #18.
+- **Entrega:** `b3a441d1` mueve el portal del desglose a un hermano del botón «Pregúntale a Norexos». Ambos conservan foco y acción por teclado/clic sin interacción dentro de interacción.
+- **Regresión y control:** 1/15 roja antes y 15/15 verde después; typecheck y build web pasan. La suite aprobó 1,819 pruebas y dejó solo el fallo heredado `product-route-lote19-postgres.test.ts:288`, reproducido en la base limpia `87708e44`.
+- **E2E/autoauditoría:** el E2E focal quedó bloqueado por `ECONNREFUSED 127.0.0.1:3101`, sin cambiar la prueba. El diff funcional no toca API, datos, dinero, caja, permisos, Render, producción ni credenciales. Sin mezcla ni despliegue.
+
 ## 2026-11-22 · Revisión N1 del lote 1 de `/venta/`
 
 - **Orden/base/rama:** revisión N1 de `ORDEN_VENTA_50_MEJORAS_21NOV.md`, publicada en `origin/nexora-cloud` `29407955303b39f980e4a2448655f3509fd72e57`; corrección aislada `chatgpt-nube/venta-lote1-n1` sobre la entrega aprobada `398878c5155f538883818da13044410f79b628b6`.

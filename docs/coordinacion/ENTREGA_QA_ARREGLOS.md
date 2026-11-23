@@ -1,6 +1,17 @@
 # Entrega QA arreglos · ChatGPT NUBE
 
-- Fecha: 2026-11-22
+## QA P2 · controles anidados en el tablero ejecutivo
+
+- **Orden comprobada:** `origin/nexora-cloud` `33e4ff6e968b7b8108e8031df243a879dee9cd65`, añadida después de la entrega QA #18. No estaba incluida en `0c1c3c3d` ni asignada a otro ejecutor.
+- **Base actualizada:** `origin/producto-nexora` `87708e44fb3799a85052cef56142c0dbf8ab9e4f`, integrada sobre la entrega anterior sin reescribirla. Commit funcional: `b3a441d1`.
+- **Antes:** cada `<article>` del tablero tenía `role="button"` y contenía el botón «Pregúntale a Norexos»; el árbol accesible quedaba con un control interactivo dentro de otro.
+- **Después:** el portal del desglose vive en un `div` hermano del botón de IA. Conserva su nombre accesible, foco, clic, Enter y Espacio; el botón de IA conserva su acción independiente.
+- **Regresión roja → verde:** `tests/inicio-integrado.test.ts` falló 1/15 antes porque el portal separado no existía; después pasó 15/15. El typecheck y el build web también pasaron.
+- **Control completo:** tras generar Prisma localmente, tipos y ESLint pasaron; Vitest aprobó 318 archivos y 1,819 pruebas, omitió 1 archivo y 10 pruebas, y dejó un único fallo heredado en `tests/product-route-lote19-postgres.test.ts:288`. El mismo fallo (`FS-EMPRESAB` ausente) se reprodujo sin cambios sobre `origin/producto-nexora` `87708e44`.
+- **E2E local:** `inicio-portales.spec.ts` no pudo iniciar su escenario porque el fixture intentó conectar a `127.0.0.1:3101` y recibió `ECONNREFUSED`; no se alteró la prueba. El CI final es la puerta para ese entorno.
+- **Autoauditoría:** el diff funcional se limita a `ExecutiveDashboard.tsx`, su CSS y la regresión. No toca API, base, esquema, dinero, caja, permisos, datos reales, Render, producción ni despliegue.
+
+- Fecha: 2026-11-23
 - Rama: `chatgpt-nube/qa-arreglos`
 - Base: `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`
 
