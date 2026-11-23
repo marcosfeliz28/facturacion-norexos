@@ -9,10 +9,10 @@ Rama `cola-n26` (= `nexora-cloud`, la tienda en vivo). Cada respuesta lleva su c
 Son **dos pasos en dos pantallas**:
 
 1. **Entrar**: usuario y contraseña, botón **«Entrar a mi tienda»** (`apps/web/src/App.tsx:745`, `:512`). Una cajera (`seller`) no tiene permiso de «Resumen» ni de «Mercancía», así que el sistema la lleva sola a **«Punto de venta»**, la primera pantalla del menú que sí puede ver (`apps/web/src/App.tsx:1251-1258`; permisos de `seller` en `packages/shared/src/index.ts:864`).
-2. **Abrir la caja**: menú lateral › **Caja** › botón **«Abrir caja»** (o «Abrir mi caja» en el centro) › en la ventana **«Abrir mi caja»** escribe **«Efectivo inicial»** (el sistema sugiere lo que ella misma dejó al cerrar la última vez) › confirma (`apps/web/src/Management.tsx:1941-1945`, `:1738-1745`, `:2015-2055`). Si el fondo es menor que lo sugerido debe escribir **«Nota si el fondo es menor que el sugerido»** (`:2029-2039`).
+2. **Abrir la caja**: menú lateral › **Caja** › botón **«Abrir caja»** (o «Abrir mi caja» en el centro) › en la ventana **«Abrir mi caja»** escribe **«Efectivo inicial»** (el sistema sugiere lo que ella misma dejó al cerrar la última vez) › confirma (`apps/web/src/Management.tsx:1945-1949`, `:1738-1745`, `:2015-2055`). Si el fondo es menor que lo sugerido debe escribir **«Nota si el fondo es menor que el sugerido»** (`:2029-2039`).
 3. Desde el Punto de venta, si no hay caja abierta, aparece el enlace **«Abre tu caja para comenzar»** que lleva a Caja (`apps/web/src/POS.tsx:1324-1327`), y el estado dice «Caja sin abrir» → «Caja abierta» (`:1024-1028`). Intentar cobrar sin caja: «Abre tu caja antes de cobrar.» (`:523`).
 
-No hay "abrir POS" aparte: el Punto de venta se usa directamente, pero **no deja cobrar sin caja abierta**. Una persona solo puede tener una caja abierta (`apps/api/src/cash.ts:1089-1104`). Detalle: `FLUJO_CAJA_POS.md` §1.
+No hay "abrir POS" aparte: el Punto de venta se usa directamente, pero **no deja cobrar sin caja abierta**. Una persona solo puede tener una caja abierta (`apps/api/src/cash.ts:1249-1264`). Detalle: `FLUJO_CAJA_POS.md` §1.
 
 ---
 
@@ -39,7 +39,7 @@ Detalle: `FLUJO_CAJA_POS.md` §3.
 
 ## 4. ¿Elige cuenta/banco en transferencia o tarjeta? ¿Cuál es el nombre visible?
 
-- **Transferencia:** sí. Campo **«Cuenta donde cayó»**, una **lista desplegable** («Elige la cuenta…») con las cuentas que la administración cargó en Configuración › «Cuentas de banco para transferencias (una por línea)». Si esa lista está vacía, se escribe el banco a mano. Además **«Referencia»** (obligatoria) (`apps/web/src/POS.tsx:2961-3001`; lista en `:2023`; campo de Configuración `apps/web/src/Management.tsx:4720-4728`). En la base el valor se guarda en `Payment.bank` (`apps/api/prisma/schema.prisma` modelo `Payment`) y el servidor exige banco y referencia (`apps/api/src/sales.ts:1114-1115`).
+- **Transferencia:** sí. Campo **«Cuenta donde cayó»**, una **lista desplegable** («Elige la cuenta…») con las cuentas que la administración cargó en Configuración › «Cuentas de banco para transferencias (una por línea)». Si esa lista está vacía, se escribe el banco a mano. Además **«Referencia»** (obligatoria) (`apps/web/src/POS.tsx:2961-3001`; lista en `:2023`; campo de Configuración `apps/web/src/Management.tsx:4724-4732`). En la base el valor se guarda en `Payment.bank` (`apps/api/prisma/schema.prisma` modelo `Payment`) y el servidor exige banco y referencia (`apps/api/src/sales.ts:1120-1121`).
 - **Tarjeta:** pide **«Últimos 4 dígitos»**, **«Número de aprobación»**, **«Marca»** (Visa/Mastercard/Amex) y **«Tipo de tarjeta»** (Crédito/Débito); y, si Configuración tiene lista de «Terminales de tarjeta», un campo **«Terminal»** obligatorio («Elige el terminal…») (`apps/web/src/POS.tsx:2890-2960`, lista `:2024`). El terminal elegido se guarda también en `bank` (`:1970-1971`).
 - **Los nombres de los bancos y terminales** (lo que ve la cajera en la lista) **no están en el código**: son datos de Configuración. NO ENCONTRADO en el código; hay que mirar Configuración › Negocio y reglas › Editar configuración, o `GET /settings` entrando con `entrar.py`. (En GV se agrupan en «Grupo Génesis» y «Grupo Macgen» según si el nombre contiene «génesis»: `apps/web/src/Gv.tsx:1073-1086`.)
 
@@ -47,9 +47,9 @@ Detalle: `FLUJO_CAJA_POS.md` §3.
 
 ## 5. La nota de crédito: ¿se imprime, cómo y dónde?
 
-- Una nota de crédito nace al **devolver** una venta con método de reembolso **«Nota de crédito»** (Ventas › fila › **«Devolver»**, solo `sale:manage`, con caja propia abierta) (`apps/web/src/Management.tsx:2274-2296`, `:3639-3690`). El número de la devolución es **NC-000000** (`apps/api/src/sales.ts:3971`).
-- **No se imprime sola al devolver.** Se imprime a mano: **Ventas** › abrir la venta (ícono del ojo) › botón **«Imprimir nota NC-…»** (solo `sale:manage`) (`apps/web/src/Management.tsx:3865-3879`).
-- Lo que sale es un **PDF tamaño A4** (no ticket térmico): «Nota de crédito · NC-…», «Nota interna de crédito · no fiscal», fecha, importe, saldo, motivo y el **«Código para presentar en caja»** (32 caracteres) con las condiciones de uso (`apps/api/src/sales.ts:4090-4143`, ruta `GET /returns/:id/credit-note.pdf`). Se descarga y se imprime desde el visor de PDF.
+- Una nota de crédito nace al **devolver** una venta con método de reembolso **«Nota de crédito»** (Ventas › fila › **«Devolver»**, solo `sale:manage`, con caja propia abierta) (`apps/web/src/Management.tsx:2278-2300`, `:3639-3690`). El número de la devolución es **NC-000000** (`apps/api/src/sales.ts:3978`).
+- **No se imprime sola al devolver.** Se imprime a mano: **Ventas** › abrir la venta (ícono del ojo) › botón **«Imprimir nota NC-…»** (solo `sale:manage`) (`apps/web/src/Management.tsx:3869-3883`).
+- Lo que sale es un **PDF tamaño A4** (no ticket térmico): «Nota de crédito · NC-…», «Nota interna de crédito · no fiscal», fecha, importe, saldo, motivo y el **«Código para presentar en caja»** (32 caracteres) con las condiciones de uso (`apps/api/src/sales.ts:4097-4150`, ruta `GET /returns/:id/credit-note.pdf`). Se descarga y se imprime desde el visor de PDF.
 - Para usarla después: en el cobro, método **Nota de crédito**, escribir el código y elegir la nota (`apps/web/src/POS.tsx:2795-2839`). Si la cajera no escribe el código, necesita el PIN de un gerente (`:1872-1884`).
 
 ---
@@ -57,10 +57,10 @@ Detalle: `FLUJO_CAJA_POS.md` §3.
 ## 6. Al finalizar la venta, ¿el comprobante se genera/imprime solo? ¿Cuál es el paso exacto?
 
 - **Se genera solo** en el momento de «Finalizar venta»: aparece la ventana **«¡Una venta más, una meta más cerca!»** con el total, el número **FS-0000123**, el aviso «Venta registrada» y el cambio (`apps/web/src/POS.tsx:2479-2522`). El recibo ya está armado en esa ventana (`:2431-2433`, `InvoicePrint`).
-- **Se imprime solo únicamente si** en Configuración está activa la opción **«Imprimir el recibo automáticamente al cobrar»** (`apps/web/src/Management.tsx:4654-4655`; `apps/web/src/POS.tsx:2381-2382`). De fábrica está **apagada** (`apps/api/src/admin.ts:139`, `default(false)`). **DUDOSO:** no se sabe si la dueña la activó en producción; se ve en Configuración.
+- **Se imprime solo únicamente si** en Configuración está activa la opción **«Imprimir el recibo automáticamente al cobrar»** (`apps/web/src/Management.tsx:4658-4659`; `apps/web/src/POS.tsx:2381-2382`). De fábrica está **apagada** (`apps/api/src/admin.ts:155`, `default(false)`). **DUDOSO:** no se sabe si la dueña la activó en producción; se ve en Configuración.
 - Si está apagada, el paso exacto es: en esa ventana pulsar **«Imprimir recibo»** (`:2381-2384`), que abre el diálogo de impresión del navegador (`window.print()`). También hay **«Recibo PDF»**, **«WhatsApp»**, **«Correo»** y **«Nueva venta»** (`:2385-2430`).
-- El recibo es **«DOCUMENTO NO FISCAL – NO ES COMPROBANTE FISCAL»**; no lleva NCF salvo que la venta ya lo traiga y el modo sea electrónico (`apps/web/src/Prints.tsx:516-517`, `:546-553`). Ancho 80 o 58 mm según Configuración (`apps/api/src/admin.ts:99`).
-- Para reimprimir luego: menú **Ventas** › ícono de descarga (PDF) de la fila (`apps/web/src/Management.tsx:3632-3642`).
+- El recibo es **«DOCUMENTO NO FISCAL – NO ES COMPROBANTE FISCAL»**; no lleva NCF salvo que la venta ya lo traiga y el modo sea electrónico (`apps/web/src/Prints.tsx:516-517`, `:546-553`). Ancho 80 o 58 mm según Configuración (`apps/api/src/admin.ts:115`).
+- Para reimprimir luego: menú **Ventas** › ícono de descarga (PDF) de la fila (`apps/web/src/Management.tsx:3636-3646`).
 
 ---
 

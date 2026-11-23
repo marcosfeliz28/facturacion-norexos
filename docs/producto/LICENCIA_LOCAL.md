@@ -25,3 +25,33 @@ El instalador crea un `installationId` aleatorio persistente en `state.json` y u
 ## Verificación de esta rama
 
 La regresión se ejecutó antes de crear `apps/api/src/local-license.ts`: Vitest falló al resolver ese módulo. Tras la implementación, los 9 casos focales pasan (firma, vinculación con instalación, vencimiento, renovación, reloj, impago, rutas HTTP y cola offline). La primera corrida de `pnpm check` superó tipos y lint, pero una prueba preexistente de rate limiting con Nest agotó su timeout de 60 segundos bajo carga de varios worktrees; se detuvo la corrida completa y se verificaron por separado los componentes modificados.
+
+## Licencia de pago único (versión 3) · decisión de Marcos, 23-nov-2026
+
+**Modelo:** el cliente paga **una vez** y el sistema vende para siempre en ese equipo, **sin internet**. Lo que vence al año es el **soporte y las actualizaciones** (`supportUntil`), nunca la caja. Si el cliente no renueva, sigue vendiendo.
+
+- **Claims (versión 3):** `tenantId`, `deviceHash`, `installationId`, `issuedAt`, `supportUntil`, `limits {branches, boxes, users}` (enteros de 1 a 1000) y `status` (`active` o `revoked`). Firma Ed25519 sobre `JSON.stringify(["nexora-local-license", 3, tenantId, deviceHash, installationId, issuedAt, supportUntil, branches, boxes, users, status])`.
+- **Estado:** válida y `active` ⇒ **escritura siempre**, aunque el reloj esté atrasado o el soporte venza. `support`: `active`, `expiring` (faltan 30 días o menos) o `expired`. `revoked` ⇒ solo lectura (`reason: "revoked"`).
+- **Reemplaza** al historial semanal (versión 2). Una licencia semanal no se acepta sobre una de pago único. Una licencia más vieja que la última tampoco.
+- **Activación sin internet:** `POST /api/local-license/activate` con `{ "license": "<texto>" }` (JSON o base64url). Funciona también en solo lectura: solo acepta lo firmado para **esta instalación, este equipo y esta empresa**.
+- **Datos que el cliente entrega para pedirla** (no son secretos): `GET /api/local-license/identity` → `installationId`, `tenantId`, `deviceHash`.
+
+### Cómo emite Norexos una licencia
+
+La clave privada Ed25519 vive solo en el equipo de quien emite, fuera del repositorio. Con los tres datos del cliente:
+
+```
+node instalador/tools/licencia-emitir.mjs --key RUTA/privada.pem \
+  --installation <installationId> --tenant <tenantId> --device <deviceHash> \
+  --branches 1 --boxes 3 --users 10 --support-until 2027-11-23
+```
+
+El resultado es un texto largo que el cliente pega en la pantalla de activación. Para anular una licencia (fraude, equipo clonado) se emite otra más nueva con `--revoked`; el equipo la aplica la próxima vez que la reciba. Renovar el soporte es emitir otra con una `supportUntil` mayor.
+
+### Pendiente de esta versión (no se vende el instalado hasta cerrarlo)
+
+1. Pantalla «Licencia» en la web (mostrar los datos del equipo, pegar la licencia y mostrar el estado del soporte). La diseña ChatGPT.
+2. Que los límites `branches`, `boxes` y `users` los haga cumplir la API local (hoy el servidor local solo los guarda y los muestra).
+3. Registro de licencias emitidas y revocaciones (quién, cuándo, a qué equipo) y rotación de la clave de emisión.
+4. Cada equipo se identifica por `MachineGuid`; clonar la imagen de la máquina lo copia. Es un riesgo conocido, mitigable con revocación.
+5. Respaldo diario fuera de la PC con alerta a las 48 h, firma del instalador y pruebas en Windows 10 y 11 limpios.

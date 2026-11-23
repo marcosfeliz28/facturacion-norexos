@@ -21,11 +21,35 @@ export type LicenseClaims = {
   expiresAt: string;
   status: "active" | "unpaid";
 };
-export type SignedLicense = { claims: LicenseClaims; signature: string };
+/**
+ * Licencia de pago único (versión 3, decisión de Marcos 23-nov): se activa una
+ * sola vez, sin internet, y sirve para vender para siempre en este equipo. Lo que
+ * vence al año es el soporte y las actualizaciones (`supportUntil`), nunca la caja.
+ */
+export type PerpetualClaims = {
+  version: 3;
+  tenantId: string;
+  deviceHash: string;
+  installationId: string;
+  issuedAt: string;
+  supportUntil: string;
+  limits: { branches: number; boxes: number; users: number };
+  // «revoked»: el emisor la anula (reembolso por fraude, equipo clonado).
+  status: "active" | "revoked";
+};
+export type SignedLicense = {
+  claims: LicenseClaims | PerpetualClaims;
+  signature: string;
+};
 export type LicenseState = {
   mode: "write" | "read-only";
   reason: string;
   expiresAt?: string;
+  // Solo licencia de pago único.
+  perpetual?: true;
+  support?: "active" | "expiring" | "expired";
+  supportUntil?: string;
+  limits?: PerpetualClaims["limits"];
 };
 const DAY = 86400000;
 const CLOCK_TOLERANCE = 5 * 60000;
@@ -41,16 +65,40 @@ export function deviceHash(): string {
     machine =
       process.platform === "win32"
         ? // shortcut: lee MachineGuid con reg.exe; sin probar fuera de Windows.
-          execFileSync("reg", ["query", "HKLM\\SOFTWARE\\Microsoft\\Cryptography", "/v", "MachineGuid"], { encoding: "utf8" })
-            .match(/MachineGuid\s+REG_SZ\s+(\S+)/)?.[1] ?? ""
+          (execFileSync(
+            "reg",
+            [
+              "query",
+              "HKLM\\SOFTWARE\\Microsoft\\Cryptography",
+              "/v",
+              "MachineGuid",
+            ],
+            { encoding: "utf8" },
+          ).match(/MachineGuid\s+REG_SZ\s+(\S+)/)?.[1] ?? "")
         : readFileSync("/etc/machine-id", "utf8").trim();
   } catch {
     machine = "";
   }
-  return createHash("sha256").update(`nexora-device-v1|${machine || hostname()}`).digest("hex");
+  return createHash("sha256")
+    .update(`nexora-device-v1|${machine || hostname()}`)
+    .digest("hex");
 }
 // Fixed serialization; signing JSON with caller-selected key order is ambiguous.
-export function licensePayload(c: LicenseClaims) {
+export function licensePayload(c: LicenseClaims | PerpetualClaims) {
+  if (c.version === 3)
+    return JSON.stringify([
+      "nexora-local-license",
+      3,
+      c.tenantId,
+      c.deviceHash,
+      c.installationId,
+      c.issuedAt,
+      c.supportUntil,
+      c.limits.branches,
+      c.limits.boxes,
+      c.limits.users,
+      c.status,
+    ]);
   return JSON.stringify([
     "nexora-local-license",
     c.version,
@@ -95,7 +143,13 @@ export class LocalLicense {
   private validate(value: unknown): SignedLicense {
     if (!value || typeof value !== "object")
       throw new Error("Licencia inválida.");
-    const { claims: c, signature } = value as SignedLicense;
+    const { claims: any3, signature: signature3 } = value as SignedLicense;
+    if (any3 && (any3 as { version?: unknown }).version === 3)
+      return this.validatePerpetual(any3 as PerpetualClaims, signature3, value);
+    const { claims: c, signature } = value as {
+      claims: LicenseClaims;
+      signature: string;
+    };
     if (
       !c ||
       c.version !== 2 ||
@@ -128,6 +182,41 @@ export class LocalLicense {
       throw new Error("Firma o plazo de licencia inválido.");
     return value as SignedLicense;
   }
+  private validatePerpetual(
+    c: PerpetualClaims,
+    signature: unknown,
+    value: unknown,
+  ): SignedLicense {
+    const isDate = (s: unknown) =>
+      typeof s === "string" &&
+      /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s) &&
+      new Date(s).toISOString() === s;
+    const limit = (n: unknown) =>
+      Number.isInteger(n) && (n as number) >= 1 && (n as number) <= 1000;
+    if (
+      c.installationId !== this.options.installationId ||
+      c.tenantId !== (this.options.tenantId ?? DEFAULT_TENANT) ||
+      c.deviceHash !== (this.options.deviceHash ?? deviceHash()) ||
+      !["active", "revoked"].includes(c.status) ||
+      typeof signature !== "string" ||
+      !isDate(c.issuedAt) ||
+      !isDate(c.supportUntil) ||
+      Date.parse(c.supportUntil) <= Date.parse(c.issuedAt) ||
+      !c.limits ||
+      !limit(c.limits.branches) ||
+      !limit(c.limits.boxes) ||
+      !limit(c.limits.users) ||
+      !/^[A-Za-z0-9_-]{86}$/.test(signature) ||
+      !verify(
+        null,
+        Buffer.from(licensePayload(c)),
+        this.key,
+        Buffer.from(signature, "base64url"),
+      )
+    )
+      throw new Error("Firma o datos de licencia inválidos.");
+    return value as SignedLicense;
+  }
   private tokens(): SignedLicense[] {
     const raw = readJson(this.tokenPath);
     if (!raw) return [];
@@ -146,12 +235,26 @@ export class LocalLicense {
         throw new Error("La renovación debe ser más reciente.");
     }
     if (Date.parse(token.claims.issuedAt) > now + CLOCK_TOLERANCE)
-      throw new Error("La licencia viene del futuro. Revisa la hora del equipo.");
+      throw new Error(
+        "La licencia viene del futuro. Revisa la hora del equipo.",
+      );
     const keepFrom = now - HISTORY_DAYS * DAY;
-    persist(this.tokenPath, [
-      ...history.filter(({ claims }) => Date.parse(claims.expiresAt) >= keepFrom),
-      token,
-    ]);
+    if (token.claims.version === 2 && history.at(-1)?.claims.version === 3)
+      throw new Error("Este equipo ya tiene licencia de pago único.");
+    persist(
+      this.tokenPath,
+      // La licencia de pago único reemplaza todo el historial semanal.
+      token.claims.version === 3
+        ? [token]
+        : [
+            ...history.filter(
+              ({ claims }) =>
+                claims.version === 2 &&
+                Date.parse(claims.expiresAt) >= keepFrom,
+            ),
+            token,
+          ],
+    );
     persist(this.clockPath, {
       lastSeen: Math.max(now, Date.parse(token.claims.issuedAt)),
     });
@@ -167,11 +270,35 @@ export class LocalLicense {
   }
   state(now = (this.options.now ?? Date.now)()): LicenseState {
     try {
-      if (!this.advanceClock(now))
-        return { mode: "read-only", reason: "clock-backwards" };
+      const clockOk = this.advanceClock(now);
       const history = this.tokens();
+      if (history.at(-1)?.claims.version !== 3 && !clockOk)
+        return { mode: "read-only", reason: "clock-backwards" };
       if (!history.length) return { mode: "read-only", reason: "missing" };
       const { claims } = history[history.length - 1];
+      if (claims.version === 3) {
+        // Pago único: el reloj no puede bloquear la caja. Solo decide el estado del soporte.
+        const base = {
+          perpetual: true as const,
+          supportUntil: claims.supportUntil,
+          limits: claims.limits,
+        };
+        if (claims.status === "revoked")
+          return {
+            mode: "read-only",
+            reason: "revoked",
+            ...base,
+            support: "expired",
+          };
+        const left = Date.parse(claims.supportUntil) - now;
+        return {
+          mode: "write",
+          reason: "active",
+          ...base,
+          support:
+            left <= 0 ? "expired" : left <= 30 * DAY ? "expiring" : "active",
+        };
+      }
       if (now + CLOCK_TOLERANCE < Date.parse(claims.issuedAt))
         return {
           mode: "read-only",
@@ -201,6 +328,8 @@ export class LocalLicense {
     if (!Number.isFinite(capturedAt) || capturedAt > now + CLOCK_TOLERANCE)
       return false;
     try {
+      // Pago único: no hay vigencia por venta; ya se comprobó que el modo es de escritura.
+      if (this.tokens().at(-1)?.claims.version === 3) return true;
       const tokenAtCapture = this.tokens()
         .filter(
           ({ claims }) =>
@@ -209,6 +338,7 @@ export class LocalLicense {
         .at(-1);
       if (!tokenAtCapture) return false;
       const { claims } = tokenAtCapture;
+      if (claims.version !== 2) return false;
       return (
         claims.status === "active" &&
         capturedAt >= Date.parse(claims.issuedAt) - CLOCK_TOLERANCE &&
@@ -217,6 +347,32 @@ export class LocalLicense {
     } catch {
       return false;
     }
+  }
+  /** Lo que el cliente le entrega a Norexos para que emita su licencia. No es secreto. */
+  identity() {
+    return {
+      installationId: this.options.installationId,
+      tenantId: this.options.tenantId ?? DEFAULT_TENANT,
+      deviceHash: this.options.deviceHash ?? deviceHash(),
+    };
+  }
+  /** Activación sin internet: acepta el texto de la licencia (JSON o base64url del JSON). */
+  activate(text: unknown) {
+    if (typeof text !== "string" || text.length > 4000)
+      throw new Error("Licencia inválida.");
+    const raw = text.trim();
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(
+        raw.startsWith("{")
+          ? raw
+          : Buffer.from(raw, "base64url").toString("utf8"),
+      );
+    } catch {
+      throw new Error("Licencia inválida.");
+    }
+    this.install(parsed);
+    return this.state();
   }
   async renew(url: string) {
     if (!/^https:\/\//.test(url))
@@ -275,6 +431,30 @@ export function localLicenseHttp(
   path = path.toLowerCase().replace(/\/{2,}/g, "/");
   if (method === "GET" && path === "/api/local-license/status")
     return { status: 200, body: license.state() };
+  // Los datos que el cliente le da a Norexos para pedir su licencia (no son secretos).
+  if (method === "GET" && path === "/api/local-license/identity")
+    return { status: 200, body: license.identity() };
+  // Activación sin internet. Funciona también en solo lectura: solo acepta una
+  // licencia firmada por Norexos para este equipo y esta empresa.
+  if (method === "POST" && path === "/api/local-license/activate") {
+    try {
+      return {
+        status: 200,
+        body: license.activate((body as { license?: unknown })?.license),
+      };
+    } catch (error) {
+      return {
+        status: 400,
+        body: {
+          message:
+            error instanceof Error &&
+            /más reciente|ya tiene|futuro/.test(error.message)
+              ? error.message
+              : "La licencia no es válida para este equipo. Revisa que la copiaste completa.",
+        },
+      };
+    }
+  }
   if (
     ["GET", "HEAD", "OPTIONS"].includes(method) ||
     (method === "POST" &&
