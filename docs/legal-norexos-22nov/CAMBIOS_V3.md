@@ -151,3 +151,8 @@ Borrador para el abogado, no asesoría legal. 6 redactores baratos + 1 revisor, 
 
 ## Ronda 23-nov: decisiones de Marcos aplicadas
 Ver `docs/coordinacion/DECISIONES_MARCOS_23NOV.md` (rama nexora-cloud). Cambios: ITBIS incluido y desglosado en el comprobante; e-CF no incluido y sin emisor asociado; gracia de 7 días; pago por aniversario con período mensual, trimestral, de 6 meses o anual («Mes de servicio» ahora «Período de servicio»); soporte por WhatsApp de lunes a sábado de 8 a. m. a 6 p. m.; paquetes de IA diferidos. Sin tocar: tope de responsabilidad (16.3, 16.5, Acuerdo 12.3). Abiertos: precio de los períodos de 3, 6 y 12 meses, reembolso de períodos cortos, cuota de IA mensual con períodos largos, crédito por caída con períodos largos (9.5), [NÚMERO DE WHATSAPP] y cómo se cuenta el período cuando el pago llega tarde.
+
+## Ronda 23-nov (tarde): tope y descuentos
+- **Descuentos por período (Contrato 4.6):** trimestral −5 %, 6 meses −10 %, anual = 10 mensualidades; sin descuento en otros períodos. El sistema ya cobra así (rama del producto `claude/descuentos-periodo`).
+- **Contrato 16.5:** Marcos decidió «sin tope» para la violación de la confidencialidad y de la protección de datos (se mantiene el texto actual, sin seguro cibernético por ahora). Quedó una marca [VERIFICAR] para el abogado sobre el riesgo económico. **No cambian** 16.3 (tope general de 12 meses) ni Acuerdo 12.3.
+- Sigue abierto: reembolso es «ninguno» (decidido), cuota de IA mensual con períodos largos, crédito por caída (9.5) y tiempo de respuesta del soporte.
