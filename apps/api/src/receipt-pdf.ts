@@ -5,6 +5,7 @@ import {
   privacyNoticeText,
   returnPolicyText,
 } from "@fitstore/shared";
+import { isValidPng } from "./png-validator";
 
 const PAGE_MARGIN = 42;
 const FOOTER_RESERVE = 34;
@@ -126,7 +127,8 @@ function logoBuffer(value: unknown): Buffer | null {
   if (!match) return null;
   try {
     const data = Buffer.from(match[2], "base64");
-    return data.length > 0 && data.length <= 200 * 1024 ? data : null;
+    if (data.length === 0 || data.length > 200 * 1024) return null;
+    return match[1] !== "png" || isValidPng(data) ? data : null;
   } catch {
     return null;
   }

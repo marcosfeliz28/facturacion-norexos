@@ -1,7 +1,8 @@
 import { PassThrough } from "node:stream";
 import { once } from "node:events";
 import { inflateSync } from "node:zlib";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { AdminController } from "../apps/api/src/admin";
 import { SalesController } from "../apps/api/src/sales";
 import { formatReceiptMoney } from "../apps/api/src/receipt-pdf";
 
@@ -13,6 +14,44 @@ const actor = {
   permissions: ["sale:write", "sale:manage"],
   branchId: "main",
 } as any;
+
+function crc32(bytes: Buffer) {
+  let crc = 0xffffffff;
+  for (const byte of bytes) {
+    crc ^= byte;
+    for (let bit = 0; bit < 8; bit += 1)
+      crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+// PNG 1x1 RGBA con firma, IHDR, estructura de chunks y CRC válidos. Sólo el
+// flujo zlib de IDAT está roto: una comprobación superficial de cabecera lo
+// clasifica como PNG, pero un decodificador real debe rechazarlo.
+function pngWithCorruptIdat() {
+  const valid = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const corrupt = Buffer.from(valid);
+  let offset = 8;
+  while (offset < corrupt.length) {
+    const length = corrupt.readUInt32BE(offset);
+    const typeStart = offset + 4;
+    const dataStart = typeStart + 4;
+    const type = corrupt.subarray(typeStart, dataStart).toString("ascii");
+    if (type === "IDAT") {
+      // Conserva 0x78 0xda (cabecera zlib válida) y fuerza un bloque DEFLATE
+      // reservado (BTYPE=3), que inflate debe rechazar.
+      corrupt[dataStart + 2] = 0x07;
+      const checksum = crc32(corrupt.subarray(typeStart, dataStart + length));
+      corrupt.writeUInt32BE(checksum, dataStart + length);
+      return corrupt;
+    }
+    offset += 12 + length;
+  }
+  throw new Error("La fixture PNG no contiene IDAT.");
+}
 
 async function capturePdf(
   write: (response: any) => Promise<void>,
@@ -57,6 +96,70 @@ function pdfText(pdf: Buffer) {
 }
 
 describe("G5 · contenido real de PDF", () => {
+  it("QA #18 · rechaza al subir un PNG con IDAT zlib corrupto", async () => {
+    const transaction = vi.fn(async () => ({ logo: "persistido" }));
+    const controller = new AdminController({
+      $transaction: transaction,
+    } as any);
+    const png = pngWithCorruptIdat();
+
+    await expect(
+      controller.setLogo(
+        {
+          buffer: png,
+          size: png.length,
+          mimetype: "image/png",
+          originalname: "logo-corrupto.png",
+        },
+        actor,
+      ),
+    ).rejects.toThrow("El archivo PNG del logo está dañado o no es válido.");
+    expect(transaction).not.toHaveBeenCalled();
+  });
+
+  it("QA #18 · omite un logo corrupto guardado y termina el recibo", async () => {
+    const sale = {
+      id: "ee2ed38c-fd20-4e93-8780-24049da3f566",
+      number: "FS-QA-0018",
+      status: "completed",
+      sellerId: actor.id,
+      customerId: null,
+      createdAt: new Date("2026-10-08T16:34:00.000Z"),
+      taxIncluded: true,
+      subtotal: 100,
+      discountTotal: 0,
+      taxTotal: 0,
+      total: 100,
+      creditBalance: 0,
+      ncfType: null,
+      items: [],
+      payments: [
+        { method: "cash", entryType: "sale", status: "ok", amount: 100 },
+      ],
+      returns: [],
+    };
+    const db = {
+      sale: { findFirstOrThrow: async () => sale },
+      settings: {
+        findUnique: async () => ({
+          data: {
+            name: "Negocio QA",
+            logo: `data:image/png;base64,${pngWithCorruptIdat().toString("base64")}`,
+          },
+        }),
+      },
+      customer: { findUnique: async () => null },
+      user: { findUnique: async () => ({ name: "Cajera QA" }) },
+    };
+
+    const rendered = await capturePdf((response) =>
+      new SalesController(db as any).receipt(sale.id, actor, response),
+    );
+
+    expect(rendered.buffer.subarray(0, 5).toString("ascii")).toBe("%PDF-");
+    expect(pdfText(rendered.buffer)).toContain("FS-QA-0018");
+  });
+
   it("formatea importes dominicanos con miles y dos decimales, también en valores extremos", () => {
     expect(formatReceiptMoney(43800)).toBe("RD$ 43,800.00");
     expect(formatReceiptMoney(-12.5)).toBe("RD$ -12.50");

@@ -2,6 +2,14 @@
 
 Aquí cada asistente deja, por entrega, lo que hizo para que Claude lo lea sin que la dueña lo pegue. Sin secretos ni datos de clientes. Una sección por entrega, la más nueva arriba.
 
+## 2026-11-23 · ChatGPT NUBE · QA #18 aplicado a la tienda
+
+- **Asignación/base:** `REVISION_N1_ENTREGAS_23NOV.md` mantenía pendiente llevar a la tienda el arreglo ya aprobado del logo; no existía la rama remota `chatgpt-nube/qa-arreglos-tienda`. Se trabajó desde `origin/nexora-cloud` `23f9ee246022affc3371e38267b7e4d01e4e78b9`.
+- **Corrección:** las entradas JSON y multipart validan estructura, dimensiones, chunks, flujo zlib, tamaño descomprimido y filtros del PNG antes de persistirlo. Al generar un recibo, un logo PNG legado corrupto se omite y el PDF continúa.
+- **Regresión roja → verde:** antes, el PNG de prueba era aceptado y el recibo agotaba 30 s con `Z_DATA_ERROR`; después, las dos pruebas QA #18 pasan en 87 ms. `tests/sales-pdf.test.ts` completo: 10/10.
+- **Control local:** `pnpm check` pasó: tipos, ESLint, 171 archivos y 1,442 pruebas (1 archivo/10 pruebas omitidos), además de builds web/API. `git diff --check` pasó.
+- **Autoauditoría:** cambio limitado a validación de logo y tolerancia del recibo, más regresiones. Sin cambios de rutas públicas, esquema/base, dinero, caja, permisos, diseño, Render, producción, datos reales o credenciales. La única publicación y los tres CI quedan pendientes del SHA final.
+
 ## 2026-11-20 · ChatGPT NUBE · diseño/reportes rehecho sobre DD-06
 
 - Rama rehecha desde `nexora-cloud` `1f19e4f9`; conserva el reparto de porcentajes de Dot, recorta netos negativos a cero y añade la etiqueta de ganancia con/sin ITBIS sin duplicar helper.

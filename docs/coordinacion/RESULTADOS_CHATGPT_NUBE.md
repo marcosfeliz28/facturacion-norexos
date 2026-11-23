@@ -1,5 +1,12 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-23 · QA #18 del logo PNG en la tienda
+
+- **Rama/base:** `chatgpt-nube/qa-arreglos-tienda`, creada desde `origin/nexora-cloud` `23f9ee246022affc3371e38267b7e4d01e4e78b9`; la revisión N1 la marcaba pendiente y no había rama remota homónima.
+- **Arreglo:** se reutiliza la corrección aprobada de producto: validación completa del PNG al guardar y segunda defensa al generar el recibo, que omite un logo legado corrupto en vez de entregarlo a PDFKit.
+- **Prueba:** roja con aceptación del archivo y bloqueo de 30 s por `Z_DATA_ERROR`; verde 2/2 después y 10/10 en `tests/sales-pdf.test.ts`. `pnpm check` aprobó tipos, lint, builds y 1,442 pruebas en 171 archivos; 1 archivo/10 pruebas quedaron omitidos.
+- **Autoauditoría:** no se cambian rutas, contratos, base/esquema, ventas, importes, caja, permisos, interfaz ni despliegue. Sin Render, producción, datos reales o credenciales. CI se anota tras el único push final.
+
 ## 2026-11-20 · reconstrucción de diseño y reportes sobre DD-06
 
 - **Base:** `nexora-cloud` `1f19e4f99588ddcd5fe2da4ae038f31d25a83e13`; se preservó `dashboardCategoryShares.ts` de Dot y no se creó `dashboardPercentages.ts`.
