@@ -1,5 +1,5 @@
-import { d, formatAmount } from "@fitstore/shared";
-import { tenantUnique } from "./tenant-context";
+import { can, d, formatAmount } from "@fitstore/shared";
+import { currentTenantId, tenantUnique } from "./tenant-context";
 
 // Umbrales antirrobo (hallazgos 22, 24 y 27 de QA nube, 22-nov). Viven en
 // Settings.data (JSON): una clave nueva no necesita migración. Sin la clave, o
@@ -48,8 +48,11 @@ export type ReturnCashAlertInput = {
 };
 
 // Hallazgo 22 (dueña, 23-nov): devolución en efectivo de alguien sin «*».
-// Alerta alta, sin bloquear nada: la devolución llega sola al umbral (clave por
-// devolución).
+// Dos avisos, ambos de severidad alta y sin bloquear nada:
+//  - por nota: la devolución llega sola al umbral (clave por devolución);
+//  - por venta: la suma de lo devuelto en efectivo de esa venta por personas sin
+//    «*» llega al umbral en dos o más notas (clave por venta; se actualiza). Así
+//    dividir una devolución en partes pequeñas no esquiva el aviso.
 export async function returnCashAlerts(
   db: any,
   actor: { id: string; name: string; branchId: string },
@@ -68,6 +71,45 @@ export async function returnCashAlerts(
       },
       update: {},
     });
+  const returns = await db.saleReturn.findMany({
+    where: {
+      tenantId: currentTenantId(),
+      saleId: info.saleId,
+      refundMethod: "cash",
+    },
+    select: { userId: true, refundAmount: true },
+  });
+  const users = await db.user.findMany({
+    where: {
+      tenantId: currentTenantId(),
+      id: { in: [...new Set(returns.map((r: any) => r.userId))] },
+    },
+    select: { id: true, role: { select: { permissions: true } } },
+  });
+  const owners = new Set(
+    users
+      .filter((u: any) => can(u.role?.permissions ?? [], "*"))
+      .map((u: any) => u.id),
+  );
+  const staff = returns.filter((r: any) => !owners.has(r.userId));
+  const total = staff.reduce(
+    (a: any, r: any) => a.plus(r.refundAmount ?? 0),
+    d(0),
+  );
+  if (staff.length < 2 || total.lt(info.limit)) return;
+  const message = `Devoluciones en efectivo acumuladas: la venta ${info.saleNumber} suma RD$ ${formatAmount(Number(total))} devueltos en efectivo en ${staff.length} notas por personal sin permiso de dueña (última: ${info.number}, ${actor.name}).`;
+  await db.alert.upsert({
+    where: tenantUnique("key", "return-cash-sale:" + info.saleId),
+    create: {
+      key: "return-cash-sale:" + info.saleId,
+      type: "return_cash_high",
+      severity: "high",
+      entityId: info.saleId,
+      branchId: actor.branchId,
+      message,
+    },
+    update: { message, status: "new" },
+  });
 }
 
 export type ExpenseAlertInput = {
