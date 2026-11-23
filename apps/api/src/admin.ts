@@ -60,6 +60,7 @@ import {
 } from "./password-policy";
 import { RequestRateLimitService } from "./rate-limit";
 import { applyUsdRate } from "./usd-rate";
+import { antirroboLimit } from "./antirrobo";
 import { promotionCostFloor } from "./inventory";
 
 const customerSchema = z.object({
@@ -96,6 +97,9 @@ const configSchema = z.object({
   expiryDays: z.number().int().min(1).max(365),
   lowMargin: z.number().min(0).max(100),
   cashDifferenceLimit: amount,
+  // Hallazgo 22: devolución en efectivo (de quien no es «*») desde la que se
+  // avisa a la dueña. Sin la clave se conserva el valor guardado (RD$ 2,000).
+  returnCashAlertLimit: amount.optional(),
   receiptWidth: z.enum(["58", "80"]),
   sessionTimeoutMinutes: z.number().min(1).max(480),
   allowNegativeStock: z.boolean().default(false),
@@ -923,6 +927,7 @@ export class AdminController {
       blockZeroCostSales: data.blockZeroCostSales === true,
       cashMovementApprovalLimit: cashMovementLimit(data),
       receivableShiftLimit: receivableShiftLimit(data),
+      returnCashAlertLimit: antirroboLimit(data, "returnCashAlertLimit"),
       requireCustomer: customerRequired(data.requireCustomer),
     };
   }
@@ -991,6 +996,9 @@ export class AdminController {
           config.cashMovementApprovalLimit ?? cashMovementLimit(previous),
         receivableShiftLimit:
           config.receivableShiftLimit ?? receivableShiftLimit(previous),
+        returnCashAlertLimit:
+          config.returnCashAlertLimit ??
+          antirroboLimit(previous, "returnCashAlertLimit"),
         transferAccounts:
           config.transferAccounts ??
           (previous?.transferAccounts as string[]) ??

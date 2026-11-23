@@ -1,6 +1,6 @@
 {
   "source_commit": "8ef351e6e178922e85f7e73a40713a4e60224618",
-  "base_sha256": "a91762d085c21d7733a67a2ec95d0bed6b3ff6ac9eab5c6fdd62186f235b5ee9",
+  "base_sha256": "343bd39957f8109e6963e785bd9c7c7fdf222bd3754e0da2a576bddd7d391503",
   "changes": [
     {
       "before": "import \"./passwordChange.css\";",

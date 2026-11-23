@@ -93,6 +93,8 @@ export const MANUAL_ALERT_TYPES = [
   // Decisión 4 (20-nov): descuento que deja la venta o una línea por debajo
   // del 15 % de margen (o sin costo); la venta se cobra normal (sales.ts).
   "low_margin_discount",
+  // Antirrobo (23-nov): devolución en efectivo alta de gerencia (sales.ts).
+  "return_cash_high",
 ];
 // CPC-10 y la tienda: avisos que sólo ve administración («*»).
 export const ADMIN_ONLY_ALERT_TYPES = [
@@ -106,6 +108,8 @@ export const ADMIN_ONLY_ALERT_TYPES = [
   "gv_cash_open_night",
   "gv_day_no_close",
   "zero_cost_sale",
+  // Antirrobo (23-nov): avisos sobre el trabajo de gerencia; sólo la dueña.
+  "return_cash_high",
 ];
 // N-5 (auditoría 01 v2): los avisos de descuento inusual nacen al registrar la
 // venta, con la misma clave y el mismo mensaje que la evaluación periódica,

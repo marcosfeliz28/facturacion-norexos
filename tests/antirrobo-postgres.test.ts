@@ -1,6 +1,7 @@
 // Antirrobo (hallazgos 5, 19, 22, 24 y 27 de QA nube, 22-nov): pruebas contra
 // PostgreSQL real con la app Nest. Producto, empresa con administradora.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { startProductApp, TENANT } from "./setup/product-pg-app";
@@ -30,6 +31,9 @@ const MANAGER_ROLE = [
   "alerts:write",
 ];
 
+const CUSTOMER = id(800);
+// Variantes del catálogo de la prueba: clave → precio (sin ITBIS).
+const PRICE: Record<string, number> = { 1: 1500, 2: 2000, 3: 5000 };
 let t: Awaited<ReturnType<typeof startProductApp>>;
 let n = 0;
 const bearer: Record<string, string> = {};
@@ -68,7 +72,7 @@ const as = (uid: string, path: string, body?: unknown) =>
     .set("Authorization", uid === OWNER ? t.token : bearer[uid])
     .send(body ?? {});
 // Caja abierta de `uid` con ventas ya cobradas: [método, monto].
-async function cashWith(uid: string, pays: [string, number][]) {
+async function cashWith(uid: string, pays: [string, number][], opening = 0) {
   const s = id(1000 + ++n);
   // Una sola caja abierta por persona: se cierra la que dejó la prueba anterior.
   await t.q(
@@ -76,11 +80,12 @@ async function cashWith(uid: string, pays: [string, number][]) {
     uid,
   );
   await t.q(
-    `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount") VALUES ($1::uuid,$2::uuid,$3,$4,0)`,
+    `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount") VALUES ($1::uuid,$2::uuid,$3,$4,$5)`,
     s,
     TENANT,
     uid,
     TERMINAL,
+    opening,
   );
   for (const [method, amount] of pays) {
     const sale = id(3000 + ++n);
@@ -110,10 +115,59 @@ const closedAt = async (s: string) =>
   (await t.q(`SELECT "closedAt" FROM "CashSession" WHERE id=$1::uuid`, s))[0]
     .closedAt;
 
+const alertsOf = (type: string) =>
+  t.q(`SELECT * FROM "Alert" WHERE type=$1 ORDER BY "createdAt"`, type);
+
 beforeAll(async () => {
   t = await startProductApp("nexora_antirrobo");
   await person(SELLER, "Cajera Uno", SELLER_ROLE, "111111");
   await person(MANAGER, "Gerente Uno", MANAGER_ROLE, MANAGER_PIN);
+  await t.q(
+    `INSERT INTO "Settings" ("tenantId",id,data,"updatedAt") VALUES ($1::uuid,'main',$2::jsonb,now())`,
+    TENANT,
+    JSON.stringify({
+      name: "Negocio Antirrobo",
+      legalId: "",
+      address: "Calle 1",
+      phone: "8095550000",
+      currency: "DOP",
+      taxIncluded: true,
+      sellerDiscountLimit: 10,
+      cardFeePercent: 0,
+      returnDays: 30,
+      idleDays: 60,
+      expiryDays: 60,
+      lowMargin: 15,
+      cashDifferenceLimit: 100,
+      receiptWidth: "80",
+      sessionTimeoutMinutes: 30,
+    }),
+  );
+  await t.q(
+    `INSERT INTO "Customer" (id,"tenantId",name,"updatedAt") VALUES ($1::uuid,$2::uuid,'Cliente Antirrobo',now())`,
+    CUSTOMER,
+    TENANT,
+  );
+  await t.q(
+    `INSERT INTO "Category" (id,"tenantId",name,"updatedAt") VALUES ($1::uuid,$2::uuid,'Antirrobo',now())`,
+    id(900),
+    TENANT,
+  );
+  await t.q(
+    `INSERT INTO "Product" (id,"tenantId",name,sku,"categoryId","taxRate","updatedAt") VALUES ($1::uuid,$2::uuid,'Artículo antirrobo','P-AR',$3::uuid,0,now())`,
+    id(901),
+    TENANT,
+    id(900),
+  );
+  for (const [k, price] of Object.entries(PRICE))
+    await t.q(
+      `INSERT INTO "Variant" (id,"tenantId","productId",sku,barcode,"costAvg",price,stock,"updatedAt") VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$4,10,$5,10000,now())`,
+      id(910 + Number(k)),
+      TENANT,
+      id(901),
+      "V-AR-" + k,
+      price,
+    );
 }, 180_000);
 afterAll(async () => {
   await t?.stop();
@@ -240,5 +294,112 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     const s = await cashWith(SELLER, [["cash", 100]]);
     const r = await close(SELLER, s, { countedCash: 100, countedCard: 0 });
     expect(r.status, JSON.stringify(r.body)).toBe(201);
+  });
+});
+
+// Hallazgo 22 · devolución en efectivo alta hecha por alguien sin permiso «*».
+describe("Hallazgo 22 · alerta por devolución en efectivo de gerencia", () => {
+  // Venta de `price` cobrada con `method` por la cajera, y su devolución.
+  async function sellAndReturn(
+    who: string,
+    variant: 1 | 2 | 3,
+    soldWith: "cash" | "card",
+    refundMethod: "cash" | "card",
+  ) {
+    const sellerCash = await cashWith(SELLER, []);
+    const price = PRICE[variant];
+    const sale = await as(SELLER, "/sales", {
+      offlineUuid: randomUUID(),
+      customerId: CUSTOMER,
+      cashSessionId: sellerCash,
+      items: [{ variantId: id(910 + variant), qty: 1 }],
+      payments: [
+        soldWith === "cash"
+          ? { method: "cash", amount: price }
+          : {
+              method: "card",
+              amount: price,
+              cardLast4: "4242",
+              approvalCode: "AR",
+            },
+      ],
+    });
+    expect(sale.status, JSON.stringify(sale.body)).toBe(201);
+    const refundCash = await cashWith(who, [], 100000);
+    const r = await as(who, "/returns", {
+      operationId: randomUUID(),
+      saleId: sale.body.id,
+      cashSessionId: refundCash,
+      reason: "Cliente devolvió",
+      refundMethod,
+      items: [{ saleItemId: sale.body.items[0].id, qty: 1, restock: true }],
+    });
+    return { r, sale: sale.body };
+  }
+  const returnCashAlerts = () => alertsOf("return_cash_high");
+
+  it("gerencia devuelve RD$ 5,000 en efectivo: alerta alta con nota, venta, monto y nombre; la devolución sí se hace", async () => {
+    const { r, sale } = await sellAndReturn(MANAGER, 3, "cash", "cash");
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const alerts = await returnCashAlerts();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      severity: "high",
+      status: "new",
+      key: "return-cash:" + r.body.id,
+      entityId: sale.id,
+    });
+    expect(alerts[0].message).toContain(r.body.number);
+    expect(alerts[0].message).toContain(sale.number);
+    expect(alerts[0].message).toContain("5,000.00");
+    expect(alerts[0].message).toContain("Gerente Uno");
+    // Nada sensible de más: ni cliente ni motivo.
+    expect(alerts[0].message).not.toContain("Cliente");
+  });
+
+  it("justo en el umbral (RD$ 2,000) también avisa; por debajo (RD$ 1,500) no", async () => {
+    const before = (await returnCashAlerts()).length;
+    expect((await sellAndReturn(MANAGER, 1, "cash", "cash")).r.status).toBe(
+      201,
+    );
+    expect(await returnCashAlerts()).toHaveLength(before);
+    const edge = await sellAndReturn(MANAGER, 2, "cash", "cash");
+    expect(edge.r.status).toBe(201);
+    expect(await returnCashAlerts()).toHaveLength(before + 1);
+  });
+
+  it("la dueña («*») no genera la alerta, ni un reembolso que no es en efectivo", async () => {
+    const before = (await returnCashAlerts()).length;
+    expect((await sellAndReturn(OWNER, 3, "cash", "cash")).r.status).toBe(201);
+    expect((await sellAndReturn(MANAGER, 3, "card", "card")).r.status).toBe(
+      201,
+    );
+    expect(await returnCashAlerts()).toHaveLength(before);
+  });
+
+  it("el umbral se configura en los ajustes (returnCashAlertLimit, por defecto 2,000)", async () => {
+    const settings = await t.get("/settings");
+    expect(settings.status, JSON.stringify(settings.body)).toBe(200);
+    expect(settings.body.returnCashAlertLimit).toBe(2000);
+    const put = await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings.body, returnCashAlertLimit: 1000 });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    expect((await t.get("/settings")).body.returnCashAlertLimit).toBe(1000);
+    const before = (await returnCashAlerts()).length;
+    expect((await sellAndReturn(MANAGER, 1, "cash", "cash")).r.status).toBe(
+      201,
+    );
+    expect(await returnCashAlerts()).toHaveLength(before + 1);
+    // Guardar otros ajustes sin la clave no la pierde.
+    const { returnCashAlertLimit: _drop, ...without } = (
+      await t.get("/settings")
+    ).body;
+    await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send(without);
+    expect((await t.get("/settings")).body.returnCashAlertLimit).toBe(1000);
   });
 });
