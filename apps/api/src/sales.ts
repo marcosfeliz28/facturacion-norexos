@@ -632,7 +632,12 @@ export function cappedPromotionDiscount(promo: any, variant: any, qty: number, t
 
 import { cashExpected, closedCashChanged, refreshClosedCash } from "./cash";
 import { unusualDiscountAlerts } from "./alerts";
-import { antirroboLimit } from "./antirrobo";
+import {
+  antirroboLimit,
+  returnCashAlerts,
+  safeAfterCommit,
+  type ReturnCashAlertInput,
+} from "./antirrobo";
 import { notify } from "./notifications";
 import { managerPinApproval } from "./security";
 import { drawSaleReceipt } from "./receipt-pdf";
@@ -3869,6 +3874,7 @@ export class SalesController {
     );
     if (new Set(data.items.map((i) => i.saleItemId)).size !== data.items.length)
       bad("No repitas artículos en la devolución.");
+    let returnAlert = null as ReturnCashAlertInput | null;
     const done = await moneyDb(this.db).$transaction(async (tx) => {
       // Dos envíos con la misma clave se atienden uno detrás del otro: el
       // segundo encuentra la devolución del primero y la devuelve tal cual.
@@ -4259,31 +4265,29 @@ export class SalesController {
           });
         }
       }
-      // Hallazgo 22 (dueña, 23-nov): quien no es la dueña («*») y devuelve en
-      // efectivo RD$ 2,000 o más (umbral returnCashAlertLimit) deja una alerta
-      // alta con la nota, la venta, el monto y su nombre. No bloquea nada.
-      if (
+      // Hallazgo 22: se avisa a la dueña DESPUÉS de confirmar la devolución
+      // (la alerta nunca puede abortarla); aquí sólo se anota lo necesario.
+      returnAlert =
         data.refundMethod === "cash" &&
         !can(actor.permissions, "*") &&
-        d(refundAmount).gt(0) &&
-        d(refundAmount).gte(
-          antirroboLimit(settings?.data, "returnCashAlertLimit"),
-        )
-      )
-        await tx.alert.upsert({
-          where: tenantUnique("key", "return-cash:" + row.id),
-          create: {
-            key: "return-cash:" + row.id,
-            type: "return_cash_high",
-            severity: "high",
-            entityId: sale.id,
-            branchId: actor.branchId,
-            message: `Devolución en efectivo alta: ${actor.name} devolvió RD$ ${formatAmount(Number(refundAmount))} en efectivo con la nota ${row.number} de la venta ${sale.number}.`,
-          },
-          update: {},
-        });
+        d(refundAmount).gt(0)
+          ? {
+              returnId: row.id,
+              number: row.number,
+              saleId: sale.id,
+              saleNumber: sale.number,
+              amount: Number(refundAmount),
+              limit: antirroboLimit(settings?.data, "returnCashAlertLimit"),
+            }
+          : null;
       return safe(row, actor);
     }, MONEY_TRANSACTION);
+    if (returnAlert) {
+      const alert = returnAlert;
+      await safeAfterCommit("devolución en efectivo alta", () =>
+        returnCashAlerts(this.db, actor, alert),
+      );
+    }
     if (done?.id) notify(this.db, "return", done.id);
     return done;
   }

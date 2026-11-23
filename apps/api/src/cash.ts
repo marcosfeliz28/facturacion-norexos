@@ -1,4 +1,4 @@
-import { tenantLock, tenantUnique } from "./tenant-context";
+import { currentTenantId, tenantLock, tenantUnique } from "./tenant-context";
 import {
   Body,
   Controller,
@@ -400,21 +400,23 @@ export async function cardZeroCloseAlert(
 // defecto), alerta alta para la dueña. Sólo cuando ESTE cierre tiene faltante:
 // un cierre limpio no repite el aviso de faltantes anteriores. La clave es la
 // de la caja que cierra: reintentar el mismo cierre no duplica la alerta. No
-// bloquea el cierre. El mensaje trae montos de faltantes, nunca lo esperado.
+// bloquea el cierre y se crea después de confirmarlo. El mensaje trae montos de faltantes, nunca lo esperado.
 export async function shortfallWeekAlert(
   tx: any,
   session: { id: string; userId: string; branchId: string },
   closed: { differenceCash: unknown; differenceCard: unknown },
   settings: unknown,
 ) {
+  // Una diferencia nula (cierres antiguos) cuenta como 0, nunca lanza.
   const short = (value: unknown) =>
-    d(value as any).lt(0) ? d(value as any).neg() : d(0);
+    value == null || !d(value as any).lt(0) ? d(0) : d(value as any).neg();
   const shortOf = (r: { differenceCash: unknown; differenceCard: unknown }) =>
     short(r.differenceCash).plus(short(r.differenceCard));
   if (!shortOf(closed).gt(0)) return;
   const since = new Date(Date.now() - 7 * 86_400_000);
   const rows = await tx.cashSession.findMany({
     where: {
+      tenantId: currentTenantId(),
       branchId: session.branchId,
       userId: session.userId,
       closedAt: { gte: since },
@@ -1466,6 +1468,11 @@ export class CashController {
     let mismatched = false;
     // Hallazgo 19: este cierre declaró 0 con tarjeta esperada (alerta aparte).
     let cardZeroClose = false;
+    let shortfallClose = null as {
+      session: { id: string; userId: string; branchId: string };
+      closed: { differenceCash: unknown; differenceCard: unknown };
+      settings: unknown;
+    } | null;
     const closing = moneyDb(this.db).$transaction(async (tx) => {
       const session = await cashLock(
         tx,
@@ -1657,7 +1664,19 @@ export class CashController {
         usdOff
       )
         await audit(tx, actor, "close_difference", "cash", id, session, row);
-      await shortfallWeekAlert(tx, session, row, settings);
+      // Hallazgo 24: el aviso se crea DESPUÉS de confirmar el cierre.
+      shortfallClose = {
+        session: {
+          id: session.id,
+          userId: session.userId,
+          branchId: session.branchId,
+        },
+        closed: {
+          differenceCash: row.differenceCash,
+          differenceCard: row.differenceCard,
+        },
+        settings,
+      };
       if (d(input.vouchers).gt(0)) {
         const approver = voucherApprovedBy
           ? await tx.user.findUnique({
@@ -1728,6 +1747,12 @@ export class CashController {
         });
       throw error;
     });
+    if (shortfallClose) {
+      const info = shortfallClose;
+      await safeAfterCommit("faltantes acumulados", () =>
+        shortfallWeekAlert(this.db, info.session, info.closed, info.settings),
+      );
+    }
     if (cardZeroClose)
       await safeAfterCommit("cierre con tarjeta en cero", () =>
         cardZeroCloseAlert(this.db, actor, id, input.differenceReason),

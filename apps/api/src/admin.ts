@@ -50,7 +50,6 @@ import {
   LOGO_MAX_BYTES,
   RECEIVABLE_SHIFT_LIMIT,
   clearanceDiscountLimit,
-  formatAmount,
 } from "@fitstore/shared";
 import { normalizeUsername, passwordHash } from "./auth";
 import {
@@ -61,7 +60,13 @@ import {
 } from "./password-policy";
 import { RequestRateLimitService } from "./rate-limit";
 import { applyUsdRate } from "./usd-rate";
-import { ANTIROBO_LIMITS, antirroboLimit } from "./antirrobo";
+import {
+  ANTIROBO_LIMITS,
+  antirroboLimit,
+  expenseHighAlert,
+  safeAfterCommit,
+  type ExpenseAlertInput,
+} from "./antirrobo";
 import { promotionCostFloor } from "./inventory";
 
 const customerSchema = z.object({
@@ -765,7 +770,8 @@ export class AdminController {
     if (ncf && !/^(B\d{10}|E\d{12})$/.test(ncf))
       bad("NCF del gasto inválido: usa B y 10 dígitos o E y 12 dígitos.");
     data.ncf = ncf ?? undefined;
-    return moneyDb(this.db).$transaction(async (tx) => {
+    let expenseAlert = null as ExpenseAlertInput | null;
+    const saved = await moneyDb(this.db).$transaction(async (tx) => {
       // D-M4: un reintento con la misma clave devuelve el mismo gasto.
       const existing = await idempotent(
         tx,
@@ -798,48 +804,29 @@ export class AdminController {
         },
       });
       await audit(tx, actor, "create", "expense", row.id, undefined, row);
-      // Hallazgo 27 (dueña, 23-nov): un gasto de RD$ 5,000 o más (ajuste
-      // expenseAlertLimit) registrado por quien no es la dueña («*») deja una
-      // alerta alta. Sólo es el aviso: el gasto se guarda igual (la aprobación
-      // previa está en docs/coordinacion/DISENO_APROBACION_GASTOS.md). El
-      // mensaje no copia la descripción ni el comprobante.
-      if (
-        !can(actor.permissions, "*") &&
-        d(row.amount).gte(
-          antirroboLimit(
-            (
-              await tx.settings.findUnique({
-                where: tenantUnique("id", actor.branchId),
-              })
-            )?.data,
-            "expenseAlertLimit",
-          ),
-        )
-      ) {
-        const category = await tx.expenseCategory.findUnique({
-          where: { id: row.categoryId },
-          select: { name: true },
-        });
-        const label: Record<string, string> = {
-          cash: "efectivo",
-          card: "tarjeta",
-          transfer: "transferencia",
+      // Hallazgo 27: el aviso se crea DESPUÉS de confirmar el gasto (nunca lo
+      // aborta). Sólo para quien no es la dueña («*») desde expenseAlertLimit.
+      if (!can(actor.permissions, "*"))
+        expenseAlert = {
+          id: row.id,
+          amount: row.amount,
+          method: row.method,
+          categoryId: row.categoryId,
+          settings: (
+            await tx.settings.findUnique({
+              where: tenantUnique("id", actor.branchId),
+            })
+          )?.data,
         };
-        await tx.alert.upsert({
-          where: tenantUnique("key", "expense-high:" + row.id),
-          create: {
-            key: "expense-high:" + row.id,
-            type: "expense_high",
-            severity: "high",
-            entityId: row.id,
-            branchId: actor.branchId,
-            message: `Gasto alto: ${actor.name} registró un gasto de RD$ ${formatAmount(Number(row.amount))} (${category?.name ?? "sin categoría"}, ${label[row.method] ?? row.method}).`,
-          },
-          update: {},
-        });
-      }
       return row;
     });
+    if (expenseAlert) {
+      const info = expenseAlert;
+      await safeAfterCommit("gasto alto", () =>
+        expenseHighAlert(this.db, actor, info),
+      );
+    }
+    return saved;
   }
   @Post("expenses/:id/void")
   @Permit("expense:write")
