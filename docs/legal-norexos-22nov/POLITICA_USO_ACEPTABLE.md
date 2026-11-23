@@ -20,7 +20,7 @@ Esta política dice qué no se puede hacer con Norexos, para proteger a todos lo
 
 3.1. Está prohibido usar el Servicio para **ocultar ventas**, llevar «doble contabilidad», alterar registros para evadir impuestos o engañar a la DGII, a socios o a terceros.
 3.2. El Servicio no ofrece funciones para borrar ventas sin rastro y no se deben buscar formas de lograrlo.
-3.3. Norexos no emite NCF ni e-CF; el Cliente no debe presentar documentos del sistema como si fueran comprobantes fiscales.
+3.3. Norexos asigna NCF (tipos B01 y B02) solo de los rangos que el Cliente autorizó ante la DGII y cargó en el Servicio, y no emite e-CF; el Cliente no debe presentar documentos del sistema como si fueran comprobantes fiscales que no lo son.
 
 ## 4. Seguridad
 

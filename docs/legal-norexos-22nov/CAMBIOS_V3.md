@@ -148,3 +148,6 @@ Borrador para el abogado, no asesoría legal. 6 redactores baratos + 1 revisor, 
 - Calendario de obligatoriedad del e-CF. Según FASE1 #18, pequeños y micro contribuyentes deben emitir e-CF desde el 15-may-2026, así que muchos clientes ya están obligados y Norexos solo asigna NCF B01/B02 (Contrato 12.2, Términos 9.2). Esto alimenta la [DECISIÓN DUEÑA: integrar e-CF o vender junto a un emisor certificado].
 - Si se ofrece pago anual (10 meses), cómo se factura y cómo se reembolsa la parte no usada (Contrato 4.6).
 - Si algún cobro se hace en US$, qué tasa de cambio se usa y qué comprobante corresponde.
+
+## Ronda 23-nov: decisiones de Marcos aplicadas
+Ver `docs/coordinacion/DECISIONES_MARCOS_23NOV.md` (rama nexora-cloud). Cambios: ITBIS incluido y desglosado en el comprobante; e-CF no incluido y sin emisor asociado; gracia de 7 días; pago por aniversario con período mensual, trimestral, de 6 meses o anual («Mes de servicio» ahora «Período de servicio»); soporte por WhatsApp de lunes a sábado de 8 a. m. a 6 p. m.; paquetes de IA diferidos. Sin tocar: tope de responsabilidad (16.3, 16.5, Acuerdo 12.3). Abiertos: precio de los períodos de 3, 6 y 12 meses, reembolso de períodos cortos, cuota de IA mensual con períodos largos, crédito por caída con períodos largos (9.5), [NÚMERO DE WHATSAPP] y cómo se cuenta el período cuando el pago llega tarde.

@@ -41,7 +41,7 @@ inventario en la nube (SaaS) con asistente de inteligencia artificial, vendido
 por suscripción mensual en pesos dominicanos a negocios pequeños y medianos de
 la República Dominicana. Cobro por transferencia bancaria verificada; servidores
 en Estados Unidos (Render, región Virginia); proveedor de IA externo. El sistema
-NO emite NCF ni e-CF.
+Asigna NCF B01/B02 de los rangos que el Cliente autorizó ante la DGII; NO emite e-CF.
 
 Los textos entre corchetes ([NOMBRE LEGAL], [DECISIÓN DUEÑA: ...], etc.) son
 datos pendientes: no los cuentes como errores, salvo que la decisión propuesta

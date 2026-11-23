@@ -28,7 +28,7 @@
 - **Datos del Cliente:** toda la información que el Cliente o sus Usuarios cargan o generan en el Servicio (productos, precios, ventas, cajas, clientes, proveedores, empleados, facturas, imágenes, etc.).
 - **Plan:** el nivel de suscripción contratado, con sus límites de sucursales, cajas, usuarios y preguntas de IA.
 - **Pregunta de IA:** cada consulta que un Usuario hace al asistente de IA y que el Servicio registra como tal.
-- **Mes de servicio:** el período de un mes que se paga por adelantado para la Empresa. [DECISIÓN DUEÑA: depende de la fecha de pago de la cláusula 6.2: (a) un mes contado desde la fecha de pago de cada Empresa (aniversario) o (b) el mes calendario, si se elige día fijo]
+- **Período de servicio:** el período que se paga por adelantado para la Empresa y que el Cliente elige: mensual, trimestral, de 6 meses o anual. Se cuenta desde el aniversario de la suscripción de la Empresa, según la cláusula 6.2. No hay día fijo del mes.
 
 ## Cláusula 3. Objeto
 
@@ -40,7 +40,7 @@
 
 ## Cláusula 4. Planes y precios
 
-4.1. Planes mensuales vigentes a la fecha de este borrador (precios en pesos dominicanos, RD$):
+4.1. Planes vigentes a la fecha de este borrador (precios mensuales en pesos dominicanos, RD$):
 
 | Plan | Precio mensual | Sucursales | Cajas | Usuarios activos | Preguntas de IA al mes |
 |---|---|---|---|---|---|
@@ -49,23 +49,21 @@
 | Pro | RD$4,000 | 2 | 6 | 10 | 600 |
 | Premium | RD$7,000 | 5 | 20 | 30 | 1,500 |
 
-4.2. **ITBIS:** [DECISIÓN DUEÑA: indicar si los precios **incluyen** el 18 % de ITBIS o si el ITBIS se **suma** al precio (hoy la página de venta muestra los precios sin decir si incluyen el ITBIS)]. El Proveedor emitirá el comprobante que corresponda por cada pago, según las normas de la DGII. [VERIFICAR con la contadora: qué comprobante emite Norexos por sus cobros y desde cuándo debe ser e-CF] [VERIFICAR: tratamiento del ITBIS para servicios de software en la nube, Código Tributario, Ley 11-92, título III, y tasa vigente]
+[DECISIÓN DUEÑA: precio de los períodos de 3, 6 y 12 meses (¿precio mensual × meses o con descuento?); ver también 4.6.]
+
+4.2. **ITBIS:** los precios de la cláusula 4.1 **incluyen el ITBIS**. El ITBIS se **marca (desglosa) en la factura o comprobante** que emita Norexos por cada pago; no se descuenta del precio ni se suma a él. El Proveedor emitirá el comprobante que corresponda según las normas de la DGII. [VERIFICAR con la contadora: tratamiento del ITBIS del software en la nube y comprobante que emite Norexos] [VERIFICAR: tasa vigente del ITBIS y su base legal, Código Tributario, Ley 11-92]
 
 4.3. **Límites del Plan.** El Servicio no deja pasar de los límites del Plan (sucursales, cajas abiertas a la vez, equipos aprobados y usuarios activos). Para ampliar, el Cliente cambia de Plan.
 
-4.4. **Paquetes extra de IA.** El Cliente puede comprar preguntas adicionales:
-- 100 preguntas: RD$399.
-- 300 preguntas: RD$999.
-
-Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las preguntas no usadas no pasan al mes siguiente ni se reembolsan. El mes siguiente vuelve la cuota normal del Plan.
+4.4. **Paquetes extra de IA.** [DECISIÓN DUEÑA: se define después de la fase de venta normal, sentados juntos] Las condiciones de los paquetes de preguntas adicionales (si se venden, precio, cantidades y vigencia) quedan pendientes hasta esa decisión. Valores de referencia que hoy maneja el sistema, sin decidir: 100 preguntas por RD$399 y 300 preguntas por RD$999.
 
 4.5. **Al llegar al límite de IA,** el asistente deja de responder hasta el mes siguiente o hasta que se acredite un paquete. **El resto del Servicio (caja, ventas, inventario, reportes) sigue funcionando igual.**
 
-4.6. **Pago anual.** [DECISIÓN DUEÑA: el sistema contempla pago anual equivalente a 10 meses (2 gratis). Confirmar si se ofrece y si un pago anual se reembolsa en parte al terminar antes de tiempo por decisión propia del Cliente.] Si el Cliente termina por incumplimiento grave de Norexos (cláusula 8.5) o por rechazar un cambio que le perjudica (cláusula 18.3), Norexos le reembolsa de forma prorrateada la parte pagada y no usada.
+4.6. **Pago anual.** El pago anual es uno de los períodos que el Cliente puede elegir (cláusula 6.2). [DECISIÓN DUEÑA: el sistema contempla pago anual equivalente a 10 meses (2 gratis). Confirmar si se ofrece así y si un pago anual se reembolsa en parte al terminar antes de tiempo por decisión propia del Cliente.] Si el Cliente termina por incumplimiento grave de Norexos (cláusula 8.5) o por rechazar un cambio que le perjudica (cláusula 18.3), Norexos le reembolsa de forma prorrateada la parte pagada y no usada.
 
-4.7. **Cambio de Plan.** Subir de Plan se aplica al acreditar el pago de la diferencia [DECISIÓN DUEÑA: prorrateo o mes completo]. Bajar de Plan se aplica desde el siguiente Mes de servicio, y el Cliente debe ajustar antes sus usuarios, cajas y sucursales al nuevo límite.
+4.7. **Cambio de Plan.** Subir de Plan se aplica al acreditar el pago de la diferencia [DECISIÓN DUEÑA: prorrateo o mes completo]. Bajar de Plan se aplica desde el siguiente Período de servicio, y el Cliente debe ajustar antes sus usuarios, cajas y sucursales al nuevo límite.
 
-4.8. **Cambio de precios.** Norexos puede cambiar precios avisando por escrito (correo y aviso dentro del Servicio) con al menos **30 días** de anticipación [DECISIÓN DUEÑA: plazo]. El nuevo precio aplica desde el siguiente Mes de servicio después del aviso. Si el Cliente no está de acuerdo, puede terminar el contrato sin penalidad antes de que aplique.
+4.8. **Cambio de precios.** Norexos puede cambiar precios avisando por escrito (correo y aviso dentro del Servicio) con al menos **30 días** de anticipación [DECISIÓN DUEÑA: plazo]. El nuevo precio aplica desde el siguiente Período de servicio después del aviso. Si el Cliente no está de acuerdo, puede terminar el contrato sin penalidad antes de que aplique.
 
 ## Cláusula 5. Prueba gratis
 
@@ -81,13 +79,13 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 6.1. **Medio de pago:** transferencia o depósito bancario a la cuenta [CUENTA BANCARIA] a nombre de [NOMBRE LEGAL], u otro medio que Norexos publique por escrito.
 
-6.2. **Pago por adelantado:** cada Mes de servicio se paga antes de su inicio. [DECISIÓN DUEÑA: fecha de pago. Opción (a): el aniversario de la suscripción de cada Empresa, que es lo que hace hoy el sistema (cada Empresa vence según su fecha de pago). Opción (b): un día fijo del mes, con prorrateo del primer mes (este borrador tenía el día 5 y el análisis anterior citaba el día 10; hoy el sistema no cobra por día fijo).]
+6.2. **Pago por adelantado y aniversario:** cada Período de servicio se paga antes de su inicio. El Cliente elige el período: mensual, trimestral, de 6 meses o anual. La Empresa paga por el **aniversario de su suscripción**: cada período vence en la fecha que resulta de contar los meses pagados desde el inicio de la suscripción o del período anterior. **No hay día fijo del mes** para pagar. [VERIFICAR en el código: si, cuando el pago llega después del vencimiento, el nuevo período se cuenta desde el vencimiento anterior o desde la fecha del pago]
 
 6.3. **Pago verificado:** el pago se considera hecho cuando Norexos **verifica la acreditación** en su cuenta. El Cliente debe enviar la referencia de la transferencia a [CORREO DE SOPORTE] o por el medio indicado en el Servicio. Cada referencia se acredita una sola vez.
 
 6.4. Los gastos o comisiones bancarias del envío corren por cuenta del Cliente.
 
-6.5. **Sin reembolsos por meses parciales**, salvo lo previsto en las cláusulas 4.6, 4.8, 8.3, 8.5, 9.5, 15.6, 17.3 y 18.3, o cuando la ley lo exija.
+6.5. **Sin reembolsos por períodos de servicio parciales**, salvo lo previsto en las cláusulas 4.6, 4.8, 8.3, 8.5, 9.5, 15.6, 17.3 y 18.3, o cuando la ley lo exija.
 
 ## Cláusula 7. Estados de la cuenta y mora
 
@@ -97,10 +95,10 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 |---|---|
 | **Prueba** | Período gratis por invitación (cláusula 5). |
 | **Activo** | Suscripción pagada; Servicio completo dentro del Plan. |
-| **Mora** | Pasó la fecha de pago sin pago verificado. El Servicio sigue completo durante el período de gracia y muestra avisos. |
+| **Mora** | Pasó la fecha de vencimiento del período sin pago verificado. El Servicio sigue completo durante el período de gracia y muestra avisos. |
 | **Suspendido (solo lectura)** | Terminó la gracia sin pago. El Cliente **puede entrar, consultar y exportar** sus datos, pero no puede registrar ventas ni cambios. |
 
-7.2. **Período de gracia:** [DECISIÓN DUEÑA: 7 o 10 días desde la fecha de pago (hoy el sistema usa 7 días de mora y avisa 2 días antes de suspender). Una sola cifra debe usarse en este contrato, en los Términos y en los avisos de la aplicación.]
+7.2. **Período de gracia:** **7 días** contados desde la fecha de vencimiento del período. Si al cumplirse esos 7 días no hay pago verificado, la Empresa pasa a Suspendido (solo lectura). Esta misma cifra se usa en los Términos y en los avisos de la aplicación.
 
 7.3. **Sin intereses ni penalidades** por mora. [DECISIÓN DUEÑA: confirmar; si se quieren intereses, el abogado debe revisar su validez]
 
@@ -108,13 +106,13 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 7.5. **Norexos no borra datos por falta de pago** mientras la Empresa esté en mora o suspendida. Si la suspensión dura más de [DECISIÓN DUEÑA: 60 días propuestos], Norexos puede terminar el contrato con aviso escrito de 15 días, y se aplica la cláusula 15.
 
-7.6. **Canal de avisos:** antes de suspender, Norexos avisa al Cliente al menos **dos veces**, por correo a la dirección registrada de la Empresa y con un aviso dentro del Servicio. El Cliente debe mantener actualizado su correo. Los avisos valen según la cláusula 20.5.
+7.6. **Canal de avisos:** antes de suspender, Norexos avisa al Cliente al menos **dos veces**: una **2 días antes del vencimiento** y otra **a los 2 días de mora**, por correo a la dirección registrada de la Empresa y con un aviso dentro del Servicio. La suspensión ocurre a los 7 días de mora (cláusula 7.2). El Cliente debe mantener actualizado su correo. Los avisos valen según la cláusula 20.5.
 
 ## Cláusula 8. Duración, terminación y suspensión
 
-8.1. **Duración:** mes a mes, renovable automáticamente con cada pago, desde la aceptación.
+8.1. **Duración:** por Períodos de servicio (mensual, trimestral, de 6 meses o anual, a elección del Cliente), renovable con cada pago, desde la aceptación.
 
-8.2. **Terminación por el Cliente:** en cualquier momento, avisando por escrito a [CORREO DE SOPORTE] o desde el Servicio. Termina al final del Mes de servicio pagado. No hay penalidad.
+8.2. **Terminación por el Cliente:** en cualquier momento, avisando por escrito a [CORREO DE SOPORTE] o desde el Servicio. Termina al final del Período de servicio pagado. No hay penalidad.
 
 8.3. **Terminación por Norexos sin causa:** avisando por escrito con [DECISIÓN DUEÑA: 60 días propuestos] de anticipación, devolviendo la parte pagada no usada.
 
@@ -138,9 +136,9 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 10. Soporte
 
-10.1. **Canales:** [CORREO DE SOPORTE] y [DECISIÓN DUEÑA: WhatsApp u otro (hoy la página de venta muestra WhatsApp en el pie y en los botones)]. **Horario:** [DECISIÓN DUEÑA: horario y días (hoy la página de venta no publica horario; dice «Confirmamos canal y horario»)].
+10.1. **Canal:** el soporte se presta por **WhatsApp** [NÚMERO DE WHATSAPP]. El correo [CORREO DE SOPORTE] se usa para avisos, referencias de pago y comunicaciones por escrito. **Horario:** lunes a sábado, de 8:00 a. m. a 6:00 p. m.
 
-10.2. **Tiempos de respuesta objetivo** (primera respuesta, no solución): Servicio caído para toda la Empresa: [4 horas en horario]; función importante falla: [1 día laborable]; consulta general: [2 días laborables]. [DECISIÓN DUEÑA: tiempos de respuesta (hoy no encontramos tiempos publicados; [VERIFICAR] con el equipo qué aplica)]
+10.2. **Tiempos de respuesta objetivo** (primera respuesta, no solución): Servicio caído para toda la Empresa: [4 horas dentro del horario de soporte de la cláusula 10.1]; función importante falla: [1 día laborable]; consulta general: [2 días laborables]. [DECISIÓN DUEÑA: tiempos de respuesta (hoy no encontramos tiempos publicados; [VERIFICAR] con el equipo qué aplica)]
 
 10.3. **Acceso de soporte de solo lectura:** Norexos **no entra** a los datos de la Empresa sin autorización. Para resolver un caso, el Cliente puede **activar** desde el Servicio un acceso de soporte que:
 - dura **24 horas** y luego se cierra solo (el Cliente puede cerrarlo antes);
@@ -164,7 +162,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 ## Cláusula 12. Comprobantes fiscales y asesoría
 
-12.1. **El Servicio asigna Números de Comprobante Fiscal (NCF, tipos B01 y B02)** de los rangos que el Cliente autorizó ante la DGII y carga en el Servicio. **El Servicio NO emite comprobantes fiscales electrónicos (e-CF) ni envía información a la DGII.**
+12.1. **El Servicio asigna Números de Comprobante Fiscal (NCF, tipos B01 y B02)** de los rangos que el Cliente autorizó ante la DGII y carga en el Servicio. **El Servicio NO emite comprobantes fiscales electrónicos (e-CF) ni envía información a la DGII. La factura electrónica e-CF NO está incluida en el Servicio.** Por ahora, Norexos no vende el Servicio junto con ningún emisor de e-CF ni promete integraciones con emisores de e-CF.
 
 12.2. El Servicio puede **avisar o recordar** datos útiles (por ejemplo, que una venta requiere comprobante). **El Cliente es el único responsable** de sus comprobantes, de tener vigentes y autorizados los rangos de NCF que carga, de emitir e-CF por su propio medio autorizado cuando la ley se lo exija, de sus declaraciones y del pago de sus impuestos. [VERIFICAR: Ley 32-23 de Facturación Electrónica y calendario de obligatoriedad de e-CF para el tipo de contribuyente del Cliente]
 
@@ -244,7 +242,7 @@ Los paquetes **valen solo en el Mes de servicio en que se acreditan**; las pregu
 
 18.2. Los cambios que solo mejoran la posición del Cliente, o que exige la ley con plazo menor, pueden aplicar antes.
 
-18.3. [DECISIÓN DUEÑA: aceptación expresa de los cambios que perjudican al Cliente (propuesta de este texto) o aceptación tácita (borrador anterior: seguir usando el Servicio después de la fecha de vigencia vale como aceptación); y si Norexos puede terminar con 30 días de aviso a quien no acepte ni termine] Los cambios que perjudican al Cliente requieren su **aceptación expresa** (por ejemplo, marcar una casilla en el Servicio). Si el Cliente no acepta un cambio que le perjudica, puede terminar el contrato antes de que entre en vigor, sin penalidad y con reembolso prorrateado de la parte pagada no usada (cláusula 4.6). Si no acepta y no termina, el Servicio continúa con las condiciones anteriores hasta el fin del Mes de servicio en curso; después, Norexos puede terminar el contrato con 30 días de aviso. [VERIFICAR: validez de la aceptación en contratos de adhesión y del plazo de 30 días]
+18.3. [DECISIÓN DUEÑA: aceptación expresa de los cambios que perjudican al Cliente (propuesta de este texto) o aceptación tácita (borrador anterior: seguir usando el Servicio después de la fecha de vigencia vale como aceptación); y si Norexos puede terminar con 30 días de aviso a quien no acepte ni termine] Los cambios que perjudican al Cliente requieren su **aceptación expresa** (por ejemplo, marcar una casilla en el Servicio). Si el Cliente no acepta un cambio que le perjudica, puede terminar el contrato antes de que entre en vigor, sin penalidad y con reembolso prorrateado de la parte pagada no usada (cláusula 4.6). Si no acepta y no termina, el Servicio continúa con las condiciones anteriores hasta el fin del Período de servicio en curso; después, Norexos puede terminar el contrato con 30 días de aviso. [VERIFICAR: validez de la aceptación en contratos de adhesión y del plazo de 30 días]
 
 18.4. Las mejoras o cambios normales de funciones del Servicio no requieren modificar el contrato, siempre que no quiten funciones esenciales del Plan contratado.
 
