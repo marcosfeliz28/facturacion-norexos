@@ -50,10 +50,20 @@ export function addMonths(from: Date, months: number) {
   return out;
 }
 
-/** PLA-03: el servidor fija el monto: mensualidad × meses; el año vale 10 meses. */
+/** Descuentos por período (decisión de Marcos, 23-nov): 3 meses −5 %, 6 meses −10 %,
+ * 12 meses (o «un año») = 10 mensualidades. Los demás períodos (1, 2, 4, 5, 7 a 11) no tienen descuento. */
+export function billedMonths(months: number, year: boolean) {
+  if (year || months === 12) return 10;
+  if (months === 6) return 5.4;
+  if (months === 3) return 2.85;
+  return months;
+}
+
+/** PLA-03: el servidor fija el monto: mensualidad × mensualidades cobradas (ver billedMonths). */
 export function expectedPayment(plan: string, months: number, year: boolean) {
   if (!Object.prototype.hasOwnProperty.call(BILLING_PLANS, plan)) return null;
-  return BILLING_PLANS[plan as keyof typeof BILLING_PLANS].monthlyDop * (year ? 10 : months);
+  // En centavos enteros para que 2.85 o 5.4 no dejen restos de coma flotante.
+  return Math.round(BILLING_PLANS[plan as keyof typeof BILLING_PLANS].monthlyDop * billedMonths(months, year) * 100) / 100;
 }
 /** Referencia comparable: sin espacios y sin distinguir mayúsculas. \s de JavaScript incluye
  * el espacio duro (U+00A0) y U+FEFF; SQL_SPACE es esa misma lista para la base (igual que en
@@ -113,7 +123,7 @@ export class PlatformBillingController {
       if (!plan) throw new HttpException("La empresa no tiene un plan con precio: elige el plan que paga.", 409);
       const expected = expectedPayment(plan, months, !!input.year)!;
       if (input.amount !== expected)
-        throw new HttpException(`El monto debe ser RD$${expected.toFixed(2)} (plan ${plan}, ${input.year ? "un año" : `${months} mes/es`}).`, 400);
+        throw new HttpException(`El monto debe ser RD$${expected.toFixed(2)} (plan ${plan}, ${input.year ? "un año" : `${months} mes/es`}${months === 3 ? ", con 5 % de descuento" : months === 6 ? ", con 10 % de descuento" : months === 12 ? ", con 2 meses gratis" : ""}).`, 400);
       // La misma transferencia anotada dos veces regalaba meses: una referencia
       // vigente (no anulada) no se repite en la misma empresa.
       const [same] = await tx.$queryRaw<{ createdAt: Date; amount: string }[]>`

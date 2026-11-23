@@ -444,9 +444,16 @@ function PaymentForm({
             {Array.from({ length: 12 }, (_, i) => (
               <option key={i} value={String(i + 1)}>
                 {i + 1} {i ? "meses" : "mes"}
+                {i === 2
+                  ? " (−5 %)"
+                  : i === 5
+                    ? " (−10 %)"
+                    : i === 11
+                      ? " (paga 10)"
+                      : ""}
               </option>
             ))}
-            <option value="year">Un año</option>
+            <option value="year">Un año (paga 10 meses)</option>
           </select>
         </Field>
         {needsPlan && (

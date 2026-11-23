@@ -157,7 +157,12 @@ it("sólo el operador registra pagos; la bitácora es inmutable y el vencimiento
     // Vencido: desde hoy, no desde la fecha vieja; limpia la gracia y la suspensión.
     await q(`UPDATE "Tenant" SET status='suspended', "paidThroughAt"=now() - interval '40 days', "pastDueAt"=now() - interval '40 days', "suspendedAt"=now() WHERE id=$1::uuid`, B.id);
     const before = Date.now();
-    const lapsed = await pay("cobro-b", { amount: 6000, method: "courier", reference: "Mensajero 3", months: 3 });
+    // Descuento de 3 meses (−5 %): 3 × 2,000 × 0.95 = 5,700; los 6,000 sin descuento ya no valen.
+    const noDiscount = await pay("cobro-b", { amount: 6000, method: "courier", reference: "Mensajero 3", months: 3 });
+    expect(noDiscount.status).toBe(400);
+    expect(noDiscount.body.message).toContain("RD$5700.00");
+    expect(noDiscount.body.message).toContain("5 % de descuento");
+    const lapsed = await pay("cobro-b", { amount: 5700, method: "courier", reference: "Mensajero 3", months: 3 });
     expect(lapsed.status).toBe(201);
     const fromB = new Date(lapsed.body.payment.paidFrom).getTime();
     expect(fromB).toBeGreaterThanOrEqual(before - 1000);
