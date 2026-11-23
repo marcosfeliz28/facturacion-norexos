@@ -1,6 +1,6 @@
 {
   "base": "de114c35",
-  "base_sha256": "f1faf6d776d3084e7294f65ffc237833b8a3011fabfbc6125150a2ee2bb55a97",
+  "base_sha256": "a07276001ece7cc0da9630597db6d181b229ef4d5218cb97c8a63a8daa32238d",
   "changes": [
     {
       "before": "import { catalogText } from \"./catalogLanguage\";\nimport { handleCatalogImageError } from \"./catalogImage\";\nimport { SalesFusionStats, SalesFusionPreview } from \"./SalesFusion\";\nimport { useLanguage } from \"./inicioLanguage\";\n",

@@ -1,4 +1,3 @@
-import { currentTenantId, tenantLock, tenantUnique } from "./tenant-context";
 import {
   Body,
   Controller,
@@ -379,10 +378,9 @@ export async function cardZeroCloseAlert(
     where: { id: session.userId },
     select: { name: true },
   });
-  const by =
-    session.userId === actor.id ? "" : ` (cerrada por ${actor.name})`;
+  const by = session.userId === actor.id ? "" : ` (cerrada por ${actor.name})`;
   await db.alert.upsert({
-    where: tenantUnique("key", "card-zero-close:" + session.id),
+    where: { key: "card-zero-close:" + session.id },
     create: {
       key: "card-zero-close:" + session.id,
       type: "card_zero_close",
@@ -416,7 +414,6 @@ export async function shortfallWeekAlert(
   const since = new Date(Date.now() - 7 * 86_400_000);
   const rows = await tx.cashSession.findMany({
     where: {
-      tenantId: currentTenantId(),
       branchId: session.branchId,
       userId: session.userId,
       closedAt: { gte: since },
@@ -440,7 +437,7 @@ export async function shortfallWeekAlert(
   });
   const count = rows.filter((r: any) => shortOf(r).gt(0)).length;
   await tx.alert.upsert({
-    where: tenantUnique("key", "shortfall-week:" + session.id),
+    where: { key: "shortfall-week:" + session.id },
     create: {
       key: "shortfall-week:" + session.id,
       type: "shortfall_week",

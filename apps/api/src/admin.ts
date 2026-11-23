@@ -782,7 +782,7 @@ export class AdminController {
           categoryId: row.categoryId,
           settings: (
             await tx.settings.findUnique({
-              where: tenantUnique("id", actor.branchId),
+              where: { id: actor.branchId },
             })
           )?.data,
         };

@@ -1,5 +1,4 @@
 import { can, d, formatAmount } from "@fitstore/shared";
-import { currentTenantId, tenantUnique } from "./tenant-context";
 
 // Umbrales antirrobo (hallazgos 22, 24 y 27 de QA nube, 22-nov). Viven en
 // Settings.data (JSON): una clave nueva no necesita migración. Sin la clave, o
@@ -60,7 +59,7 @@ export async function returnCashAlerts(
 ) {
   if (d(info.amount).gte(info.limit))
     await db.alert.upsert({
-      where: tenantUnique("key", "return-cash:" + info.returnId),
+      where: { key: "return-cash:" + info.returnId },
       create: {
         key: "return-cash:" + info.returnId,
         type: "return_cash_high",
@@ -73,7 +72,6 @@ export async function returnCashAlerts(
     });
   const returns = await db.saleReturn.findMany({
     where: {
-      tenantId: currentTenantId(),
       saleId: info.saleId,
       refundMethod: "cash",
     },
@@ -81,7 +79,6 @@ export async function returnCashAlerts(
   });
   const users = await db.user.findMany({
     where: {
-      tenantId: currentTenantId(),
       id: { in: [...new Set(returns.map((r: any) => r.userId))] },
     },
     select: { id: true, role: { select: { permissions: true } } },
@@ -99,7 +96,7 @@ export async function returnCashAlerts(
   if (staff.length < 2 || total.lt(info.limit)) return;
   const message = `Devoluciones en efectivo acumuladas: la venta ${info.saleNumber} suma RD$ ${formatAmount(Number(total))} devueltos en efectivo en ${staff.length} notas por personal sin permiso de dueña (última: ${info.number}, ${actor.name}).`;
   await db.alert.upsert({
-    where: tenantUnique("key", "return-cash-sale:" + info.saleId),
+    where: { key: "return-cash-sale:" + info.saleId },
     create: {
       key: "return-cash-sale:" + info.saleId,
       type: "return_cash_high",
@@ -143,7 +140,7 @@ export async function expenseHighAlert(
     transfer: "transferencia",
   };
   await db.alert.upsert({
-    where: tenantUnique("key", "expense-high:" + info.id),
+    where: { key: "expense-high:" + info.id },
     create: {
       key: "expense-high:" + info.id,
       type: "expense_high",

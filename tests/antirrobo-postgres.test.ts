@@ -1,10 +1,11 @@
 // Antirrobo (hallazgos 5, 19, 22, 24 y 27 de QA nube, 22-nov): pruebas contra
-// PostgreSQL real con la app Nest. Producto, empresa con administradora.
+// PostgreSQL real con la app Nest. Tienda (esquema de nexora-cloud, sin
+// tenantId), una administradora con «*».
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
-import { startProductApp, TENANT } from "./setup/product-pg-app";
+import { startTiendaApp } from "./setup/tienda-pg-app";
 
 const root = resolve(import.meta.dirname, "..");
 const { hash } = createRequire(join(root, "apps/api/package.json"))(
@@ -21,7 +22,6 @@ const SELLER3 = id(13);
 const SELLER4 = id(14);
 const SELLER5 = id(15);
 const SELLER6 = id(16);
-const TENANT_B = id(990);
 const MANAGER = id(11);
 const MANAGER_PIN = "482913";
 const SELLER_ROLE = [
@@ -40,23 +40,21 @@ const MANAGER_ROLE = [
 const CUSTOMER = id(800);
 // Variantes del catálogo de la prueba: clave → precio (sin ITBIS).
 const PRICE: Record<string, number> = { 1: 1500, 2: 2000, 3: 5000, 4: 1900 };
-let t: Awaited<ReturnType<typeof startProductApp>>;
+let t: Awaited<ReturnType<typeof startTiendaApp>>;
 let n = 0;
 const bearer: Record<string, string> = {};
 async function person(uid: string, name: string, perms: string[], pin: string) {
   const role = id(100 + ++n);
   await t.q(
-    `INSERT INTO "Role" (id,"tenantId",name,permissions,"updatedAt") VALUES ($1::uuid,$2::uuid,$3,$4::text[],now())`,
+    `INSERT INTO "Role" (id,name,permissions,"updatedAt") VALUES ($1::uuid,$2,$3::text[],now())`,
     role,
-    TENANT,
     "Rol " + name,
     perms,
   );
   await t.q(
-    `INSERT INTO "User" (id,"tenantId",name,email,"passwordHash","pinHash","roleId","branchId","updatedAt")
-     VALUES ($1::uuid,$2::uuid,$3,$4,'test-only',$5,$6::uuid,'main',now())`,
+    `INSERT INTO "User" (id,name,email,"passwordHash","pinHash","roleId","branchId","updatedAt")
+     VALUES ($1::uuid,$2,$3,'test-only',$4,$5::uuid,'main',now())`,
     uid,
-    TENANT,
     name,
     name.toLowerCase().replace(/\s/g, "") + "@example.invalid",
     await hash(pin, 4),
@@ -64,9 +62,8 @@ async function person(uid: string, name: string, perms: string[], pin: string) {
   );
   const sid = id(200 + ++n);
   await t.q(
-    `INSERT INTO "AuthSession" (id,"tenantId","userId","terminalId") VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid)`,
+    `INSERT INTO "AuthSession" (id,"userId","terminalId") VALUES ($1::uuid,$2::uuid,$3::uuid)`,
     sid,
-    TENANT,
     uid,
     TERMINAL,
   );
@@ -86,9 +83,8 @@ async function cashWith(uid: string, pays: [string, number][], opening = 0) {
     uid,
   );
   await t.q(
-    `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount") VALUES ($1::uuid,$2::uuid,$3,$4,$5)`,
+    `INSERT INTO "CashSession" (id,"userId","registerId","openingAmount") VALUES ($1::uuid,$2,$3,$4)`,
     s,
-    TENANT,
     uid,
     TERMINAL,
     opening,
@@ -96,9 +92,8 @@ async function cashWith(uid: string, pays: [string, number][], opening = 0) {
   for (const [method, amount] of pays) {
     const sale = id(3000 + ++n);
     await t.q(
-      `INSERT INTO "Sale" (id,"tenantId",number,"offlineUuid","sellerId",status,"cashSessionId",subtotal,"discountTotal","taxTotal",total,"costTotal","updatedAt") VALUES ($1::uuid,$2::uuid,$3,$1::uuid,$4::uuid,'completed',$5::uuid,$6,0,0,$6,$7,now())`,
+      `INSERT INTO "Sale" (id,number,"offlineUuid","sellerId",status,"cashSessionId",subtotal,"discountTotal","taxTotal",total,"costTotal","updatedAt") VALUES ($1::uuid,$2,$1::uuid,$3::uuid,'completed',$4::uuid,$5,0,0,$5,$6,now())`,
       sale,
-      TENANT,
       "AR-" + n,
       uid === OWNER ? OWNER : uid,
       s,
@@ -106,9 +101,8 @@ async function cashWith(uid: string, pays: [string, number][], opening = 0) {
       amount / 2,
     );
     await t.q(
-      `INSERT INTO "Payment" (id,"tenantId","saleId","cashSessionId",method,amount,tendered,status) VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,$5,$6,$6,'ok')`,
+      `INSERT INTO "Payment" (id,"saleId","cashSessionId",method,amount,tendered,status) VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$5,$5,'ok')`,
       id(5000 + ++n),
-      TENANT,
       sale,
       s,
       method,
@@ -125,7 +119,7 @@ const alertsOf = (type: string) =>
   t.q(`SELECT * FROM "Alert" WHERE type=$1 ORDER BY "createdAt"`, type);
 
 beforeAll(async () => {
-  t = await startProductApp("nexora_antirrobo");
+  t = await startTiendaApp("nexora_antirrobo");
   await person(SELLER, "Cajera Uno", SELLER_ROLE, "111111");
   await person(MANAGER, "Gerente Uno", MANAGER_ROLE, MANAGER_PIN);
   await person(SELLER2, "Cajera Dos", SELLER_ROLE, "222222");
@@ -134,8 +128,7 @@ beforeAll(async () => {
   await person(SELLER5, "Cajera Cinco", SELLER_ROLE, "555555");
   await person(SELLER6, "Cajera Seis", SELLER_ROLE, "666666");
   await t.q(
-    `INSERT INTO "Settings" ("tenantId",id,data,"updatedAt") VALUES ($1::uuid,'main',$2::jsonb,now())`,
-    TENANT,
+    `INSERT INTO "Settings" (id,data,"updatedAt") VALUES ('main',$1::jsonb,now())`,
     JSON.stringify({
       name: "Negocio Antirrobo",
       legalId: "",
@@ -155,31 +148,26 @@ beforeAll(async () => {
     }),
   );
   await t.q(
-    `INSERT INTO "ExpenseCategory" (id,"tenantId",name) VALUES ($1::uuid,$2::uuid,'Servicios')`,
+    `INSERT INTO "ExpenseCategory" (id,name) VALUES ($1::uuid,'Servicios')`,
     id(950),
-    TENANT,
   );
   await t.q(
-    `INSERT INTO "Customer" (id,"tenantId",name,"updatedAt") VALUES ($1::uuid,$2::uuid,'Cliente Antirrobo',now())`,
+    `INSERT INTO "Customer" (id,name,"updatedAt") VALUES ($1::uuid,'Cliente Antirrobo',now())`,
     CUSTOMER,
-    TENANT,
   );
   await t.q(
-    `INSERT INTO "Category" (id,"tenantId",name,"updatedAt") VALUES ($1::uuid,$2::uuid,'Antirrobo',now())`,
+    `INSERT INTO "Category" (id,name,"updatedAt") VALUES ($1::uuid,'Antirrobo',now())`,
     id(900),
-    TENANT,
   );
   await t.q(
-    `INSERT INTO "Product" (id,"tenantId",name,sku,"categoryId","taxRate","updatedAt") VALUES ($1::uuid,$2::uuid,'Artículo antirrobo','P-AR',$3::uuid,0,now())`,
+    `INSERT INTO "Product" (id,name,sku,"categoryId","taxRate","updatedAt") VALUES ($1::uuid,'Artículo antirrobo','P-AR',$2::uuid,0,now())`,
     id(901),
-    TENANT,
     id(900),
   );
   for (const [k, price] of Object.entries(PRICE))
     await t.q(
-      `INSERT INTO "Variant" (id,"tenantId","productId",sku,barcode,"costAvg",price,stock,"updatedAt") VALUES ($1::uuid,$2::uuid,$3::uuid,$4,$4,10,$5,10000,now())`,
+      `INSERT INTO "Variant" (id,"productId",sku,barcode,"costAvg",price,stock,"updatedAt") VALUES ($1::uuid,$2::uuid,$3,$3,10,$4,10000,now())`,
       id(910 + Number(k)),
-      TENANT,
       id(901),
       "V-AR-" + k,
       price,
@@ -419,16 +407,14 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     const s = await cashWith(SELLER, []);
     const sale = id(3000 + ++n);
     await t.q(
-      `INSERT INTO "Sale" (id,"tenantId",number,"offlineUuid","sellerId",status,"cashSessionId",subtotal,"discountTotal","taxTotal",total,"costTotal","updatedAt") VALUES ($1::uuid,$2::uuid,$3,$1::uuid,$4::uuid,'completed',NULL,300,0,0,300,0,now())`,
+      `INSERT INTO "Sale" (id,number,"offlineUuid","sellerId",status,"cashSessionId",subtotal,"discountTotal","taxTotal",total,"costTotal","updatedAt") VALUES ($1::uuid,$2,$1::uuid,$3::uuid,'completed',NULL,300,0,0,300,0,now())`,
       sale,
-      TENANT,
       "AR-ABONO-" + n,
       SELLER,
     );
     await t.q(
-      `INSERT INTO "Payment" (id,"tenantId","saleId","cashSessionId",method,amount,tendered,status,"entryType") VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'card',300,300,'pending_verification','installment')`,
+      `INSERT INTO "Payment" (id,"saleId","cashSessionId",method,amount,tendered,status,"entryType") VALUES ($1::uuid,$2::uuid,$3::uuid,'card',300,300,'pending_verification','installment')`,
       id(5000 + ++n),
-      TENANT,
       sale,
       s,
     );
@@ -437,9 +423,8 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(pendiente.status, JSON.stringify(pendiente.body)).toBe(201);
     const s2 = await cashWith(SELLER, []);
     await t.q(
-      `INSERT INTO "Payment" (id,"tenantId","saleId","cashSessionId",method,amount,tendered,status,"entryType") VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'card',300,300,'ok','installment')`,
+      `INSERT INTO "Payment" (id,"saleId","cashSessionId",method,amount,tendered,status,"entryType") VALUES ($1::uuid,$2::uuid,$3::uuid,'card',300,300,'ok','installment')`,
       id(5000 + ++n),
-      TENANT,
       sale,
       s2,
     );
@@ -611,9 +596,8 @@ describe("Hallazgo 24 · alerta por faltantes acumulados (7 días)", () => {
     card = 0,
   ) {
     await t.q(
-      `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount","openedAt","closedAt","differenceCash","differenceCard","difference") VALUES ($1::uuid,$2::uuid,$3,$4,0,now() - ($5 || ' days')::interval - interval '1 hour',now() - ($5 || ' days')::interval,$6,$7,$8)`,
+      `INSERT INTO "CashSession" (id,"userId","registerId","openingAmount","openedAt","closedAt","differenceCash","differenceCard","difference") VALUES ($1::uuid,$2,$3,0,now() - ($4 || ' days')::interval - interval '1 hour',now() - ($4 || ' days')::interval,$5,$6,$7)`,
       id(1000 + ++n),
-      TENANT,
       uid,
       TERMINAL,
       String(days),
@@ -819,9 +803,8 @@ describe("Alertas después de confirmar la operación", () => {
   it("una caja ya cerrada con diferencias nulas no impide cerrar otra caja", async () => {
     await setLimits({ shortfallWeekLimit: 500 });
     await t.q(
-      `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount","openedAt","closedAt") VALUES ($1::uuid,$2::uuid,$3,$4,0,now() - interval '2 days 1 hour',now() - interval '2 days')`,
+      `INSERT INTO "CashSession" (id,"userId","registerId","openingAmount","openedAt","closedAt") VALUES ($1::uuid,$2,$3,0,now() - interval '2 days 1 hour',now() - interval '2 days')`,
       id(1000 + ++n),
-      TENANT,
       SELLER5,
       TERMINAL,
     );
@@ -969,7 +952,7 @@ describe("Hallazgo 22 · devoluciones en efectivo acumuladas por venta", () => {
 });
 
 // Auditoría · permisos de las alertas, ajustes y aislamiento entre empresas.
-describe("Alertas antirrobo: permisos, ajustes y empresas", () => {
+describe("Alertas antirrobo: permisos y ajustes", () => {
   const TYPES = [
     "return_cash_high",
     "shortfall_week",
@@ -1037,32 +1020,5 @@ describe("Alertas antirrobo: permisos, ajustes y empresas", () => {
     }
     expect((await t.get("/settings")).body.shortfallWeekLimit).toBe(700);
     await put({ ...settings, shortfallWeekLimit: 500 });
-  });
-
-  it("la consulta de 7 días no mezcla cierres de otra empresa", async () => {
-    await t.q(
-      `INSERT INTO "Tenant" (id,slug,name,"updatedAt") VALUES ($1::uuid,'empresa-b-ar','Empresa B',now())`,
-      TENANT_B,
-    );
-    // Misma persona y sucursal, otra empresa: faltantes grandes que no cuentan.
-    await t.q(
-      `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount","openedAt","closedAt","differenceCash","difference") VALUES ($1::uuid,$2::uuid,$3,'terminal-b',0,now() - interval '1 day 1 hour',now() - interval '1 day',-900,-900)`,
-      id(1000 + ++n),
-      TENANT_B,
-      SELLER6,
-    );
-    const s = await cashWith(SELLER6, [["cash", 200]]);
-    const r = await as(SELLER6, `/cash-sessions/${s}/close`, {
-      countedCash: 100,
-      countedCard: 0,
-      countedTransfer: 0,
-      notes: "Falta poco",
-      differenceReason: "Faltante pequeño del turno",
-      managerPin: MANAGER_PIN,
-    });
-    expect(r.status, JSON.stringify(r.body)).toBe(201);
-    expect(
-      await t.q(`SELECT 1 FROM "Alert" WHERE key=$1`, "shortfall-week:" + s),
-    ).toHaveLength(0);
   });
 });

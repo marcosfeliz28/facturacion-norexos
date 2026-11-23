@@ -1,5 +1,5 @@
 {
-  "base_sha256": "ae1ad088b229238573cdc597adaa55ab1b9b9e98f055775f715992e610cd74df",
+  "base_sha256": "566ac79f3935d05a2f5dd8cd8fb858718b3f1316e883d960b593f60af01651f3",
   "changes": [
     {
       "before": "import \"./passwordChange.css\";",
