@@ -45,6 +45,30 @@ import { managerPinApproval } from "./security";
 
 // Revisión 25-oct #5: intentos de cierre sin cuadrar antes de exigir PIN.
 const CLOSE_ATTEMPTS = 2;
+// Lote «basura» (4.ª auditoría): se normaliza (sin espacios, puntos, barras,
+// guiones, guion bajo ni mayúsculas) y valen como «SIN LOTE» las variantes de
+// «no hay» y todo lote sin al menos 2 caracteres alfanuméricos distintos de
+// cero (por ejemplo «0», «00», «-», «.», «x», «xx»). Un lote real es el que
+// los tiene: «12», «A7», «4081234».
+const NO_BATCH_WORDS = new Set([
+  "sinlote",
+  "sl",
+  "na",
+  "ninguno",
+  "ninguna",
+  "nohay",
+  "null",
+  "none",
+]);
+export function isNoBatch(raw: string): boolean {
+  const text = raw.toLowerCase().replace(/[\s./\\_-]/g, "");
+  // Vacío de verdad: lo atiende la regla del lote vacío (olvido). Hecho solo
+  // de signos («-», «.», «/»): es basura.
+  if (!text) return raw.trim() !== "";
+  if (NO_BATCH_WORDS.has(text)) return true;
+  const meaningful = new Set(text.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, ""));
+  return meaningful.size < 2;
+}
 const NO_BATCH_MESSAGE =
   "«SIN LOTE» solo vale si hubo cobros con tarjeta y pide una justificación de al menos 10 letras y el PIN de un gerente (la dueña, solo la justificación).";
 const CLOSE_ATTEMPTS_MESSAGE =
@@ -371,25 +395,27 @@ export async function closedCashChanged(
 }
 // Cierre con «SIN LOTE»: la alerta alta existente «Falta lote» (misma clave que
 // la de una caja cambiada después del cierre) con el motivo en el mensaje. Se
-// crea tras el cierre; el motivo ya quedó en closeDetails.noBatch.
-export async function noBatchAlert(db: any, actor: Actor, sessionId: string) {
-  const session = await db.cashSession.findFirst({
-    where: { id: sessionId, branchId: actor.branchId },
-    select: { id: true, userId: true, branchId: true, closeDetails: true },
-  });
-  const noBatch = (session?.closeDetails as any)?.noBatch;
-  if (!session || !noBatch) return;
+// crea dentro de la transacción del cierre; el upsert es idempotente.
+export async function noBatchAlert(
+  tx: any,
+  session: { id: string; userId: string; branchId: string },
+  noBatch: {
+    reason?: string;
+    by?: { id?: string; name?: string };
+    approvedBy?: string | null;
+  },
+) {
   const [cashier, approver] = await Promise.all([
-    db.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
+    tx.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
     noBatch.approvedBy && noBatch.approvedBy !== noBatch.by?.id
-      ? db.user.findUnique({
+      ? tx.user.findUnique({
           where: { id: noBatch.approvedBy },
           select: { name: true },
         })
       : null,
   ]);
   const message = `Falta lote: la caja de ${cashier?.name ?? "otra persona"} se cerró con SIN LOTE (tiene pagos con tarjeta y no hay número de lote del verifón). Cerró ${noBatch.by?.name ?? "una persona"}${approver ? `, aprobó ${approver.name}` : ""}. Motivo: ${String(noBatch.reason ?? "").slice(0, 200)}`;
-  await db.alert.upsert({
+  await tx.alert.upsert({
     where: tenantUnique("key", "card-batch-missing:" + session.id),
     create: {
       key: "card-batch-missing:" + session.id,
@@ -1508,7 +1534,6 @@ export class CashController {
     let mismatched = false;
     // Hallazgo 19: este cierre declaró 0 con tarjeta esperada (alerta aparte).
     let cardZeroClose = false;
-    let noBatchClose = false;
     let shortfallClose = null as {
       session: { id: string; userId: string; branchId: string };
       closed: { differenceCash: unknown; differenceCard: unknown };
@@ -1542,7 +1567,7 @@ export class CashController {
       const ownClose =
         session.userId === actor.id && !can(actor.permissions, "*");
       const needsPin = ownClose || !can(actor.permissions, "sale:manage");
-      const noBatchUsed = /^sin\s+lote$/i.test(input.batchNumber.trim());
+      const noBatchUsed = isNoBatch(input.batchNumber);
       let noBatchApprover: string | null = null;
       if (!input.batchNumber || noBatchUsed) {
         const cardPayments = await tx.payment.count({
@@ -1551,6 +1576,8 @@ export class CashController {
             method: "card",
             sale: { status: "completed" },
             status: { not: "rejected" },
+            // Mismo filtro que cashExpected: un abono pendiente de verificar no cuenta.
+            OR: [{ entryType: { not: "installment" } }, { status: "ok" }],
           },
         });
         if (!input.batchNumber && cardPayments > 0)
@@ -1590,7 +1617,6 @@ export class CashController {
       // queda marcado en el cierre (closeDetails.cardZeroClose) y con alerta.
       const cardZero = d(expected.card).gt(0) && !d(input.countedCard).gt(0);
       cardZeroClose = cardZero;
-      noBatchClose = noBatchUsed;
       const data = {
         countedCash: counted,
         countedCard: input.countedCard,
@@ -1730,6 +1756,14 @@ export class CashController {
         },
       });
       await audit(tx, actor, "close", "cash", id, session, row);
+      // «SIN LOTE»: la alerta «Falta lote» va en la misma transacción del cierre
+      // (upsert idempotente, como el vale de caja y la diferencia de caja).
+      if (noBatchUsed)
+        await noBatchAlert(
+          tx,
+          { id: session.id, userId: session.userId, branchId: session.branchId },
+          (data.closeDetails as any).noBatch,
+        );
       // Cierre de emergencia: la administración cierra la caja de otra
       // persona. Queda «cerrada por X en nombre de Y» con el equipo.
       if (session.userId !== actor.id) {
@@ -1844,10 +1878,6 @@ export class CashController {
         shortfallWeekAlert(this.db, info.session, info.closed, info.settings),
       );
     }
-    if (noBatchClose)
-      await safeAfterCommit("falta lote", () =>
-        noBatchAlert(this.db, actor, id),
-      );
     if (cardZeroClose)
       await safeAfterCommit("cierre con tarjeta en cero", () =>
         cardZeroCloseAlert(this.db, actor, id, input.differenceReason),

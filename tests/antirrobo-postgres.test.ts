@@ -531,6 +531,73 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(alert.message).toContain(REASON);
   });
 
+  // Lotes basura: se normalizan (sin espacios, puntos, barras, guiones ni
+  // mayúsculas) y valen como «SIN LOTE», con todas sus exigencias.
+  for (const junk of [
+    "SINLOTE",
+    "S/L",
+    "N/A",
+    "-",
+    "0",
+    "xx",
+    "no hay",
+    "Null",
+  ])
+    it(`lote basura «${junk}»: pide justificación y PIN, deja noBatch y alerta`, async () => {
+      const s = await cashWith(SELLER5, [["card", 100]]);
+      const base = { countedCard: 100, batchNumber: junk, notes: "Sin lote" };
+      const sinPin = await close(SELLER5, s, {
+        ...base,
+        differenceReason: REASON,
+      });
+      expect(sinPin.status, JSON.stringify(sinPin.body)).toBe(400);
+      expect(sinPin.body.message).toMatch(/SIN LOTE/);
+      const ok = await close(SELLER5, s, {
+        ...base,
+        differenceReason: REASON,
+        managerPin: MANAGER_PIN,
+      });
+      expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+      expect((await closeDetails(s)).noBatch).toMatchObject({ reason: REASON });
+      expect(await noBatchAlerts(s)).toHaveLength(1);
+    });
+
+  // Lotes reales cortos: cierran normal, sin justificación ni PIN.
+  for (const real of ["12", "A7", "4081234"])
+    it(`lote real corto «${real}» cierra normal`, async () => {
+      const s = await cashWith(SELLER5, [["card", 100]]);
+      const r = await close(SELLER5, s, {
+        countedCard: 100,
+        batchNumber: real,
+      });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      expect((await closeDetails(s)).noBatch).toBeUndefined();
+      expect(await noBatchAlerts(s)).toHaveLength(0);
+    });
+
+  it("la alerta «Falta lote» de SIN LOTE va dentro del cierre: aunque falle la creación de otras alertas, queda noBatch y alerta", async () => {
+    await t.q(
+      `CREATE OR REPLACE FUNCTION antirrobo_otras() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'falla de prueba'; END $$ LANGUAGE plpgsql`,
+    );
+    await t.q(
+      `CREATE TRIGGER antirrobo_otras BEFORE INSERT OR UPDATE ON "Alert" FOR EACH ROW WHEN (NEW.type IN ('card_zero_close','shortfall_week','return_cash_high','expense_high')) EXECUTE FUNCTION antirrobo_otras()`,
+    );
+    try {
+      const s = await cashWith(SELLER6, [["card", 100]]);
+      const r = await close(OWNER, s, {
+        countedCard: 100,
+        batchNumber: "S/L",
+        notes: "Cierre de emergencia",
+        differenceReason: REASON,
+      });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      expect((await closeDetails(s)).noBatch).toMatchObject({ reason: REASON });
+      expect(await noBatchAlerts(s)).toHaveLength(1);
+    } finally {
+      await t.q(`DROP TRIGGER IF EXISTS antirrobo_otras ON "Alert"`);
+    }
+  });
+
   it("dueña: con justificación cierra y deja noBatch y alerta; sin ella no", async () => {
     const s = await cashWith(SELLER6, [["card", 100]]);
     const base = {
@@ -712,16 +779,10 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
       sale,
       s,
     );
-    // Pendiente: no cuenta al esperado (no se exige total), pero es un pago con
-    // tarjeta de la caja: el lote se exige igual (criterio de siempre).
+    // Pendiente de verificar: el mismo filtro que el esperado (cashExpected) lo
+    // deja fuera, así que no exige lote ni total.
     const pendiente = await close(SELLER, s, { countedCard: 0 });
-    expect(pendiente.status).toBe(400);
-    expect(pendiente.body.message).toMatch(LOTE);
-    const pendienteOk = await close(SELLER, s, {
-      countedCard: 0,
-      batchNumber: "L-PEND",
-    });
-    expect(pendienteOk.status, JSON.stringify(pendienteOk.body)).toBe(201);
+    expect(pendiente.status, JSON.stringify(pendiente.body)).toBe(201);
     const s2 = await cashWith(SELLER, []);
     await t.q(
       `INSERT INTO "Payment" (id,"tenantId","saleId","cashSessionId",method,amount,tendered,status,"entryType") VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'card',300,300,'ok','installment')`,
