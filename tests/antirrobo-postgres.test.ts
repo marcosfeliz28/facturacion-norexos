@@ -21,6 +21,7 @@ const SELLER3 = id(13);
 const SELLER4 = id(14);
 const SELLER5 = id(15);
 const SELLER6 = id(16);
+const SELLER7 = id(17);
 const TENANT_B = id(990);
 const MANAGER = id(11);
 const MANAGER_PIN = "482913";
@@ -133,6 +134,7 @@ beforeAll(async () => {
   await person(SELLER4, "Cajera Cuatro", SELLER_ROLE, "444444");
   await person(SELLER5, "Cajera Cinco", SELLER_ROLE, "555555");
   await person(SELLER6, "Cajera Seis", SELLER_ROLE, "666666");
+  await person(SELLER7, "Cajera Siete", SELLER_ROLE, "777777");
   await t.q(
     `INSERT INTO "Settings" ("tenantId",id,data,"updatedAt") VALUES ($1::uuid,'main',$2::jsonb,now())`,
     TENANT,
@@ -215,6 +217,7 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
       ...body,
     });
 
+  // GUARDIA (pasaba antes de 5f0a291b, protege lo que ya existía): el lote.
   for (const [rol, uid] of [
     ["cajera", SELLER],
     ["gerencia", MANAGER],
@@ -241,18 +244,26 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
       s,
     );
   // Total 0 con tarjeta esperada: no se bloquea, pero exige justificación y
-  // PIN por el camino de descuadre (la dueña solo justificación) y deja alerta.
+  // PIN por el camino de descuadre de siempre (la dueña solo justificación),
+  // el lote (o «SIN LOTE») y deja marca en el cierre y alerta.
+  // (Prueba nueva de comportamiento: fallaba antes de 5f0a291b.)
   for (const [rol, uid, boxOf, extra, pinNeeded] of [
     ["cajera", SELLER, SELLER, { managerPin: MANAGER_PIN }, true],
     ["gerencia (caja de otra persona)", MANAGER, SELLER, {}, false],
     ["dueña (caja de otra persona)", OWNER, SELLER, {}, false],
     ["dueña (su propia caja)", OWNER, OWNER, {}, false],
   ] as const)
-    it(`${rol}: total de la terminal en 0 cierra solo con justificación${pinNeeded ? " y PIN" : ""}, y deja alerta`, async () => {
+    it(`${rol}: total de la terminal en 0 cierra solo con justificación${pinNeeded ? " y PIN" : ""}, y deja marca y alerta`, async () => {
       const s = await cashWith(boxOf, [["card", 100]]);
-      const base = { countedCard: 0, notes: "Sin voucher" };
+      const base = {
+        countedCard: 0,
+        notes: "Sin voucher",
+        batchNumber: "SIN LOTE",
+      };
       const sinMotivo = await close(uid, s, { ...base, ...extra });
       expect(sinMotivo.status, JSON.stringify(sinMotivo.body)).toBe(400);
+      // El mensaje de siempre del descuadre, sin nada especial del esperado.
+      expect(sinMotivo.body.message).toMatch(/justificación del descuadre/);
       expect(await closedAt(s)).toBeNull();
       if (pinNeeded) {
         const sinPin = await close(uid, s, {
@@ -260,6 +271,7 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
           differenceReason: "El verifón anuló el cobro",
         });
         expect(sinPin.status).toBe(400);
+        expect(sinPin.body.message).toMatch(/PIN de un gerente/);
         expect(await closedAt(s)).toBeNull();
       }
       const r = await close(uid, s, {
@@ -268,12 +280,135 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
         ...extra,
       });
       expect(r.status, JSON.stringify(r.body)).toBe(201);
+      const [row] = await t.q(
+        `SELECT "closeDetails" FROM "CashSession" WHERE id=$1::uuid`,
+        s,
+      );
+      expect(row.closeDetails.cardZeroClose.justifiedBy.id).toBe(uid);
+      expect(row.closeDetails.cardZeroClose.reason).toContain("verifón");
       const alerts = await zeroAlerts(s);
       expect(alerts).toHaveLength(1);
       expect(alerts[0]).toMatchObject({ severity: "high", status: "new" });
       expect(alerts[0].message).toContain("tarjeta en cero");
     });
 
+  it("el lote se exige aunque el total sea 0 (mismo mensaje); SIN LOTE exige justificación", async () => {
+    const s = await cashWith(OWNER, [["card", 100]]);
+    const sinLote = await close(OWNER, s, {
+      countedCard: 0,
+      differenceReason: "El verifón anuló el cobro",
+      notes: "x",
+    });
+    expect(sinLote.status).toBe(400);
+    expect(sinLote.body.message).toMatch(LOTE);
+    // Con el total correcto y SIN LOTE pero sin justificar tampoco cierra.
+    const sinMotivo = await close(OWNER, s, {
+      countedCard: 100,
+      batchNumber: "sin lote",
+    });
+    expect(sinMotivo.status).toBe(400);
+    expect(sinMotivo.body.message).toMatch(/SIN LOTE/);
+    expect(await closedAt(s)).toBeNull();
+    const ok = await close(OWNER, s, {
+      countedCard: 100,
+      batchNumber: "sin lote",
+      differenceReason: "El verifón no imprimió el lote",
+    });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+  });
+
+  it("cierre en nombre de otra persona con total 0: queda marcado, con alerta que dice quién cerró", async () => {
+    const s = await cashWith(SELLER7, [["card", 100]]);
+    const r = await close(OWNER, s, {
+      countedCard: 0,
+      batchNumber: "SIN LOTE",
+      notes: "Cierre de emergencia",
+      differenceReason: "La cajera se fue y el verifón anuló el cobro",
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const [alert] = await zeroAlerts(s);
+    expect(alert.message).toContain("Cajera Siete");
+    expect(alert.message).toContain("cerrada por QA");
+    const [row] = await t.q(
+      `SELECT "closeDetails" FROM "CashSession" WHERE id=$1::uuid`,
+      s,
+    );
+    expect(row.closeDetails.cardZeroClose.justifiedBy.id).toBe(OWNER);
+  });
+
+  it("si falla la creación de la alerta, el cierre queda marcado y se puede reconstruir", async () => {
+    await t.q(
+      `CREATE OR REPLACE FUNCTION antirrobo_cero() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'falla de prueba'; END $$ LANGUAGE plpgsql`,
+    );
+    await t.q(
+      `CREATE TRIGGER antirrobo_cero BEFORE INSERT OR UPDATE ON "Alert" FOR EACH ROW WHEN (NEW.type = 'card_zero_close') EXECUTE FUNCTION antirrobo_cero()`,
+    );
+    try {
+      const s = await cashWith(OWNER, [["card", 100]]);
+      const r = await close(OWNER, s, {
+        countedCard: 0,
+        batchNumber: "SIN LOTE",
+        notes: "Sin voucher",
+        differenceReason: "El verifón anuló el cobro",
+      });
+      expect(r.status, JSON.stringify(r.body)).toBe(201);
+      expect(await zeroAlerts(s)).toHaveLength(0);
+      const found = await t.q(
+        `SELECT id FROM "CashSession" WHERE "closeDetails" ? 'cardZeroClose' AND id=$1::uuid`,
+        s,
+      );
+      expect(found).toHaveLength(1);
+    } finally {
+      await t.q(`DROP TRIGGER IF EXISTS antirrobo_cero ON "Alert"`);
+    }
+  });
+
+  it("esperado de tarjeta negativo (devolución a tarjeta de una venta de otra caja): no queda atrapada, cierra por el camino de descuadre", async () => {
+    const x = await cardSale(SELLER, 5000);
+    // La gerencia devuelve esa venta en SU caja: allí el esperado de tarjeta es -5,000.
+    const managerCash = await cashWith(MANAGER, []);
+    const r = await as(MANAGER, "/returns", {
+      operationId: randomUUID(),
+      saleId: x.sale.id,
+      cashSessionId: managerCash,
+      reason: "Devolución de otra caja",
+      refundMethod: "card",
+      items: [{ saleItemId: x.sale.items[0].id, qty: 1, restock: true }],
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const sinMotivo = await close(OWNER, managerCash, { countedCard: 0 });
+    expect(sinMotivo.status).toBe(400);
+    expect(sinMotivo.body.message).toMatch(/justificación del descuadre/);
+    const ok = await close(OWNER, managerCash, {
+      countedCard: 0,
+      notes: "Devolución de una venta de otra caja",
+      differenceReason: "Se devolvió a tarjeta una venta cobrada en otra caja",
+    });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(201);
+  });
+
+  it("no existe el pago con tarjeta en dólares (el esquema solo admite dólares en efectivo)", async () => {
+    const s = await cashWith(SELLER6, []);
+    const r = await as(SELLER6, "/sales", {
+      offlineUuid: randomUUID(),
+      customerId: CUSTOMER,
+      cashSessionId: s,
+      items: [{ variantId: id(910 + 1), qty: 1 }],
+      payments: [
+        {
+          method: "card",
+          amount: PRICE[1],
+          currency: "USD",
+          amountUsd: 25,
+          usdRate: 60,
+          cardLast4: "4242",
+        },
+      ],
+    });
+    expect(r.status).toBe(400);
+  });
+
+  // GUARDIA: el cierre en nombre de otra persona ya exigía el lote.
   it("cierre en nombre de otra persona (dueña o gerencia) no salta el lote", async () => {
     for (const who of [OWNER, MANAGER]) {
       const s = await cashWith(SELLER, [["card", 100]]);
@@ -348,11 +483,18 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
       ...extra,
     });
 
-  it("tarjeta devuelta por completo a tarjeta: el esperado es 0 y cierra sin total ni lote", async () => {
+  it("tarjeta devuelta por completo a tarjeta: el esperado es 0, no se pide total, pero el lote sí (hubo pagos con tarjeta)", async () => {
     const x = await cardSale(SELLER, 5000);
     const r = await refund(MANAGER, x, "card");
     expect(r.status, JSON.stringify(r.body)).toBe(201);
-    const c = await close(SELLER, x.cash, { countedCard: 0 });
+    const sinLote = await close(SELLER, x.cash, { countedCard: 0 });
+    expect(sinLote.status).toBe(400);
+    expect(sinLote.body.message).toMatch(LOTE);
+    const c = await close(SELLER, x.cash, {
+      countedCard: 0,
+      batchNumber: "SIN LOTE",
+      differenceReason: "Cobro devuelto por completo a tarjeta",
+    });
     expect(c.status, JSON.stringify(c.body)).toBe(201);
     expect(await zeroAlerts(x.cash)).toHaveLength(0);
   });
@@ -365,12 +507,14 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(sinNada.status).toBe(400);
     const sinPin = await close(SELLER, x.cash, {
       countedCard: 0,
+      batchNumber: "SIN LOTE",
       differenceReason: "El verifón anuló el cobro y se devolvió en efectivo",
     });
     expect(sinPin.status).toBe(400);
     expect(await closedAt(x.cash)).toBeNull();
     const c = await close(SELLER, x.cash, {
       countedCard: 0,
+      batchNumber: "SIN LOTE",
       notes: "Cobro anulado en el verifón",
       differenceReason: "El verifón anuló el cobro y se devolvió en efectivo",
       managerPin: MANAGER_PIN,
@@ -385,6 +529,7 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     const c = await close(OWNER, x.cash, {
       countedCard: 0,
+      batchNumber: "SIN LOTE",
       notes: "Nota de crédito por cobro anulado",
       differenceReason: "Nota de crédito por cobro anulado en el verifón",
     });
@@ -402,6 +547,7 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(c.status, JSON.stringify(c.body)).toBe(201);
   });
 
+  // GUARDIAS de centavos: pasaban antes; protegen el cálculo del esperado.
   for (const amount of [0.01, 100.5])
     it(`centavos: tarjeta de RD$ ${amount} exige lote y total`, async () => {
       const s = await cashWith(SELLER, [["card", amount]]);
@@ -432,9 +578,16 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
       sale,
       s,
     );
-    // Pendiente: no cuenta, no se exige nada.
+    // Pendiente: no cuenta al esperado (no se exige total), pero es un pago con
+    // tarjeta de la caja: el lote se exige igual (criterio de siempre).
     const pendiente = await close(SELLER, s, { countedCard: 0 });
-    expect(pendiente.status, JSON.stringify(pendiente.body)).toBe(201);
+    expect(pendiente.status).toBe(400);
+    expect(pendiente.body.message).toMatch(LOTE);
+    const pendienteOk = await close(SELLER, s, {
+      countedCard: 0,
+      batchNumber: "L-PEND",
+    });
+    expect(pendienteOk.status, JSON.stringify(pendienteOk.body)).toBe(201);
     const s2 = await cashWith(SELLER, []);
     await t.q(
       `INSERT INTO "Payment" (id,"tenantId","saleId","cashSessionId",method,amount,tendered,status,"entryType") VALUES ($1::uuid,$2::uuid,$3::uuid,$4::uuid,'card',300,300,'ok','installment')`,
@@ -453,6 +606,7 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(ok.status, JSON.stringify(ok.body)).toBe(201);
   });
 
+  // GUARDIA (el lote de la caja mixta ya se exigía); la parte del total 0 es nueva.
   it("mixta (efectivo + tarjeta) exige lote y total igual que solo tarjeta", async () => {
     const s = await cashWith(SELLER, [
       ["cash", 60],
@@ -481,6 +635,7 @@ describe("Hallazgo 19 · cierre con tarjeta exige lote y total de la terminal", 
     expect(c.status, JSON.stringify(c.body)).toBe(201);
   });
 
+  // GUARDIA: sin tarjeta no se pide nada (comportamiento de siempre).
   it("sin ventas con tarjeta no se pide lote ni total", async () => {
     const s = await cashWith(SELLER, [["cash", 100]]);
     const r = await close(SELLER, s, { countedCash: 100, countedCard: 0 });
