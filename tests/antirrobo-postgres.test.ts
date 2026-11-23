@@ -2,6 +2,7 @@
 // PostgreSQL real con la app Nest. Producto, empresa con administradora.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
 import { returnCashAlerts } from "../apps/api/src/antirrobo";
@@ -1311,4 +1312,21 @@ describe("Alertas antirrobo: permisos, ajustes y empresas", () => {
       await t.q(`SELECT 1 FROM "Alert" WHERE key=$1`, "shortfall-week:" + s),
     ).toHaveLength(0);
   });
+});
+
+// 2.ª auditoría · los textos de ayuda explican la salida legítima del cierre.
+describe("Textos de ayuda del cierre con tarjeta", () => {
+  const files = [
+    "apps/web/src/Tienda.tsx",
+    "apps/web/public/ayuda/cuadre-verifon.md",
+    "docs/MANUAL-CAJERO.md",
+    "docs/diseno/entradas-local/manual-cajero-s7.md",
+  ];
+  for (const f of files)
+    it(`${f}: el 0 también vale si el verifón anuló el cobro (con justificación y PIN) y existe SIN LOTE`, () => {
+      const text = readFileSync(join(root, f), "utf8").replace(/\s+/g, " ");
+      expect(text).toMatch(/anuló el cobro/);
+      expect(text).toMatch(/SIN LOTE/);
+      expect(text).toMatch(/justificación/);
+    });
 });

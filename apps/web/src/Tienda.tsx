@@ -439,7 +439,7 @@ export function CloseCashModal({
           {money(
             "Tarjeta declarada",
             "countedCard",
-            "Total que imprimió el verifón al cerrar el lote de hoy. Cierra el verifón antes de cerrar la caja; escribe 0 solo si no hubo cobros con tarjeta.",
+            "Total que imprimió el verifón al cerrar el lote de hoy. Cierra el verifón antes de cerrar la caja; escribe 0 solo si no hubo cobros con tarjeta o si el verifón anuló el cobro (en ese caso hacen falta una justificación y el PIN de un gerente).",
             true,
           )}
           <label className="field">
@@ -448,12 +448,13 @@ export function CloseCashModal({
               value={form.batchNumber}
               onChange={set("batchNumber")}
               maxLength={40}
-              inputMode="numeric"
               aria-describedby="batch-help"
             />
             <small id="batch-help">
               Obligatorio si hubo cobros con tarjeta (venta sola o mixta): el
-              número que imprime el voucher al cerrar el lote.
+              número que imprime el voucher al cerrar el lote. Si el verifón
+              anuló el cobro y no hay lote, escribe SIN LOTE y justifica qué
+              pasó.
             </small>
           </label>
           {money(
