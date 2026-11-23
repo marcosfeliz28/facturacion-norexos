@@ -1241,20 +1241,28 @@ export class CashController {
       const settings = (
         await tx.settings.findUnique({ where: { id: actor.branchId } })
       )?.data as any;
-      // CPC-2 (dueña, 24-oct): todo cierre con pago en tarjeta (sólo tarjeta o
-      // mixta) exige el lote del verifón; sin tarjeta no se pide.
-      if (!input.batchNumber) {
-        const cardPayments = await tx.payment.count({
-          where: {
-            cashSessionId: session.id,
-            method: "card",
-            sale: { status: "completed" },
-            status: { not: "rejected" },
-          },
-        });
-        if (cardPayments > 0)
+      // CPC-2 (dueña, 24-oct) y hallazgo 19 (dueña, 23-nov): todo cierre con
+      // pago en tarjeta (sólo tarjeta o mixta) exige el lote del verifón Y el
+      // total del cierre de la terminal, para cualquier rol y también en el
+      // cierre en nombre de otra persona. Un total en 0 no cuenta como total
+      // cuando el sistema registró tarjeta; sin tarjeta no se pide nada. El
+      // mensaje no dice cuánto esperaba el sistema (el cierre sigue ciego).
+      const cardPayments = await tx.payment.count({
+        where: {
+          cashSessionId: session.id,
+          method: "card",
+          sale: { status: "completed" },
+          status: { not: "rejected" },
+        },
+      });
+      if (cardPayments > 0) {
+        if (!input.batchNumber)
           bad(
             "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher).",
+          );
+        if (d(expected.card).gt(0) && !d(input.countedCard).gt(0))
+          bad(
+            "Hubo ventas con tarjeta: escribe el total del cierre de la terminal (el total que imprimió el verifón al cerrar el lote). No puede quedar en cero.",
           );
       }
       const data = {
