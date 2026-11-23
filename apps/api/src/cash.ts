@@ -379,7 +379,10 @@ export async function noBatchAlert(db: any, actor: Actor, sessionId: string) {
   const noBatch = (session?.closeDetails as any)?.noBatch;
   if (!session || !noBatch) return;
   const [cashier, approver] = await Promise.all([
-    db.user.findUnique({ where: { id: session.userId }, select: { name: true } }),
+    db.user.findUnique({
+      where: { id: session.userId },
+      select: { name: true },
+    }),
     noBatch.approvedBy && noBatch.approvedBy !== noBatch.by?.id
       ? db.user.findUnique({
           where: { id: noBatch.approvedBy },
