@@ -304,7 +304,7 @@ const SCREENS = [
   "merchandise",
   "settings",
 ];
-for (const width of [390, 1280])
+for (const width of [390, 1280, 1366])
   for (const theme of ["light", "dark"])
     test(`G12: pantallas principales sin violaciones graves a ${width} px (${theme === "light" ? "claro" : "oscuro"})`, async ({
       page,
