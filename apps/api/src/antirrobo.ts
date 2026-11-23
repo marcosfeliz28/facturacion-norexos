@@ -18,3 +18,19 @@ export function antirroboLimit(data: unknown, key: AntirroboLimit): number {
     ? value
     : ANTIROBO_LIMITS[key];
 }
+
+// Las alertas antirrobo nunca deben abortar la operación que avisan: se crean
+// DESPUÉS de confirmar la transacción principal (cierre, devolución, gasto) y un
+// fallo se registra, no se lanza.
+export async function safeAfterCommit(
+  label: string,
+  work: () => Promise<unknown>,
+): Promise<void> {
+  try {
+    await work();
+  } catch (error: any) {
+    console.error(
+      `[antirrobo] No se pudo crear la alerta «${label}»: ${String(error?.message ?? error).slice(0, 200)}`,
+    );
+  }
+}

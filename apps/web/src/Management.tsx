@@ -1855,6 +1855,7 @@ const ALERT_TYPE_LABEL: Record<string, string> = {
   return_cash_high: "Devolución en efectivo alta",
   shortfall_week: "Faltantes acumulados",
   expense_high: "Gasto alto",
+  card_zero_close: "Cierre con tarjeta en cero",
 };
 const alertTypeLabel = (type: string) =>
   ALERT_TYPE_LABEL[type] ?? type.replaceAll("_", " ");
