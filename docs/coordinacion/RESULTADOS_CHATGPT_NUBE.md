@@ -1,5 +1,13 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-23 · corrección visual de `/venta/` premium
+
+- N1 pidió corregir `chatgpt-nube/venta-premium`: a 1366 px las métricas cubrían el tablero y un selector descendiente producía el borde doble. Ahora están en flujo debajo de la imagen y el estilo de píldora se limita a tres hijos directos.
+- La regresión falló antes al encontrar `position: absolute` y pasa después 7/7; la prueba Playwright añade la comprobación geométrica de no solapamiento.
+- La evidencia reproducible incluye 390/1366 para héroe, planes, paquetes IA y pagos, además del momento de aparición del WhatsApp móvil, video y hashes en `docs/coordinacion/evidencia-venta-premium-22nov/README.md`.
+- Pruebas focales 24/24, Playwright 2/2, tipos y ESLint pasan. `pnpm check` aprobó 1,827 pruebas y omitió 10; solo falló el caso heredado `tests/product-route-lote19-postgres.test.ts:288`, ya reproducido en `origin/producto-nexora`, sin relación con este CSS estático.
+- Autoauditoría: solo presentación estática de `/venta/`; sin API, base, montos, cobros, Render, producción, merge ni despliegue. El SHA y los CI finales se anotan después del único push correctivo.
+
 ## 2026-11-22 · `/venta/` premium
 
 - Rama `chatgpt-nube/venta-premium`, base `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`.

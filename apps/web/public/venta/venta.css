@@ -1110,16 +1110,16 @@ body {
   position: relative;
 }
 .demo-metrics {
-  position: absolute;
-  right: 0.75rem;
-  bottom: 2.65rem;
-  left: 0.75rem;
+  position: static;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+  padding: 0.7rem 0.8rem 0.2rem;
+  border-top: 1px solid #48325d;
+  background: #100c1a;
   pointer-events: none;
 }
-.demo-metrics span {
+.demo-metrics > span {
   padding: 0.34rem 0.58rem;
   border: 1px solid #705996;
   border-radius: 999px;

@@ -46,6 +46,14 @@ function pairedCopyCount(fragment: string): number {
   ).length;
 }
 
+it("coloca las métricas debajo del tablero y evita el borde doble", () => {
+  const metricRules = [...css.matchAll(/\.demo-metrics\s*\{([^}]*)\}/gis)];
+  expect(metricRules.length).toBeGreaterThan(0);
+  expect(metricRules[0][1]).toMatch(/position:\s*static\b/i);
+  expect(css).toMatch(/\.demo-metrics\s*>\s*span\s*\{/i);
+  expect(css).not.toMatch(/\.demo-metrics\s+span\s*\{/i);
+});
+
 it("muestra el WhatsApp flotante solo después de que el hero sale de la vista", () => {
   const floatingTag = (
     html.match(/<a\b[^>]*href=["']https:\/\/wa\.me\/[^>]*>/gi) ?? []

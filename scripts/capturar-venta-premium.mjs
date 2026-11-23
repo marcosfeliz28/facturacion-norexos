@@ -21,6 +21,24 @@ for (const viewport of [
     path: `${output}/venta-premium-${viewport.name}.png`,
     fullPage: false,
   });
+  for (const section of ["planes", "paquetes-ia", "pagos"]) {
+    await page.locator(`#${section}`).scrollIntoViewIfNeeded();
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: `${output}/venta-premium-${viewport.name}-${section}.png`,
+      fullPage: false,
+    });
+  }
+  if (viewport.width < 768) {
+    await page.locator("#planes").scrollIntoViewIfNeeded();
+    await page
+      .locator(".whatsapp-float.is-visible")
+      .waitFor({ state: "visible" });
+    await page.screenshot({
+      path: `${output}/venta-premium-${viewport.name}-whatsapp.png`,
+      fullPage: false,
+    });
+  }
   await page.close();
 }
 

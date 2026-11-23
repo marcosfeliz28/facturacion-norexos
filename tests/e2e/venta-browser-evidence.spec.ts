@@ -57,6 +57,17 @@ for (const { nombre, width, height } of vistas) {
         ),
       )
       .toBe(true);
+    const metricas = page.locator(".demo-metrics");
+    const [tableroBox, metricasBox] = await Promise.all([
+      captura.boundingBox(),
+      metricas.boundingBox(),
+    ]);
+    expect(tableroBox).not.toBeNull();
+    expect(metricasBox).not.toBeNull();
+    expect(metricasBox!.y).toBeGreaterThanOrEqual(
+      tableroBox!.y + tableroBox!.height - 1,
+    );
+    await expect(metricas.locator(":scope > span")).toHaveCount(3);
     await page.evaluate(() => document.fonts.ready);
 
     // El reporte y el artifact heredado incluyen esta misma captura local.

@@ -1,5 +1,14 @@
 # Resultados de ChatGPT NUBE y ChatGPT PC
 
+## 2026-11-23 · ChatGPT NUBE · corrección visual de `/venta/` premium
+
+- **Orden vigente:** `REVISION_N1_ENTREGAS_23NOV.md` pidió corregir la rama existente `chatgpt-nube/venta-premium`; no se duplicó el trabajo de las otras ramas aprobadas.
+- **Defecto y corrección:** a 1366 px las métricas ficticias cubrían la parte baja del tablero y el selector descendiente aplicaba el borde también a sus textos internos. El bloque ahora participa en el flujo debajo de la imagen y solo sus tres hijos directos reciben forma de píldora.
+- **Regresión roja → verde:** el caso nuevo de `tests/venta-premium.test.ts` falló antes porque encontró `position: absolute`; después pasa 7/7. La prueba de navegador también comprueba geométricamente que las métricas comienzan después del tablero.
+- **Evidencia:** `docs/coordinacion/evidencia-venta-premium-22nov/` contiene héroe, planes, paquetes IA y pagos en 390×844 y 1366×940, además del momento de aparición del WhatsApp móvil, video y SHA-256. La revisión visual confirma tablero nítido y sin solapamiento.
+- **Control local:** pruebas focales 24/24 y Playwright 2/2; typecheck y ESLint verdes. `pnpm check` aprobó 1,827 pruebas y omitió 10, pero se detuvo por el fallo heredado `tests/product-route-lote19-postgres.test.ts:288`, que espera `FS-EMPRESAB` en una respuesta vacía; el mismo fallo ya fue reproducido en una copia limpia de `origin/producto-nexora` y esta corrección visual no toca esa API ni su prueba.
+- **Autoauditoría:** el cambio funcional se limita a CSS estático de `/venta/`; no modifica API, base, montos, cobros, datos reales, Render ni producción. No hubo merge ni despliegue. Los estados del SHA final se registran tras el único push correctivo.
+
 ## 2026-11-22 · ChatGPT NUBE · `/venta/` premium
 
 - **Rama/base:** `chatgpt-nube/venta-premium`, desde `origin/producto-nexora` `23af0d71e221686af0a6acbfafcf45e953cd405b`; sin merge ni despliegue.
