@@ -453,8 +453,8 @@ export function CloseCashModal({
             <small id="batch-help">
               Obligatorio si hubo cobros con tarjeta (venta sola o mixta): el
               número que imprime el voucher al cerrar el lote. Si el verifón
-              anuló el cobro y no hay lote, escribe SIN LOTE y justifica qué
-              pasó.
+              anuló el cobro y no hay lote, escribe SIN LOTE: hacen falta una
+              justificación y el PIN de un gerente.
             </small>
           </label>
           {money(
