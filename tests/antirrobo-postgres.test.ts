@@ -19,6 +19,9 @@ const SELLER = id(10);
 const SELLER2 = id(12);
 const SELLER3 = id(13);
 const SELLER4 = id(14);
+const SELLER5 = id(15);
+const SELLER6 = id(16);
+const TENANT_B = id(990);
 const MANAGER = id(11);
 const MANAGER_PIN = "482913";
 const SELLER_ROLE = [
@@ -36,7 +39,7 @@ const MANAGER_ROLE = [
 
 const CUSTOMER = id(800);
 // Variantes del catálogo de la prueba: clave → precio (sin ITBIS).
-const PRICE: Record<string, number> = { 1: 1500, 2: 2000, 3: 5000 };
+const PRICE: Record<string, number> = { 1: 1500, 2: 2000, 3: 5000, 4: 1900 };
 let t: Awaited<ReturnType<typeof startProductApp>>;
 let n = 0;
 const bearer: Record<string, string> = {};
@@ -128,6 +131,8 @@ beforeAll(async () => {
   await person(SELLER2, "Cajera Dos", SELLER_ROLE, "222222");
   await person(SELLER3, "Cajera Tres", SELLER_ROLE, "333333");
   await person(SELLER4, "Cajera Cuatro", SELLER_ROLE, "444444");
+  await person(SELLER5, "Cajera Cinco", SELLER_ROLE, "555555");
+  await person(SELLER6, "Cajera Seis", SELLER_ROLE, "666666");
   await t.q(
     `INSERT INTO "Settings" ("tenantId",id,data,"updatedAt") VALUES ($1::uuid,'main',$2::jsonb,now())`,
     TENANT,
@@ -787,5 +792,220 @@ describe("Umbrales antirrobo en GET /settings", () => {
       // El resto de la configuración sigue llegando.
       expect(r.body.name).toBe("Negocio Antirrobo");
     }
+  });
+});
+
+// Auditoría · las alertas nuevas no abortan la operación que avisan.
+describe("Alertas después de confirmar la operación", () => {
+  const setLimits = async (limits: Record<string, number>) => {
+    const settings = (await t.get("/settings")).body;
+    const r = await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings, ...limits });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+  };
+  const breakAlerts = async () => {
+    await t.q(
+      `CREATE OR REPLACE FUNCTION antirrobo_falla() RETURNS trigger AS $$ BEGIN RAISE EXCEPTION 'falla de prueba'; END $$ LANGUAGE plpgsql`,
+    );
+    await t.q(
+      `CREATE TRIGGER antirrobo_falla BEFORE INSERT OR UPDATE ON "Alert" FOR EACH ROW WHEN (NEW.type IN ('return_cash_high','shortfall_week','expense_high','card_zero_close')) EXECUTE FUNCTION antirrobo_falla()`,
+    );
+  };
+  const repairAlerts = () =>
+    t.q(`DROP TRIGGER IF EXISTS antirrobo_falla ON "Alert"`);
+
+  it("una caja ya cerrada con diferencias nulas no impide cerrar otra caja", async () => {
+    await setLimits({ shortfallWeekLimit: 500 });
+    await t.q(
+      `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount","openedAt","closedAt") VALUES ($1::uuid,$2::uuid,$3,$4,0,now() - interval '2 days 1 hour',now() - interval '2 days')`,
+      id(1000 + ++n),
+      TENANT,
+      SELLER5,
+      TERMINAL,
+    );
+    const s = await cashWith(SELLER5, [["cash", 700]]);
+    const r = await as(SELLER5, `/cash-sessions/${s}/close`, {
+      countedCash: 100,
+      countedCard: 0,
+      countedTransfer: 0,
+      notes: "Cierre con faltante",
+      differenceReason: "Faltante que no supe explicar",
+      managerPin: MANAGER_PIN,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const alerts = await alertsOf("shortfall_week");
+    expect(alerts.filter((a: any) => a.entityId === s)).toHaveLength(1);
+  });
+
+  it("si crear la alerta falla, el cierre, la devolución y el gasto se guardan igual", async () => {
+    await setLimits({
+      returnCashAlertLimit: 2000,
+      shortfallWeekLimit: 500,
+      expenseAlertLimit: 5000,
+    });
+    await breakAlerts();
+    try {
+      const close = await cashWith(SELLER5, [["cash", 900]]);
+      const c = await as(SELLER5, `/cash-sessions/${close}/close`, {
+        countedCash: 100,
+        countedCard: 0,
+        countedTransfer: 0,
+        notes: "Cierre con faltante",
+        differenceReason: "Faltante que no supe explicar",
+        managerPin: MANAGER_PIN,
+      });
+      expect(c.status, JSON.stringify(c.body)).toBe(201);
+      expect(await closedAt(close)).not.toBeNull();
+
+      const sellerCash = await cashWith(SELLER, []);
+      const sale = await as(SELLER, "/sales", {
+        offlineUuid: randomUUID(),
+        customerId: CUSTOMER,
+        cashSessionId: sellerCash,
+        items: [{ variantId: id(910 + 3), qty: 1 }],
+        payments: [{ method: "cash", amount: PRICE[3] }],
+      });
+      const refundCash = await cashWith(MANAGER, [], 100000);
+      const ret = await as(MANAGER, "/returns", {
+        operationId: randomUUID(),
+        saleId: sale.body.id,
+        cashSessionId: refundCash,
+        reason: "Cliente devolvió",
+        refundMethod: "cash",
+        items: [{ saleItemId: sale.body.items[0].id, qty: 1, restock: true }],
+      });
+      expect(ret.status, JSON.stringify(ret.body)).toBe(201);
+      const [saved] = await t.q(
+        `SELECT count(*)::int AS n FROM "SaleReturn" WHERE id=$1::uuid`,
+        ret.body.id,
+      );
+      expect(saved.n).toBe(1);
+
+      const exp = await as(MANAGER, "/expenses", {
+        operationId: randomUUID(),
+        categoryId: id(950),
+        amount: 7000,
+        description: "Gasto con alerta rota",
+        method: "cash",
+      });
+      expect(exp.status, JSON.stringify(exp.body)).toBe(201);
+      const [gasto] = await t.q(
+        `SELECT count(*)::int AS n FROM "Expense" WHERE id=$1::uuid`,
+        exp.body.id,
+      );
+      expect(gasto.n).toBe(1);
+      // Ninguna de las tres alertas se pudo crear, y nada se perdió.
+      for (const key of [
+        "shortfall-week:" + close,
+        "return-cash:" + ret.body.id,
+        "expense-high:" + exp.body.id,
+      ])
+        expect(
+          await t.q(`SELECT 1 FROM "Alert" WHERE key=$1`, key),
+        ).toHaveLength(0);
+    } finally {
+      await repairAlerts();
+    }
+  });
+});
+
+// Auditoría · permisos de las alertas, ajustes y aislamiento entre empresas.
+describe("Alertas antirrobo: permisos, ajustes y empresas", () => {
+  const TYPES = [
+    "return_cash_high",
+    "shortfall_week",
+    "expense_high",
+    "card_zero_close",
+  ];
+
+  it("quien no tiene «*» no las ve en GET /alerts ni las cambia con PATCH", async () => {
+    const mine = await t.q(
+      `SELECT id,type,status FROM "Alert" WHERE type = ANY($1::text[])`,
+      TYPES,
+    );
+    expect(new Set(mine.map((a: any) => a.type)).size).toBe(TYPES.length);
+    const list = await t.http
+      .get("/api/alerts")
+      .set("Authorization", bearer[MANAGER]);
+    expect(list.status).toBe(200);
+    expect(list.body.filter((a: any) => TYPES.includes(a.type))).toHaveLength(
+      0,
+    );
+    // La cajera ni siquiera puede abrir la lista de avisos.
+    expect(
+      (await t.http.get("/api/alerts").set("Authorization", bearer[SELLER]))
+        .status,
+    ).toBe(403);
+    for (const a of mine.slice(0, 8)) {
+      const r = await t.http
+        .patch("/api/alerts/" + a.id)
+        .set("Authorization", bearer[MANAGER])
+        .send({ status: "resolved" });
+      expect(r.status).toBeGreaterThanOrEqual(400);
+      const [row] = await t.q(
+        `SELECT status FROM "Alert" WHERE id=$1::uuid`,
+        a.id,
+      );
+      expect(row.status).toBe(a.status);
+    }
+    // La dueña sí las ve y las cambia.
+    const own = await t.get("/alerts");
+    expect(own.body.some((a: any) => TYPES.includes(a.type))).toBe(true);
+  });
+
+  it("PUT /settings sin las claves conserva los umbrales y un valor negativo da 400", async () => {
+    const settings = (await t.get("/settings")).body;
+    const keep = {
+      returnCashAlertLimit: 2500,
+      shortfallWeekLimit: 700,
+      expenseAlertLimit: 6000,
+    };
+    const put = (body: object) =>
+      t.http.put("/api/settings").set("Authorization", t.token).send(body);
+    expect((await put({ ...settings, ...keep })).status).toBe(200);
+    const {
+      returnCashAlertLimit: _a,
+      shortfallWeekLimit: _b,
+      expenseAlertLimit: _c,
+      ...without
+    } = settings;
+    expect((await put(without)).status).toBe(200);
+    const after = (await t.get("/settings")).body;
+    for (const [k, v] of Object.entries(keep)) expect(after[k]).toBe(v);
+    for (const k of Object.keys(keep)) {
+      const bad = await put({ ...settings, [k]: -1 });
+      expect(bad.status, k).toBe(400);
+    }
+    expect((await t.get("/settings")).body.shortfallWeekLimit).toBe(700);
+    await put({ ...settings, shortfallWeekLimit: 500 });
+  });
+
+  it("la consulta de 7 días no mezcla cierres de otra empresa", async () => {
+    await t.q(
+      `INSERT INTO "Tenant" (id,slug,name,"updatedAt") VALUES ($1::uuid,'empresa-b-ar','Empresa B',now())`,
+      TENANT_B,
+    );
+    // Misma persona y sucursal, otra empresa: faltantes grandes que no cuentan.
+    await t.q(
+      `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount","openedAt","closedAt","differenceCash","difference") VALUES ($1::uuid,$2::uuid,$3,'terminal-b',0,now() - interval '1 day 1 hour',now() - interval '1 day',-900,-900)`,
+      id(1000 + ++n),
+      TENANT_B,
+      SELLER6,
+    );
+    const s = await cashWith(SELLER6, [["cash", 200]]);
+    const r = await as(SELLER6, `/cash-sessions/${s}/close`, {
+      countedCash: 100,
+      countedCard: 0,
+      countedTransfer: 0,
+      notes: "Falta poco",
+      differenceReason: "Faltante pequeño del turno",
+      managerPin: MANAGER_PIN,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect(
+      await t.q(`SELECT 1 FROM "Alert" WHERE key=$1`, "shortfall-week:" + s),
+    ).toHaveLength(0);
   });
 });
