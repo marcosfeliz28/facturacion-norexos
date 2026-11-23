@@ -1853,6 +1853,7 @@ const ALERT_TYPE_LABEL: Record<string, string> = {
   sale_void_request: "Solicitud de anulación",
   zero_cost_sale: "Venta sin costo",
   return_cash_high: "Devolución en efectivo alta",
+  shortfall_week: "Faltantes acumulados",
 };
 const alertTypeLabel = (type: string) =>
   ALERT_TYPE_LABEL[type] ?? type.replaceAll("_", " ");
@@ -4897,6 +4898,14 @@ export function Configuration() {
         2000,
       ),
       help: "Si alguien que no es la dueña devuelve en efectivo este monto o más, la dueña recibe un aviso. La devolución no se bloquea.",
+    },
+    {
+      ...requiredNumber(
+        "shortfallWeekLimit",
+        "Alerta de faltantes de una persona en 7 días (RD$)",
+        500,
+      ),
+      help: "Suma de los faltantes de caja (efectivo y tarjeta) de una misma persona en los últimos 7 días. Al llegar a este monto, la dueña recibe un aviso. El cierre no se bloquea.",
     },
     {
       key: "receiptWidth",

@@ -100,6 +100,9 @@ const configSchema = z.object({
   // Hallazgo 22: devolución en efectivo (de quien no es «*») desde la que se
   // avisa a la dueña. Sin la clave se conserva el valor guardado (RD$ 2,000).
   returnCashAlertLimit: amount.optional(),
+  // Hallazgo 24: faltantes acumulados de una persona en 7 días desde los que se
+  // avisa a la dueña (RD$ 500 por defecto).
+  shortfallWeekLimit: amount.optional(),
   receiptWidth: z.enum(["58", "80"]),
   sessionTimeoutMinutes: z.number().min(1).max(480),
   allowNegativeStock: z.boolean().default(false),
@@ -928,6 +931,7 @@ export class AdminController {
       cashMovementApprovalLimit: cashMovementLimit(data),
       receivableShiftLimit: receivableShiftLimit(data),
       returnCashAlertLimit: antirroboLimit(data, "returnCashAlertLimit"),
+      shortfallWeekLimit: antirroboLimit(data, "shortfallWeekLimit"),
       requireCustomer: customerRequired(data.requireCustomer),
     };
   }
@@ -999,6 +1003,9 @@ export class AdminController {
         returnCashAlertLimit:
           config.returnCashAlertLimit ??
           antirroboLimit(previous, "returnCashAlertLimit"),
+        shortfallWeekLimit:
+          config.shortfallWeekLimit ??
+          antirroboLimit(previous, "shortfallWeekLimit"),
         transferAccounts:
           config.transferAccounts ??
           (previous?.transferAccounts as string[]) ??

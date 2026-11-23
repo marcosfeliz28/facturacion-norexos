@@ -1,6 +1,6 @@
 {
   "source_commit": "8ef351e6e178922e85f7e73a40713a4e60224618",
-  "base_sha256": "d2d0ad07dcfdc6907e1b6ee5dfee4eef950c1d1684019309d7d11600b28cbd45",
+  "base_sha256": "a3dc1dd101d33ca3b8a12c4ef96b336e5a1a48101fb8c2c37e8b5f571408211a",
   "changes": [
     {
       "before": "import { ReportEmblem } from \"./ReportVisuals\";\nimport { reportLabel } from \"./reportPresentationCopy\";\nimport { PremiumWorkspace } from \"./PremiumWorkspace\";\nimport { operacionesText } from \"./operacionesLanguage\";\nimport { OperationsPresentation } from \"./OperationsPresentation\";\nimport { useOperationsText } from \"./operationsLanguage\";\nimport \"./premiumOperations.css\";\n",

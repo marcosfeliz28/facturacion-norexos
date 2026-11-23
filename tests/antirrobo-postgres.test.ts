@@ -16,6 +16,9 @@ const id = (n: number) =>
 const OWNER = "30000000-0000-4000-8000-000000000002"; // permiso «*»
 const TERMINAL = "30000000-0000-4000-8000-000000000004";
 const SELLER = id(10);
+const SELLER2 = id(12);
+const SELLER3 = id(13);
+const SELLER4 = id(14);
 const MANAGER = id(11);
 const MANAGER_PIN = "482913";
 const SELLER_ROLE = [
@@ -122,6 +125,9 @@ beforeAll(async () => {
   t = await startProductApp("nexora_antirrobo");
   await person(SELLER, "Cajera Uno", SELLER_ROLE, "111111");
   await person(MANAGER, "Gerente Uno", MANAGER_ROLE, MANAGER_PIN);
+  await person(SELLER2, "Cajera Dos", SELLER_ROLE, "222222");
+  await person(SELLER3, "Cajera Tres", SELLER_ROLE, "333333");
+  await person(SELLER4, "Cajera Cuatro", SELLER_ROLE, "444444");
   await t.q(
     `INSERT INTO "Settings" ("tenantId",id,data,"updatedAt") VALUES ($1::uuid,'main',$2::jsonb,now())`,
     TENANT,
@@ -401,5 +407,106 @@ describe("Hallazgo 22 · alerta por devolución en efectivo de gerencia", () => 
       .set("Authorization", t.token)
       .send(without);
     expect((await t.get("/settings")).body.returnCashAlertLimit).toBe(1000);
+  });
+});
+
+// Hallazgo 24 · faltantes acumulados de una persona en 7 días.
+describe("Hallazgo 24 · alerta por faltantes acumulados (7 días)", () => {
+  const shortfalls = () => alertsOf("shortfall_week");
+  // Caja ya cerrada hace `days` días con esos faltantes (efectivo y tarjeta).
+  async function closedBefore(
+    uid: string,
+    days: number,
+    cash: number,
+    card = 0,
+  ) {
+    await t.q(
+      `INSERT INTO "CashSession" (id,"tenantId","userId","registerId","openingAmount","openedAt","closedAt","differenceCash","differenceCard","difference") VALUES ($1::uuid,$2::uuid,$3,$4,0,now() - ($5 || ' days')::interval - interval '1 hour',now() - ($5 || ' days')::interval,$6,$7,$8)`,
+      id(1000 + ++n),
+      TENANT,
+      uid,
+      TERMINAL,
+      String(days),
+      -cash,
+      -card,
+      -(cash + card),
+    );
+  }
+  // La cajera vende `sold` en efectivo y cuenta `counted`: falta (o sobra) la diferencia.
+  async function closeWith(
+    uid: string,
+    sold: number,
+    counted: number,
+    extra = {},
+  ) {
+    const s = await cashWith(uid, [["cash", sold]]);
+    const r = await as(uid, `/cash-sessions/${s}/close`, {
+      countedCash: counted,
+      countedCard: 0,
+      countedTransfer: 0,
+      notes: "Cierre con diferencia",
+      differenceReason: "No supe explicar la diferencia del turno",
+      managerPin: MANAGER_PIN,
+      ...extra,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return s;
+  }
+
+  it("suma faltantes de 7 días (no los de hace 8), avisa al llegar a RD$ 500 y no bloquea el cierre", async () => {
+    await closedBefore(SELLER2, 9, 900); // fuera de la ventana
+    await closedBefore(SELLER2, 2, 200, 100); // dentro: 300
+    const first = await closeWith(SELLER2, 300, 150); // falta 150 → 450
+    expect(await shortfalls()).toHaveLength(0);
+    const second = await closeWith(SELLER2, 100, 50); // falta 50 → 500
+    const alerts = await shortfalls();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      severity: "high",
+      status: "new",
+      key: "shortfall-week:" + second,
+      entityId: second,
+    });
+    expect(alerts[0].message).toContain("Cajera Dos");
+    expect(alerts[0].message).toContain("500.00");
+    expect(alerts[0].message).not.toContain(first);
+    // Un cierre con sobrante no suma ni avisa de nuevo.
+    await closeWith(SELLER2, 100, 400);
+    expect(await shortfalls()).toHaveLength(1);
+  });
+
+  it("el faltante de tarjeta también cuenta", async () => {
+    const s = await cashWith(SELLER3, [["card", 1000]]);
+    const r = await as(SELLER3, `/cash-sessions/${s}/close`, {
+      countedCash: 0,
+      countedCard: 400,
+      countedTransfer: 0,
+      batchNumber: "L-24",
+      notes: "Voucher menor",
+      differenceReason: "El verifón imprimió menos que el sistema",
+      managerPin: MANAGER_PIN,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const alerts = (await shortfalls()).filter((a: any) => a.entityId === s);
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].message).toContain("600.00");
+  });
+
+  it("el umbral se configura (shortfallWeekLimit, por defecto 500)", async () => {
+    const settings = (await t.get("/settings")).body;
+    expect(settings.shortfallWeekLimit).toBe(500);
+    const put = await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings, shortfallWeekLimit: 1000 });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    const s = await closeWith(SELLER4, 700, 100); // falta 600 < 1000
+    expect(
+      (await shortfalls()).filter((a: any) => a.entityId === s),
+    ).toHaveLength(0);
+    await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings, shortfallWeekLimit: 500 });
   });
 });
