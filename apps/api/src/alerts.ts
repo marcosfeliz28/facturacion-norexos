@@ -97,6 +97,8 @@ export const MANUAL_ALERT_TYPES = [
   "return_cash_high",
   // Antirrobo (23-nov): faltantes acumulados de una persona en 7 días (cash.ts).
   "shortfall_week",
+  // Antirrobo (23-nov): gasto alto de quien no es la dueña (admin.ts).
+  "expense_high",
 ];
 // CPC-10 y la tienda: avisos que sólo ve administración («*»).
 export const ADMIN_ONLY_ALERT_TYPES = [
@@ -113,6 +115,7 @@ export const ADMIN_ONLY_ALERT_TYPES = [
   // Antirrobo (23-nov): avisos sobre el trabajo de gerencia; sólo la dueña.
   "return_cash_high",
   "shortfall_week",
+  "expense_high",
 ];
 // N-5 (auditoría 01 v2): los avisos de descuento inusual nacen al registrar la
 // venta, con la misma clave y el mismo mensaje que la evaluación periódica,

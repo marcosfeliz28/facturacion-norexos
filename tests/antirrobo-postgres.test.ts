@@ -150,6 +150,11 @@ beforeAll(async () => {
     }),
   );
   await t.q(
+    `INSERT INTO "ExpenseCategory" (id,"tenantId",name) VALUES ($1::uuid,$2::uuid,'Servicios')`,
+    id(950),
+    TENANT,
+  );
+  await t.q(
     `INSERT INTO "Customer" (id,"tenantId",name,"updatedAt") VALUES ($1::uuid,$2::uuid,'Cliente Antirrobo',now())`,
     CUSTOMER,
     TENANT,
@@ -508,5 +513,73 @@ describe("Hallazgo 24 · alerta por faltantes acumulados (7 días)", () => {
       .put("/api/settings")
       .set("Authorization", t.token)
       .send({ ...settings, shortfallWeekLimit: 500 });
+  });
+});
+
+// Hallazgo 27 · gasto alto de alguien sin permiso «*» (solo la alerta).
+describe("Hallazgo 27 · alerta por gasto alto", () => {
+  const expenseAlerts = () => alertsOf("expense_high");
+  const spend = (uid: string, amount: number) =>
+    as(uid, "/expenses", {
+      operationId: randomUUID(),
+      categoryId: id(950),
+      amount,
+      description: "Pago de servicio del local",
+      method: "cash",
+    });
+
+  it("gerencia registra RD$ 5,000: el gasto se guarda y la dueña recibe una alerta alta", async () => {
+    const r = await spend(MANAGER, 5000);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const alerts = await expenseAlerts();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      severity: "high",
+      status: "new",
+      key: "expense-high:" + r.body.id,
+      entityId: r.body.id,
+    });
+    expect(alerts[0].message).toContain("5,000.00");
+    expect(alerts[0].message).toContain("Gerente Uno");
+    expect(alerts[0].message).toContain("Servicios");
+    // Nada de más: ni la descripción libre ni el comprobante.
+    expect(alerts[0].message).not.toContain("Pago de servicio");
+  });
+
+  it("por debajo del umbral no avisa; la dueña («*») no genera la alerta", async () => {
+    const before = (await expenseAlerts()).length;
+    expect((await spend(MANAGER, 4999.99)).status).toBe(201);
+    expect((await spend(OWNER, 9000)).status).toBe(201);
+    expect(await expenseAlerts()).toHaveLength(before);
+  });
+
+  it("repetir el mismo gasto (misma operationId) no duplica la alerta", async () => {
+    const operationId = randomUUID();
+    const body = {
+      operationId,
+      categoryId: id(950),
+      amount: 6000,
+      description: "Reintento del mismo gasto",
+      method: "transfer",
+    };
+    const before = (await expenseAlerts()).length;
+    const a = await as(MANAGER, "/expenses", body);
+    const b = await as(MANAGER, "/expenses", body);
+    expect([a.status, b.status]).toEqual([201, 201]);
+    expect(b.body.id).toBe(a.body.id);
+    expect(await expenseAlerts()).toHaveLength(before + 1);
+  });
+
+  it("el umbral se configura (expenseAlertLimit, por defecto 5,000)", async () => {
+    const settings = (await t.get("/settings")).body;
+    expect(settings.expenseAlertLimit).toBe(5000);
+    const put = await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings, expenseAlertLimit: 800 });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    const before = (await expenseAlerts()).length;
+    expect((await spend(MANAGER, 800)).status).toBe(201);
+    expect(await expenseAlerts()).toHaveLength(before + 1);
   });
 });
