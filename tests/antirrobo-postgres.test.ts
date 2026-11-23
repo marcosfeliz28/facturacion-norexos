@@ -911,6 +911,63 @@ describe("Alertas después de confirmar la operación", () => {
   });
 });
 
+// Auditoría · devoluciones en efectivo partidas de una misma venta.
+describe("Hallazgo 22 · devoluciones en efectivo acumuladas por venta", () => {
+  it("tres devoluciones parciales de RD$ 1,900 (cada una bajo el umbral) avisan al sumar RD$ 2,000 o más", async () => {
+    const settings = (await t.get("/settings")).body;
+    await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings, returnCashAlertLimit: 2000 });
+    const sellerCash = await cashWith(SELLER, []);
+    const sale = await as(SELLER, "/sales", {
+      offlineUuid: randomUUID(),
+      customerId: CUSTOMER,
+      cashSessionId: sellerCash,
+      items: [{ variantId: id(910 + 4), qty: 3 }],
+      payments: [{ method: "cash", amount: 5700 }],
+    });
+    expect(sale.status, JSON.stringify(sale.body)).toBe(201);
+    const refundCash = await cashWith(MANAGER, [], 100000);
+    const partial = () =>
+      as(MANAGER, "/returns", {
+        operationId: randomUUID(),
+        saleId: sale.body.id,
+        cashSessionId: refundCash,
+        reason: "Devolución parcial",
+        refundMethod: "cash",
+        items: [{ saleItemId: sale.body.items[0].id, qty: 1, restock: true }],
+      });
+    const perSale = () =>
+      t.q(
+        `SELECT * FROM "Alert" WHERE key=$1`,
+        "return-cash-sale:" + sale.body.id,
+      );
+    expect((await partial()).status).toBe(201);
+    expect(await perSale()).toHaveLength(0);
+    expect((await partial()).status).toBe(201);
+    let alerts = await perSale();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0]).toMatchObject({
+      severity: "high",
+      type: "return_cash_high",
+    });
+    expect(alerts[0].message).toContain("3,800.00");
+    expect(alerts[0].message).toContain(sale.body.number);
+    expect((await partial()).status).toBe(201);
+    alerts = await perSale();
+    expect(alerts).toHaveLength(1);
+    expect(alerts[0].message).toContain("5,700.00");
+    // Ninguna nota llegó sola al umbral: no hay avisos por nota de esta venta.
+    expect(
+      await t.q(
+        `SELECT 1 FROM "Alert" WHERE type='return_cash_high' AND "entityId"=$1 AND key LIKE 'return-cash:%'`,
+        sale.body.id,
+      ),
+    ).toHaveLength(0);
+  });
+});
+
 // Auditoría · permisos de las alertas, ajustes y aislamiento entre empresas.
 describe("Alertas antirrobo: permisos, ajustes y empresas", () => {
   const TYPES = [
