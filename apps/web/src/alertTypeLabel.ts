@@ -38,6 +38,10 @@ const BILINGUAL_ALERT_LABELS: Record<
     es: "Faltantes acumulados",
     en: "Accumulated shortfalls",
   },
+  expense_high: {
+    es: "Gasto alto",
+    en: "High expense",
+  },
 };
 
 // Etiquetas existentes que no forman parte de A7. Se mantienen tal como se

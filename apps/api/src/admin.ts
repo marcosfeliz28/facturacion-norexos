@@ -47,6 +47,7 @@ import {
   LOGO_MAX_BYTES,
   RECEIVABLE_SHIFT_LIMIT,
   permissions as ROLE_PERMISSIONS,
+  formatAmount,
 } from "@fitstore/shared";
 import { normalizeUsername, passwordHash } from "./auth";
 import {
@@ -100,6 +101,9 @@ const configSchema = z.object({
   // Hallazgo 24: faltantes acumulados de una persona en 7 días desde los que se
   // avisa a la dueña (RD$ 500 por defecto).
   shortfallWeekLimit: amount.optional(),
+  // Hallazgo 27: gasto (de quien no es «*») desde el que se avisa a la dueña
+  // (RD$ 5,000 por defecto). La aprobación previa es un cambio aparte.
+  expenseAlertLimit: amount.optional(),
   receiptWidth: z.enum(["58", "80"]),
   sessionTimeoutMinutes: z.number().min(1).max(480),
   allowNegativeStock: z.boolean().default(false),
@@ -762,6 +766,46 @@ export class AdminController {
         },
       });
       await audit(tx, actor, "create", "expense", row.id, undefined, row);
+      // Hallazgo 27 (dueña, 23-nov): un gasto de RD$ 5,000 o más (ajuste
+      // expenseAlertLimit) registrado por quien no es la dueña («*») deja una
+      // alerta alta. Sólo es el aviso: el gasto se guarda igual (la aprobación
+      // previa está en docs/coordinacion/DISENO_APROBACION_GASTOS.md). El
+      // mensaje no copia la descripción ni el comprobante.
+      if (
+        !can(actor.permissions, "*") &&
+        d(row.amount).gte(
+          antirroboLimit(
+            (
+              await tx.settings.findUnique({
+                where: tenantUnique("id", actor.branchId),
+              })
+            )?.data,
+            "expenseAlertLimit",
+          ),
+        )
+      ) {
+        const category = await tx.expenseCategory.findUnique({
+          where: { id: row.categoryId },
+          select: { name: true },
+        });
+        const label: Record<string, string> = {
+          cash: "efectivo",
+          card: "tarjeta",
+          transfer: "transferencia",
+        };
+        await tx.alert.upsert({
+          where: tenantUnique("key", "expense-high:" + row.id),
+          create: {
+            key: "expense-high:" + row.id,
+            type: "expense_high",
+            severity: "high",
+            entityId: row.id,
+            branchId: actor.branchId,
+            message: `Gasto alto: ${actor.name} registró un gasto de RD$ ${formatAmount(Number(row.amount))} (${category?.name ?? "sin categoría"}, ${label[row.method] ?? row.method}).`,
+          },
+          update: {},
+        });
+      }
       return row;
     });
   }
@@ -883,6 +927,7 @@ export class AdminController {
       receivableShiftLimit: receivableShiftLimit(data),
       returnCashAlertLimit: antirroboLimit(data, "returnCashAlertLimit"),
       shortfallWeekLimit: antirroboLimit(data, "shortfallWeekLimit"),
+      expenseAlertLimit: antirroboLimit(data, "expenseAlertLimit"),
       requireCustomer: true,
     };
   }
@@ -931,6 +976,9 @@ export class AdminController {
         shortfallWeekLimit:
           config.shortfallWeekLimit ??
           antirroboLimit(previous, "shortfallWeekLimit"),
+        expenseAlertLimit:
+          config.expenseAlertLimit ??
+          antirroboLimit(previous, "expenseAlertLimit"),
         transferAccounts:
           config.transferAccounts ??
           (previous?.transferAccounts as string[]) ??

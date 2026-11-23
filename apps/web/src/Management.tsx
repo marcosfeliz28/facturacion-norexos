@@ -4747,6 +4747,14 @@ export function Configuration() {
       help: "Suma de los faltantes de caja (efectivo y tarjeta) de una misma persona en los últimos 7 días. Al llegar a este monto, la dueña recibe un aviso. El cierre no se bloquea.",
     },
     {
+      ...requiredNumber(
+        "expenseAlertLimit",
+        "Alerta de gasto alto de gerencia (RD$)",
+        5000,
+      ),
+      help: "Si alguien que no es la dueña registra un gasto de este monto o más, la dueña recibe un aviso. El gasto se guarda igual.",
+    },
+    {
       key: "receiptWidth",
       label: ot("Ancho de ticket"),
       type: "select",
