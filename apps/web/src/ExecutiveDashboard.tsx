@@ -31,8 +31,7 @@ export function useBusinessDay() {
   }, []);
   return date;
 }
-/** Portal accesible: la cifra abre su desglose. Ignora lo que ocurre en un
- *  control interior (p. ej. «Pregúntale a Norexos»). */
+/** Portal accesible: la cifra abre su desglose. */
 export const portalProps = (open: () => void) => ({
   role: "button",
   tabIndex: 0,
@@ -152,16 +151,20 @@ export function ExecutiveMetrics({
   return (
     <section aria-label="Indicadores del período" className="executive-metrics">
       {metrics.map((m) => (
-        <article
-          className={`panel executive-metric${go ? " kpi-portal" : ""}`}
-          key={m.label}
-          {...(go
-            ? { ...portalProps(m.open), "aria-label": `${m.label}: ${m.value}` }
-            : {})}
-        >
-          <h2>{m.label}</h2>
-          <strong className="amount">{m.value}</strong>
-          <p>{m.note}</p>
+        <article className="panel executive-metric" key={m.label}>
+          <div
+            className={`executive-metric-portal${go ? " kpi-portal" : ""}`}
+            {...(go
+              ? {
+                  ...portalProps(m.open),
+                  "aria-label": `${m.label}: ${m.value}`,
+                }
+              : {})}
+          >
+            <h2>{m.label}</h2>
+            <strong className="amount">{m.value}</strong>
+            <p>{m.note}</p>
+          </div>
           <AskNexora
             label={m.label}
             topic={m.topic}

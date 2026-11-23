@@ -24,6 +24,26 @@ const productDashboard = dashboardSource.includes(
 const productLayout =
   '<div className={executive ? undefined : "fusion-inicio-integrado"} lang="es">';
 describe("Inicio integrado: preservación", () => {
+  it("separa el portal del indicador y el botón de Norexos", () => {
+    const source = readFileSync(
+      "apps/web/src/ExecutiveDashboard.tsx",
+      "utf8",
+    );
+    const metric = source.slice(
+      source.indexOf("{metrics.map((m) => ("),
+      source.indexOf("</section>", source.indexOf("{metrics.map((m) => (")),
+    );
+
+    expect(metric).toContain(
+      'className={`executive-metric-portal${go ? " kpi-portal" : ""}`}',
+    );
+    expect(metric).toContain("...portalProps(m.open),");
+    expect(metric).not.toMatch(/<article[^>]*portalProps\(m\.open\)/);
+    expect(metric).toMatch(
+      /<\/div>\s*<AskNexora[\s\S]*?<\/article>/,
+    );
+  });
+
   it("limita preferencias a Inicio y conserva el diálogo legal existente", () => {
     const source = readFileSync("apps/web/src/App.tsx", "utf8");
     expect(source).toContain(
