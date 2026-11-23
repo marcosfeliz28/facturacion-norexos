@@ -108,6 +108,7 @@ export default defineConfig({
       "tests/variant-code-unique-postgres.test.ts",
       "tests/reports-memory-postgres.test.ts",
       "tests/ventas-caja-ciega-postgres.test.ts",
+      "tests/antirrobo-postgres.test.ts",
       "tests/telegram-render.test.ts",
       "tests/correo-avisos.test.ts",
       "tests/web-privacy.test.ts",

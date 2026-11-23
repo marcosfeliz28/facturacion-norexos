@@ -1128,7 +1128,7 @@ export class ReportsController {
         { Concepto: "Ventas sin ITBIS", Monto: summary.netSales },
         { Concepto: "Costo de lo vendido", Monto: summary.costTotal },
         {
-          Concepto: "Ganancia bruta (ventas sin ITBIS − costo)",
+          Concepto: "Ganancia bruta (ventas con ITBIS − costo)",
           Monto: summary.grossProfit,
         },
         { Concepto: "Gastos", Monto: summary.expenses },
