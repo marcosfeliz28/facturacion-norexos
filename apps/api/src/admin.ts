@@ -56,6 +56,7 @@ import {
   temporaryPasswordExpiry,
 } from "./password-policy";
 import { RequestRateLimitService } from "./rate-limit";
+import { antirroboLimit } from "./antirrobo";
 // B5 (auditoría 19-nov): los únicos permisos que entiende el sistema.
 const KNOWN_PERMISSIONS = new Set(Object.values(ROLE_PERMISSIONS).flat());
 
@@ -93,6 +94,9 @@ const configSchema = z.object({
   expiryDays: z.number().int().min(1).max(365),
   lowMargin: z.number().min(0).max(100),
   cashDifferenceLimit: amount,
+  // Hallazgo 22: devolución en efectivo (de quien no es «*») desde la que se
+  // avisa a la dueña. Sin la clave se conserva el valor guardado (RD$ 2,000).
+  returnCashAlertLimit: amount.optional(),
   receiptWidth: z.enum(["58", "80"]),
   sessionTimeoutMinutes: z.number().min(1).max(480),
   allowNegativeStock: z.boolean().default(false),
@@ -874,6 +878,7 @@ export class AdminController {
       blindCashCount: data.blindCashCount !== false,
       cashMovementApprovalLimit: cashMovementLimit(data),
       receivableShiftLimit: receivableShiftLimit(data),
+      returnCashAlertLimit: antirroboLimit(data, "returnCashAlertLimit"),
       requireCustomer: true,
     };
   }
@@ -916,6 +921,9 @@ export class AdminController {
           config.cashMovementApprovalLimit ?? cashMovementLimit(previous),
         receivableShiftLimit:
           config.receivableShiftLimit ?? receivableShiftLimit(previous),
+        returnCashAlertLimit:
+          config.returnCashAlertLimit ??
+          antirroboLimit(previous, "returnCashAlertLimit"),
         transferAccounts:
           config.transferAccounts ??
           (previous?.transferAccounts as string[]) ??

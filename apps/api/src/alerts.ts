@@ -94,6 +94,8 @@ export const MANUAL_ALERT_TYPES = [
   // Decisión 7 (20-nov): más altas automáticas de equipos por hora que el
   // tope; el equipo queda pendiente (realtime.ts).
   "terminal_auto_limit",
+  // Antirrobo (23-nov): devolución en efectivo alta de gerencia (sales.ts).
+  "return_cash_high",
 ];
 // Avisos que sólo ve la dueña («*»).
 export const OWNER_ONLY_ALERT_TYPES = [
@@ -110,6 +112,8 @@ export const OWNER_ONLY_ALERT_TYPES = [
   "login_unapproved_device",
   "account_locked",
   "terminal_auto_limit",
+  // Antirrobo (23-nov): avisos sobre el trabajo de gerencia; sólo la dueña.
+  "return_cash_high",
 ];
 // N-5 (auditoría 01 v2): los avisos de descuento inusual nacen al registrar la
 // venta, con la misma clave y el mismo mensaje que la evaluación periódica,

@@ -4731,6 +4731,14 @@ export function Configuration() {
     requiredNumber("lowMargin", ot("Margen bajo (%)")),
     requiredNumber("cashDifferenceLimit", ot("Alerta de diferencia en caja")),
     {
+      ...requiredNumber(
+        "returnCashAlertLimit",
+        "Alerta de devolución en efectivo de gerencia (RD$)",
+        2000,
+      ),
+      help: "Si alguien que no es la dueña devuelve en efectivo este monto o más, la dueña recibe un aviso. La devolución no se bloquea.",
+    },
+    {
       key: "receiptWidth",
       label: ot("Ancho de ticket"),
       type: "select",

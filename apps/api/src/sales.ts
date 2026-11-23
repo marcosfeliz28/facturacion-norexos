@@ -709,6 +709,7 @@ function promotionDiscount(promo: any, variant: any, qty: number) {
 
 import { cashExpected, closedCashChanged, refreshClosedCash } from "./cash";
 import { unusualDiscountAlerts } from "./alerts";
+import { antirroboLimit } from "./antirrobo";
 import { notify } from "./notifications";
 import { managerPinApproval } from "./security";
 import { drawSaleReceipt } from "./receipt-pdf";
@@ -4682,6 +4683,29 @@ export class SalesController {
           });
         }
       }
+      // Hallazgo 22 (dueña, 23-nov): quien no es la dueña («*») y devuelve en
+      // efectivo RD$ 2,000 o más (umbral returnCashAlertLimit) deja una alerta
+      // alta con la nota, la venta, el monto y su nombre. No bloquea nada.
+      if (
+        data.refundMethod === "cash" &&
+        !can(actor.permissions, "*") &&
+        d(refundAmount).gt(0) &&
+        d(refundAmount).gte(
+          antirroboLimit(settings?.data, "returnCashAlertLimit"),
+        )
+      )
+        await tx.alert.upsert({
+          where: tenantUnique("key", "return-cash:" + row.id),
+          create: {
+            key: "return-cash:" + row.id,
+            type: "return_cash_high",
+            severity: "high",
+            entityId: sale.id,
+            branchId: actor.branchId,
+            message: `Devolución en efectivo alta: ${actor.name} devolvió RD$ ${formatAmount(Number(refundAmount))} en efectivo con la nota ${row.number} de la venta ${sale.number}.`,
+          },
+          update: {},
+        });
       return safe(row, actor);
     }, MONEY_TRANSACTION);
     if (done?.id) notify(this.db, "return", done.id);

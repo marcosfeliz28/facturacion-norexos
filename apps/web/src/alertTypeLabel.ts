@@ -30,6 +30,10 @@ const BILINGUAL_ALERT_LABELS: Record<
     es: "Equipos de más",
     en: "Extra devices",
   },
+  return_cash_high: {
+    es: "Devolución en efectivo alta",
+    en: "Large cash refund",
+  },
 };
 
 // Etiquetas existentes que no forman parte de A7. Se mantienen tal como se
