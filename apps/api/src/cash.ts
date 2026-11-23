@@ -49,7 +49,7 @@ const CLOSE_ATTEMPTS_MESSAGE =
   "Ya hubo 2 intentos de cierre que no cuadraron. Para cerrar se necesita la justificación y el PIN de otra persona con permiso.";
 import { notify } from "./notifications";
 import { cashDifferenceMessage } from "./alerts";
-import { antirroboLimit } from "./antirrobo";
+import { antirroboLimit, safeAfterCommit } from "./antirrobo";
 // Aparte del import anterior de ./sales para no chocar al fusionar ramas.
 import { MONEY_TRANSACTION } from "./sales";
 import { moneyDb } from "./database-errors";
@@ -360,6 +360,38 @@ export async function closedCashChanged(
       },
       update: { status: "new" },
     });
+}
+// Hallazgo 19: cierre con total de la terminal en 0 aunque el sistema esperaba
+// tarjeta. Siempre queda una alerta alta para la dueña (se crea tras el cierre).
+export async function cardZeroCloseAlert(
+  db: any,
+  actor: Actor,
+  sessionId: string,
+  reason: string,
+) {
+  const session = await db.cashSession.findFirst({
+    where: { id: sessionId, branchId: actor.branchId },
+    select: { id: true, userId: true, branchId: true },
+  });
+  if (!session) return;
+  const cashier = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { name: true },
+  });
+  const by =
+    session.userId === actor.id ? "" : ` (cerrada por ${actor.name})`;
+  await db.alert.upsert({
+    where: tenantUnique("key", "card-zero-close:" + session.id),
+    create: {
+      key: "card-zero-close:" + session.id,
+      type: "card_zero_close",
+      severity: "high",
+      entityId: session.id,
+      branchId: session.branchId,
+      message: `Cierre con tarjeta en cero: la caja de ${cashier?.name ?? "otra persona"}${by} se cerró con el total de la terminal en cero aunque el sistema registró cobros con tarjeta. Justificación: ${reason.trim().slice(0, 200)}`,
+    },
+    update: {},
+  });
 }
 // Hallazgo 24 (dueña, 23-nov): al cerrar una caja, si los faltantes de esa
 // persona (diferencias negativas de efectivo y de tarjeta; un sobrante no
@@ -1284,6 +1316,8 @@ export class CashController {
     // Un conteo que no cuadra y no termina en cierre (sin PIN, PIN falso o
     // propio, sin justificación…) cuenta como intento fallido.
     let mismatched = false;
+    // Hallazgo 19: este cierre declaró 0 con tarjeta esperada (alerta aparte).
+    let cardZeroClose = false;
     const closing = moneyDb(this.db).$transaction(async (tx) => {
       const session = await cashLock(
         tx,
@@ -1301,30 +1335,29 @@ export class CashController {
       const settings = (
         await tx.settings.findUnique({ where: { id: actor.branchId } })
       )?.data as any;
-      // CPC-2 (dueña, 24-oct) y hallazgo 19 (dueña, 23-nov): todo cierre con
-      // pago en tarjeta (sólo tarjeta o mixta) exige el lote del verifón Y el
-      // total del cierre de la terminal, para cualquier rol y también en el
-      // cierre en nombre de otra persona. Un total en 0 no cuenta como total
-      // cuando el sistema registró tarjeta; sin tarjeta no se pide nada. El
-      // mensaje no dice cuánto esperaba el sistema (el cierre sigue ciego).
-      const cardPayments = await tx.payment.count({
-        where: {
-          cashSessionId: session.id,
-          method: "card",
-          sale: { status: "completed" },
-          status: { not: "rejected" },
-        },
-      });
-      if (cardPayments > 0) {
-        if (!input.batchNumber)
-          bad(
-            "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher).",
-          );
-        if (d(expected.card).gt(0) && !d(input.countedCard).gt(0))
-          bad(
-            "Hubo ventas con tarjeta: escribe el total del cierre de la terminal (el total que imprimió el verifón al cerrar el lote). No puede quedar en cero.",
-          );
+      // CPC-2 (dueña, 24-oct) y hallazgo 19 (dueña, 23-nov): un solo criterio,
+      // el mismo cálculo del esperado de la caja (cashExpected: mismas ventas,
+      // abonos, devoluciones y estados). Si el sistema espera tarjeta, el cierre
+      // exige el número de lote del verifón, para cualquier rol y también al
+      // cerrar la caja de otra persona. Si espera 0 (devuelta a tarjeta,
+      // anulada, sin tarjeta) no se pide lote ni total. El total de la terminal
+      // en 0 con tarjeta esperada no se bloquea (el cobro pudo anularse en el
+      // verifón y devolverse en efectivo o nota de crédito: sin salida la
+      // cajera quedaría atrapada): sigue el camino de descuadre de abajo
+      // (justificación de 10 letras y PIN de gerente; la dueña, sólo
+      // justificación) y deja siempre una alerta alta. Un lote que falta cuenta
+      // como intento fallido, y el mensaje no dice cuánto esperaba el sistema.
+      const cardExpected = d(expected.card).gt(0);
+      const cardZero = cardExpected && !d(input.countedCard).gt(0);
+      if (cardExpected && !cardZero && !input.batchNumber) {
+        mismatched =
+          (session.userId === actor.id && !can(actor.permissions, "*")) ||
+          !can(actor.permissions, "sale:manage");
+        bad(
+          "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher).",
+        );
       }
+      cardZeroClose = cardZero;
       const data = {
         countedCash: counted,
         countedCard: input.countedCard,
@@ -1546,6 +1579,10 @@ export class CashController {
         });
       throw error;
     });
+    if (cardZeroClose)
+      await safeAfterCommit("cierre con tarjeta en cero", () =>
+        cardZeroCloseAlert(this.db, actor, id, input.differenceReason),
+      );
     notify(this.db, "cash_close", closed.id);
     return closed;
   }

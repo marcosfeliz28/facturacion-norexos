@@ -100,6 +100,8 @@ export const MANUAL_ALERT_TYPES = [
   "shortfall_week",
   // Antirrobo (23-nov): gasto alto de quien no es la dueña (admin.ts).
   "expense_high",
+  // Antirrobo (23-nov): cierre con tarjeta en cero (cash.ts).
+  "card_zero_close",
 ];
 // Avisos que sólo ve la dueña («*»).
 export const OWNER_ONLY_ALERT_TYPES = [
@@ -120,6 +122,7 @@ export const OWNER_ONLY_ALERT_TYPES = [
   "return_cash_high",
   "shortfall_week",
   "expense_high",
+  "card_zero_close",
 ];
 // N-5 (auditoría 01 v2): los avisos de descuento inusual nacen al registrar la
 // venta, con la misma clave y el mismo mensaje que la evaluación periódica,

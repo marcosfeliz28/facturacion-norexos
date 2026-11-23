@@ -42,6 +42,10 @@ const BILINGUAL_ALERT_LABELS: Record<
     es: "Gasto alto",
     en: "High expense",
   },
+  card_zero_close: {
+    es: "Cierre con tarjeta en cero",
+    en: "Card close with zero",
+  },
 };
 
 // Etiquetas existentes que no forman parte de A7. Se mantienen tal como se
