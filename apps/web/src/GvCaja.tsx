@@ -7,6 +7,7 @@ import { formatMoney } from "@fitstore/shared";
 import { api, post } from "./api";
 import { QueryState, toast } from "./helpers";
 import { GvProofField } from "./GvProof";
+import { gvCloseView, type GvClosed } from "./gvCierre";
 
 type Cash = {
   id: string;
@@ -16,15 +17,6 @@ type Cash = {
   cardPayments: number;
   overdue: boolean;
   expected?: Record<string, string>;
-};
-type Closed = {
-  differences: Record<"cash" | "card" | "transfer" | "total", string>;
-  session: Record<string, string>;
-  receipts: {
-    receiptNumber: string;
-    method: string;
-    amountDop: string;
-  }[];
 };
 type Alerts = {
   cashOverdue: boolean;
@@ -56,7 +48,7 @@ export function GvCaja() {
   const [counted, setCounted] = useState({ cash: "", card: "", transfer: "" });
   const [batchProof, setBatchProof] = useState("");
   const [notes, setNotes] = useState("");
-  const [result, setResult] = useState<Closed | null>(null);
+  const [result, setResult] = useState<GvClosed | null>(null);
   const run = async (work: () => Promise<unknown>) => {
     try {
       await work();
@@ -174,7 +166,7 @@ export function GvCaja() {
               onClick={() =>
                 run(async () => {
                   setResult(
-                    await post<Closed>("/gv/cash/close", {
+                    await post<GvClosed>("/gv/cash/close", {
                       countedCash: Number(counted.cash),
                       countedCard: Number(counted.card),
                       countedTransfer: Number(counted.transfer),
@@ -193,39 +185,42 @@ export function GvCaja() {
           </>
         )}
       </div>
-      {result && (
-        <div className="gv-card">
-          <h3>Cierre hecho · {result.receipts.length} recibo(s)</h3>
-          {(
-            [
-              ["cash", "Cash"],
-              ["card", "Card"],
-              ["transfer", "Transfer"],
-            ] as const
-          ).map(([k, n]) => (
-            <p key={k}>
-              {LABEL[k]}: el sistema registró{" "}
-              {formatMoney(Number(result.session[`expected${n}`] ?? 0))} · tú
-              declaraste{" "}
-              {formatMoney(Number(result.session[`counted${n}`] ?? 0))} ·
-              diferencia {formatMoney(Number(result.differences[k]))}
-            </p>
-          ))}
-          <ul>
-            {result.receipts.map((r) => (
-              <li key={r.receiptNumber}>
-                {r.receiptNumber} · {r.method} ·{" "}
-                {formatMoney(Number(r.amountDop))}
-              </li>
-            ))}
-          </ul>
-          <p>
-            <strong>
-              Diferencia total: {formatMoney(Number(result.differences.total))}
-            </strong>
-          </p>
-        </div>
-      )}
+      {result &&
+        (() => {
+          const view = gvCloseView(result);
+          return (
+            <div className="gv-card">
+              <h3>Cierre hecho · {view.receipts.length} recibo(s)</h3>
+              {view.blind ? (
+                <p>
+                  Tu cierre quedó registrado. La dueña revisa la diferencia.
+                </p>
+              ) : (
+                view.lines.map((line) => (
+                  <p key={line.key}>
+                    {line.label}: el sistema registró{" "}
+                    {formatMoney(line.expected)} · tú declaraste{" "}
+                    {formatMoney(line.counted)} · diferencia{" "}
+                    {formatMoney(line.difference)}
+                  </p>
+                ))
+              )}
+              <ul>
+                {view.receipts.map((r) => (
+                  <li key={r.receiptNumber}>
+                    {r.receiptNumber} · {r.method} ·{" "}
+                    {formatMoney(Number(r.amountDop))}
+                  </li>
+                ))}
+              </ul>
+              {view.total !== undefined && (
+                <p>
+                  <strong>Diferencia total: {formatMoney(view.total)}</strong>
+                </p>
+              )}
+            </div>
+          );
+        })()}
     </QueryState>
   );
 }
