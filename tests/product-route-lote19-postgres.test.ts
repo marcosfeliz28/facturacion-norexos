@@ -231,7 +231,9 @@ it("rutas nuevas del lote 19-nov: medidor IA, sin costo, guía, exportación, re
       expect([403, 404], JSON.stringify(response.body)).toContain(
         response.status,
       );
-    const today = new Date().toISOString().slice(0, 10);
+    // Día del negocio (UTC−4): los reportes cuentan el día con esa hora; con la fecha UTC
+    // la prueba falla entre las 8 p. m. y la medianoche en República Dominicana.
+    const today = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
 
     // GET /api/ai/usage
     const usage = await send(
