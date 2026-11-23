@@ -152,7 +152,7 @@ Cuadrícula de métodos (`:2535-2574`). Se elige el método, se escribe el monto
    - **«Vale de caja»** (solo si ve esperados): exige nota y PIN de **otro** gerente; genera alerta alta (`apps/api/src/cash.ts:1190-1216`, `:1418-1437`).
    - **«Dólares US$»** / **«Euros €»** si hay tasa en Configuración.
    - **«Tarjeta declarada»** (obligatorio): el total que imprimió el verifón al cerrar el lote.
-   - **«Número de lote del verifón»**: obligatorio si hubo cobros con tarjeta (`cash.ts:1247-1261`).
+   - **«Número de lote del verifón»**: obligatorio si hubo cobros con tarjeta (`cash.ts:1358-1367`).
    - **«Entregado»** (efectivo que se le entrega a la dueña) y **«Dejado en caja»** (calculado; será el fondo sugerido de la próxima apertura) (`packages/shared/src/index.ts:740-753`).
    - **«Notas del cierre»**, y la casilla obligatoria «Confirmo que conté efectivo y tarjeta. Las transferencias las suma el sistema.»
 5. Botón **«Cerrar caja e imprimir cuadre»** (`Tienda.tsx:488-491`). `POST /cash-sessions/:id/close` (`cash.ts:1163`).
