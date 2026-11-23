@@ -96,7 +96,7 @@
 
 ## 10. Soporte
 
-10.1. Canal: soporte por **WhatsApp** [NÚMERO DE WHATSAPP]; el correo [CORREO DE SOPORTE] se usa para avisos y comunicaciones por escrito. Horario: **lunes a sábado, de 8:00 a. m. a 6:00 p. m.** Tiempo de respuesta: [DECISIÓN DUEÑA: tiempo de respuesta] (ver Contrato 10.2).
+10.1. Canal: soporte por **WhatsApp +1 829 610 1655**; el correo [CORREO DE SOPORTE] se usa para avisos y comunicaciones por escrito. Horario: **lunes a sábado, de 8:00 a. m. a 6:00 p. m.** Tiempo de respuesta: [DECISIÓN DUEÑA: tiempo de respuesta] (ver Contrato 10.2).
 10.2. **Acceso de soporte:** solo si el Cliente lo activa, **por 24 horas**, **solo para ver** y con bitácora visible para el Cliente. El Cliente puede cerrarlo antes.
 
 ## 11. Disponibilidad

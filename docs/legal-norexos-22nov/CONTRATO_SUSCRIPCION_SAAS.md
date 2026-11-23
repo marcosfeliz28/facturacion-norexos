@@ -49,7 +49,7 @@
 | Pro | RD$4,000 | 2 | 6 | 10 | 600 |
 | Premium | RD$7,000 | 5 | 20 | 30 | 1,500 |
 
-[DECISIÓN DUEÑA: precio de los períodos de 3, 6 y 12 meses (¿precio mensual × meses o con descuento?); ver también 4.6.]
+El precio de cada período es el precio mensual del plan por los meses del período, con el descuento de la cláusula 4.6.
 
 4.2. **ITBIS:** los precios de la cláusula 4.1 **incluyen el ITBIS**. El ITBIS se **marca (desglosa) en la factura o comprobante** que emita Norexos por cada pago; no se descuenta del precio ni se suma a él. El Proveedor emitirá el comprobante que corresponda según las normas de la DGII. [VERIFICAR con la contadora: tratamiento del ITBIS del software en la nube y comprobante que emite Norexos] [VERIFICAR: tasa vigente del ITBIS y su base legal, Código Tributario, Ley 11-92]
 
@@ -59,7 +59,7 @@
 
 4.5. **Al llegar al límite de IA,** el asistente deja de responder hasta el mes siguiente o hasta que se acredite un paquete. **El resto del Servicio (caja, ventas, inventario, reportes) sigue funcionando igual.**
 
-4.6. **Pago anual.** El pago anual es uno de los períodos que el Cliente puede elegir (cláusula 6.2). [DECISIÓN DUEÑA: el sistema contempla pago anual equivalente a 10 meses (2 gratis). Confirmar si se ofrece así y si un pago anual se reembolsa en parte al terminar antes de tiempo por decisión propia del Cliente.] Si el Cliente termina por incumplimiento grave de Norexos (cláusula 8.5) o por rechazar un cambio que le perjudica (cláusula 18.3), Norexos le reembolsa de forma prorrateada la parte pagada y no usada.
+4.6. **Períodos y descuentos.** El Cliente puede pagar por período mensual, trimestral, de 6 meses o anual (cláusula 6.2). Los períodos de 3, 6 y 12 meses llevan descuento: [DECISIÓN DUEÑA: porcentajes; hoy el sistema solo da el año a precio de 10 meses (2 gratis)]. **No hay reembolso** si el Cliente termina antes de que acabe el período pagado, sea cual sea el período (cláusula 6.5). Si el Cliente termina por incumplimiento grave de Norexos (cláusula 8.5) o por rechazar un cambio que le perjudica (cláusula 18.3), Norexos le reembolsa de forma prorrateada la parte pagada y no usada. [VERIFICAR con abogado: validez de «sin reembolso» frente a consumidores y a la Ley 358-05.]
 
 4.7. **Cambio de Plan.** Subir de Plan se aplica al acreditar el pago de la diferencia [DECISIÓN DUEÑA: prorrateo o mes completo]. Bajar de Plan se aplica desde el siguiente Período de servicio, y el Cliente debe ajustar antes sus usuarios, cajas y sucursales al nuevo límite.
 
@@ -136,7 +136,7 @@
 
 ## Cláusula 10. Soporte
 
-10.1. **Canal:** el soporte se presta por **WhatsApp** [NÚMERO DE WHATSAPP]. El correo [CORREO DE SOPORTE] se usa para avisos, referencias de pago y comunicaciones por escrito. **Horario:** lunes a sábado, de 8:00 a. m. a 6:00 p. m.
+10.1. **Canal:** el soporte se presta por **WhatsApp +1 829 610 1655**. El correo [CORREO DE SOPORTE] se usa para avisos, referencias de pago y comunicaciones por escrito. **Horario:** lunes a sábado, de 8:00 a. m. a 6:00 p. m.
 
 10.2. **Tiempos de respuesta objetivo** (primera respuesta, no solución): Servicio caído para toda la Empresa: [4 horas dentro del horario de soporte de la cláusula 10.1]; función importante falla: [1 día laborable]; consulta general: [2 días laborables]. [DECISIÓN DUEÑA: tiempos de respuesta (hoy no encontramos tiempos publicados; [VERIFICAR] con el equipo qué aplica)]
 
