@@ -61,7 +61,7 @@ import {
 } from "./password-policy";
 import { RequestRateLimitService } from "./rate-limit";
 import { applyUsdRate } from "./usd-rate";
-import { antirroboLimit } from "./antirrobo";
+import { ANTIROBO_LIMITS, antirroboLimit } from "./antirrobo";
 import { promotionCostFloor } from "./inventory";
 
 const customerSchema = z.object({
@@ -960,7 +960,7 @@ export class AdminController {
     ).data as Record<string, unknown>;
     // Instalaciones anteriores no tienen esta clave. El cliente y cualquier
     // integración reciben siempre el valor efectivo seguro, no undefined.
-    return {
+    const effective = {
       // Empresas nuevas sin estas claves mostraban «undefined%» en
       // Configuración: mismos valores que usan la caja y los reportes.
       sellerDiscountLimit: 10,
@@ -979,6 +979,12 @@ export class AdminController {
       expenseAlertLimit: antirroboLimit(data, "expenseAlertLimit"),
       requireCustomer: customerRequired(data.requireCustomer),
     };
+    // Los umbrales antirrobo (auditoría, 23-nov) solo los conoce la dueña: ni
+    // la cajera ni gerencia los reciben, tampoco los guardados en el JSON.
+    if (!can(actor.permissions, "*"))
+      for (const key of Object.keys(ANTIROBO_LIMITS))
+        delete (effective as Record<string, unknown>)[key];
+    return effective;
   }
   @Put("settings")
   @Permit("*")
