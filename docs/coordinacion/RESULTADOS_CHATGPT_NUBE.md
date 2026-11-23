@@ -1,5 +1,13 @@
 # Resultados de ChatGPT NUBE
 
+## 2026-11-22 · Inicio visual móvil
+
+- **Orden/base/rama:** orden nueva de `ORDEN_VENTA_50_MEJORAS_21NOV.md`; base `c656bdb908aa0cf8cf94fee606798e10cdb56607`; rama `chatgpt-nube/inicio-visual`.
+- **Cambio:** únicamente `apps/web/src/styles.css`: títulos menos comprimidos; cuadrícula KPI 2+1; espacio inferior con zona segura para la barra Mercancía; barra superior móvil opaca y sticky.
+- **Regresión:** cuatro contratos fallan contra la base mediante `INICIO_VISUAL_BASE_SHA` y pasan en el árbol actual. Foco Inicio/KPI/animación: 34/34; portales reales a 390 × 844: 1/1.
+- **Evidencia:** cinco capturas antes y cinco después, métricas y SHA-256 en `docs/coordinacion/evidencia-inicio-visual-22nov/`. No hay desbordamiento horizontal; el contenido final conserva 128 px + zona segura frente a la barra fija de 68 px.
+- **Control/autoauditoría:** `pnpm check` aprobó typecheck, lint, 171 archivos/1,444 pruebas y ambos builds; un archivo/10 pruebas quedaron omitidos por condiciones existentes. Se mantiene `claude/inicio-portales`; no hay TS/TSX, API, base, dinero, permisos, Render, producción ni credenciales. Push/CI final todavía pendientes.
+
 ## 2026-11-20 · reconstrucción de diseño y reportes sobre DD-06
 
 - **Base:** `nexora-cloud` `1f19e4f99588ddcd5fe2da4ae038f31d25a83e13`; se preservó `dashboardCategoryShares.ts` de Dot y no se creó `dashboardPercentages.ts`.

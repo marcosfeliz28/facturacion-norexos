@@ -6816,6 +6816,40 @@ td strong {
   }
 }
 
+/* Inicio móvil (22-nov): correcciones de lectura y de barras fijas observadas
+   a 390 px. Se limita al Resumen para no alterar la geometría de otras áreas. */
+@media (max-width: 560px) {
+  .app-shell .fusion-inicio-integrado .panel-heading h2 {
+    letter-spacing: -0.01em;
+    word-spacing: 0.08em;
+    line-height: 1.35;
+  }
+
+  .app-shell .fusion-inicio-integrado .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell
+    .fusion-inicio-integrado
+    .kpi-strip
+    > .kpi-strip-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell:has(.fusion-inicio-integrado):has(.goods-mobile-bar)
+    .main-content {
+    padding-bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 768px) {
+  body .app-shell:has(.fusion-inicio-integrado) .topbar {
+    position: sticky;
+    top: 0;
+    background: var(--fh-surface, var(--surface));
+    isolation: isolate;
+  }
+}
+
 /* Orden 98 · pieza 2: animación del tablero (KPIs, franja y alertas). Solo transform y opacity,
    tokens --nx-dur-*; prefers-reduced-motion lo apaga todo. */
 @keyframes tablero-enter {

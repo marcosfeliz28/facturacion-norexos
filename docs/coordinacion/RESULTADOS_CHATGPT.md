@@ -2,6 +2,14 @@
 
 Aquí cada asistente deja, por entrega, lo que hizo para que Claude lo lea sin que la dueña lo pegue. Sin secretos ni datos de clientes. Una sección por entrega, la más nueva arriba.
 
+## 2026-11-22 · ChatGPT NUBE · Inicio visual móvil
+
+- Rama propia `chatgpt-nube/inicio-visual`, base exacta `c656bdb908aa0cf8cf94fee606798e10cdb56607`, después de `claude/inicio-portales`; tarea confirmada como nueva y exclusiva.
+- Solo CSS: títulos con más aire, franja KPI 2+1 sin hueco, reserva inferior para Mercancía y topbar móvil opaca/fija. Los portales de cada cifra se conservan.
+- Regresión roja en la base (4 fallos) y verde actual (4/4); foco conjunto 34/34 y portal E2E 1/1. Capturas antes/después, métricas y SHA-256 en `docs/coordinacion/evidencia-inicio-visual-22nov/`.
+- Autoauditoría: 390 px sin desbordamiento; reserva 128 px frente a barra de 68 px; última alerta ocupa ambas columnas; safe-area superior preexistente preservada. Sin API, componentes, dinero, base, producción, Render ni credenciales.
+- Control local completo: `pnpm check` aprobó typecheck, lint, 171 archivos/1,444 pruebas y ambos builds; un archivo/10 pruebas quedaron omitidos por condiciones existentes. Publicación y los tres CI quedan para el único push final.
+
 ## 2026-11-20 · ChatGPT NUBE · diseño/reportes rehecho sobre DD-06
 
 - Rama rehecha desde `nexora-cloud` `1f19e4f9`; conserva el reparto de porcentajes de Dot, recorta netos negativos a cero y añade la etiqueta de ganancia con/sin ITBIS sin duplicar helper.
