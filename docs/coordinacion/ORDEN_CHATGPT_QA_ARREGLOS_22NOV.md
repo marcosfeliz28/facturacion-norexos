@@ -32,3 +32,10 @@ Accesibilidad: en el tablero ejecutivo, la tarjeta-portal contiene el botón «P
 - **#13** Producto con precio 0: válido o bloqueado.
 
 Al terminar, deja en `docs/coordinacion/` un archivo `ENTREGA_QA_ARREGLOS.md` con el SHA de cada commit, el hallazgo que arregla y la prueba que lo cubre.
+
+## ACTUALIZACIÓN 23-nov (decisiones de Marcos): manda sobre lo de arriba
+Ver `docs/coordinacion/DECISIONES_MARCOS_23NOV.md`.
+- **Claude nube hace** y tú **no tocas**: #5 (solo etiqueta), #19, #22, #24, #27. Quedan pendientes de OK de Marcos y tampoco los tocas: #20, #23, #25, #26.
+- **#13 cerrado**: el precio 0 se permite (por diseño).
+- **Sigues con**: #4, #6, #1, #9, #2, #3, #7, #8, #10, #11, #12, #14, #15, #16, #17, #21, #28, el texto interno de NCF y los textos de /venta/ de la sección «Textos de /venta/» de `DECISIONES_MARCOS_23NOV.md`.
+- Antes de nada, mezcla `origin/producto-nexora` (c62701c5, arreglo de la prueba por fecha UTC) en tus ramas.
