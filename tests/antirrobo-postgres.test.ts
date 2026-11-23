@@ -4,6 +4,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { returnCashAlerts } from "../apps/api/src/antirrobo";
+import { tenantScope } from "../apps/api/src/tenant-context";
 import { startProductApp, TENANT } from "./setup/product-pg-app";
 
 const root = resolve(import.meta.dirname, "..");
@@ -1120,6 +1122,95 @@ describe("Hallazgo 22 · devoluciones en efectivo acumuladas por venta", () => {
         sale.body.id,
       ),
     ).toHaveLength(0);
+  });
+});
+
+// 2.ª auditoría · la alerta acumulada por venta respeta lo que la dueña resolvió.
+describe("Hallazgo 22 · alerta acumulada por venta: estado y duplicados", () => {
+  const setLimit = async (limit: number) => {
+    const settings = (await t.get("/settings")).body;
+    const r = await t.http
+      .put("/api/settings")
+      .set("Authorization", t.token)
+      .send({ ...settings, returnCashAlertLimit: limit });
+    expect(r.status, JSON.stringify(r.body)).toBe(200);
+  };
+  async function saleOf(variant: 1 | 4, qty: number) {
+    const sellerCash = await cashWith(SELLER, []);
+    const sale = await as(SELLER, "/sales", {
+      offlineUuid: randomUUID(),
+      customerId: CUSTOMER,
+      cashSessionId: sellerCash,
+      items: [{ variantId: id(910 + variant), qty }],
+      payments: [{ method: "cash", amount: PRICE[variant] * qty }],
+    });
+    expect(sale.status, JSON.stringify(sale.body)).toBe(201);
+    const refundCash = await cashWith(MANAGER, [], 100000);
+    const partial = () =>
+      as(MANAGER, "/returns", {
+        operationId: randomUUID(),
+        saleId: sale.body.id,
+        cashSessionId: refundCash,
+        reason: "Devolución parcial",
+        refundMethod: "cash",
+        items: [{ saleItemId: sale.body.items[0].id, qty: 1, restock: true }],
+      });
+    const perSale = () =>
+      t.q(
+        `SELECT * FROM "Alert" WHERE key=$1`,
+        "return-cash-sale:" + sale.body.id,
+      );
+    return { sale: sale.body, partial, perSale };
+  }
+  const resolve = (alertId: string) =>
+    t.http
+      .patch("/api/alerts/" + alertId)
+      .set("Authorization", t.token)
+      .send({ status: "resolved" });
+
+  it("una alerta resuelta no se reabre al actualizar sin que el monto suba; si el monto sube, vuelve a «nueva»", async () => {
+    await setLimit(2000);
+    const x = await saleOf(4, 4);
+    for (let k = 0; k < 2; k++) expect((await x.partial()).status).toBe(201);
+    let [alert] = await x.perSale();
+    expect((await resolve(alert.id)).status).toBe(200);
+    // Misma suma otra vez (p. ej. el aviso se recalcula): sigue resuelta.
+    await tenantScope.run({ tenantId: TENANT }, () =>
+      returnCashAlerts(
+        t.db,
+        { id: MANAGER, name: "Gerente Uno", branchId: "main" },
+        {
+          returnId: id(1),
+          number: "NC-X",
+          saleId: x.sale.id,
+          saleNumber: x.sale.number,
+          amount: 1900,
+          limit: 2000,
+        },
+      ),
+    );
+    [alert] = await x.perSale();
+    expect(alert.status).toBe("resolved");
+    expect(alert.message).toContain("3,800.00");
+    // Una nota nueva sube el acumulado: se reabre con el monto nuevo.
+    expect((await x.partial()).status).toBe(201);
+    [alert] = await x.perSale();
+    expect(alert.status).toBe("new");
+    expect(alert.message).toContain("5,700.00");
+  });
+
+  it("si cada nota ya avisó por sí sola no se crea la alerta acumulada", async () => {
+    await setLimit(1000);
+    const x = await saleOf(1, 3);
+    for (let k = 0; k < 3; k++) expect((await x.partial()).status).toBe(201);
+    expect(await x.perSale()).toHaveLength(0);
+    expect(
+      await t.q(
+        `SELECT 1 FROM "Alert" WHERE type='return_cash_high' AND "entityId"=$1`,
+        x.sale.id,
+      ),
+    ).toHaveLength(3);
+    await setLimit(2000);
   });
 });
 

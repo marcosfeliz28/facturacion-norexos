@@ -97,18 +97,36 @@ export async function returnCashAlerts(
     d(0),
   );
   if (staff.length < 2 || total.lt(info.limit)) return;
+  // Si cada nota ya avisó por sí sola, el acumulado no agrega nada.
+  if (staff.every((r: any) => d(r.refundAmount ?? 0).gte(info.limit))) return;
   const message = `Devoluciones en efectivo acumuladas: la venta ${info.saleNumber} suma RD$ ${formatAmount(Number(total))} devueltos en efectivo en ${staff.length} notas por personal sin permiso de dueña (última: ${info.number}, ${actor.name}).`;
-  await db.alert.upsert({
-    where: tenantUnique("key", "return-cash-sale:" + info.saleId),
-    create: {
-      key: "return-cash-sale:" + info.saleId,
-      type: "return_cash_high",
-      severity: "high",
-      entityId: info.saleId,
-      branchId: actor.branchId,
+  const key = "return-cash-sale:" + info.saleId;
+  const found = await db.alert.findUnique({ where: tenantUnique("key", key) });
+  if (!found) {
+    await db.alert.create({
+      data: {
+        tenantId: currentTenantId(),
+        key,
+        type: "return_cash_high",
+        severity: "high",
+        entityId: info.saleId,
+        branchId: actor.branchId,
+        message,
+      },
+    });
+    return;
+  }
+  // Una alerta que la dueña ya vio o resolvió NO se reabre por actualizarla:
+  // solo se pone al día el mensaje (con el monto). Vuelve a «nueva» únicamente
+  // si el acumulado sube respecto al que ella ya había visto.
+  const before = /RD\$ ([\d,]+\.\d{2}) devueltos/.exec(found.message);
+  const seen = before ? Number(before[1].replace(/,/g, "")) : 0;
+  await db.alert.update({
+    where: { id: found.id },
+    data: {
       message,
+      ...(found.status !== "new" && total.gt(seen) ? { status: "new" } : {}),
     },
-    update: { message, status: "new" },
   });
 }
 
