@@ -96,6 +96,8 @@ export const MANUAL_ALERT_TYPES = [
   "terminal_auto_limit",
   // Antirrobo (23-nov): devolución en efectivo alta de gerencia (sales.ts).
   "return_cash_high",
+  // Antirrobo (23-nov): faltantes acumulados de una persona en 7 días (cash.ts).
+  "shortfall_week",
 ];
 // Avisos que sólo ve la dueña («*»).
 export const OWNER_ONLY_ALERT_TYPES = [
@@ -114,6 +116,7 @@ export const OWNER_ONLY_ALERT_TYPES = [
   "terminal_auto_limit",
   // Antirrobo (23-nov): avisos sobre el trabajo de gerencia; sólo la dueña.
   "return_cash_high",
+  "shortfall_week",
 ];
 // N-5 (auditoría 01 v2): los avisos de descuento inusual nacen al registrar la
 // venta, con la misma clave y el mismo mensaje que la evaluación periódica,

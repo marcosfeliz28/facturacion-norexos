@@ -4739,6 +4739,14 @@ export function Configuration() {
       help: "Si alguien que no es la dueña devuelve en efectivo este monto o más, la dueña recibe un aviso. La devolución no se bloquea.",
     },
     {
+      ...requiredNumber(
+        "shortfallWeekLimit",
+        "Alerta de faltantes de una persona en 7 días (RD$)",
+        500,
+      ),
+      help: "Suma de los faltantes de caja (efectivo y tarjeta) de una misma persona en los últimos 7 días. Al llegar a este monto, la dueña recibe un aviso. El cierre no se bloquea.",
+    },
+    {
       key: "receiptWidth",
       label: ot("Ancho de ticket"),
       type: "select",

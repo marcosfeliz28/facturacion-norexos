@@ -34,6 +34,10 @@ const BILINGUAL_ALERT_LABELS: Record<
     es: "Devolución en efectivo alta",
     en: "Large cash refund",
   },
+  shortfall_week: {
+    es: "Faltantes acumulados",
+    en: "Accumulated shortfalls",
+  },
 };
 
 // Etiquetas existentes que no forman parte de A7. Se mantienen tal como se

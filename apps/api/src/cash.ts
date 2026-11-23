@@ -49,6 +49,7 @@ const CLOSE_ATTEMPTS_MESSAGE =
   "Ya hubo 2 intentos de cierre que no cuadraron. Para cerrar se necesita la justificación y el PIN de otra persona con permiso.";
 import { notify } from "./notifications";
 import { cashDifferenceMessage } from "./alerts";
+import { antirroboLimit } from "./antirrobo";
 // Aparte del import anterior de ./sales para no chocar al fusionar ramas.
 import { MONEY_TRANSACTION } from "./sales";
 import { moneyDb } from "./database-errors";
@@ -359,6 +360,65 @@ export async function closedCashChanged(
       },
       update: { status: "new" },
     });
+}
+// Hallazgo 24 (dueña, 23-nov): al cerrar una caja, si los faltantes de esa
+// persona (diferencias negativas de efectivo y de tarjeta; un sobrante no
+// compensa) en los últimos 7 días llegan a `shortfallWeekLimit` (RD$ 500 por
+// defecto), alerta alta para la dueña. Sólo cuando ESTE cierre tiene faltante:
+// un cierre limpio no repite el aviso de faltantes anteriores. La clave es la
+// de la caja que cierra: reintentar el mismo cierre no duplica la alerta. No
+// bloquea el cierre. El mensaje trae montos de faltantes, nunca lo esperado.
+export async function shortfallWeekAlert(
+  tx: any,
+  session: { id: string; userId: string; branchId: string },
+  closed: { differenceCash: unknown; differenceCard: unknown },
+  settings: unknown,
+) {
+  const short = (value: unknown) =>
+    d(value as any).lt(0) ? d(value as any).neg() : d(0);
+  const shortOf = (r: { differenceCash: unknown; differenceCard: unknown }) =>
+    short(r.differenceCash).plus(short(r.differenceCard));
+  if (!shortOf(closed).gt(0)) return;
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const rows = await tx.cashSession.findMany({
+    where: {
+      branchId: session.branchId,
+      userId: session.userId,
+      closedAt: { gte: since },
+    },
+    select: { differenceCash: true, differenceCard: true },
+  });
+  const cash = rows.reduce(
+    (a: any, r: any) => a.plus(short(r.differenceCash)),
+    d(0),
+  );
+  const card = rows.reduce(
+    (a: any, r: any) => a.plus(short(r.differenceCard)),
+    d(0),
+  );
+  const total = cash.plus(card);
+  const limit = antirroboLimit(settings, "shortfallWeekLimit");
+  if (total.lt(limit)) return;
+  const person = await tx.user.findUnique({
+    where: { id: session.userId },
+    select: { name: true },
+  });
+  const count = rows.filter((r: any) => shortOf(r).gt(0)).length;
+  await tx.alert.upsert({
+    where: tenantUnique("key", "shortfall-week:" + session.id),
+    create: {
+      key: "shortfall-week:" + session.id,
+      type: "shortfall_week",
+      severity: "high",
+      entityId: session.id,
+      branchId: session.branchId,
+      message:
+        `Faltantes acumulados: ${person?.name ?? "una persona"} suma RD$ ${formatAmount(Number(total))} de faltante en los últimos 7 días ` +
+        `(efectivo RD$ ${formatAmount(Number(cash))}, tarjeta RD$ ${formatAmount(Number(card))}) en ${count} ${count === 1 ? "cierre" : "cierres"}; ` +
+        `el aviso salta desde RD$ ${formatAmount(limit)}.`,
+    },
+    update: {},
+  });
 }
 const sumOf = (rows: { amount: unknown }[]) =>
   money(rows.reduce((a, r) => a.plus(r.amount as any), d(0)));
@@ -1415,6 +1475,7 @@ export class CashController {
         usdOff
       )
         await audit(tx, actor, "close_difference", "cash", id, session, row);
+      await shortfallWeekAlert(tx, session, row, settings);
       if (d(input.vouchers).gt(0)) {
         const approver = voucherApprovedBy
           ? await tx.user.findUnique({
