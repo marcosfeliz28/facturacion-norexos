@@ -1340,28 +1340,38 @@ export class CashController {
       const settings = (
         await tx.settings.findUnique({ where: { id: actor.branchId } })
       )?.data as any;
-      // CPC-2 (dueña, 24-oct) y hallazgo 19 (dueña, 23-nov): un solo criterio,
-      // el mismo cálculo del esperado de la caja (cashExpected: mismas ventas,
-      // abonos, devoluciones y estados). Si el sistema espera tarjeta, el cierre
-      // exige el número de lote del verifón, para cualquier rol y también al
-      // cerrar la caja de otra persona. Si espera 0 (devuelta a tarjeta,
-      // anulada, sin tarjeta) no se pide lote ni total. El total de la terminal
-      // en 0 con tarjeta esperada no se bloquea (el cobro pudo anularse en el
-      // verifón y devolverse en efectivo o nota de crédito: sin salida la
-      // cajera quedaría atrapada): sigue el camino de descuadre de abajo
-      // (justificación de 10 letras y PIN de gerente; la dueña, sólo
-      // justificación) y deja siempre una alerta alta. Un lote que falta cuenta
-      // como intento fallido, y el mensaje no dice cuánto esperaba el sistema.
-      const cardExpected = d(expected.card).gt(0);
-      const cardZero = cardExpected && !d(input.countedCard).gt(0);
-      if (cardExpected && !cardZero && !input.batchNumber) {
-        mismatched =
-          (session.userId === actor.id && !can(actor.permissions, "*")) ||
-          !can(actor.permissions, "sale:manage");
-        bad(
-          "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher).",
-        );
+      // CPC-2 (dueña, 24-oct) y hallazgo 19 (dueña, 23-nov): todo cierre de una
+      // caja que tuvo pagos con tarjeta (venta sola o mixta, cuente o no al
+      // esperado neto: devuelta, anulada en el verifón…) exige el número de lote,
+      // para cualquier rol y también al cerrar la caja de otra persona. El
+      // mensaje es el mismo siempre y no depende del esperado. Si el verifón
+      // anuló el cobro y no hay lote, se escribe «SIN LOTE» y se justifica (más
+      // abajo). Un lote que falta cuenta como intento fallido.
+      if (!input.batchNumber) {
+        const cardPayments = await tx.payment.count({
+          where: {
+            cashSessionId: session.id,
+            method: "card",
+            sale: { status: "completed" },
+            status: { not: "rejected" },
+          },
+        });
+        if (cardPayments > 0) {
+          mismatched =
+            (session.userId === actor.id && !can(actor.permissions, "*")) ||
+            !can(actor.permissions, "sale:manage");
+          bad(
+            "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher). Si el verifón anuló el cobro y no hay lote, escribe SIN LOTE y justifica qué pasó.",
+          );
+        }
       }
+      // Un total de la terminal en 0 con tarjeta esperada no se bloquea (el
+      // cobro pudo anularse en el verifón y devolverse en efectivo o con nota de
+      // crédito: sin salida la cajera quedaría atrapada): sigue el camino de
+      // descuadre de siempre (justificación de 10 letras y PIN de gerente; la
+      // dueña, sólo justificación), sin mensajes que dependan del esperado, y
+      // queda marcado en el cierre (closeDetails.cardZeroClose) y con alerta.
+      const cardZero = d(expected.card).gt(0) && !d(input.countedCard).gt(0);
       cardZeroClose = cardZero;
       const data = {
         countedCash: counted,
@@ -1457,6 +1467,23 @@ export class CashController {
         );
       if (anyOff || guessed)
         (data.closeDetails as any).differenceReason = input.differenceReason;
+      // «SIN LOTE» (el verifón anuló el cobro): siempre con justificación.
+      if (
+        /^sin\s+lote$/i.test(input.batchNumber.trim()) &&
+        input.differenceReason.replace(/\s/g, "").length < 10
+      )
+        bad(
+          "Escribiste SIN LOTE: justifica qué pasó con el cobro del verifón (mínimo 10 letras).",
+        );
+      // Garantizado en la propia transacción del cierre: aunque la alerta falle
+      // después, el cierre queda marcado y se puede reconstruir quién lo
+      // justificó y quién lo aprobó.
+      if (cardZero)
+        (data.closeDetails as any).cardZeroClose = {
+          justifiedBy: { id: actor.id, name: actor.name },
+          approvedBy: (data.closeDetails as any).cardApprovedBy ?? null,
+          reason: input.differenceReason.trim().slice(0, 500),
+        };
       if (
         cashCloseRequiresNote(
           actor,
