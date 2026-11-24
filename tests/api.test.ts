@@ -8145,7 +8145,7 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
     });
     expect(report.title).toBe("REPORTE DE LA VENTA DIARIA DE USUARIO");
     expect(report.note).toBe(
-      "Verificar si los totales tienen descuentos aplicados",
+      "Verificar si los totales tienen descuentos aplicados. Cifras netas de devoluciones",
     );
     expect(report.user).toMatchObject({
       id: cashier.id,

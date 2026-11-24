@@ -7,7 +7,13 @@ import { local, num, pct, utc, type Range, type ReportDef } from "./base";
 // (precio − costo)/precio sin restar ITBIS.
 const line = Prisma.sql`i."lineTotal"*(1-i."returnedQty"/i.qty)`;
 const units = Prisma.sql`(i.qty-i."returnedQty")`;
-const cost = Prisma.sql`(i.qty-i."returnedQty")*i."unitCost"`;
+// Costo neto como el panel (Sale.costTotal − SaleReturn.costTotal): lo que se
+// devolvió al stock vendible sale del costo, pero la merma no. Por eso a las
+// unidades que siguen vendidas se suma el costo de la merma de cada línea,
+// leído de las partes de sus devoluciones (SaleReturn.items, campo wasteCost).
+// Una parte antigua sin wasteCost se valora como qty × costo unitario.
+const wasteCost = Prisma.sql`COALESCE((SELECT SUM(CASE WHEN part->>'restock' = 'true' THEN 0 WHEN part ? 'wasteCost' THEN (part->>'wasteCost')::numeric ELSE (part->>'qty')::numeric * i."unitCost" END) FROM "SaleReturn" r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items::jsonb) = 'array' THEN r.items::jsonb ELSE '[]'::jsonb END) AS part WHERE r."saleId" = i."saleId" AND part->>'saleItemId' = i.id::text), 0)`;
+const cost = Prisma.sql`((i.qty-i."returnedQty")*i."unitCost" + ${wasteCost})`;
 // GV es otra empresa: fuera de Macgen salvo en «por empresa», que la muestra aparte.
 const sold = (actor: Actor, range: Range, withGv = false) =>
   Prisma.sql`FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" LEFT JOIN "User" u ON u.id=s."sellerId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND s."createdAt">=${utc(range.gte)} AND s."createdAt"<=${utc(range.lte)}${withGv ? Prisma.empty : Prisma.sql` AND ${saleNotGvSql()}`}`;
@@ -160,3 +166,7 @@ export const margen: Record<string, ReportDef> = {
       }),
   },
 };
+
+// Mismas cifras que el panel: venta y costo netos de devoluciones. El título
+// sale también en la exportación, así que la aclaración viaja con el reporte.
+for (const def of Object.values(margen)) def.title += " (neto de devoluciones)";

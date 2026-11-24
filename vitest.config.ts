@@ -46,6 +46,7 @@ export default defineConfig({
       "tests/credit-allocation.test.ts",
       "tests/income-day.test.ts",
       "tests/reportes-textos.test.ts",
+      "tests/reportes-merma-costo.test.ts",
       "tests/reports-screen-presentation.test.ts",
       "tests/purchases-history-error.test.ts",
       "tests/password-confirmation-inline.test.ts",
