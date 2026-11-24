@@ -1,5 +1,13 @@
 import { HttpException } from "@nestjs/common";
 import { currentTenantId } from "./tenant-context";
+import {
+  LICENSE_LIMIT_CODE,
+  licenseLimitMessage,
+  localLicense,
+  perpetualLimits,
+  type LicenseLimitResource,
+  type LocalLicense,
+} from "./local-license";
 
 // Precios de la dueña (25-oct). Pago anual = 10 meses (2 gratis).
 export const BILLING_PLANS = {
@@ -26,6 +34,15 @@ type QuotaDb = {
 
 /** Must run inside the same transaction as the create/approval it protects. */
 export async function enforcePlanQuota(
+  tx: QuotaDb,
+  resource: "users" | "boxes" | "cashBoxes" | "branches",
+  newBranch?: string,
+) {
+  await enforceCloudPlanQuota(tx, resource, newBranch);
+  await enforceLicenseLimit(tx as LicenseDb, resource, newBranch);
+}
+
+async function enforceCloudPlanQuota(
   tx: QuotaDb,
   resource: "users" | "boxes" | "cashBoxes" | "branches",
   newBranch?: string,
@@ -60,4 +77,37 @@ export async function enforcePlanQuota(
     if (newBranch && !branches.has(newBranch) && branches.size >= plan.branches)
       throw new HttpException(`El plan ${plan.label} permite ${plan.branches} sucursales.`, 409);
   }
+}
+
+type LicenseDb = {
+  user: { count(args: unknown): Promise<number> };
+  terminal: { count(args: unknown): Promise<number> };
+  branch: { findMany(args: unknown): Promise<{ id: string }[]> };
+};
+/** Uso actual de la licencia de pago único (mismo criterio que los cupos del plan). */
+export async function licenseUsage(tx: LicenseDb) {
+  const users = await tx.user.count({ where: { active: true, role: { name: { not: "support" } } } });
+  const boxes = await tx.terminal.count({ where: { approvedAt: { not: null }, revokedAt: null } });
+  const rows = await tx.branch.findMany({ where: { active: true }, select: { id: true } });
+  const branchIds = [...new Set(["main", ...rows.map((row) => row.id)])];
+  return { users, boxes, branches: branchIds.length, branchIds };
+}
+/**
+ * Altas que la licencia de pago único limita: usuarios activos, cajas (equipos
+ * aprobados) y sucursales. Sin `newBranch` se trata como alta de sucursal nueva;
+ * con uno ya existente no cuenta. Sin licencia v3 no hace nada.
+ */
+export async function enforceLicenseLimit(
+  tx: LicenseDb,
+  resource: "users" | "boxes" | "cashBoxes" | "branches",
+  newBranch?: string,
+  license: LocalLicense | undefined = localLicense(),
+) {
+  if (resource === "cashBoxes") return;
+  const limits = perpetualLimits(license);
+  if (!limits) return;
+  const usage = await licenseUsage(tx);
+  if (resource === "branches" && newBranch && usage.branchIds.includes(newBranch)) return;
+  const message = licenseLimitMessage(limits, resource as LicenseLimitResource, usage[resource]);
+  if (message) throw new HttpException({ message, code: LICENSE_LIMIT_CODE }, 409);
 }

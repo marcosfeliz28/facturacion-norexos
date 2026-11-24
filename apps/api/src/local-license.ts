@@ -399,6 +399,37 @@ export class LocalLicense {
   }
 }
 
+export type LicenseLimitResource = keyof PerpetualClaims["limits"];
+export const LICENSE_LIMIT_CODE = "LICENSE_LIMIT";
+const LIMIT_NOUNS: Record<LicenseLimitResource, [string, string]> = {
+  users: ["usuario activo", "usuarios activos"],
+  boxes: ["caja", "cajas"],
+  branches: ["sucursal", "sucursales"],
+};
+/** Límites de la licencia de pago único mientras la caja puede escribir; si no, undefined. */
+export function perpetualLimits(
+  license: LocalLicense | undefined,
+  now?: number,
+): PerpetualClaims["limits"] | undefined {
+  if (!license) return undefined;
+  const state = license.state(now);
+  return state.mode === "write" && state.perpetual ? state.limits : undefined;
+}
+/**
+ * Mensaje en español si una alta más dejaría el uso por encima del límite
+ * (`current` es el uso antes del alta). Solo frena altas: lo ya existente sigue.
+ */
+export function licenseLimitMessage(
+  limits: PerpetualClaims["limits"] | undefined,
+  resource: LicenseLimitResource,
+  current: number,
+): string | undefined {
+  if (!limits || current < limits[resource]) return undefined;
+  const n = limits[resource];
+  const [singular, plural] = LIMIT_NOUNS[resource];
+  return `Tu licencia permite hasta ${n} ${n === 1 ? singular : plural}. Actualiza el plan o libera una que ya no uses.`;
+}
+
 let configured: LocalLicense | undefined;
 export function localLicense() {
   if (configured) return configured;

@@ -22,7 +22,11 @@ import {
   sameName,
   uuid,
 } from "./common";
-import { BILLING_PLANS, billingPlan } from "./billing-plans";
+import {
+  BILLING_PLANS,
+  billingPlan,
+  enforceLicenseLimit,
+} from "./billing-plans";
 import { currentTenantId, tenantUnique } from "./tenant-context";
 
 // Sucursales (orden de la dueña, 19-nov). Diseño: docs/coordinacion/SUCURSALES_19NOV.md.
@@ -63,6 +67,8 @@ export class BranchesController {
   // Mismo candado que enforcePlanQuota: altas de usuarios, equipos y
   // sucursales de una empresa no se cruzan.
   private async assertBranchQuota(tx: any) {
+    // Sin newBranch: alta de sucursal nueva (licencia de pago único).
+    await enforceLicenseLimit(tx, "branches");
     if (process.env.PRODUCT_TENANCY !== "required") return;
     const tenantId = currentTenantId();
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${`plan:${tenantId}`}))::text`;

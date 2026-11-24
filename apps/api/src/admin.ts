@@ -1,5 +1,6 @@
 import { tenantUnique } from "./tenant-context";
-import { enforcePlanQuota } from "./billing-plans";
+import { enforcePlanQuota, licenseUsage } from "./billing-plans";
+import { localLicense, perpetualLimits } from "./local-license";
 import {
   Body,
   Controller,
@@ -1258,6 +1259,17 @@ export class AdminController {
       },
     });
     if (used) bad(`El número de cajero ${value} ya lo tiene ${used.name}.`);
+  }
+  // Límites de la licencia de pago único y uso actual, para la pantalla «Licencia».
+  @Get("local-license/usage")
+  @Permit("*")
+  @Header("Cache-Control", "no-store")
+  async licenseUsageReport() {
+    const usage = await licenseUsage(this.db as any);
+    return {
+      limits: perpetualLimits(localLicense()) ?? null,
+      usage: { users: usage.users, boxes: usage.boxes, branches: usage.branches },
+    };
   }
   @Post("users")
   @Permit("*")

@@ -48,10 +48,16 @@ node instalador/tools/licencia-emitir.mjs --key RUTA/privada.pem \
 
 El resultado es un texto largo que el cliente pega en la pantalla de activación. Para anular una licencia (fraude, equipo clonado) se emite otra más nueva con `--revoked`; el equipo la aplica la próxima vez que la reciba. Renovar el soporte es emitir otra con una `supportUntil` mayor.
 
+### Límites que cumple la API (licencia de pago único)
+
+- Solo frenan altas nuevas, con 409 y código `LICENSE_LIMIT`: crear o reactivar un usuario activo (`users`), aprobar un equipo nuevo como caja (`boxes`) y crear una sucursal (`branches`). La sucursal principal cuenta. Una sucursal ya existente no cuenta como alta.
+- Nunca frenan vender, cobrar, cerrar caja ni la sincronización de ventas, aunque el uso ya supere el límite o el soporte haya vencido.
+- Sin licencia v3 (nube, v2 o ninguna) no cambia nada.
+- `GET /api/local-license/usage` devuelve `limits` (o `null`) y `usage` (`users`, `boxes`, `branches`) para la pantalla. `GET /api/local-license/status` ya trae los límites.
+
 ### Pendiente de esta versión (no se vende el instalado hasta cerrarlo)
 
 1. Pantalla «Licencia» en la web (mostrar los datos del equipo, pegar la licencia y mostrar el estado del soporte). La diseña ChatGPT.
-2. Que los límites `branches`, `boxes` y `users` los haga cumplir la API local (hoy el servidor local solo los guarda y los muestra).
-3. Registro de licencias emitidas y revocaciones (quién, cuándo, a qué equipo) y rotación de la clave de emisión.
-4. Cada equipo se identifica por `MachineGuid`; clonar la imagen de la máquina lo copia. Es un riesgo conocido, mitigable con revocación.
-5. Respaldo diario fuera de la PC con alerta a las 48 h, firma del instalador y pruebas en Windows 10 y 11 limpios.
+2. Registro de licencias emitidas y revocaciones (quién, cuándo, a qué equipo) y rotación de la clave de emisión.
+3. Cada equipo se identifica por `MachineGuid`; clonar la imagen de la máquina lo copia. Es un riesgo conocido, mitigable con revocación.
+4. Respaldo diario fuera de la PC con alerta a las 48 h, firma del instalador y pruebas en Windows 10 y 11 limpios.
