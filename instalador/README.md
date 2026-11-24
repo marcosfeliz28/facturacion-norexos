@@ -105,3 +105,21 @@ Grupo Macgen:
    DigiCert KeyLocker): en ese caso el paso usa su herramienta en vez del `.pfx`.
 4. La prueba `tests/cloud-deploy.test.ts` exige hoy «sin secretos ni
    signtool»: actualizarla en el mismo cambio.
+
+## Respaldo externo (USB, OneDrive o red)
+
+1. El respaldo diario de las 2:00 am (`Backup-FitStore.ps1`) sigue creando el `.dump` local y lo valida con PostgreSQL.
+2. Si `state.json` (en `%ProgramData%\FitStore POS`) tiene la clave `backupExternalDir`, ese mismo día se copia el `.dump` a esa carpeta.
+3. La copia se da por buena solo si su tamaño en bytes es igual al del original; si no, se registra un AVISO en el log.
+4. Tras una copia verificada se escribe `respaldo-externo.json` (`lastOkAt`, `bytes`, `file`) en el directorio persistente de la licencia.
+5. Para activarlo, agregue a `state.json` la ruta, por ejemplo `"backupExternalDir": "E:\\Respaldos FitStore"`, y espere al siguiente respaldo.
+6. `GET /api/local-license/usage` devuelve `backupAlert: true` si no hay copia externa verificada en las últimas 48 h o nunca la hubo.
+7. `backupAlert` solo informa: no bloquea ventas, cobros ni cierres de caja.
+8. Solo en instalaciones locales (`PRODUCT_LOCAL_LICENSE_DIR` definido); en la nube siempre es `false`.
+9. La retención de 30 días no borra las copias de la carpeta externa; esa limpieza queda a cargo de quien administre la carpeta.
+10. Una copia en el mismo equipo no protege contra robo o fallo del disco: use USB, OneDrive o red.
+11. Si `backupExternalDir` no existe o no hay permiso de escritura, la copia falla sin detener el respaldo local.
+12. Verifique con `respaldo-externo.json` y la fecha de su archivo `.dump` en la carpeta externa.
+13. Lógica pura y pruebas: `apps/api/src/respaldo-externo.ts` y `tests/respaldo-externo.test.ts`.
+14. Pendiente: no existe todavía una pantalla de ajustes para `backupExternalDir`; se configura en `state.json`.
+15. Pendiente: la alerta no se muestra aún en la interfaz (`Management.tsx` queda fuera de este cambio).

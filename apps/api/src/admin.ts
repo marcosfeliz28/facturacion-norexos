@@ -2,6 +2,10 @@ import { tenantUnique } from "./tenant-context";
 import { enforcePlanQuota, licenseUsage } from "./billing-plans";
 import { localLicense, perpetualLimits } from "./local-license";
 import {
+  alertaRespaldoExterno,
+  leerEstadoRespaldoExterno,
+} from "./respaldo-externo";
+import {
   Body,
   Controller,
   Get,
@@ -1266,9 +1270,14 @@ export class AdminController {
   @Header("Cache-Control", "no-store")
   async licenseUsageReport() {
     const usage = await licenseUsage(this.db as any);
+    const dir = process.env.PRODUCT_LOCAL_LICENSE_DIR;
     return {
       limits: perpetualLimits(localLicense()) ?? null,
       usage: { users: usage.users, boxes: usage.boxes, branches: usage.branches },
+      // Solo en instalaciones locales: el respaldo externo no aplica a la nube.
+      backupAlert: dir
+        ? alertaRespaldoExterno(leerEstadoRespaldoExterno(dir)?.lastOkAt, new Date())
+        : false,
     };
   }
   @Post("users")

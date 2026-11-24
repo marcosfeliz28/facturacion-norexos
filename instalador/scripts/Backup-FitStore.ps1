@@ -17,6 +17,23 @@ function Resolve-BackupDirectory {
   return $target
 }
 
+function Copy-BackupExterno {
+  # Nunca lanza: el respaldo local ya está validado; si la copia falla, solo queda sin actualizar la alerta.
+  param([string]$Source, [string]$Directory, $Paths)
+  try {
+    New-Item -ItemType Directory -Path $Directory -Force | Out-Null
+    $destination = Join-Path $Directory (Split-Path -Leaf $Source)
+    Copy-Item -LiteralPath $Source -Destination $destination -Force
+    $bytes = (Get-Item -LiteralPath $Source).Length
+    if ((Get-Item -LiteralPath $destination).Length -ne $bytes) { throw "el tamaño de la copia no coincide" }
+    [ordered]@{ lastOkAt = (Get-Date).ToUniversalTime().ToString("o"); bytes = $bytes; file = (Split-Path -Leaf $destination) } |
+      ConvertTo-Json | Set-Content -LiteralPath (Join-Path $Paths.Data "respaldo-externo.json") -Encoding UTF8
+    Write-FitStoreLog -InstallDir $Paths.Install -Message "Copia externa del respaldo verificada por tamaño: $destination"
+  } catch {
+    Write-FitStoreLog -InstallDir $Paths.Install -Level "AVISO" -Message ("No se pudo copiar el respaldo a la carpeta externa: " + $_.Exception.Message)
+  }
+}
+
 function Test-BackupArchive {
   param([string]$PgRestore, [string]$Archive)
   $stdout = [IO.Path]::GetTempFileName()
@@ -77,6 +94,10 @@ try {
     sha256 = $hash
     file = $fileName
   } | ConvertTo-Json | Set-Content -LiteralPath "$final.json" -Encoding UTF8
+
+  if ($state.PSObject.Properties.Name -contains "backupExternalDir" -and $state.backupExternalDir) {
+    Copy-BackupExterno -Source $final -Directory ([string]$state.backupExternalDir) -Paths $paths
+  }
 
   $cutoff = (Get-Date).AddDays(-$RetencionDias)
   foreach ($retentionPath in @($target, $Paths.LocalBackups) | Select-Object -Unique) {
