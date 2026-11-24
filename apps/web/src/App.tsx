@@ -157,6 +157,11 @@ const Configuration = lazy(() =>
     default: Configuration,
   })),
 );
+const LicenseSettings = lazy(() =>
+  import("./LicenseSettings").then(({ LicenseSettings }) => ({
+    default: LicenseSettings,
+  })),
+);
 const StyleGuide = lazy(() =>
   import("./Management").then(({ StyleGuide }) => ({ default: StyleGuide })),
 );
@@ -1475,7 +1480,18 @@ function Shell() {
     promotions: <Promotions />,
     reports: <Reports />,
     alerts: <Alerts go={go} />,
-    settings: <Configuration />,
+    // Licencia: solo en la instalación local y solo para administración; va
+    // debajo de Ajustes para no tocar el código de Configuración.
+    settings:
+      import.meta.env.VITE_PRODUCT_LOCAL_LICENSE === "required" &&
+      can(user.permissions, "*") ? (
+        <>
+          <Configuration />
+          <LicenseSettings />
+        </>
+      ) : (
+        <Configuration />
+      ),
     ...(SHOW_STYLE_GUIDE ? { styles: <StyleGuide /> } : {}),
     sales: <SalesHistory />,
     "void-requests": <VoidRequests />,

@@ -172,6 +172,7 @@ GET /api/inventory/movements
 GET /api/inventory/stock
 GET /api/inventory/transfers
 GET /api/inventory/warehouses
+GET /api/local-license/usage
 GET /api/merchandise/attachments/:id
 GET /api/merchandise/operations
 GET /api/merchandise/options
