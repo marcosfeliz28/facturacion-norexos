@@ -117,6 +117,7 @@ import { readVisual, setVisual, withTransition } from "./impacto";
 import { InventoryImportButton } from "./InventoryImport";
 import { NcfSequenceSettings } from "./NcfSequenceSettings";
 import { BranchSettings } from "./BranchSettings";
+import { LicenseSettings } from "./LicenseSettings";
 import {
   formatReportCell,
   isReportMoneyColumn,
@@ -4831,6 +4832,8 @@ export function Configuration() {
   const client = useQueryClient();
   const product = productTenancyRequired(import.meta.env.VITE_PRODUCT_TENANCY);
   const basic = product && mode === "basic";
+  const localLicenseScreen =
+    import.meta.env.VITE_PRODUCT_LOCAL_LICENSE === "required";
   if (!can(user.permissions, "*"))
     return can(user.permissions, "sale:manage") ? (
       <Equipment />
@@ -5074,6 +5077,8 @@ export function Configuration() {
           ["audit", "Bitácora"],
           ["equipment", "Equipos"],
           ["appearance", "Apariencia"],
+          // Licencia: solo en la instalación local (la nube no la usa).
+          ...(localLicenseScreen ? [["license", "Licencia"]] : []),
         ].map(([id, label]) => (
           <button
             type="button"
@@ -5112,7 +5117,9 @@ export function Configuration() {
         </div>
       )}
         <div className="panel lumina-settings-content">
-        {tab === "equipment" ? (
+        {tab === "license" && localLicenseScreen ? (
+          <LicenseSettings />
+        ) : tab === "equipment" ? (
           <Equipment />
         ) : tab === "appearance" ? (
           <VisualModeSwitch />
