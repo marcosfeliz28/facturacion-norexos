@@ -84,6 +84,7 @@ jobs:
         if: always()
         with:
           name: fitstore-test-evidence
+          overwrite: true
           path: |
             playwright-report
             test-results
