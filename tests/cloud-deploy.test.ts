@@ -1301,8 +1301,8 @@ describe("CI · cadena de suministro y despliegue protegido", () => {
   });
 
   // El CI entrega el instalador como artefacto: solo en empujes a las ramas
-  // acordadas, 7 días, sin secretos ni firma.
-  it("compila el instalador en Windows y lo sube 7 días, sin secretos", () => {
+  // acordadas, 7 días. La firma es opcional y los secretos solo viven en su paso.
+  it("compila el instalador en Windows y lo sube 7 días; secretos solo en la firma", () => {
     const ci = read(".github/workflows/ci.yml");
     const job = ci.slice(ci.indexOf("  windows-installer:"));
     expect(job).toContain("instalador/build.ps1 -SinInstalarNSIS");
@@ -1311,7 +1311,16 @@ describe("CI · cadena de suministro y despliegue protegido", () => {
     );
     expect(job).toContain("retention-days: 7");
     expect(job).toContain(".exe.sha256.txt");
-    expect(job).not.toMatch(/secrets\.|signtool/i);
+    // Los secretos aparecen solo dentro del paso de firma, nunca en otro paso.
+    const firma = job.slice(
+      job.indexOf("Firmar el instalador"),
+      job.indexOf("Calcular SHA-256 del instalador"),
+    );
+    expect(firma).toContain("secrets.ESIGNER_USERNAME");
+    expect(job.match(/secrets\./g)?.length).toBe(
+      firma.match(/secrets\./g)?.length,
+    );
+    expect(job).not.toMatch(/signtool\.exe/i);
   });
 
   // A4: el CI construye ambas imágenes (sin publicarlas) y las arranca como

@@ -150,7 +150,7 @@ jobs:
             choco install nsis --yes --no-progress
             if ($LASTEXITCODE -ne 0) { throw "No se pudo instalar NSIS con Chocolatey." }
           }
-      - name: Compilar el instalador (sin firma)
+      - name: Compilar el instalador
         id: exe
         if: steps.nsis.outcome == 'success'
         timeout-minutes: 30
@@ -159,11 +159,49 @@ jobs:
           $version = (Get-Content -LiteralPath instalador/VERSION -Raw).Trim()
           powershell -NoProfile -ExecutionPolicy Bypass -File instalador/build.ps1 -SinInstalarNSIS
           if ($LASTEXITCODE -ne 0) { throw "La compilación del instalador falló ($LASTEXITCODE)." }
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      # Firma opcional (ver docs/producto/FIRMA_INSTALADOR.md). Sin los secretos
+      # ESIGNER_* este paso sale sin firmar y el CI no falla. Con secretos pero
+      # sin herramienta o sin firma válida, sí falla: nunca se entrega un .exe
+      # que parezca firmado y no lo está. Los secretos solo se leen aquí.
+      - name: Firmar el instalador (opcional, solo con secretos ESIGNER_*)
+        id: firma
+        if: steps.exe.outcome == 'success'
+        timeout-minutes: 20
+        shell: pwsh
+        env:
+          ESIGNER_USERNAME: ${{ secrets.ESIGNER_USERNAME }}
+          ESIGNER_PASSWORD: ${{ secrets.ESIGNER_PASSWORD }}
+          ESIGNER_CREDENTIAL_ID: ${{ secrets.ESIGNER_CREDENTIAL_ID }}
+          ESIGNER_TOTP_SECRET: ${{ secrets.ESIGNER_TOTP_SECRET }}
+          CODESIGNTOOL_DIR: ${{ vars.CODESIGNTOOL_DIR }}
+        run: |
+          if (-not $env:ESIGNER_USERNAME -and -not $env:ESIGNER_PASSWORD) {
+            "Sin secretos ESIGNER_*: el instalador sale SIN firmar."
+            exit 0
+          }
+          $version = (Get-Content -LiteralPath instalador/VERSION -Raw).Trim()
+          $exe = Resolve-Path -LiteralPath "instalador/dist/Nexora-POS-Setup-$version.exe"
+          $tool = Join-Path $env:CODESIGNTOOL_DIR 'CodeSignTool.bat'
+          if (-not $env:CODESIGNTOOL_DIR -or -not (Test-Path -LiteralPath $tool -PathType Leaf)) {
+            throw "Hay secretos ESIGNER_* pero falta CodeSignTool (variable CODESIGNTOOL_DIR)."
+          }
+          & $tool sign "-username=$env:ESIGNER_USERNAME" "-password=$env:ESIGNER_PASSWORD" "-credential_id=$env:ESIGNER_CREDENTIAL_ID" "-totp_secret=$env:ESIGNER_TOTP_SECRET" "-input_file_path=$exe" -override=true
+          if ($LASTEXITCODE -ne 0) { throw "La firma falló ($LASTEXITCODE)." }
+          $sig = Get-AuthenticodeSignature -LiteralPath $exe
+          "Firma: $($sig.Status) · $($sig.SignerCertificate.Subject)"
+          if ($sig.Status -ne 'Valid') { throw "El .exe no quedó con firma válida: $($sig.Status)." }
+      # Va después de firmar: el SHA-256 publicado corresponde al .exe final.
+      - name: Calcular SHA-256 del instalador
+        id: hash
+        if: steps.exe.outcome == 'success'
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath instalador/VERSION -Raw).Trim()
           $name = "Nexora-POS-Setup-$version.exe"
           $hash = (Get-FileHash -LiteralPath "instalador/dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash *$name" | Set-Content -LiteralPath "instalador/dist/$name.sha256.txt" -Encoding ascii
           "SHA-256 de ${name}: $hash"
-          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.exe.outcome == 'success'
         with:

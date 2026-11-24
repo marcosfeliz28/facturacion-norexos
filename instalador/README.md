@@ -63,27 +63,22 @@ con Chocolatey si falta) y lo sube como artefacto de GitHub Actions:
   requests).
 - Se conserva 7 días. Se descarga en la pestaña **Actions** › la ejecución ›
   **Artifacts**.
-- No usa secretos. **El `.exe` no está firmado:** Windows SmartScreen avisará
+- Sin secretos de firma, **el `.exe` no está firmado:** Windows SmartScreen avisará
   «editor desconocido». Antes de instalarlo, compara el SHA-256 del `.txt`
   con `Get-FileHash .\Nexora-POS-Setup-<versión>.exe`.
 
-### Firma de código (pendiente; no se creó nada)
+### Firma de código
 
-Cuando la dueña compre un certificado de firma de código (OV o EV) a nombre de
-Grupo Macgen:
+La firma es opcional en el CI: sin secretos el `.exe` sale sin firmar y el CI
+no falla. La regla de la dueña es que la primera venta salga firmada; el plan,
+costos y pasos están en [docs/producto/FIRMA_INSTALADOR.md](../docs/producto/FIRMA_INSTALADOR.md).
 
-1. Exportar el certificado con su clave privada a `.pfx` con contraseña.
-   Nunca subirlo al repositorio.
-2. En GitHub: **Settings › Secrets and variables › Actions › New repository
-   secret**. Guardar `WINDOWS_CERT_PFX_BASE64` (el `.pfx` en base64:
-   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("cert.pfx"))`) y
-   `WINDOWS_CERT_PASSWORD`. Mejor como secretos de un _environment_ protegido
-   (p. ej. `firma`) que solo use `nexora-cloud`.
-3. Agregar, entre «Compilar el instalador» y la subida del artefacto, un paso
-   que decodifique el `.pfx` en `$env:RUNNER_TEMP`, firme con
-   `signtool sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /f <pfx> /p <clave>`,
-   borre el `.pfx` y recalcule el SHA-256. Los certificados EV suelen exigir
-   un token físico o un servicio de firma en la nube (Azure Trusted Signing,
-   DigiCert KeyLocker): en ese caso el paso usa su herramienta en vez del `.pfx`.
-4. La prueba `tests/cloud-deploy.test.ts` exige hoy «sin secretos ni
-   signtool»: actualizarla en el mismo cambio.
+- El paso «Firmar el instalador» usa los secretos `ESIGNER_USERNAME`,
+  `ESIGNER_PASSWORD`, `ESIGNER_CREDENTIAL_ID` y `ESIGNER_TOTP_SECRET`, y la
+  variable `CODESIGNTOOL_DIR` (carpeta con CodeSignTool de SSL.com). Con
+  secretos y sin herramienta o sin firma válida, el paso falla a propósito.
+- No se usa un `.pfx` en el repositorio: desde junio de 2023 las claves de
+  certificados OV y EV viven en un HSM o token, por lo que deben firmar en la
+  nube (eSigner) y no exportarse.
+- El SHA-256 se calcula después de firmar; compáralo con el `.txt` antes de
+  instalar.

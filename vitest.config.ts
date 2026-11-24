@@ -88,6 +88,7 @@ export default defineConfig({
       "tests/e2e-higiene.test.ts",
       "tests/offline-policy.test.ts",
       "tests/cloud-deploy.test.ts",
+      "tests/instalador-firma.test.ts",
       "tests/backup-restore.test.ts",
       "tests/auth-username.test.ts",
       "tests/api-monitoring.test.ts",
