@@ -37,7 +37,7 @@ const by =
   ): ReportDef["run"] =>
   async (db, actor, range) =>
     (
-      await db.$queryRaw`SELECT ${key} AS k, SUM(${units}) AS units, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range, withGv)} GROUP BY 1${groupId ? Prisma.sql`, ${groupId}` : Prisma.empty} HAVING SUM(${units}) > 0 ORDER BY venta DESC`
+      await db.$queryRaw`SELECT ${key} AS k, SUM(${units}) AS units, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range, withGv)} GROUP BY 1${groupId ? Prisma.sql`, ${groupId}` : Prisma.empty} HAVING SUM(${units}) > 0 OR SUM(${cost}) > 0 ORDER BY venta DESC`
     ).map((r: any) => ({
       [header]: r.k,
       Unidades: num(r.units),
@@ -152,7 +152,7 @@ export const margen: Record<string, ReportDef> = {
     margin: true,
     run: async (db, actor, range) =>
       (
-        await db.$queryRaw`SELECT p.name, v.sku, v.price, SUM(${units}) AS units, SUM(${line}) AS venta ${sold(actor, range)} GROUP BY p.name, v.sku, v.price HAVING SUM(${units}) > 0 ORDER BY venta DESC`
+        await db.$queryRaw`SELECT p.name, v.sku, v.price, SUM(${units}) AS units, SUM(${line}) AS venta ${sold(actor, range)} GROUP BY p.name, v.sku, v.price HAVING SUM(${units}) > 0 OR SUM(${cost}) > 0 ORDER BY venta DESC`
       ).map((r: any) => {
         const avg = Number(r.venta) / Number(r.units);
         return {
