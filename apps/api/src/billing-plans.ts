@@ -1,7 +1,9 @@
 import { HttpException } from "@nestjs/common";
 import { currentTenantId } from "./tenant-context";
 import {
+  LICENSE_DEVICE_CODE,
   LICENSE_LIMIT_CODE,
+  licenseDeviceMessage,
   licenseLimitMessage,
   localLicense,
   perpetualLimits,
@@ -104,6 +106,8 @@ export async function enforceLicenseLimit(
   license: LocalLicense | undefined = localLicense(),
 ) {
   if (resource === "cashBoxes") return;
+  const aviso = licenseDeviceMessage(license);
+  if (aviso) throw new HttpException({ message: aviso, code: LICENSE_DEVICE_CODE }, 409);
   const limits = perpetualLimits(license);
   if (!limits) return;
   const usage = await licenseUsage(tx);

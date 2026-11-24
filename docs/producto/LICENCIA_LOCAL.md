@@ -93,3 +93,15 @@ Cada instalación solo acepta licencias firmadas por las claves públicas de su 
 2. ~~Que la API cumpla los límites~~ Hecho (altas nuevas; nunca frena vender). ~~Registro de licencias y rotación de clave~~ Hecho. Falta que el registro esté en un respaldo fuera de la PC.
 3. Cada equipo se identifica por `MachineGuid`; clonar la imagen de la máquina lo copia. Es un riesgo conocido, mitigable con revocación.
 4. Respaldo diario fuera de la PC con alerta a las 48 h, firma del instalador y pruebas en Windows 10 y 11 limpios.
+
+## Clonación de disco
+
+Si copian el disco a otra PC, la licencia de pago único trae la huella (`deviceHash`) del equipo original. En la PC nueva la firma sigue siendo válida, pero la huella no coincide: el estado sale con `fingerprintMismatch: true` (en `GET /api/local-license/usage` y `GET /api/local-license/status`) y el aviso «Esta licencia es de otro equipo».
+
+- **Ventas, cobro y cierre de caja siguen funcionando** (modo escritura). Nunca se bloquean por la huella.
+- **Las altas se bloquean** (usuarios, cajas, sucursales) con error 409 `LICENSE_DEVICE_MISMATCH` hasta tener una licencia emitida para este equipo.
+- No se puede activar en la copia una licencia de otro equipo (`activate` la rechaza).
+- Una licencia de pago único alterada en disco sigue siendo inválida (la firma no cuadra).
+- La licencia por suscripción (versión 2) mantiene su regla anterior: en otro equipo queda en solo lectura.
+- Para regularizar: emitir la licencia del equipo nuevo con `emitir --device HASH` (el HASH sale de la pantalla «Licencia» de esa PC).
+- El registro `licencias-emitidas.jsonl` se respalda con `licencia-emitir.mjs respaldar-registro <carpeta>` (copia con fecha y hora en el nombre, verificada por sha256).

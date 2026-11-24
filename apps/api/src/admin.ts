@@ -1278,6 +1278,7 @@ export class AdminController {
       backupAlert: dir
         ? alertaRespaldoExterno(leerEstadoRespaldoExterno(dir)?.lastOkAt, new Date())
         : false,
+      fingerprintMismatch: localLicense()?.state().fingerprintMismatch === true,
     };
   }
   @Post("users")
