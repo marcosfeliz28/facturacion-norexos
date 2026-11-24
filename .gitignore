@@ -6,6 +6,8 @@ dist/
 !.env.audit.example
 **/secrets.json
 *.pem
+# Registro local de licencias emitidas (fecha, cliente, plan, huella): no se versiona.
+licencias-emitidas.jsonl
 *.key
 *.pfx
 *.log

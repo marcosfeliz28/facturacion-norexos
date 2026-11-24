@@ -4,7 +4,7 @@ El perfil `pnpm instalador:producto-local` arranca la API con `PRODUCT_LOCAL_LIC
 
 ## Configuración local
 
-Las actualizaciones deben conservar la misma clave pública, o coordinar la rotación y reemisión antes de instalar: esta versión admite una sola clave pública y una rotación sin transición dejaría la instalación en solo lectura.
+La API acepta varias claves públicas de confianza: basta con poner varios bloques PEM seguidos en la misma variable. Así se puede rotar la clave de emisión sin dejar equipos en solo lectura; el procedimiento está en «Rotar la clave de emisión» más abajo.
 
 - `PRODUCT_LOCAL_INSTALLATION_ID`: identificador persistente y único de esta instalación.
 - `PRODUCT_LOCAL_LICENSE_DIR`: directorio persistente bajo ProgramData, accesible solo para la cuenta del servicio y administradores. Debe sobrevivir a las actualizaciones.
@@ -55,9 +55,41 @@ El resultado es un texto largo que el cliente pega en la pantalla de activación
 - Sin licencia v3 (nube, v2 o ninguna) no cambia nada.
 - `GET /api/local-license/usage` devuelve `limits` (o `null`) y `usage` (`users`, `boxes`, `branches`) para la pantalla. `GET /api/local-license/status` ya trae los límites.
 
+### Registro de licencias emitidas
+
+Cada licencia que firma el emisor se anota en `licencias-emitidas.jsonl`. La ruta sale de `--registro` o de `NEXORA_LICENCIAS_REGISTRO`; por defecto es el archivo de la carpeta desde la que se ejecuta. Está en `.gitignore`: no se versiona. Si no se puede anotar, no se entrega la licencia.
+
+Cada línea guarda: `fecha`, `operacion` (`emision`, `renovacion`, `mejora` o `reemision`), `cliente`, `plan`, `limites`, `supportUntil`, `installationId`, `tenantId`, `deviceHash`, `licenciaId` (primeros 16 caracteres de la huella), `huella` (sha256 del texto entregado: sirve para confirmar que el cliente pegó el mismo), `estado` (`activa` o `revocada`) y `claveEmisora` (huella de la clave pública que firmó). **No guarda la clave privada ni el texto de la licencia.**
+
+Planes (sucursales · cajas · usuarios): `autoservicio` 1·1·2, `basico` 1·2·3, `pro` 2·6·10, `premium` 5·20·30. Los precios están en `docs/coordinacion/PRECIOS_INSTALADO_23NOV.md`, no en la herramienta.
+
+| Orden | Qué hace |
+|---|---|
+| `emitir --cliente "Nombre" --plan pro ...` | Licencia nueva. `--cliente` es obligatorio. Sin `--plan` se usan `--branches`, `--boxes` y `--users`. |
+| `listar [--cliente texto] [--por-vencer]` | Una fila por equipo (su última licencia). `--por-vencer` muestra los soportes que vencen en 30 días y los ya vencidos. |
+| `renovar --installation ID` | Un año más de soporte. Si llega antes del vencimiento, cuenta desde esa fecha; si llega tarde, desde hoy. Conserva plan y límites. |
+| `mejorar --installation ID --plan premium` | Cambia el plan con sus límites y conserva `supportUntil`. Requiere soporte vigente. |
+| `reemitir --installation ID` | Misma licencia (plan, límites y soporte) firmada con la clave que se use. Sirve para rotar la clave. Requiere soporte vigente. |
+
+Todas las órdenes que firman piden `--key RUTA/privada.pem`. Las que leen el registro (`renovar`, `mejorar`, `reemitir`) usan la última licencia del equipo; si fue revocada, hay que emitir una nueva.
+
+### Rotar la clave de emisión sin invalidar licencias
+
+Cada instalación solo acepta licencias firmadas por las claves públicas de su paquete. Si se cambia la clave de golpe, los equipos con licencia de la clave anterior quedan en solo lectura. Por eso la rotación tiene fases.
+
+1. **Generar el par nuevo** en el equipo de emisión, fuera del repositorio. La privada va con respaldo cifrado y nunca por chat:
+   ```
+   openssl genpkey -algorithm ed25519 -out RUTA/nueva-privada.pem
+   openssl pkey -in RUTA/nueva-privada.pem -pubout -out RUTA/nueva-publica.pem
+   ```
+2. **Fase 1: confiar en las dos claves.** Construir el instalador y la API con la clave pública actual seguida de la nueva, en `NEXORA_LICENSE_PUBLIC_KEY` (compilación) y en `PRODUCT_LOCAL_LICENSE_PUBLIC_KEY` (variable, con `\n` literales). La emisión sigue con la clave actual. Publicar y esperar a que cada equipo esté en esa versión (pantalla «Licencia» o `GET /api/local-license/status`). Para el cliente no cambia nada.
+3. **Fase 2: emitir con la clave nueva.** Usar `--key RUTA/nueva-privada.pem` en `emitir`, `renovar`, `mejorar` y `reemitir`. Las licencias de la clave anterior siguen aceptadas. Comprobar con `listar`, en la columna `clave`.
+4. **Reemitir a los equipos que aún tienen la clave anterior.** `reemitir --installation ID --key RUTA/nueva-privada.pem`, equipo por equipo. Conserva plan y soporte. Un equipo con soporte vencido primero se renueva (`renovar`) y después se reemite. No se puede reemitir con soporte vencido sin renovar, porque la API rechaza una licencia cuyo `supportUntil` es anterior a su `issuedAt`. Verificar que `listar` muestre la clave nueva en todos los equipos.
+5. **Fase 3 (solo si hace falta): retirar la clave anterior.** Publicar una versión que solo confíe en la nueva. Hacerlo únicamente cuando el paso 4 esté completo: un equipo que aún tenga una licencia de la clave anterior quedaría en solo lectura. Si no hay sospecha de que la clave anterior se filtró, conviene dejar ambas: no hay prisa. Si se filtró, la fase 3 es urgente y cualquier equipo sin reemitir queda en solo lectura: decisión de la dueña.
+
 ### Pendiente de esta versión (no se vende el instalado hasta cerrarlo)
 
-1. Pantalla «Licencia» en la web (mostrar los datos del equipo, pegar la licencia y mostrar el estado del soporte). La diseña ChatGPT.
-2. Registro de licencias emitidas y revocaciones (quién, cuándo, a qué equipo) y rotación de la clave de emisión.
+1. Pantalla «Licencia»: hecha en versión funcional; el diseño visual lo hace ChatGPT.
+2. ~~Que la API cumpla los límites~~ Hecho (altas nuevas; nunca frena vender). ~~Registro de licencias y rotación de clave~~ Hecho. Falta que el registro esté en un respaldo fuera de la PC.
 3. Cada equipo se identifica por `MachineGuid`; clonar la imagen de la máquina lo copia. Es un riesgo conocido, mitigable con revocación.
 4. Respaldo diario fuera de la PC con alerta a las 48 h, firma del instalador y pruebas en Windows 10 y 11 limpios.

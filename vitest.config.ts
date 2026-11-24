@@ -41,6 +41,7 @@ export default defineConfig({
       "tests/product-local-license.test.ts",
       "tests/product-local-license-perpetual.test.ts",
       "tests/product-license-limits.test.ts",
+      "tests/product-licencia-emisor.test.ts",
       "tests/product-local-license-web.test.ts",
       "tests/licencia-pantalla-web.test.ts",
       "tests/product-object-portability.test.ts",

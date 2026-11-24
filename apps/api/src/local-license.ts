@@ -119,26 +119,48 @@ function persist(path: string, value: unknown) {
   writeFileSync(temporary, JSON.stringify(value), { mode: 0o600 });
   renameSync(temporary, path);
 }
+/** Separa las claves PEM de la configuración; si no hay ninguna bien formada, deja que createPublicKey falle. */
+export function trustedKeys(input: string | string[]): string[] {
+  const texts = Array.isArray(input) ? input : [input];
+  const pems = texts.flatMap(
+    (text) =>
+      text.match(
+        /-----BEGIN PUBLIC KEY-----[\s\S]*?-----END PUBLIC KEY-----/g,
+      ) ?? [],
+  );
+  return pems.length ? pems : texts;
+}
 export class LocalLicense {
   private readonly tokenPath: string;
   private readonly clockPath: string;
-  private readonly key: ReturnType<typeof createPublicKey>;
+  private readonly keys: ReturnType<typeof createPublicKey>[];
   constructor(
     private readonly options: {
       directory: string;
-      publicKey: string;
+      /**
+       * Una o más claves públicas Ed25519 de confianza (PEM). Varias permiten rotar
+       * la clave de emisión sin dejar en solo lectura las licencias ya firmadas.
+       */
+      publicKey: string | string[];
       installationId: string;
       tenantId?: string;
       deviceHash?: string;
       now?: () => number;
     },
   ) {
-    this.key = createPublicKey(options.publicKey);
-    if (this.key.asymmetricKeyType !== "ed25519")
+    this.keys = trustedKeys(options.publicKey).map((pem) =>
+      createPublicKey(pem),
+    );
+    if (this.keys.some((key) => key.asymmetricKeyType !== "ed25519"))
       throw new Error("La clave de licencia debe ser Ed25519.");
     mkdirSync(options.directory, { recursive: true, mode: 0o700 });
     this.tokenPath = join(options.directory, "license.json");
     this.clockPath = join(options.directory, "clock.json");
+  }
+  /** Vale si la firma la produjo alguna clave de confianza. */
+  private verifies(payload: Buffer, signature: string) {
+    const bytes = Buffer.from(signature, "base64url");
+    return this.keys.some((key) => verify(null, payload, key, bytes));
   }
   private validate(value: unknown): SignedLicense {
     if (!value || typeof value !== "object")
@@ -172,12 +194,7 @@ export class LocalLicense {
       expires <= issued ||
       expires - issued > 7 * DAY ||
       !/^[A-Za-z0-9_-]{86}$/.test(signature) ||
-      !verify(
-        null,
-        Buffer.from(licensePayload(c)),
-        this.key,
-        Buffer.from(signature, "base64url"),
-      )
+      !this.verifies(Buffer.from(licensePayload(c)), signature)
     )
       throw new Error("Firma o plazo de licencia inválido.");
     return value as SignedLicense;
@@ -207,12 +224,7 @@ export class LocalLicense {
       !limit(c.limits.boxes) ||
       !limit(c.limits.users) ||
       !/^[A-Za-z0-9_-]{86}$/.test(signature) ||
-      !verify(
-        null,
-        Buffer.from(licensePayload(c)),
-        this.key,
-        Buffer.from(signature, "base64url"),
-      )
+      !this.verifies(Buffer.from(licensePayload(c)), signature)
     )
       throw new Error("Firma o datos de licencia inválidos.");
     return value as SignedLicense;
