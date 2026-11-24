@@ -1086,6 +1086,16 @@ test("R9-caja-2: tras el aviso de código ambiguo, el siguiente escaneo reemplaz
   await search.press("Enter");
   await expect(page.getByText(/es de 2 productos/)).toBeVisible();
   await expect(search).toHaveValue(dup);
+  // El código queda seleccionado en el siguiente frame (POS.tsx, rAF + select):
+  // se espera a verlo seleccionado; si no, el lector podía teclear antes y
+  // el select() tragaba las primeras teclas.
+  await expect
+    .poll(() =>
+      search.evaluate(
+        (el: HTMLInputElement) => el.selectionEnd! - el.selectionStart!,
+      ),
+    )
+    .toBe(dup.length);
   // El lector escribe el siguiente código y Enter: reemplaza al anterior.
   await page.keyboard.type(nextCode);
   await page.keyboard.press("Enter");
