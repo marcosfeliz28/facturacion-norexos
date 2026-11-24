@@ -6,7 +6,7 @@ import {
   OnModuleDestroy,
   OnModuleInit,
 } from "@nestjs/common";
-import { compare } from "bcryptjs";
+import { compare } from "./password-hash";
 import { can } from "@fitstore/shared";
 import { Actor, Database, bad } from "./common";
 import { weakSecretReason } from "./secret-strength";
