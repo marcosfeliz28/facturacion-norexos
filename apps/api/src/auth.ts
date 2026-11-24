@@ -40,7 +40,10 @@ import {
   passwordSchemaForRole,
   temporaryPasswordExpired,
 } from "./password-policy";
-import { sessionActivityGraceMs } from "./session-activity";
+import {
+  sessionActivityGraceMs,
+  sessionTimeoutMinutesFor,
+} from "./session-activity";
 import { enqueue, escapeHtml, telegramSettings } from "./notifications";
 import {
   REQUEST_RATE_LIMITS,
@@ -82,7 +85,7 @@ const credentialAttemptIdentity = (user: any, normalized: string) =>
 // Un valor mal formado no impide entrar: se trata como equipo no aprobado.
 const terminalCredentials = z.unknown().optional();
 const terminalShape = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   secret: z.string().min(16).max(200),
 });
 // Iguales para cuentas existentes e inexistentes: no delatan cuentas. Cada
@@ -355,8 +358,9 @@ export class AuthController implements OnModuleInit {
     const settings = await this.db.settings.findUnique({
       where: { id: user.branchId },
     });
-    const sessionTimeoutMinutes = Number(
-      (settings?.data as any)?.sessionTimeoutMinutes ?? 30,
+    const sessionTimeoutMinutes = sessionTimeoutMinutesFor(
+      user.role?.permissions,
+      settings?.data,
     );
     const session = await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id=${user.id}::uuid FOR UPDATE`;
@@ -497,9 +501,10 @@ export class AuthController implements OnModuleInit {
       "user",
       user.id,
     );
-    // Seguridad (dueña, 23-oct, punto 19): una cuenta de administración que
-    // entra desde un equipo no aprobado deja un aviso (y Telegram si está).
-    if (user.role.name !== "seller" && !terminalId)
+    // Seguridad (dueña, 23-oct, punto 19): una cuenta que entra desde un
+    // equipo no aprobado deja un aviso (y Telegram si está). M1 (auditoría
+    // 19-nov): también la cajera; la clave de 6 números no cambia.
+    if (!terminalId)
       await this.alertUnapprovedLogin(user, ip).catch(() => undefined);
     if (user.mustChangePassword)
       return {
@@ -830,7 +835,7 @@ export class AuthController implements OnModuleInit {
   ) {
     const data = parse(
       z.object({
-        userId: z.string().uuid(),
+        userId: z.guid(),
         pin: z.string().regex(/^\d{4,6}$/),
       }),
       body,
@@ -865,6 +870,11 @@ export class AuthController implements OnModuleInit {
       { pin: data.pin, actor },
     );
     if (!user) bad("PIN incorrecto.");
+    // M3 (auditoría 19-nov): quién abrió la sesión de quién, desde qué equipo.
+    await audit(this.db, actor, "pin_switch", "user", user.id, undefined, {
+      fromUserId: actor.id,
+      targetRole: user.role.name,
+    });
     return this.issue(user, res);
   }
 }

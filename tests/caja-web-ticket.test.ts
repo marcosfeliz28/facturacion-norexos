@@ -1,5 +1,6 @@
 // Auditoría 03 (textos que ve el cliente) y 05-A1/M8: el recibo térmico de la
 // caja. Render real del componente, sin navegador.
+import { CustomerPrivacyNotice } from "../apps/web/src/CustomerPrivacyNotice";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -168,10 +169,9 @@ describe("03 · textos del recibo no fiscal", () => {
 describe("03-A1 · aviso de privacidad en la web", () => {
   it("el formulario de cliente (caja y Clientes) muestra el aviso con el enlace «Privacidad»", () => {
     const helpers = readFileSync("apps/web/src/helpers.tsx", "utf8");
-    const notice = helpers.slice(
-      helpers.indexOf("export function CustomerPrivacyNotice"),
-      helpers.indexOf("export function FormModal"),
-    );
+    expect(helpers).toContain('export { CustomerPrivacyNotice } from "./CustomerPrivacyNotice"');
+    // Inspect rendered notice rather than assuming its source remains inline in helpers.
+    const notice = renderToStaticMarkup(createElement(CustomerPrivacyNotice));
     expect(notice).toContain("son opcionales");
     expect(notice).toContain('href="/privacidad.html"');
     expect(notice).toMatch(/>\s*Privacidad\s*</);
@@ -264,9 +264,10 @@ describe("05-M8 y B3 · ticket con variante y textos sin nombres propios", () =>
 describe("05-B2, B11 y B13 · textos y avisos baratos", () => {
   it("B2: los tipos de alerta se muestran en español", () => {
     const management = readFileSync("apps/web/src/Management.tsx", "utf8");
-    expect(management).toContain('offline_conflict: "Venta sin conexión"');
-    expect(management).toContain('low_stock: "Stock bajo"');
-    expect(management).toContain("{alertTypeLabel(a.type)}");
+    const labels = readFileSync("apps/web/src/alertTypeLabel.ts", "utf8");
+    expect(labels).toContain('offline_conflict: "Venta sin conexión"');
+    expect(labels).toContain('low_stock: "Stock bajo"');
+    expect(management).toContain("{alertTypeLabel(a.type, en)}");
     expect(management).not.toContain('{a.type.replaceAll("_", " ")}');
   });
   it("B11: el ejemplo del usuario no parece una cuenta real; B13: sin conexión se avisa", () => {

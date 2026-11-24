@@ -1445,6 +1445,23 @@ td strong {
   min-height: 36px;
   color: var(--muted);
 }
+.fusion-inventory .table-actions.inventory-row-actions {
+  flex-wrap: nowrap;
+  min-width: max-content;
+  padding-inline-end: 8px;
+}
+@media (max-width: 600px) {
+  .fusion-inventory .table-actions.inventory-row-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    min-width: 0;
+  }
+  .fusion-inventory .table-actions.inventory-row-actions button {
+    width: 100%;
+    min-width: 0;
+  }
+}
 .table-product {
   display: flex;
   gap: 11px;
@@ -2077,6 +2094,10 @@ td strong {
   font-size: max(var(--fs-min), calc(8px * var(--fs-scale)));
   color: var(--muted);
 }
+.line-discount small {
+  margin-left: 4px;
+  white-space: nowrap;
+}
 .line-discount input {
   padding: 0 2px;
   border: 0;
@@ -2639,6 +2660,22 @@ td strong {
 }
 .report-group + .report-group {
   border-top: 1px solid var(--border);
+}
+.norexos-premium-workspace[data-premium-area="reports"] .table-wrap {
+  max-height: min(68vh, 760px);
+  overflow: auto;
+}
+.norexos-premium-workspace[data-premium-area="reports"] .table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.report-catalog-error {
+  margin-bottom: 12px;
+  padding: 14px 10px;
+}
+.report-catalog-error p {
+  overflow-wrap: anywhere;
 }
 .alerts-list {
   padding: 0 20px;
@@ -6132,8 +6169,27 @@ td strong {
     font-size: max(var(--fs-min), calc(11px * var(--fs-scale)));
   }
 }
+/* En monitores de caja, la barra lateral y el carrito dejan menos ancho real
+   al catálogo que el ancho de la ventana. Evita que las acciones reduzcan el
+   campo de búsqueda a 0 px: la búsqueda ocupa una segunda fila completa. */
+@media (min-width: 901px) and (max-width: 1400px) {
+  .pos-topbar {
+    flex-wrap: wrap;
+  }
+  .pos-topbar h1 {
+    flex: 1 1 auto;
+  }
+  .pos-topbar .pos-search {
+    order: 3;
+    flex: 1 1 100%;
+    min-width: 120px;
+  }
+}
 /* Poca altura (monitores 16:9 con escala 125–150 %): el cobro sin desplazarse. */
 @media (min-width: 901px) and (max-height: 800px) {
+  .product-image {
+    aspect-ratio: 16 / 9;
+  }
   .cart-heading {
     padding: 8px 16px;
   }
@@ -6364,7 +6420,7 @@ td strong {
   --day-bg: #ecfdf5;
 }
 .day-other {
-  --day-accent: #d97706;
+  --day-accent: #92400e;
   --day-bg: #fffbeb;
 }
 .day-figures .day-title {
@@ -6485,9 +6541,11 @@ td strong {
 }
 
 [data-theme="dark"] .day-yesterday {
+  --day-accent: #93c5fd;
   --day-bg: #172554;
 }
 [data-theme="dark"] .day-today {
+  --day-accent: #6ee7b7;
   --day-bg: #052e22;
 }
 [data-theme="dark"] .day-other {
@@ -6670,6 +6728,16 @@ td strong {
     overflow: hidden;
     clip-path: inset(50%);
   }
+  .norexos-premium-workspace[data-premium-area="reports"] .table-cards {
+    max-height: none;
+    overflow: visible;
+  }
+  .norexos-premium-workspace[data-premium-area="reports"]
+    .table-cards
+    thead
+    th {
+    position: static;
+  }
   .table-cards tbody tr {
     margin: 0 0 12px;
     border: 1px solid var(--border);
@@ -6748,6 +6816,40 @@ td strong {
   }
 }
 
+/* Inicio móvil (22-nov): correcciones de lectura y de barras fijas observadas
+   a 390 px. Se limita al Resumen para no alterar la geometría de otras áreas. */
+@media (max-width: 560px) {
+  .app-shell .fusion-inicio-integrado .panel-heading h2 {
+    letter-spacing: -0.01em;
+    word-spacing: 0.08em;
+    line-height: 1.35;
+  }
+
+  .app-shell .fusion-inicio-integrado .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .app-shell
+    .fusion-inicio-integrado
+    .kpi-strip
+    > .kpi-strip-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .app-shell:has(.fusion-inicio-integrado):has(.goods-mobile-bar)
+    .main-content {
+    padding-bottom: calc(128px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 768px) {
+  body .app-shell:has(.fusion-inicio-integrado) .topbar {
+    position: sticky;
+    top: 0;
+    background: var(--fh-surface, var(--surface));
+    isolation: isolate;
+  }
+}
+
 /* Orden 98 · pieza 2: animación del tablero (KPIs, franja y alertas). Solo transform y opacity,
    tokens --nx-dur-*; prefers-reduced-motion lo apaga todo. */
 @keyframes tablero-enter {
@@ -6800,6 +6902,43 @@ td strong {
   }
   .tablero-kpis > .kpi-card:hover,
   .kpi-strip > .kpi-strip-card:hover {
+    transform: none;
+  }
+}
+.discard-notice {
+  border: 1px solid var(--warn, #b45309);
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin: 0 0 12px;
+}
+.discard-notice p {
+  margin: 0 0 10px;
+  font-weight: 600;
+}
+.discard-notice div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Portales del Inicio: cada cifra abre su desglose (22-nov). */
+.kpi-portal {
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.kpi-portal:hover {
+  transform: translateY(-2px);
+}
+.kpi-portal:focus-visible {
+  outline: 3px solid var(--fi-accent, #8b5cf6);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kpi-portal,
+  .kpi-portal:hover {
+    transition: none;
     transform: none;
   }
 }

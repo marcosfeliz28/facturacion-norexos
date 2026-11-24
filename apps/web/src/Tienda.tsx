@@ -1,5 +1,10 @@
+import { useLanguage } from "./inicioLanguage";
+import { cashText } from "./cashLanguage";
+import { storeSettingsText } from "./storeSettingsLanguage";
 // Pantallas de la tienda: cierre por denominaciones, impresión del cuadre y
 // de los reportes, contraentregas pendientes y ajustes de caja/cajero.
+import { filterCredits } from "./codPendingSearch";
+import { creditPendingSummary } from "./codPendingSummary";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Camera, Printer, Truck, Upload } from "lucide-react";
@@ -8,6 +13,7 @@ import { CASH_DENOMINATIONS, can, formatMoney } from "@fitstore/shared";
 import { api, apiBlob, post, localDB, useStore } from "./api";
 import { FormModal, QueryState, toast, mutate, today } from "./helpers";
 import { closeCashIntro } from "./managementMessages";
+import { completeCashClose } from "./cashCloseFlow";
 import { CreditAccounts } from "./CreditAccounts";
 import { pendingCloseMessage } from "./pendingSales";
 import {
@@ -259,25 +265,35 @@ export function CloseCashModal({
           .map(([k, v]) => [k, Math.floor(parse(v))] as const)
           .filter(([, v]) => v > 0),
       );
-      await post("/cash-sessions/" + session.id + "/close", {
-        denominations,
-        countedCash: subtotal,
-        vouchers: parse(form.vouchers),
-        countedUsd: parse(form.countedUsd),
-        countedEur: parse(form.countedEur),
-        countedCard: parse(form.countedCard),
-        countedTransfer: parse(form.countedTransfer),
-        ...(delivered === null ? {} : { delivered }),
-        notes: form.notes,
-        differenceReason: form.differenceReason,
-        batchNumber: form.batchNumber.trim(),
-        ...(voucherNeedsPin || cardNeedsPin || cashNeedsPin
-          ? { managerPin: form.managerPin }
-          : {}),
-      });
-      const cuadre = await api("/cash-sessions/" + session.id + "/cuadre");
-      await client.invalidateQueries();
-      onClosed(cuadre);
+      const result = await completeCashClose(
+        () =>
+          post("/cash-sessions/" + session.id + "/close", {
+            denominations,
+            countedCash: subtotal,
+            vouchers: parse(form.vouchers),
+            countedUsd: parse(form.countedUsd),
+            countedEur: parse(form.countedEur),
+            countedCard: parse(form.countedCard),
+            countedTransfer: parse(form.countedTransfer),
+            ...(delivered === null ? {} : { delivered }),
+            notes: form.notes,
+            differenceReason: form.differenceReason,
+            batchNumber: form.batchNumber.trim(),
+            ...(voucherNeedsPin || cardNeedsPin || cashNeedsPin
+              ? { managerPin: form.managerPin }
+              : {}),
+          }),
+        () => api("/cash-sessions/" + session.id + "/cuadre"),
+      );
+      if (result.status === "ready") onClosed(result.cuadre);
+      else {
+        toast(
+          "Caja cerrada correctamente, pero no se pudo cargar el cuadre. Vuelve a abrirlo desde Historial de cajas.",
+          true,
+        );
+        onClose();
+      }
+      await client.invalidateQueries().catch(() => {});
     } catch (e: any) {
       setError(e.message);
       if (/total de tarjeta no coincide/i.test(e.message))
@@ -311,7 +327,15 @@ export function CloseCashModal({
     </label>
   );
   return (
-    <Modal open onClose={onClose} title="Cuadre y cierre de caja">
+    <Modal
+      open
+      onClose={onClose}
+      title="Cuadre y cierre de caja"
+      hasData={
+        Object.values(counts).some((v) => v !== "") ||
+        Object.values(form).some((v) => v !== "")
+      }
+    >
       <form onSubmit={submit} className="close-cash">
         {waiting && (
           <p className="close-pending-warning" role="alert">
@@ -393,7 +417,7 @@ export function CloseCashModal({
           {money(
             "Tarjeta declarada",
             "countedCard",
-            "Total que imprimió el verifón al cerrar el lote de hoy. Cierra el verifón antes de cerrar la caja; escribe 0 solo si no hubo cobros con tarjeta.",
+            "Total que imprimió el verifón al cerrar el lote de hoy. Cierra el verifón antes de cerrar la caja; escribe 0 solo si no hubo cobros con tarjeta o si el verifón anuló el cobro (en ese caso hacen falta una justificación y el PIN de un gerente).",
             true,
           )}
           <label className="field">
@@ -402,12 +426,13 @@ export function CloseCashModal({
               value={form.batchNumber}
               onChange={set("batchNumber")}
               maxLength={40}
-              inputMode="numeric"
               aria-describedby="batch-help"
             />
             <small id="batch-help">
               Obligatorio si hubo cobros con tarjeta (venta sola o mixta): el
-              número que imprime el voucher al cerrar el lote.
+              número que imprime el voucher al cerrar el lote. Si el verifón
+              anuló el cobro y no hay lote, escribe SIN LOTE: hacen falta una
+              justificación y el PIN de un gerente.
             </small>
           </label>
           {money(
@@ -479,6 +504,8 @@ export function SessionPrintButtons({
   session: any;
   onPrint: (p: Printing) => void;
 }) {
+  const cashLanguage = useLanguage();
+  const ct = (text: string) => cashText(text, cashLanguage);
   const open = async (kind: PrintKind) => {
     try {
       onPrint(await loadSessionPrint(kind, session.id));
@@ -491,14 +518,14 @@ export function SessionPrintButtons({
       {session.closedAt && (
         <Button variant="secondary" onClick={() => open("cuadre")}>
           <Printer size={15} />
-          Cuadre
+          {ct("Cuadre")}
         </Button>
       )}
       <Button variant="ghost" onClick={() => open("daily")}>
-        Venta diaria
+        {ct("Venta diaria")}
       </Button>
       <Button variant="ghost" onClick={() => open("method")}>
-        Por forma de pago
+        {ct("Por forma de pago")}
       </Button>
     </div>
   );
@@ -507,6 +534,8 @@ export function SessionPrintButtons({
 /** Reportes de la sucursal por fecha y usuario (requiere reports:read). */
 export function DayReports({ onPrint }: { onPrint: (p: Printing) => void }) {
   const user = useStore((s) => s.user)!;
+  const cashLanguage = useLanguage();
+  const ct = (text: string) => cashText(text, cashLanguage);
   const [date, setDate] = useState(today()),
     [userId, setUserId] = useState("");
   const users = useQuery({
@@ -533,7 +562,7 @@ export function DayReports({ onPrint }: { onPrint: (p: Printing) => void }) {
   return (
     <div className="day-reports">
       <label className="field">
-        <span>Fecha</span>
+        <span>{ct("Fecha")}</span>
         <input
           type="date"
           value={date}
@@ -542,9 +571,9 @@ export function DayReports({ onPrint }: { onPrint: (p: Printing) => void }) {
       </label>
       {!!users.data && (
         <label className="field">
-          <span>Usuario</span>
+          <span>{ct("Usuario")}</span>
           <select value={userId} onChange={(e) => setUserId(e.target.value)}>
-            <option value="">Todos</option>
+            <option value="">{ct("Todos")}</option>
             {users.data.map((u: any) => (
               <option key={u.id} value={u.id}>
                 {(u.cashierNumber ? u.cashierNumber + " · " : "") + u.name}
@@ -555,11 +584,11 @@ export function DayReports({ onPrint }: { onPrint: (p: Printing) => void }) {
       )}
       <Button variant="secondary" onClick={() => open("daily")}>
         <Printer size={15} />
-        Venta diaria del día
+        {ct("Venta diaria del día")}
       </Button>
       <Button variant="secondary" onClick={() => open("method")}>
         <Printer size={15} />
-        Por forma de pago del día
+        {ct("Por forma de pago del día")}
       </Button>
     </div>
   );
@@ -574,16 +603,32 @@ const CREDIT_STATUS: Record<string, { label: string; tone: any }> = {
 // Casilla de días (orden de la dueña, 19-oct): sin vencimiento, sólo cuenta
 // los días de calendario que el crédito / contraentrega lleva sin cerrarse.
 const dayCount = (days: number) => (days === 1 ? "1 día" : `${days} días`);
-export const ageText = (days: number, closed: boolean) =>
-  closed
+export const ageText = (
+  days: number,
+  closed: boolean,
+  language: "es" | "en" = "es",
+) => {
+  if (language === "en") {
+    if (closed)
+      return days <= 0
+        ? "Paid the same day"
+        : `Paid in ${days} day${days === 1 ? "" : "s"}`;
+    return days <= 0
+      ? "Outstanding for 0 days · from today"
+      : `Outstanding for ${days} day${days === 1 ? "" : "s"}`;
+  }
+  return closed
     ? days <= 0
       ? "Se cobró el mismo día"
       : `Se cobró en ${dayCount(days)}`
     : days <= 0
       ? "Lleva 0 días · es de hoy"
       : `Lleva ${dayCount(days)} sin cobrar`;
+};
 export function CodPending({ session }: { session: any }) {
   const user = useStore((s) => s.user);
+  const cashLanguage = useLanguage();
+  const ct = (text: string) => cashText(text, cashLanguage);
   const isAdmin = can(user?.permissions ?? [], "*");
   const [view, setView] = useState<"sales" | "customers">("sales");
   const [state, setState] = useState<"pending" | "closed">("pending");
@@ -593,9 +638,12 @@ export function CodPending({ session }: { session: any }) {
     refetchInterval: 30000,
   });
   const [collecting, setCollecting] = useState<any>(null);
+  const [search, setSearch] = useState("");
   const rows = query.data ?? [];
+  const shown = filterCredits(rows, search);
   // B-01: la API manda null en los importes de la caja abierta (hiddenUntilClose).
-  const totalPending = rows.reduce((a, r) => a + (Number(r.pending) || 0), 0);
+  const { visibleTotal: totalPending, hiddenCount } =
+    creditPendingSummary(rows);
   const money = (r: any, v: unknown) =>
     r.hiddenUntilClose ? "—" : formatMoney(v as any);
   return (
@@ -603,13 +651,12 @@ export function CodPending({ session }: { session: any }) {
       <div className="panel-heading">
         <div>
           <h2 id="credits-title">
-            <Truck size={20} /> Créditos pendientes
+            <Truck size={20} /> {ct("Créditos pendientes")}
           </h2>
           <p>
-            Ventas entregadas sin pago. Cualquier cajera puede cerrarlas en
-            efectivo, de cualquier día: el dinero entra a su caja y lo entrega
-            al cerrar. La tarjeta y la transferencia las registra la
-            administración.
+            {ct(
+              "Ventas entregadas sin pago. Cualquier cajera puede cerrarlas en efectivo, de cualquier día: el dinero entra a su caja y lo entrega al cerrar. La tarjeta y la transferencia las registra la administración.",
+            )}
           </p>
         </div>
         <div
@@ -619,8 +666,8 @@ export function CodPending({ session }: { session: any }) {
         >
           {(
             [
-              ["pending", "Pendientes"],
-              ["closed", "Cerrados"],
+              ["pending", ct("Pendientes")],
+              ["closed", ct("Cerrados")],
             ] as const
           ).map(([id, label]) => (
             <button
@@ -643,7 +690,7 @@ export function CodPending({ session }: { session: any }) {
             aria-pressed={view === "sales"}
             onClick={() => setView("sales")}
           >
-            Por venta
+            {ct("Por venta")}
           </button>
           <button
             type="button"
@@ -651,7 +698,7 @@ export function CodPending({ session }: { session: any }) {
             aria-pressed={view === "customers"}
             onClick={() => setView("customers")}
           >
-            Por persona
+            {ct("Por persona")}
           </button>
         </div>
       )}
@@ -660,15 +707,47 @@ export function CodPending({ session }: { session: any }) {
       ) : (
         <>
           {state === "pending" && rows.length > 0 && (
-            <p className="cod-hint">
-              {rows.length} {rows.length === 1 ? "crédito" : "créditos"} · Por
-              cobrar: <strong>{formatMoney(totalPending)}</strong>
+            <>
+              <p className="cod-hint">
+                {rows.length} {rows.length === 1 ? "crédito" : "créditos"} ·{" "}
+                {hiddenCount ? ct("Por cobrar visible:") : ct("Por cobrar:")}{" "}
+                <strong>{formatMoney(totalPending)}</strong>
+              </p>
+              {hiddenCount > 0 && (
+                <p className="cod-hint" role="status">
+                  {ct(
+                    "Hay importes ocultos hasta cerrar la caja; este total no incluye esas ventas.",
+                  )}
+                </p>
+              )}
+            </>
+          )}
+          {rows.length > 0 && (
+            <label className="field">
+              <span>{ct("Buscar por cliente, factura o teléfono")}</span>
+              <input
+                type="search"
+                value={search}
+                autoComplete="off"
+                placeholder="Ej.: María, FS-0000123 o 809"
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
+          )}
+          {search.trim() && rows.length > 0 && (
+            <p className="cod-hint" role="status">
+              {shown.length} de {rows.length} en los resultados cargados
             </p>
           )}
           <QueryState query={query}>
-            {rows.length ? (
+            {rows.length && !shown.length ? (
+              <Empty
+                title={ct("No hay coincidencias")}
+                description={ct("Prueba con otro nombre, número de factura o teléfono.")}
+              />
+            ) : rows.length ? (
               <div className="cod-list">
-                {rows.map((r) => (
+                {shown.map((r) => (
                   <div className="cod-row" key={r.saleId}>
                     <div>
                       <strong>{r.number}</strong>{" "}
@@ -687,7 +766,7 @@ export function CodPending({ session }: { session: any }) {
                           })}
                         </span>
                         <strong>
-                          {ageText(r.ageDays, r.status === "closed")}
+                          {ageText(r.ageDays, r.status === "closed", cashLanguage)}
                         </strong>
                       </div>
                       <small>
@@ -751,7 +830,7 @@ export function CodPending({ session }: { session: any }) {
                     </strong>
                     {state === "pending" && (
                       <Button onClick={() => setCollecting(r)}>
-                        Registrar cobro
+                        {ct("Registrar cobro")}
                       </Button>
                     )}
                   </div>
@@ -761,13 +840,17 @@ export function CodPending({ session }: { session: any }) {
               <Empty
                 title={
                   state === "pending"
-                    ? "Sin créditos pendientes"
-                    : "Sin créditos cerrados"
+                    ? ct("Sin créditos pendientes")
+                    : ct("Sin créditos cerrados")
                 }
                 description={
                   state === "pending"
-                    ? "Las ventas a crédito aparecerán aquí, con el nombre del cliente, hasta completar el pago."
-                    : "Los créditos saldados aparecerán aquí con quién y cuándo los cerró."
+                    ? ct(
+                        "Las ventas a crédito aparecerán aquí, con el nombre del cliente, hasta completar el pago.",
+                      )
+                    : ct(
+                        "Los créditos saldados aparecerán aquí con quién y cuándo los cerró.",
+                      )
                 }
               />
             )}
@@ -1238,6 +1321,8 @@ function CodCollect({
 
 /** Ajustes de la tienda: logo, número/nombre de cada caja y de cada cajero. */
 export function StoreSettings() {
+  const english = useLanguage() === "en";
+  const st = (text: string) => storeSettingsText(english, text);
   const client = useQueryClient();
   const terminals = useQuery({
     queryKey: ["terminals"],
@@ -1256,7 +1341,7 @@ export function StoreSettings() {
   const upload = async (file: File | undefined) => {
     if (!file) return;
     if (file.size > 200 * 1024) {
-      toast("El logo debe pesar como máximo 200 KB.", true);
+      toast(st("El logo debe pesar como máximo 200 KB."), true);
       return;
     }
     const body = new FormData();
@@ -1264,7 +1349,7 @@ export function StoreSettings() {
     try {
       await api("/settings/logo", { method: "POST", body });
       await client.invalidateQueries({ queryKey: ["settings"] });
-      toast("Logo guardado.");
+      toast(st("Logo guardado."));
     } catch (e: any) {
       toast(e.message, true);
     }
@@ -1275,13 +1360,13 @@ export function StoreSettings() {
     <div className="store-settings">
       <div className="store-logo">
         {config.data?.logo ? (
-          <img src={config.data.logo} alt="Logo del negocio" />
+          <img src={config.data.logo} alt={st("Logo del negocio")} />
         ) : (
-          <span>Sin logo</span>
+          <span>{st("Sin logo")}</span>
         )}
         <label className="button secondary">
           <Upload size={16} />
-          Subir logo (hasta 200 KB)
+          {st("Subir logo (hasta 200 KB)")}
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp,image/gif"
@@ -1290,7 +1375,7 @@ export function StoreSettings() {
           />
         </label>
       </div>
-      <h3>Cajas (número y nombre en el cuadre)</h3>
+      <h3>{st("Cajas (número y nombre en el cuadre)")}</h3>
       <div className="store-list">
         {(terminals.data ?? [])
           .filter((t) => !t.revokedAt)
@@ -1301,15 +1386,15 @@ export function StoreSettings() {
                   {t.registerNumber ? t.registerNumber + " · " : ""}
                   {t.registerName || t.name}
                 </strong>
-                <small>Equipo: {t.name}</small>
+                <small>{st("Equipo: ")}{t.name}</small>
               </span>
               <Button variant="secondary" onClick={() => setRegister(t)}>
-                Editar caja
+                {st("Editar caja")}
               </Button>
             </div>
           ))}
       </div>
-      <h3>Cajeros (número en el cuadre y los reportes)</h3>
+      <h3>{st("Cajeros (número en el cuadre y los reportes)")}</h3>
       <div className="store-list">
         {(users.data ?? []).map((u) => (
           <div key={u.id}>
@@ -1321,17 +1406,18 @@ export function StoreSettings() {
               <small>{u.email}</small>
             </span>
             <Button variant="secondary" onClick={() => setCashier(u)}>
-              No. de cajero
+              {st("No. de cajero")}
             </Button>
           </div>
         ))}
       </div>
       {register && (
         <FormModal
-          title={"Caja · " + register.name}
+          english={english}
+          title={st("Caja · ") + register.name}
           fields={[
-            { key: "registerNumber", label: "Número de caja (ej. 4012)" },
-            { key: "registerName", label: "Nombre de caja" },
+            { key: "registerNumber", label: st("Número de caja (ej. 4012)") },
+            { key: "registerName", label: st("Nombre de caja") },
           ]}
           initial={{
             registerNumber: register.registerNumber ?? "",
@@ -1352,9 +1438,10 @@ export function StoreSettings() {
       )}
       {cashier && (
         <FormModal
-          title={"Cajero · " + cashier.name}
+          english={english}
+          title={st("Cajero · ") + cashier.name}
           fields={[
-            { key: "cashierNumber", label: "Número de cajero (ej. 1031)" },
+            { key: "cashierNumber", label: st("Número de cajero (ej. 1031)") },
           ]}
           initial={{ cashierNumber: cashier.cashierNumber ?? "" }}
           onClose={() => setCashier(null)}

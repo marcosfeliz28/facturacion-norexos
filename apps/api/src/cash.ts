@@ -37,6 +37,7 @@ import {
   bad,
   denied,
   canViewCashExpected,
+  seesOpenCashExpected,
 } from "./common";
 import { cashLock, terminalName, terminalNames } from "./sales";
 import { STORE_REPORTS, storeReport, sendStoreReport } from "./reports";
@@ -44,10 +45,39 @@ import { managerPinApproval } from "./security";
 
 // Revisión 25-oct #5: intentos de cierre sin cuadrar antes de exigir PIN.
 const CLOSE_ATTEMPTS = 2;
+// Lote «basura» (4.ª auditoría): se normaliza (sin espacios, puntos, barras,
+// guiones, guion bajo ni mayúsculas) y valen como «SIN LOTE» las variantes de
+// «no hay» y todo lote sin al menos 2 caracteres alfanuméricos distintos de
+// cero (por ejemplo «0», «00», «-», «.», «x», «xx»). Un lote real es el que
+// los tiene: «12», «A7», «4081234».
+const NO_BATCH_WORDS = new Set([
+  "sinlote",
+  "sl",
+  "na",
+  "ninguno",
+  "ninguna",
+  "nohay",
+  "null",
+  "none",
+]);
+export function isNoBatch(raw: string): boolean {
+  const text = raw.toLowerCase().replace(/[\s./\\_-]/g, "");
+  // Vacío de verdad: lo atiende la regla del lote vacío (olvido). Hecho solo
+  // de signos («-», «.», «/»): es basura.
+  if (!text) return raw.trim() !== "";
+  if (NO_BATCH_WORDS.has(text)) return true;
+  const meaningful = new Set(
+    text.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, ""),
+  );
+  return meaningful.size < 2;
+}
+const NO_BATCH_MESSAGE =
+  "«SIN LOTE» solo vale si hubo cobros con tarjeta y pide una justificación de al menos 10 letras y el PIN de un gerente (la dueña, solo la justificación).";
 const CLOSE_ATTEMPTS_MESSAGE =
   "Ya hubo 2 intentos de cierre que no cuadraron. Para cerrar se necesita la justificación y el PIN de otra persona con permiso.";
 import { notify } from "./notifications";
 import { cashDifferenceMessage } from "./alerts";
+import { antirroboLimit, safeAfterCommit } from "./antirrobo";
 // Aparte del import anterior de ./sales para no chocar al fusionar ramas.
 import { MONEY_TRANSACTION } from "./sales";
 import { moneyDb } from "./database-errors";
@@ -224,15 +254,35 @@ export function cashCloseRequiresNote(
     ? Math.max(...values) > differenceLimit
     : values.some((value) => value > 0);
 }
+// Cierres hechos con la regla «las transferencias las suma el sistema»
+// (commit 02a834e4 del 14-oct; se toma desde el 16-oct por margen de
+// despliegue): los nuevos llevan la marca; los demás se reconocen por fecha.
+const AUTO_TRANSFER_SINCE = new Date("2026-10-16T04:00:00.000Z");
+export function transferCountedBySystem(session: any) {
+  if ((session.closeDetails as any)?.transferBySystem === true) return true;
+  return (
+    !!session.closedAt && new Date(session.closedAt) >= AUTO_TRANSFER_SINCE
+  );
+}
 // Recalcula lo esperado de una caja ya cerrada (venta offline sincronizada o
 // transferencia verificada después del cierre) y guarda las diferencias.
 export async function refreshClosedCash(tx: any, session: any) {
   const expected = await cashExpected(tx, session);
-  const differences = closeDifferences(session, expected);
+  // A2 (auditoría 19-nov): desde el 14-oct la transferencia «contada» la pone
+  // el sistema al cerrar (= esperada), no la cajera. Si después se verifica un
+  // abono o se rechaza una transferencia, lo contado sigue a lo esperado para
+  // no inventar un faltante/sobrante de transferencia. Los cierres anteriores
+  // pudieron traer una cifra escrita por la cajera: ésos no se pisan.
+  const autoTransfer = transferCountedBySystem(session);
+  const differences = closeDifferences(
+    autoTransfer ? { ...session, countedTransfer: expected.transfer } : session,
+    expected,
+  );
   const details = (session.closeDetails as any) ?? {};
   await tx.cashSession.update({
     where: { id: session.id },
     data: {
+      ...(autoTransfer ? { countedTransfer: expected.transfer } : {}),
       // Los cierres anteriores al pago en dólares no esperaban US$: no se
       // les inventa un descuadre al recalcular.
       ...(details.expectedUsd !== undefined || expected.usd
@@ -257,6 +307,33 @@ export async function refreshClosedCash(tx: any, session: any) {
   });
   return differences;
 }
+// A3 (auditoría 19-nov): abrir con menos fondo del que dejó el último cierre
+// no se bloquea (solo pide nota, dueña 15-oct), pero deja una alerta alta con
+// el faltante, quién abrió y la nota para que gerencia lo revise.
+export async function openingShortfallAlert(
+  tx: any,
+  actor: Actor,
+  session: { id: string; branchId: string; openingAmount: unknown },
+  shortfall: { suggested: number },
+  note: string | undefined,
+) {
+  const missing = d(shortfall.suggested).minus(session.openingAmount as any);
+  await tx.alert.upsert({
+    where: { key: "opening-shortfall:" + session.id },
+    create: {
+      key: "opening-shortfall:" + session.id,
+      type: "opening_shortfall",
+      severity: "high",
+      entityId: session.id,
+      branchId: session.branchId,
+      message:
+        `Fondo de apertura menor: ${actor.name} abrió con RD$ ${formatAmount(Number(session.openingAmount))}; ` +
+        `el último cierre dejó RD$ ${formatAmount(shortfall.suggested)} (faltan RD$ ${formatAmount(Number(missing))}). ` +
+        `Nota: ${note ?? ""}`,
+    },
+    update: {},
+  });
+}
 // #6 (revisión 25-oct): algo cambió una caja ya cerrada (método corregido,
 // venta sin conexión registrada o anulación después del cierre). Lo pide con
 // justificación quien lo hace y queda una alerta para la dueña; si entró
@@ -275,7 +352,8 @@ export async function closedCashChanged(
   const message =
     `Caja cerrada de ${cashier?.name ?? "otra persona"} cambiada por ${actor.name}: ${change.what}. ` +
     `Justificación: ${change.reason}. Diferencia ahora: efectivo RD$ ${formatAmount(Number(diff.cash ?? 0))}, ` +
-    `tarjeta RD$ ${formatAmount(Number(diff.card ?? 0))}, transferencia RD$ ${formatAmount(Number(diff.transfer ?? 0))}.`;
+    `tarjeta RD$ ${formatAmount(Number(diff.card ?? 0))}, transferencia RD$ ${formatAmount(Number(diff.transfer ?? 0))}, ` +
+    `dólares US$ ${formatAmount(Number(diff.usd ?? 0))}.`;
   await tx.alert.upsert({
     where: { key: `cash-after-close:${session.id}:${change.ref}` },
     create: {
@@ -288,7 +366,12 @@ export async function closedCashChanged(
     },
     update: { message, status: "new" },
   });
-  if ((session.closeDetails as any)?.batchNumber) return;
+  // «SIN LOTE» (closeDetails.noBatch) cuenta como lote ausente.
+  if (
+    (session.closeDetails as any)?.batchNumber &&
+    !(session.closeDetails as any)?.noBatch
+  )
+    return;
   const cards = await tx.payment.count({
     where: {
       cashSessionId: session.id,
@@ -310,6 +393,135 @@ export async function closedCashChanged(
       },
       update: { status: "new" },
     });
+}
+// Cierre con «SIN LOTE»: la alerta alta existente «Falta lote» (misma clave que
+// la de una caja cambiada después del cierre) con el motivo en el mensaje. Se
+// crea dentro de la transacción del cierre; el upsert es idempotente.
+export async function noBatchAlert(
+  tx: any,
+  session: { id: string; userId: string; branchId: string },
+  noBatch: {
+    reason?: string;
+    by?: { id?: string; name?: string };
+    approvedBy?: string | null;
+  },
+) {
+  const [cashier, approver] = await Promise.all([
+    tx.user.findUnique({
+      where: { id: session.userId },
+      select: { name: true },
+    }),
+    noBatch.approvedBy && noBatch.approvedBy !== noBatch.by?.id
+      ? tx.user.findUnique({
+          where: { id: noBatch.approvedBy },
+          select: { name: true },
+        })
+      : null,
+  ]);
+  const message = `Falta lote: la caja de ${cashier?.name ?? "otra persona"} se cerró con SIN LOTE (tiene pagos con tarjeta y no hay número de lote del verifón). Cerró ${noBatch.by?.name ?? "una persona"}${approver ? `, aprobó ${approver.name}` : ""}. Motivo: ${String(noBatch.reason ?? "").slice(0, 200)}`;
+  await tx.alert.upsert({
+    where: { key: "card-batch-missing:" + session.id },
+    create: {
+      key: "card-batch-missing:" + session.id,
+      type: "card_batch_missing",
+      severity: "high",
+      entityId: session.id,
+      branchId: session.branchId,
+      message,
+    },
+    update: { message, status: "new" },
+  });
+}
+// Hallazgo 19: cierre con total de la terminal en 0 aunque el sistema esperaba
+// tarjeta. Siempre queda una alerta alta para la dueña (se crea tras el cierre).
+export async function cardZeroCloseAlert(
+  db: any,
+  actor: Actor,
+  sessionId: string,
+  reason: string,
+) {
+  const session = await db.cashSession.findFirst({
+    where: { id: sessionId, branchId: actor.branchId },
+    select: { id: true, userId: true, branchId: true },
+  });
+  if (!session) return;
+  const cashier = await db.user.findUnique({
+    where: { id: session.userId },
+    select: { name: true },
+  });
+  const by = session.userId === actor.id ? "" : ` (cerrada por ${actor.name})`;
+  await db.alert.upsert({
+    where: { key: "card-zero-close:" + session.id },
+    create: {
+      key: "card-zero-close:" + session.id,
+      type: "card_zero_close",
+      severity: "high",
+      entityId: session.id,
+      branchId: session.branchId,
+      message: `Cierre con tarjeta en cero: la caja de ${cashier?.name ?? "otra persona"}${by} se cerró con el total de la terminal en cero aunque el sistema registró cobros con tarjeta. Justificación: ${reason.trim().slice(0, 200)}`,
+    },
+    update: {},
+  });
+}
+// Hallazgo 24 (dueña, 23-nov): al cerrar una caja, si los faltantes de esa
+// persona (diferencias negativas de efectivo y de tarjeta; un sobrante no
+// compensa) en los últimos 7 días llegan a `shortfallWeekLimit` (RD$ 500 por
+// defecto), alerta alta para la dueña. Sólo cuando ESTE cierre tiene faltante:
+// un cierre limpio no repite el aviso de faltantes anteriores. La clave es la
+// de la caja que cierra: reintentar el mismo cierre no duplica la alerta. No
+// bloquea el cierre y se crea después de confirmarlo. El mensaje trae montos de faltantes, nunca lo esperado.
+export async function shortfallWeekAlert(
+  tx: any,
+  session: { id: string; userId: string; branchId: string },
+  closed: { differenceCash: unknown; differenceCard: unknown },
+  settings: unknown,
+) {
+  // Una diferencia nula (cierres antiguos) cuenta como 0, nunca lanza.
+  const short = (value: unknown) =>
+    value == null || !d(value as any).lt(0) ? d(0) : d(value as any).neg();
+  const shortOf = (r: { differenceCash: unknown; differenceCard: unknown }) =>
+    short(r.differenceCash).plus(short(r.differenceCard));
+  if (!shortOf(closed).gt(0)) return;
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const rows = await tx.cashSession.findMany({
+    where: {
+      branchId: session.branchId,
+      userId: session.userId,
+      closedAt: { gte: since },
+    },
+    select: { differenceCash: true, differenceCard: true },
+  });
+  const cash = rows.reduce(
+    (a: any, r: any) => a.plus(short(r.differenceCash)),
+    d(0),
+  );
+  const card = rows.reduce(
+    (a: any, r: any) => a.plus(short(r.differenceCard)),
+    d(0),
+  );
+  const total = cash.plus(card);
+  const limit = antirroboLimit(settings, "shortfallWeekLimit");
+  if (total.lt(limit)) return;
+  const person = await tx.user.findUnique({
+    where: { id: session.userId },
+    select: { name: true },
+  });
+  const count = rows.filter((r: any) => shortOf(r).gt(0)).length;
+  await tx.alert.upsert({
+    where: { key: "shortfall-week:" + session.id },
+    create: {
+      key: "shortfall-week:" + session.id,
+      type: "shortfall_week",
+      severity: "high",
+      entityId: session.id,
+      branchId: session.branchId,
+      message:
+        `Faltantes acumulados: ${person?.name ?? "una persona"} suma RD$ ${formatAmount(Number(total))} de faltante en los últimos 7 días ` +
+        `(efectivo RD$ ${formatAmount(Number(cash))}, tarjeta RD$ ${formatAmount(Number(card))}) en ${count} ${count === 1 ? "cierre" : "cierres"}; ` +
+        `el aviso salta desde RD$ ${formatAmount(limit)}.`,
+    },
+    update: {},
+  });
 }
 const sumOf = (rows: { amount: unknown }[]) =>
   money(rows.reduce((a, r) => a.plus(r.amount as any), d(0)));
@@ -347,6 +559,16 @@ export async function buildCuadre(db: any, actor: Actor, session: any) {
   const returns = await db.saleReturn.findMany({
     where: { cashSessionId: session.id },
   });
+  // Hallazgo 4 (19-nov): los cobros de venta se cuentan por la caja del
+  // pago, como en cashExpected. Así un cobro movido a otra caja sale de este
+  // cuadre y entra en el de la otra, y la diferencia impresa es la guardada.
+  const salePayments = await db.payment.findMany({
+    where: {
+      cashSessionId: session.id,
+      entryType: "sale",
+      sale: { status: "completed", branchId: session.branchId },
+    },
+  });
   // Las ventas devueltas en esta caja, aunque se vendieran en otra: el cuadre
   // nombra cada devolución con su venta original (R9-A02).
   const returnedSales = returns.length
@@ -370,25 +592,14 @@ export async function buildCuadre(db: any, actor: Actor, session: any) {
     "credit_note",
   ])
     salesByMethod[method] = sumOf(
-      completed.flatMap((s: any) =>
-        s.payments
-          .filter(
-            (p: any) =>
-              p.entryType === "sale" &&
-              p.method === method &&
-              p.status !== "rejected",
-          )
-          // Efectivo en dólares: a la gaveta de pesos sólo le toca el vuelto.
-          .map((p: any) =>
-            p.currency === "USD" ? { amount: d(p.change).negated() } : p,
-          ),
-      ),
+      salePayments
+        .filter((p: any) => p.method === method && p.status !== "rejected")
+        // Efectivo en dólares: a la gaveta de pesos sólo le toca el vuelto.
+        .map((p: any) =>
+          p.currency === "USD" ? { amount: d(p.change).negated() } : p,
+        ),
     );
-  const usdSales = completed.flatMap((s: any) =>
-    s.payments.filter(
-      (p: any) => p.entryType === "sale" && p.currency === "USD",
-    ),
-  );
+  const usdSales = salePayments.filter((p: any) => p.currency === "USD");
   const expectedUsd = money(
     usdSales.reduce((a: any, p: any) => a.plus(p.amountUsd), d(0)),
   );
@@ -759,7 +970,7 @@ export class CashController {
   @Get()
   @Permit("cash:write")
   async sessions(@CurrentUser() actor: Actor) {
-    const showExpected = canViewCashExpected(actor);
+    const showExpected = seesOpenCashExpected(actor);
     const scope = {
       branchId: actor.branchId,
       ...(can(actor.permissions, "sale:manage") ? {} : { userId: actor.id }),
@@ -859,7 +1070,8 @@ export class CashController {
     // D-03: el fondo que se declara al abrir no puede ser menor que lo que el
     // último cierre de este equipo dejó en la gaveta sin que quede explicado.
     // Menor exige solo una nota (sin PIN, orden de la dueña 15-oct); la
-    // diferencia queda en la bitácora. Igual o mayor abre como siempre.
+    // diferencia queda en la bitácora y en una alerta alta (A3). Igual o
+    // mayor abre como siempre.
     let shortfall: {
       suggested: number;
       fromSessionId: string;
@@ -928,6 +1140,8 @@ export class CashController {
               approvedBy: shortfall.approvedBy,
             },
           );
+        if (shortfall)
+          await openingShortfallAlert(tx, actor, row, shortfall, openingNote);
         return row;
       });
     } catch (error: any) {
@@ -1173,6 +1387,13 @@ export class CashController {
     // Un conteo que no cuadra y no termina en cierre (sin PIN, PIN falso o
     // propio, sin justificación…) cuenta como intento fallido.
     let mismatched = false;
+    // Hallazgo 19: este cierre declaró 0 con tarjeta esperada (alerta aparte).
+    let cardZeroClose = false;
+    let shortfallClose = null as {
+      session: { id: string; userId: string; branchId: string };
+      closed: { differenceCash: unknown; differenceCard: unknown };
+      settings: unknown;
+    } | null;
     const closing = moneyDb(this.db).$transaction(async (tx) => {
       const session = await cashLock(
         tx,
@@ -1190,22 +1411,67 @@ export class CashController {
       const settings = (
         await tx.settings.findUnique({ where: { id: actor.branchId } })
       )?.data as any;
-      // CPC-2 (dueña, 24-oct): todo cierre con pago en tarjeta (sólo tarjeta o
-      // mixta) exige el lote del verifón; sin tarjeta no se pide.
-      if (!input.batchNumber) {
+      // CPC-2 (dueña, 24-oct) y hallazgo 19 (dueña, 23-nov): todo cierre de una
+      // caja que tuvo pagos con tarjeta (venta sola o mixta, cuente o no al
+      // esperado neto: devuelta, anulada en el verifón…) exige el número de lote,
+      // para cualquier rol y también al cerrar la caja de otra persona. El
+      // mensaje es el mismo siempre y no depende del esperado. Un lote vacío
+      // (olvido) se rechaza sin contar como intento fallido.
+      // Dueña (25-oct): nadie aprueba su propio descuadre. Un gerente que cierra
+      // SU caja necesita el PIN de otra persona; la dueña («*») no.
+      const ownClose =
+        session.userId === actor.id && !can(actor.permissions, "*");
+      const needsPin = ownClose || !can(actor.permissions, "sale:manage");
+      const noBatchUsed = isNoBatch(input.batchNumber);
+      let noBatchApprover: string | null = null;
+      if (!input.batchNumber || noBatchUsed) {
         const cardPayments = await tx.payment.count({
           where: {
             cashSessionId: session.id,
             method: "card",
             sale: { status: "completed" },
             status: { not: "rejected" },
+            // Mismo filtro que cashExpected: un abono pendiente de verificar no cuenta.
+            OR: [{ entryType: { not: "installment" } }, { status: "ok" }],
           },
         });
-        if (cardPayments > 0)
+        if (!input.batchNumber && cardPayments > 0)
           bad(
-            "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher).",
+            "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher). Si el verifón anuló el cobro y no hay lote, escribe SIN LOTE: pide una justificación y el PIN de un gerente (la dueña, solo la justificación).",
           );
+        if (noBatchUsed) {
+          // «SIN LOTE» vale solo con pagos con tarjeta y SIEMPRE con
+          // justificación y PIN (la dueña, solo justificación), cuadre o no el
+          // total. Se evalúa antes de comparar totales y de la lógica de PIN del
+          // descuadre: el mismo mensaje y el mismo conteo de intentos sin
+          // importar el total declarado.
+          const reasonOk =
+            input.differenceReason.replace(/\s/g, "").length >= 10;
+          if (needsPin && input.managerPin && cardPayments > 0 && reasonOk)
+            noBatchApprover = await managerPinApproval(
+              this.db,
+              actor,
+              input.managerPin,
+              [session.userId],
+            );
+          if (
+            cardPayments === 0 ||
+            !reasonOk ||
+            (needsPin && !noBatchApprover)
+          ) {
+            mismatched = needsPin;
+            bad(NO_BATCH_MESSAGE);
+          }
+        }
       }
+      // Un total de la terminal en 0 con tarjeta esperada no se bloquea (el
+      // cobro pudo anularse en el verifón y devolverse en efectivo o con nota de
+      // crédito: sin salida la cajera quedaría atrapada): sigue el camino de
+      // descuadre de siempre (justificación de 10 letras y PIN de gerente; la
+      // dueña, sólo justificación), sin mensajes que dependan del esperado, y
+      // queda marcado en el cierre (closeDetails.cardZeroClose) y con alerta.
+      const cardZero = d(expected.card).gt(0) && !d(input.countedCard).gt(0);
+      cardZeroClose = cardZero;
       const data = {
         countedCash: counted,
         countedCard: input.countedCard,
@@ -1225,6 +1491,8 @@ export class CashController {
           eurRate: settings?.eurRate ?? null,
           // Decisión 38: quién cerró la caja (puede no ser su dueño).
           closedBy: { id: actor.id, name: actor.name },
+          // A2: la transferencia contada la puso el sistema, no la cajera.
+          transferBySystem: true,
         },
       };
       const differences = closeDifferences(data, expected);
@@ -1243,11 +1511,6 @@ export class CashController {
       (data.closeDetails as any).expectedUsd = expected.usd;
       (data.closeDetails as any).differenceUsd = differences.usd;
       const anyOff = cardOff || cashOff || usdOff;
-      // Dueña (25-oct): nadie aprueba su propio descuadre. Un gerente que
-      // cierra SU caja necesita el PIN de otra persona; la dueña («*») no.
-      const ownClose =
-        session.userId === actor.id && !can(actor.permissions, "*");
-      const needsPin = ownClose || !can(actor.permissions, "sale:manage");
       // #5: desde el 2.º intento que no cuadró, todo cierre (cuadre o no) pide
       // justificación y el PIN de otra persona, con la misma respuesta, para
       // que el mensaje no diga si este conteo es el bueno.
@@ -1256,11 +1519,12 @@ export class CashController {
       // Un PIN enviado siempre se valida, cuadre o no: si no, «PIN incorrecto»
       // sólo saldría con el conteo malo y delataría el bueno.
       const approver =
-        needsPin && input.managerPin
+        noBatchApprover ??
+        (needsPin && input.managerPin
           ? await managerPinApproval(this.db, actor, input.managerPin, [
               session.userId,
             ])
-          : null;
+          : null);
       if ((anyOff || guessed) && needsPin) {
         if (!approver)
           bad(
@@ -1298,6 +1562,23 @@ export class CashController {
         );
       if (anyOff || guessed)
         (data.closeDetails as any).differenceReason = input.differenceReason;
+      // «SIN LOTE»: el motivo queda siempre en el cierre (cuadre o no) y es lo
+      // que reconstruye la alerta «Falta lote».
+      if (noBatchUsed)
+        (data.closeDetails as any).noBatch = {
+          reason: input.differenceReason.trim().slice(0, 500),
+          by: { id: actor.id, name: actor.name },
+          approvedBy: needsPin ? noBatchApprover : actor.id,
+        };
+      // Garantizado en la propia transacción del cierre: aunque la alerta falle
+      // después, el cierre queda marcado y se puede reconstruir quién lo
+      // justificó y quién lo aprobó.
+      if (cardZero)
+        (data.closeDetails as any).cardZeroClose = {
+          justifiedBy: { id: actor.id, name: actor.name },
+          approvedBy: (data.closeDetails as any).cardApprovedBy ?? null,
+          reason: input.differenceReason.trim().slice(0, 500),
+        };
       if (
         cashCloseRequiresNote(
           actor,
@@ -1329,6 +1610,18 @@ export class CashController {
         },
       });
       await audit(tx, actor, "close", "cash", id, session, row);
+      // «SIN LOTE»: la alerta «Falta lote» va en la misma transacción del cierre
+      // (upsert idempotente, como el vale de caja y la diferencia de caja).
+      if (noBatchUsed)
+        await noBatchAlert(
+          tx,
+          {
+            id: session.id,
+            userId: session.userId,
+            branchId: session.branchId,
+          },
+          (data.closeDetails as any).noBatch,
+        );
       // Cierre de emergencia: la administración cierra la caja de otra
       // persona. Queda «cerrada por X en nombre de Y» con el equipo.
       if (session.userId !== actor.id) {
@@ -1354,6 +1647,19 @@ export class CashController {
         usdOff
       )
         await audit(tx, actor, "close_difference", "cash", id, session, row);
+      // Hallazgo 24: el aviso se crea DESPUÉS de confirmar el cierre.
+      shortfallClose = {
+        session: {
+          id: session.id,
+          userId: session.userId,
+          branchId: session.branchId,
+        },
+        closed: {
+          differenceCash: row.differenceCash,
+          differenceCard: row.differenceCard,
+        },
+        settings,
+      };
       if (d(input.vouchers).gt(0)) {
         const approver = voucherApprovedBy
           ? await tx.user.findUnique({
@@ -1408,7 +1714,7 @@ export class CashController {
             message: cashDifferenceMessage(row) + usdNote,
           },
         });
-      const showExpected = canViewCashExpected(actor);
+      const showExpected = seesOpenCashExpected(actor);
       return showExpected
         ? { ...row, differences }
         : { id: row.id, closedAt: row.closedAt };
@@ -1424,6 +1730,16 @@ export class CashController {
         });
       throw error;
     });
+    if (shortfallClose) {
+      const info = shortfallClose;
+      await safeAfterCommit("faltantes acumulados", () =>
+        shortfallWeekAlert(this.db, info.session, info.closed, info.settings),
+      );
+    }
+    if (cardZeroClose)
+      await safeAfterCommit("cierre con tarjeta en cero", () =>
+        cardZeroCloseAlert(this.db, actor, id, input.differenceReason),
+      );
     notify(this.db, "cash_close", closed.id);
     return closed;
   }
@@ -1513,10 +1829,10 @@ export class CashController {
   @Permit("cash:write")
   async cuadre(@Param("id") id: string, @CurrentUser() actor: Actor) {
     const session = await this.ownSession(actor, id);
-    if (!session.closedAt && !canViewCashExpected(actor))
+    if (!session.closedAt && !seesOpenCashExpected(actor))
       bad("Cierra la caja para consultar el cuadre.");
     const report = await buildCuadre(this.db, actor, session);
-    const showExpected = canViewCashExpected(actor);
+    const showExpected = seesOpenCashExpected(actor);
     if (showExpected) return report;
     const publicForeign = (currency: any) => {
       const { expected, difference, ...visible } = currency;
@@ -1551,7 +1867,7 @@ export class CashController {
   ) {
     if (!STORE_REPORTS.includes(name)) bad("Reporte no disponible.");
     const session = await this.ownSession(actor, id);
-    if (!session.closedAt && !canViewCashExpected(actor))
+    if (!session.closedAt && !seesOpenCashExpected(actor))
       bad("Cierra la caja para consultar sus reportes.");
     const report = await storeReport(this.db, actor, name, {
       cashSessionId: session.id,

@@ -11,6 +11,7 @@ import {
   SetMetadata,
 } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
+import { randomUUID } from "node:crypto";
 import { JwtService } from "@nestjs/jwt";
 import { PrismaClient } from "@prisma/client";
 import { databaseUrlWithPool } from "./database-pool";
@@ -28,6 +29,7 @@ import {
 import {
   ACTIVITY_WRITE_INTERVAL_MS,
   sessionActivityGraceMs,
+  sessionTimeoutMinutesFor,
 } from "./session-activity";
 import { clientIp } from "./rate-limit";
 import { checkDatabaseTimeZone } from "./database-timezone";
@@ -62,6 +64,9 @@ export type Actor = {
   role: string;
   permissions: string[];
   branchId: string;
+  // Decisión 3 (20-nov): Configuración › «Caja ciega» (`blindCashCount`, por
+  // defecto encendida). Solo `false` (la dueña la apagó) la quita.
+  cashBlind?: boolean;
 };
 export type ActorRequest = Request & { actor: Actor };
 // Una misma política protege todos los caminos que pueden revelar el arqueo:
@@ -70,6 +75,11 @@ export type ActorRequest = Request & { actor: Actor };
 export const canViewCashExpected = (actor: Actor) =>
   can(actor.permissions, "profit:read") ||
   can(actor.permissions, "sale:manage");
+// Decisión 3 (20-nov): mientras la caja está abierta (contar y cerrar) quien
+// no es gerencia no ve lo esperado, salvo que la dueña apague la caja ciega
+// (`blindCashCount: false`). Ya cerrada, lo que ve la cajera no cambia.
+export const seesOpenCashExpected = (actor: Actor) =>
+  canViewCashExpected(actor) || actor.cashBlind === false;
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext) =>
     ctx.switchToHttp().getRequest<ActorRequest>().actor,
@@ -166,59 +176,94 @@ const FIELD_NAMES: Record<string, string> = {
   maxStock: "stock máximo",
   attributes: "atributos",
   mapping: "columnas",
+  login: "usuario",
+  username: "usuario",
+  currentPassword: "contraseña actual",
+  newPassword: "contraseña nueva",
+  confirmPassword: "confirmación de la contraseña",
 };
-export function fieldLabel(path: (string | number)[]) {
+// A5 (auditoría 19-nov): campos de inicio de sesión vacíos se piden con una
+// frase directa en vez de «login debe tener al menos 1 caracteres».
+const REQUIRED_TEXT: Record<string, string> = {
+  login: "Escribe tu usuario",
+  username: "Escribe tu usuario",
+  password: "Escribe tu contraseña",
+  currentPassword: "Escribe tu contraseña actual",
+};
+const plural = (n: unknown, one: string, many: string) =>
+  `${n} ${Number(n) === 1 ? one : many}`;
+// Una frase de validación por problema. Las que ya son oraciones completas
+// (empiezan con mayúscula, p. ej. «Escribe tu usuario.») van solas; las demás
+// llevan delante el nombre del campo («cantidad debe ser un número»).
+function issueText(issue: any): { own: boolean; text: string } {
+  const field = issue.path.length === 1 ? issue.path[0] : undefined;
+  // El mapa de errores de abajo da «es obligatorio» al campo ausente o vacío.
+  const empty = issue.message === REQUIRED;
+  if (empty && typeof field === "string" && REQUIRED_TEXT[field])
+    return { own: true, text: REQUIRED_TEXT[field] };
+  const message = String(issue.message ?? "");
+  if (/^[A-ZÁÉÍÓÚÑ¿¡]/.test(message))
+    return { own: true, text: message.replace(/\.$/, "") };
+  return { own: false, text: fieldLabel(issue.path) + " " + message };
+}
+export function validationMessage(issues: any[]) {
+  // zod 4 corre el refine del objeto aunque el campo ya falló: sin repetir.
+  const seen = new Set<string>();
+  const parts = issues
+    .map(issueText)
+    .filter((p) => !seen.has(p.text) && !!seen.add(p.text))
+    .slice(0, 5);
+  return parts.every((p) => p.own)
+    ? parts.map((p) => p.text).join(". ") + "."
+    : "Revisa los campos: " + parts.map((p) => p.text).join("; ") + ".";
+}
+export function fieldLabel(path: PropertyKey[]) {
   const parts: string[] = [];
   for (const p of path) {
     if (typeof p === "number") {
       if (parts.length) parts[parts.length - 1] += " " + (p + 1);
       else parts.push("elemento " + (p + 1));
-    } else parts.push(FIELD_NAMES[p] ?? p);
+    } else parts.push(FIELD_NAMES[String(p)] ?? String(p));
   }
   return parts.join(" · ") || "datos";
 }
-z.setErrorMap((issue, ctx) => {
-  switch (issue.code) {
-    case "invalid_type":
-      if (issue.received === "undefined" || issue.received === "null")
-        return { message: "es obligatorio" };
-      return {
-        message:
-          issue.expected === "number"
-            ? "debe ser un número"
-            : issue.expected === "string"
-              ? "debe ser texto"
-              : "tiene un formato inválido",
-      };
-    case "too_small":
-      return {
-        message:
-          issue.type === "string"
-            ? `debe tener al menos ${issue.minimum} caracteres`
-            : issue.type === "array"
-              ? `debe tener al menos ${issue.minimum} elemento(s)`
-              : issue.inclusive
-                ? `debe ser mayor o igual a ${issue.minimum}`
-                : `debe ser mayor que ${issue.minimum}`,
-      };
-    case "too_big":
-      return {
-        message:
-          issue.type === "string"
-            ? `admite como máximo ${issue.maximum} caracteres`
-            : issue.type === "array"
-              ? `admite como máximo ${issue.maximum} elementos`
-              : `debe ser como máximo ${issue.maximum}`,
-      };
-    case "invalid_string":
-      return { message: "tiene un formato inválido" };
-    case "invalid_enum_value":
-      return { message: "no es una opción válida" };
-    case "invalid_date":
-      return { message: "no es una fecha válida" };
-    default:
-      return { message: ctx.defaultError };
-  }
+// zod 4: el mapa recibe el problema con su entrada; sin mensaje propio
+// (undefined) se usa el de zod.
+const REQUIRED = "es obligatorio";
+z.config({
+  customError: (issue: any) => {
+    switch (issue.code) {
+      case "invalid_type":
+        if (issue.input === undefined || issue.input === null) return REQUIRED;
+        return issue.expected === "number"
+          ? "debe ser un número"
+          : issue.expected === "string"
+            ? "debe ser texto"
+            : "tiene un formato inválido";
+      case "too_small":
+        return issue.origin === "string"
+          ? Number(issue.minimum) === 1
+            ? REQUIRED
+            : `debe tener al menos ${plural(issue.minimum, "carácter", "caracteres")}`
+          : issue.origin === "array"
+            ? `debe tener al menos ${plural(issue.minimum, "elemento", "elementos")}`
+            : issue.inclusive
+              ? `debe ser mayor o igual a ${issue.minimum}`
+              : `debe ser mayor que ${issue.minimum}`;
+      case "too_big":
+        return issue.origin === "string"
+          ? `admite como máximo ${plural(issue.maximum, "carácter", "caracteres")}`
+          : issue.origin === "array"
+            ? `admite como máximo ${plural(issue.maximum, "elemento", "elementos")}`
+            : `debe ser como máximo ${issue.maximum}`;
+      case "invalid_format":
+        return "tiene un formato inválido";
+      case "invalid_value":
+        return "no es una opción válida";
+      default:
+        return undefined;
+    }
+  },
 });
 // Reconoce el error de validación por su forma y no sólo por instanceof: así
 // sigue siendo 400 aunque otro paquete cargue una copia distinta de zod (R4-08).
@@ -231,13 +276,25 @@ export const parse = <T extends z.ZodTypeAny>(
   schema: T,
   input: unknown,
 ): z.infer<T> => schema.parse(input);
+// Edición parcial (PATCH). zod 4 aplica .default() también en los campos que
+// .partial() vuelve opcionales: sin este filtro, un campo que no llega volvía
+// a su valor de alta (propina 0, estado «agendada») y pisaba el guardado.
+export function parsePatch<T extends z.ZodTypeAny>(
+  schema: T,
+  input: unknown,
+): z.infer<T> {
+  const data = parse(schema, input) as Record<string, unknown>;
+  const sent = input && typeof input === "object" ? input : {};
+  return Object.fromEntries(
+    Object.entries(data).filter(([key]) => Object.hasOwn(sent, key)),
+  ) as z.infer<T>;
+}
 // PostgreSQL acepta un UUID en mayúsculas y lo guarda en minúsculas: se
 // normaliza al validar para que toda comparación con ids de la base (por
-// ejemplo, «¿es mi propia cuenta?») vea el mismo texto.
-export const uuid = z
-  .string()
-  .uuid()
-  .transform((value) => value.toLowerCase());
+// ejemplo, «¿es mi propia cuenta?») vea el mismo texto. z.guid() y no
+// z.uuid(): zod 4 exige la variante RFC y las migraciones crean ids con md5
+// (almacenes, lotes) que no la cumplen.
+export const uuid = z.guid().transform((value) => value.toLowerCase());
 // Importes de dinero: como máximo 2 decimales, porque terminan en Decimal(14,2)
 // y un tercer decimal hacía que orden y recepción no cuadraran (R9-A04).
 export const amount = moneyAmount(100000000, true);
@@ -671,7 +728,7 @@ export class AuthGuard implements CanActivate {
       });
       const now = Date.now();
       const timeout =
-        Number((settings?.data as any)?.sessionTimeoutMinutes ?? 30) * 60000;
+        sessionTimeoutMinutesFor(user.role.permissions, settings?.data) * 60000;
       const cutoff = new Date(now - timeout - sessionActivityGraceMs(timeout));
       const session = await this.db.authSession.findUnique({
         where: { id: payload.sid },
@@ -727,6 +784,7 @@ export class AuthGuard implements CanActivate {
         role: user.role.name,
         permissions: user.role.permissions,
         branchId: user.branchId,
+        cashBlind: (settings?.data as any)?.blindCashCount !== false,
       };
     } catch (error) {
       // Un fallo de la base (pool lleno, tiempo agotado, conexión) no dice
@@ -793,13 +851,14 @@ export class ApiExceptionFilter implements ExceptionFilter {
         code = String((response as any).code);
     } else if (isZodError(exception)) {
       status = 400;
-      message =
-        "Revisa los campos: " +
-        exception.issues
-          .slice(0, 5)
-          .map((i) => fieldLabel(i.path) + " " + i.message)
-          .join("; ") +
-        ".";
+      message = validationMessage(exception.issues);
+    } else if (exception?.type === "entity.too.large") {
+      // Errores del lector del cuerpo (express.json): son del cliente, no 500.
+      status = 413;
+      message = "El contenido enviado es demasiado grande.";
+    } else if (exception?.type === "entity.parse.failed") {
+      status = 400;
+      message = "Los datos enviados no tienen un formato válido.";
     } else if (exception?.code === "P2002") {
       status = 409;
       message = "Ya existe un registro con esos datos.";
@@ -843,10 +902,31 @@ export class ApiExceptionFilter implements ExceptionFilter {
             : "api";
       captureApiException(exception, area);
     }
-    if (status === 500) console.error(exception);
-    res
-      .status(status)
-      .json({ statusCode: status, message, ...(code ? { code } : {}) });
+    // B7 (auditoría 19-nov): el mensaje de un error de Prisma copia los datos
+    // de la consulta (nombre, teléfono, cédula): al log van sólo el tipo, la
+    // ruta y las líneas del stack, con un id que la respuesta también lleva.
+    const errorId = status === 500 ? randomUUID() : undefined;
+    if (errorId)
+      console.error(
+        JSON.stringify({
+          errorId,
+          name: exception?.name,
+          code: exception?.code,
+          method: req.method,
+          path: req.path,
+          stack: String(exception?.stack ?? "")
+            .split("\n")
+            .filter((line) => /^\s+at /.test(line))
+            .slice(0, 15)
+            .map((line) => line.trim()),
+        }),
+      );
+    res.status(status).json({
+      statusCode: status,
+      message,
+      ...(code ? { code } : {}),
+      ...(errorId ? { errorId } : {}),
+    });
   }
 }
 

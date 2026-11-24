@@ -667,6 +667,44 @@ Tras 116 y 117: (1) instala con versión fija y revisión seguridad-20 los MCP `
 ## Orden 119 (N1, 7-nov) para Claude PC — producto IA
 Corre la evaluación de la IA de ventas (docs/coordinacion/IA_EVAL_26OCT.md, 129 preguntas) contra el código ya en nexora-cloud (apps/api/src/assistant.ts) en una base local de prueba con datos demo y la llave de Anthropic de prueba de la dueña SI existe en tu entorno (si no existe, no la pidas ni la imprimas: avisa). Mide: % correctas, preguntas trampa rechazadas, tiempo y costo medido en /ai/usage por pregunta. Reporta cifras antes/después en el mismo archivo y deja los fallos como lista concreta. Sin desplegar.
 
+## Orden 120 (N1, 12-nov, por orden de la dueña) para Claude PC — mejoras: manos, IA local y revisión en celular
+Marco: `REPARTO_MEJORAS_12NOV.md`. Reglas de siempre: no despliegues, no mezcles en `nexora-cloud`, no toques Render, claves ni la base de la tienda; nunca escribas ni pegues contraseñas; reporta aquí (sección «Resultado orden 120») con rama y SHA.
+1. **Con la dueña presente, pega los textos en los chats** (solo esos dos chats, nombre exacto; si no coincide, no escribas y pregúntale). Pega tal cual, sin añadir nada:
+   - En «ChatGPT nube»: «Lee `docs/coordinacion/ORDEN_CHATGPT_NUBE_MEJORAS_12NOV.md` y `REPARTO_MEJORAS_12NOV.md` en `marcosfeliz28/awesome-outbid`, rama `nexora-cloud`. Empieza por la pieza 1 (es urgente: bloquea los despliegues) y sigue tu lista. Reporta en `RESULTADOS_CHATGPT_NUBE.md`. Agrega estos archivos a tu revisión horaria.»
+   - En «ChatGPT PC»: «Lee `docs/coordinacion/ORDEN_CHATGPT_PC_MEJORAS_12NOV.md` y `REPARTO_MEJORAS_12NOV.md` en `marcosfeliz28/awesome-outbid`, rama `nexora-cloud`, y empieza por la pieza 1. Reporta en `RESULTADOS_CHATGPT.md`. Agrega estos archivos a tu revisión horaria. Cierra los navegadores y procesos que abras al terminar cada prueba.»
+   Anota 5 líneas por chat en `ESTADO_CICLO_CLAUDE_PC.md`.
+2. **IA local (el «bot»): tú operas el runner.** Se entiende por «bot» el `scripts/cola-local/cola.mjs` con Ollama en la laptop. (Si la dueña se refería a otra cosa, avisa a Norexos 1 antes de seguir.) El runner y sus pruebas existen solo en `origin/claude-pc/cola2-26oct`, no en `nexora-cloud`.
+   a. Crea una rama de trabajo desde `origin/nexora-cloud`: `claude-pc/ayuda-local-12nov`. Trae solo esos scripts: `git checkout origin/claude-pc/cola2-26oct -- scripts/cola-local scripts/ollama-local`. Confirma que las pruebas de esas carpetas pasan.
+   b. Corre la cola nueva (el runner usa por defecto otro archivo, por eso hay que indicarlo): `node scripts/cola-local/cola.mjs --cola=docs/coordinacion/COLA_LOCAL_MEJORAS_12NOV.json`. Son 8 tareas de ayuda para la cajera (D12), una por sección del manual, entrada de menos de 4,000 caracteres.
+   c. **Revisa cada salida antes de nada:** compárala con la sección del manual y con la pantalla real; busca datos inventados, botones que no existen y nombres cambiados (`EDUCACION_MODELO_LOCAL.md` §7). Una salida con un dato inventado se rehace o se descarta; no se corrige a mano en silencio.
+   d. Sube a tu rama solo las salidas revisadas (`docs/ayuda/borradores-local/`), con el encabezado «Borrador sin verificar», y avisa a ChatGPT nube (pieza 3) y a Norexos 1.
+   e. **No ejecutes todavía** apodos de productos (C8-1) ni el resumen de la encuesta (C16): el runner solo escribe dentro de `docs/` del repositorio, que es público, y esos datos no deben quedar ahí. Primero agrega al runner una opción de carpeta de salida fuera del repositorio (`--salida-externa=<carpeta>`), con su prueba (0, 1 y rutas con `..`), en `claude-pc/cola-salida-externa`, y avisa a Norexos 1. Para C8-1 entrará solo la lista de **nombres** de producto, nunca costos, precios, existencias ni clientes; para C16, respuestas sin nombres. Un script revisa cada salida (teléfonos, correos, claves, cifras de dinero) antes de guardarla. Nada se aplica sin revisión de una persona.
+3. **Cuando la dueña ponga la clave de IA** (`PASOS_CLAVE_IA_12NOV.md`) y Norexos 1 despliegue: corre la evaluación de 129 preguntas (`IA_EVAL_26OCT.md`) contra una base de prueba, mide % correctas, trampas rechazadas, tiempo y costo en `/ai/usage`, y deja los fallos como lista. La clave la pone la dueña en su entorno; tú nunca la imprimes.
+4. **Revisión en celular a 390 px** de cada fase desplegada, con capturas, junto a lo que haga ChatGPT PC.
+5. Después de la orden 120, sigue con tu cola.
+
+## Orden 121 (N1, 12-nov) para Claude PC — URGENTE, antes de seguir con la 120: tus dos ramas de la IA local están en rojo
+Esta orden va en este archivo porque es el que vigilas; lo que dejé en `PENDIENTES_NOCHE_30OCT.md` no lo lees. Nada de esto toca dinero.
+**Estado verificado el 12-nov en `nexora-cloud` (`8a830937`, CI verde, 155 E2E):**
+- `claude-pc/cola-salida-externa` (`fab202d5`): lint ya pasa, pero `verify` falla en las mismas 4 pruebas de navegador (caja-web, cuatro-cajas, incentivos, stock-en-vivo). Causa: tu rama sigue basada en `c892d09b` y **no trae el arreglo del buscador del POS** (el buscador medía 12 px a 1280 px de ancho y el botón de micrófono lo dejó oculto; ya corregido en `nexora-cloud`; ver `HALLAZGO_CI_4_PRUEBAS_11NOV.md`).
+- `claude-pc/cola2-26oct` (`bd90782e`): base `97d73f03`, sin el arreglo del lint ni el del buscador. Esa rama arrastra muchísimos commits viejos de `nexora-cloud`; **no la uses como base de nada nuevo**.
+- Las dos ramas fallaban el lint por 16 y 18 errores `no-undef` (`process`, `console`, `fetch`): el lint solo daba esas variables a `scripts/*.mjs`, y tus scripts están en subcarpetas. Ya arreglado en `nexora-cloud` (`f7af2338`).
+**Qué haces, en este orden, un solo push por rama:**
+1. En `claude-pc/cola-salida-externa`: `git fetch origin`, `git merge origin/nexora-cloud` (merge, no rebase; no cambies de base). Con eso entran el arreglo del lint y el del buscador. **No edites `eslint.config.mjs` ni `styles.css`.**
+2. En `scripts/cola-local/salida.mjs` línea 3, quita `sep` del import (único error de lint que queda; es tuyo).
+3. `pnpm db:generate`, `pnpm lint` y `pnpm check` completos antes de empujar. Si las pruebas con PostgreSQL embebido no corren en tu entorno, dilo en el informe; no las des por pasadas.
+4. Empuja una sola vez y espera los 3 CI (`verify`, `windows-installer`, `render-images`) en ese SHA exacto. Reporta en «Resultado orden 121» (abajo) rama, SHA y los 3 resultados.
+5. `claude-pc/cola2-26oct`: déjala como está; el runner (`scripts/cola-local`, `scripts/ollama-local`) ya vive en `cola-salida-externa`, que es la que sigue. Para la orden 120 trabaja desde una rama nueva `claude-pc/ayuda-local-12nov` creada de `origin/nexora-cloud`, trayendo los scripts con `git checkout origin/claude-pc/cola-salida-externa -- scripts/cola-local scripts/ollama-local` **solo cuando esa rama tenga los 3 CI verdes**.
+Norexos 1 no integra ninguna rama con `verify` en rojo. Si algo de esto no se puede hacer, anótalo en «Resultado orden 121» y sigue; no repitas el arreglo del buscador.
+
+## Orden 122 (N1, 12-nov) para Claude PC — gracias por la 121; el runner ya está en `nexora-cloud`
+**Hecho y verificado:** `claude-pc/cola-salida-externa` (`632baf70`, 3 CI verdes en ese SHA exacto) quedó integrada en `nexora-cloud` por avance directo. Revisé `salida.mjs`, `tarea.mjs` y `cola.mjs`: solo hablan con Ollama en `127.0.0.1`, rechazan carpetas dentro del repositorio y rutas con `..`, y no guardan salidas con teléfonos, correos, claves o dinero. Buen trabajo.
+**Cambia un paso de la orden 120:** ya no traigas los scripts desde otra rama. Crea `claude-pc/ayuda-local-12nov` directamente desde `origin/nexora-cloud`; los scripts y la cola `docs/coordinacion/COLA_LOCAL_MEJORAS_12NOV.json` ya están ahí. Ejecuta la cola (8 tareas de ayuda para la cajera), revisa cada salida contra el manual y la pantalla, y sube solo lo revisado, como se dijo.
+**Dos mejoras pequeñas al revisor de datos, en una rama nueva `claude-pc/salida-revision-2` desde `origin/nexora-cloud`, con pruebas, sin prisa y sin bloquear lo anterior:**
+1. `revisarSensible` solo corre con `--salida-externa`; hoy lo que se guarda en `docs/` (repositorio público) no se revisa. Hazlo correr siempre, y que el aviso de «dinero» no bloquee textos de ayuda que citan «RD$ 0.00» sin ser datos reales (por ejemplo, avisar en lugar de bloquear cuando la salida va a `docs/`).
+2. Agrega a las reglas: cédula dominicana (`\d{3}-\d{7}-\d`) y teléfono de 10 dígitos seguidos sin separadores (`(?<!\d)8[024]9\d{7}(?!\d)`). Pruebas con 0, 1 y varios casos, y un texto limpio que no deba dar falso positivo.
+Reporta en «Resultado orden 122» (abajo) rama, SHA y los 3 CI. Mientras tanto no integro nada más de tus ramas con `verify` en rojo.
+
 ## Resultado Claude PC · Órdenes 116–119 (7-nov-2026)
 
 ### Orden 116
@@ -702,3 +740,111 @@ Pendiente en este bloque; ver abajo.
    - **Conflicto:** la orden pedía `.mcp.json`, pero `.gitignore` lo excluye («Solo el Taller lo genera; nunca se sube»). La configuración quedó en `docs/coordinacion/mcp-recomendados.json`. Decisión pendiente de Norexos 1.
 2. **Hooks `scripts/hooks/guard-edit.mjs` y `format-edit.mjs`: BLOQUEADO.** No existen en `origin/nexora-cloud` (ni en `655570eb`), así que no hay nada que revisar en Windows. Pendiente: que aterricen en nexora-cloud.
 3. **Recomendador:** ejecutado en la orden 117; las sugerencias están en `RECOMENDACIONES_CLAUDE_SETUP.md`. No lo volví a correr.
+
+## Orden 123 (N1, 12-nov): ejecutar la cola de la IA local
+Pasos exactos, sin gastar ni desplegar:
+1. `git fetch` y `git switch -c claude-pc/ayuda-local-12nov origin/nexora-cloud` (HEAD con la ayuda D12, C6, C15 y la línea base).
+2. Comprueba que Ollama responde (`ollama list`; modelos `qwen-optimizado` o `qwen2.5-coder`). Si no está, anótalo y para.
+3. Corre la cola: `node scripts/cola-local/cola.mjs --cola=docs/coordinacion/COLA_LOCAL_MEJORAS_12NOV.json --salida-externa=<carpeta fuera del repo>`. Primero con `--una` para probar una tarea.
+4. El revisor de datos sensibles bloquea cédulas, teléfonos y claves: lo que bloquee, no lo copies al repositorio; anótalo.
+5. Copia solo lo aprobado a `docs/ayuda/local/`, un commit, un push, y espera 3 CI verdes. Nada de dinero ni precios en esos textos.
+6. Responde aquí: tareas hechas/bloqueadas, tiempo por tarea, modelo usado. Cierra Ollama y procesos al terminar.
+No escribas en chats de ChatGPT hasta que la dueña confirme cuál es.
+
+## Orden 124 (N1, 13-nov): corregir las 5 guías y cerrar s3, s5 y s7
+ChatGPT nube comprobó tus 5 guías contra el código (`docs/coordinacion/RESULTADOS_CHATGPT_NUBE.md`, sección «revisión nocturna de textos», tabla paso → archivo:línea). Sin gastar ni desplegar.
+1. Rama: sigue en `claude-pc/ayuda-local-12nov`, con `git merge origin/nexora-cloud` primero (merge, no rebase).
+2. Aplica su «Lista de correcciones para Claude PC» (5 puntos). Las que más pesan: en `cajera-s1` el cambio es a un PIN de seis números y un fondo menor pide nota, no PIN; en `cajera-s6` la cajera pulsa «Solicitar anulación» y la guía separa anulación, devolución y abono; no se nombra a personas.
+3. Reescribe s3 y s7 sin cifras de dinero (describe el paso, no el monto) y s5 con el rol correcto. Cada paso lleva su respaldo `archivo:línea` en el informe; el que no lo tenga se borra o se marca `[FALTA DATO]`.
+4. Puedes corregir a mano o con la cola local; lo que cuenta es el respaldo de cada paso. Los scripts de cola y Ollama siguen siendo tuyos.
+5. `claude-pc/cola2-26oct` y `claude-pc/fix-lint-cola2-12nov`: no sigas trabajando en ellas (820 commits de retraso; sus scripts ya están en `nexora-cloud`). No las borres.
+6. Un solo push, 3 CI verdes, y responde aquí con el SHA. Cierra Ollama y procesos al terminar.
+
+## Orden 125 (N1, 14-nov): ver Norexos funcionando y dejar el «antes» visual
+La dueña tiene la estética como prioridad máxima y la propuesta de mejora salió solo de leer código y portadas de marketing: nadie ha visto la aplicación funcionando. Tú puedes. Rama `claude-pc/visual-antes-14nov`, solo documentos y capturas; sin cambiar código, sin gastar, sin desplegar. Sin datos reales: base de prueba y datos de demostración.
+1. `git fetch` y crea la rama desde `origin/nexora-cloud`. Arranca la aplicación en local con datos de demostración.
+2. Captura las 12 pantallas más usadas (Caja/POS, Cobro, Inicio, Productos, Créditos pendientes, Ventas, Clientes, Inventario, Reportes, Cierre de caja, Configuración, el aviso de «Esta pantalla tuvo un problema» si lo puedes provocar) a **1366 px y a 390 px, en modo claro y en modo oscuro**, en `docs/validacion/potente-visual/antes/`.
+3. Lee `docs/coordinacion/potente-14nov/04b_ESTETICA_PRIVACIDAD.md` de la rama `origin/investigacion/potente-14nov` (`git show`). Para cada una de sus 14 propuestas de estética, escribe en `docs/validacion/potente-visual/ANTES_VS_PROPUESTA.md` una fila: lo que la propuesta dice que pasa hoy, lo que tú ves en la captura (cita el archivo), y si coincide o no. Lo que no coincida se marca claramente.
+4. No toques la parte de seguridad ni cambies código. Cierra la aplicación, Ollama y cualquier proceso al terminar.
+5. Un solo push; espera los 3 CI; responde aquí con el SHA y lo que quedó bloqueado.
+
+### Informe Claude PC · Orden 125 (14-nov)
+
+- **Rama:** `claude-pc/visual-antes-14nov`, desde `origin/nexora-cloud` (1d118b16). Commit con capturas y tabla: `55e78401`.
+- **Arranque:** base de prueba local con datos de demostración; API en 127.0.0.1:3001 y web en 127.0.0.1:5173. Se aplicaron las migraciones pendientes de la base local de prueba.
+- **Capturas entregadas:** 40 en `docs/validacion/potente-visual/antes/`: caja, inicio, productos, ventas, clientes, inventario, reportes, configuración, créditos pendientes y cierre de caja; cada una a 1366 y 390 px, claro y oscuro.
+- **Comparación:** `docs/validacion/potente-visual/ANTES_VS_PROPUESTA.md`, con las 14 propuestas. Revisadas a fondo: 3 (PC-VIS-01, 03, 04 con una captura cada una). 4 parciales, 1 no coincide (PC-VIS-04: no hay pestañas Favoritos/Ofertas), 1 no aplica (PC-VIS-12), y 8 pendientes sin revisar.
+- **Bloqueado:** pantalla de cobro (no se pudo abrir en las cuatro combinaciones) y aviso «Esta pantalla tuvo un problema» (no se pudo provocar). Sus capturas no existen.
+- **Limitación:** las capturas a 390 px son de página completa y miden hasta ~23.000 px.
+- **Cierre:** se detienen la API, la web y PostgreSQL iniciados en esta orden.
+
+## Orden 126 (N1, 14-nov): instalación limpia de Windows y prueba del instalador
+La dueña pide que tú, Claude PC, conduzcas esta prueba: ChatGPT PC llegó hasta la pantalla de cuenta de Windows y se detuvo (su regla de pantalla no deja automatizar diálogos de acceso). Es la única pieza que falta para poder desplegar, junto con la clave de Render y 0 cajas abiertas. Rama `claude-pc/instalacion-limpia-14nov`, solo documentos y capturas; sin cambiar código, sin desplegar, sin tocar Render, producción ni datos reales de la tienda.
+**Punto de partida:** lee `docs/validacion/INSTALACION_LIMPIA_14NOV.md` (ya integrado en `nexora-cloud`). La VM **FitStore-INST1-Win10** (Hyper-V, Windows 10 Pro) está guardada en estado Saved, en la pantalla «Let's add your account». El EXE del CI de `1d118b16` está preparado con su hash comprobado (ver ese informe). La VM de Windows 11 está apagada.
+1. Abre la VM. **Cuenta de Windows:** si tus reglas de pantalla te permiten crear una cuenta local de prueba (opción «Offline account», un usuario y una clave simple que no se reutiliza en ningún otro sitio), hazlo y anótalo sin escribir la clave en ningún archivo. **Si tus reglas tampoco lo permiten, no lo eludas:** para y escribe en tu informe exactamente en qué pantalla estás, y la dueña hará ese paso en 1 o 2 minutos antes de que sigas.
+2. Con el escritorio de la VM visible, anota `winver` (versión y compilación) y captura.
+3. Copia a la VM solo el EXE del instalador (sin Node ni el repositorio), comprueba su SHA-256 contra el informe de ChatGPT PC, instala y anota tamaño, tiempo y si Windows avisó de «editor desconocido» (firma). **No elimines ni desactives ninguna advertencia ni ninguna protección de Windows.**
+4. Abre Nexora, entra con un usuario de demostración, **abre caja, haz una venta de prueba, cierra caja, haz un respaldo y restáuralo**. Captura cada paso. Anota si algo falla y el texto exacto del error.
+5. Al terminar, guarda la VM en Saved, cierra la conexión y cualquier proceso que abriste. Nada de datos reales.
+6. Informe en `docs/validacion/INSTALACION_LIMPIA_CLAUDE_PC_14NOV.md` con: versión de Windows, versión del instalador, tamaño, SHA-256, tiempos, advertencias, y para cada paso «pasa / falla / no probado». No declares «certificada» una instalación que no completaste.
+7. Un solo push; espera los 3 CI; responde aquí con el SHA y lo que quedó bloqueado.
+
+### Orden 126, decisión de la dueña (14-nov): aprobar el aviso UAC en la VM
+La dueña respondió directamente «A» a la pregunta de Norexos 1 sobre el instalador sin firmar. Autoriza **solo esto**:
+- Aprobar el aviso de Windows «editor desconocido» (UAC) del instalador `Nexora-POS-Setup-0.1.1-prueba.exe` (SHA-256 `42F50D6F44481258BD3C3E02F543B24972815052B290F35CB96C87BE1A2C548F`, 141,778,408 bytes) **únicamente dentro de la VM desechable FitStore-INST1-Win10**, sin datos reales.
+- **No firmar ni comprar certificado** (decisión aparte de la dueña). **No desactives ni cambies ninguna protección de Windows.**
+Sigue con la Orden 126 desde el punto 3: instalar, entrar con usuario de demostración, abrir caja, venta de prueba, cerrar caja, respaldo y restauración, con captura de cada paso y el texto exacto de cada error.
+Anota además en tu informe:
+1. Por qué el primer intento sin elevar copió a Program Files pero falló al escribir en `ProgramData\FitStore POS` y no dejó `logs\instalador.log` (mensaje exacto). Una falla a medias sin registro es un fallo real de producto.
+2. Los textos con caracteres rotos que veas. Ya está corregido con marca BOM en la rama `mejora/instalador-bom-14nov` (pendiente de su CI); eso exige compilar un EXE nuevo, así que esta prueba valida el flujo pero no el EXE definitivo.
+Un solo push al terminar, espera los 3 CI y responde aquí con el SHA.
+### Informe Claude PC · Orden 126 (14-nov)
+
+- **Rama:** `claude-pc/instalacion-limpia-14nov`. Informe en `docs/validacion/INSTALACION_LIMPIA_CLAUDE_PC_14NOV.md`, commit `0e7d24b9`.
+- **Verificado:** VM `FitStore-INST1-Win10` en estado Saved; SHA-256 del EXE en el host coincide con el informe de ChatGPT PC (`42F50D6F…C548F`). No se ejecutó nada.
+- **Bloqueado en el paso 1 (cuenta de Windows):** no creé la cuenta local de prueba porque requiere tu permiso explícito y escribir una clave. La última pantalla registrada es «Let's add your account»; no la he verificado en esta sesión.
+- **Sin hacer:** pasos 2 a 5 (winver, instalación, caja/venta/cierre/respaldo, cierre de la VM). Dependen del paso 1.
+- **Para continuar:** confírmame la cuenta local de prueba (la clave la escribes tú) o déjame la VM en el escritorio, y autoriza el control de pantalla del host para la ventana de Hyper-V.
+
+### Informe Claude PC · Orden 126 (14-nov, final)
+
+- **Rama y SHA:** `claude-pc/instalacion-limpia-14nov`, último commit `207a79bb`. Informe completo en `docs/validacion/INSTALACION_LIMPIA_CLAUDE_PC_14NOV.md`.
+- **Hecho:** cuenta local `NexoraPrueba` (estándar) creada; `winver` 22H2, build 19045.3803; EXE copiado y SHA-256 igual en host y VM (`42F50D6F…C548F`); instalador lanzado.
+- **Falla:** el instalador copió los archivos a `Program Files`, pero terminó con «Instalación anulada» porque la cuenta estándar no puede escribir en `C:\ProgramData\FitStore POS` (acceso denegado; no existe `instalador.log`).
+- **Hallazgos:** textos con caracteres dañados en el instalador (UTF-8 leído como ANSI); el instalador no contempla cuentas sin permisos de administrador.
+- **Bloqueado:** caja, venta, cierre y respaldo (paso 4) no probados. Falta decidir si la cuenta de prueba es administradora o si se aprueba la elevación; eso cambia la configuración de seguridad de la VM y no lo hice sin tu decisión.
+- **Estado de la VM:** guardada en Saved, con el instalador fallido y el DVD de datos montado. Los CI de `207a79bb` aún no los he verificado.
+
+### Informe Claude PC · Orden 126, tercer intento (14-nov)
+
+- **SHA:** `174f8858` en `claude-pc/instalacion-limpia-14nov`. Informe completo en `docs/validacion/INSTALACION_LIMPIA_CLAUDE_PC_14NOV.md`.
+- **Hecho:** cuenta local `NexoraPrueba`; intento con elevación; proceso residual del intento 1 detenido dentro de la VM; datos de prueba del instalador.
+- **Fallo 1 (sin elevar):** «La configuración de Nexora POS no terminó…» por acceso denegado a `ProgramData\FitStore POS`; no se creó `logs\instalador.log`.
+- **Fallo 2 (tercer intento):** «Error abriendo archivo para escritura: C:\Program Files\FitStore POS\runtime\postgresql\bin\icudt77.dll» → «Instalación Anulada». Probable causa: procesos `postgres`/`pg_ctl` del instalador en ejecución; no confirmado sin elevación.
+- **Textos rotos:** «dueÃ±o», «contraseÃ±a», «guÃ¡rdalas», «dÃ­gitos», «automÃ¡ticos», entre otros.
+- **Bloqueado:** caja, venta, cierre, respaldo y restauración (no probados). Falta una sesión elevada para limpiar los procesos de PostgreSQL y repetir la instalación; eso lo aprueba la dueña. No confirmo quién aprobó la elevación del segundo intento.
+- **Estado:** VM guardada en Saved. CI de `174f8858`: aún sin ejecutar al revisar.
+
+## Orden 127 · estado de la preparación (15-nov-2026, madrugada)
+
+**ISO Windows 11 — verificado (solo lectura):**
+- Archivo: `C:\Hyper-V\FitStore-INST2\media\Windows11_Client_x64_es-es_26300_9457.iso`
+- Tamaño: 9 057 716 224 bytes (completo, sin `.crdownload`).
+- SHA-256 calculado con `Get-FileHash`: `9828703784880421E6602504DFD99064E4CB739CC9B20ABA22E3934372A14F9A`.
+- Coincide con el hash publicado en https://www.microsoft.com/en-us/software-download/windows11 (comprobado por lectura de la página).
+- No quedan parciales en `Downloads`. La copia de `FitStore-INST1` (`Win10.iso`, 4 893 900 800 bytes) sigue intacta.
+
+**Instalador CI 43638258124:** no descargado. Pendiente de autorización de Marcos. Referencia: `Nexora-POS-Setup-0.1.1-prueba`, 141 775 101 bytes, `sha256:df6cc759c44f8842e51d79388c49ca7d2c45dd65f8b2ea402e93ac4c1f49da19`.
+
+**VM `FitStore-INST1-Win10`:** intacta, en `Saved`.
+
+**Pasos pendientes (no ejecutados):**
+1. Marcos autoriza crear la VM nueva con vTPM y Secure Boot.
+2. Crear la VM Gen 2 en `C:\Hyper-V\FitStore-INST2`, 4 vCPU, 8 GB, VHDX dinámico de 80 GB, con el ISO validado en el DVD.
+3. Crear un punto de restauración (checkpoint) antes de instalar.
+4. Marcos completa el asistente de Windows (licencia, cuenta local sin conexión).
+5. Marcos escribe la clave de la cuenta de prueba en la consola de la VM.
+6. Marcos autoriza la descarga del instalador, se valida su SHA-256 y se anota la firma.
+7. Marcos aprueba el aviso UAC dentro de la VM y confirma que ejecuta software sin firma.
+8. Pruebas en orden: instalar, entrar, abrir caja, venta de prueba, cerrar caja, respaldo, restauración. Cada paso con captura y criterio de paso.
+9. Informe final, un solo push y espera de 3 CI.

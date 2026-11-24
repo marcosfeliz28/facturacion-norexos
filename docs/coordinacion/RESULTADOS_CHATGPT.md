@@ -2,6 +2,157 @@
 
 Aquí cada asistente deja, por entrega, lo que hizo para que Claude lo lea sin que la dueña lo pegue. Sin secretos ni datos de clientes. Una sección por entrega, la más nueva arriba.
 
+## 2026-11-22 · ChatGPT NUBE · Inicio visual móvil
+
+- Rama propia `chatgpt-nube/inicio-visual`, base exacta `c656bdb908aa0cf8cf94fee606798e10cdb56607`, después de `claude/inicio-portales`; tarea confirmada como nueva y exclusiva.
+- Solo CSS: títulos con más aire, franja KPI 2+1 sin hueco, reserva inferior para Mercancía y topbar móvil opaca/fija. Los portales de cada cifra se conservan.
+- Regresión roja en la base (4 fallos) y verde actual (4/4); foco conjunto 34/34 y portal E2E 1/1. Capturas antes/después, métricas y SHA-256 en `docs/coordinacion/evidencia-inicio-visual-22nov/`.
+- Autoauditoría: 390 px sin desbordamiento; reserva 128 px frente a barra de 68 px; última alerta ocupa ambas columnas; safe-area superior preexistente preservada. Sin API, componentes, dinero, base, producción, Render ni credenciales.
+- Control local completo: `pnpm check` aprobó typecheck, lint, 171 archivos/1,444 pruebas y ambos builds; un archivo/10 pruebas quedaron omitidos por condiciones existentes. Publicación y los tres CI quedan para el único push final.
+
+## 2026-11-20 · ChatGPT NUBE · diseño/reportes rehecho sobre DD-06
+
+- Rama rehecha desde `nexora-cloud` `1f19e4f9`; conserva el reparto de porcentajes de Dot, recorta netos negativos a cero y añade la etiqueta de ganancia con/sin ITBIS sin duplicar helper.
+- Reportes, alertas, Caja y responsive quedaron en un commit de presentación. Las tres pantallas monetarias quedaron en un segundo commit explícitamente retenido hasta aceptación de Marcos.
+- Las guardas reversibles mantienen sus hashes base y registran ediciones JSON; no hay cambios en `docs/sistema/*`, API, base, montos ni caja ciega.
+- Regresión roja→verde del reparto negativo; foco local: 208 pruebas de presentación y 75 de las pantallas retenidas, más TypeScript web y `git diff --check` verdes. CI remoto pendiente del único push final.
+
+## 2026-11-19 · ChatGPT NUBE · P2 en Resumen
+
+- `Últimos 7 días` ahora usa el día final y las seis fechas civiles anteriores; antes usaba el lunes de la semana y podía consultar solo 1–6 días. El mismo rango alimenta Resumen y la exportación.
+- Regresión roja por helper ausente y verde después. El foco aprobó 3 archivos/60 pruebas, incluida la guarda reversible del Dashboard.
+- `pnpm check` pasó con 168 archivos/1,347 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API. Las 559 citas quedaron sin mover ni perder; el foco documental/P2 pasó 3 archivos/21 pruebas y `git diff --check` pasó.
+- Solo presentación del rango: sin cambios de ventas, importes, API, Render, producción, base o credenciales. La publicación y los tres CI quedan pendientes del SHA remoto.
+
+## 2026-11-19 · ChatGPT NUBE · P11 en créditos pendientes
+
+- Si la caja abierta oculta uno o más importes, el encabezado ahora dice `Por cobrar visible` y aclara que el subtotal no incluye esas ventas. Sin importes ocultos mantiene `Por cobrar`; las filas protegidas siguen mostrando `—`.
+- Regresión roja primero y verde después. El foco aprobó 4 archivos/33 pruebas con escenarios mixto, visible y totalmente oculto, traducciones y guardas históricas.
+- La repetición final de `pnpm check` aprobó typecheck, lint, 167 archivos/1,344 pruebas (un archivo/10 pruebas omitidos) y los builds web/API. El único fallo del primer pase fue una coincidencia byte a byte del ledger; se ajustó y su foco quedó 2 archivos/7 pruebas verde. Las 559 citas quedaron sin mover ni perder; su prueba pasó 4/4 y `git diff --check` pasó.
+- Autoauditoría: se conserva la misma suma local y solo se cuenta `hiddenUntilClose`; no se revelan ni estiman importes y no cambian API, dinero, permisos o base.
+- La rama permanece sin publicar hasta el único SHA final; los tres CI todavía no se declaran.
+
+## 2026-11-19 · ChatGPT NUBE · P8 en cierre de caja
+
+- La pantalla distingue un cierre realmente rechazado de un cierre confirmado cuyo cuadre no pudo cargarse. En el segundo caso cierra el formulario, informa dónde reabrir el impreso y nunca repite el POST.
+- Regresión roja primero y verde después; el foco pasó 4 archivos/19 pruebas, con tres caminos del flujo y preservación byte a byte de `Tienda.tsx`.
+- `pnpm check` pasó sobre la base actualizada con 166 archivos/1,338 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API.
+- Sin cambios de payload, importes, conteos, PIN, permisos, API, base, Render, producción o credenciales. La rama sigue sin publicar hasta el SHA final único.
+
+## 2026-11-19 · ChatGPT NUBE · P3/P12 en recibo de Caja
+
+- El enlace de WhatsApp agrega `1` únicamente a teléfonos locales dominicanos de diez dígitos y conserva números que ya tienen código internacional. El texto `un se cobra` quedó como `se cobra`.
+- Regresión roja primero en ambos casos y verde después; el foco pasó 4 archivos/33 pruebas, incluidas las guardas byte a byte de Caja.
+- `pnpm check` pasó con 165 archivos/1,334 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API. El primer pase detectó dos citas desplazadas; se corrigieron y la prueba documental pasó 4/4, con 559 citas sin pérdidas.
+- Solo presentación del recibo: sin cambios de venta, crédito, dinero, API, base, Render, producción o credenciales. La rama sigue sin publicar hasta el SHA final único.
+
+## 2026-11-19 · ChatGPT NUBE · PRODUCTO-ALMACÉN y UC-24
+
+- Inventario filtra las filas con existencia cero al seleccionar un almacén concreto, incluido Casa, usando la misma cantidad visible; `Todos` conserva el catálogo completo. Regresión roja→verde; foco 7 archivos/39 pruebas.
+- Clientes conecta `matchesSearch`: ignora tildes/mayúsculas y mantiene el teléfono fuera de la búsqueda para quien no tiene acceso completo. Regresión roja→verde; foco 7 archivos/51 pruebas.
+- Control conjunto: `pnpm check` pasó con 164 archivos/1,332 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API; 559 citas quedaron con cero movidas y cero perdidas, su prueba pasó 4/4 y `git diff --check` pasó.
+- Ambos cambios son solo presentación, con reversión exacta para las pruebas históricas; sin API, movimientos, datos privados, dinero, Render, producción, base o credenciales. La rama sigue sin publicar hasta el SHA final único.
+
+## 2026-11-19 · ChatGPT NUBE · VE-001
+
+- El formulario web rechaza un usuario vacío o compuesto solo por espacios antes de llamar al API y usa el valor sin espacios exteriores en entrada/cambio obligatorio.
+- Regresión roja→verde. El foco pasó 4 archivos/56 pruebas, incluidas autenticación, legibilidad y accesibilidad. `pnpm check` pasó con 162 archivos/1,330 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API.
+- Sin cambios de servidor, sesión, permisos, Render, producción, base o credenciales. La rama sigue sin publicar para conservar el único push final.
+
+## 2026-11-19 · ChatGPT NUBE · UC-27
+
+- `PasswordChangeFields.tsx` avisa en línea `Las contraseñas no coinciden.` y enlaza el error accesible al campo de confirmación; no cambia validación, envío, API ni permisos.
+- Regresión roja→verde. El foco pasó 3 archivos/50 pruebas, con las coberturas existentes de accesibilidad y autenticación. `pnpm check` pasó con 161 archivos/1,329 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API.
+- Sin push, mezcla, despliegue ni acceso a Render, producción, base o credenciales. Los tres CI quedan para el SHA final único.
+
+## 2026-11-19 · ChatGPT NUBE · PRODUCTO-RECEPCIONES
+
+- `Purchases.tsx` distingue un error de carga del historial vacío y ofrece `Reintentar` / `Retry`; el botón solo repite la consulta existente.
+- La regresión quedó roja antes por ausencia de `query.isError` y verde después. El foco pasó 3 archivos/11 pruebas, con preservación reversible del editor. `pnpm check` pasó con 160 archivos/1,328 pruebas (un archivo/10 pruebas omitidos), typecheck, lint y builds web/API.
+- Sin cambios de API, compras, inventario, dinero, Render, producción, base o credenciales. Sigue sin push: los tres CI se comprobarán sobre el único SHA final.
+
+## 2026-11-19 · ChatGPT NUBE · PRODUCTO-REPORTES
+
+- Base de dependencia: `origin/claude/publicar-lote5-19nov` `02cb36b7`; rama propia `chatgpt-nube/auditoria-ui-19nov`, sin publicar todavía.
+- La tabla de Reportes ahora aplica los helpers compartidos: traduce códigos, oculta `Referencia` y conserva `Factura`. No cambia API, JSON, exportaciones ni cifras.
+- Regresión roja antes y verde después; control focal inicial: 2 archivos y 9 pruebas verdes. Evidencia: 16 PNG, 1440/390, claro/oscuro y ES/EN, en `docs/auditoria-ui/capturas/PRODUCTO-REPORTES/`.
+- El foco completo pasó 7 archivos/45 pruebas; `pnpm check` aprobó typecheck, lint, 159 archivos/1,327 pruebas (un archivo/10 pruebas omitidos) y builds web/API. Las 559 citas documentales quedaron sin pérdidas y `git diff --check` pasó.
+- Sin mezcla, push, despliegue ni acceso a Render, producción, base de tienda o credenciales. Los tres CI quedan para el único SHA final de la rama.
+
+## 2026-11-19 · ChatGPT NUBE · auditoría UI de producto (avance)
+
+- Rama local sin publicar: `chatgpt-nube/auditoria-ui-19nov`; referencia remota leída: `origin/nexora-cloud` `b9589bbb1dc4b3d426ce393445acb7c508eedca4`.
+- Puntos protegidos terminados y comprobados: etiqueta de servicio (`cc4d0f3c`), alerta de fondo menor (`61b433f2`) y `operationId` estable en ajustes (`dc3bf275`). IT-045/CC-12 corrige `Sólo` → `Solo`; CC-10 corrige `1 ventas abiertas` y cubre ocho variantes. Cada punto tiene regresión y 16 capturas. La última corrida de `pnpm check` aprobó 1,241 pruebas y ambos builds.
+- Bloqueo para Claude: el cobro `Recibido por la dueña` tiene `cashSessionId: null`, pero `/payments/:id/move-cash-session` rechaza pagos sin caja de origen. La rama de presentación no puede ofrecer un botón funcional sin un cambio de API prohibido por la orden.
+- La entrega de 231 hallazgos sigue en curso. No hubo push, PR, mezcla, despliegue ni acceso a Render, producción, base o credenciales; aún no existe SHA remoto final para los tres CI.
+
+## 2026-11-19 · ChatGPT NUBE · auditoría UI, bloque visual alto
+
+- Base `origin/nexora-cloud` `8014355b`, GV obligatorio `dae41acf`, rama local `chatgpt-nube/auditoria-ui-19nov`.
+- Se corrigieron MTC-001 y MTC-002 con regresiones de contraste que fallaron antes y pasan después (WCAG AA >= 4.5:1). Commits locales: `c2226652`, `ded87d6b` y `b80d2712`.
+- Hay 16 capturas comparativas en `docs/auditoria-ui/capturas/MTC-001-MTC-002/`: 1440/390, claro/oscuro y es/en, con datos ficticios. `tests/accessibility-contract.test.ts` pasó 35/35 y `pnpm check` pasó completo (1,215 pruebas aprobadas, 10 omitidas).
+- Del bloque de diez altos, cuatro ya estaban corregidos en la base integrada; tres son de origen servidor y pertenecen a Claude; IT-003 espera reparto NUBE/PC. El reparto actual no divide los 221 hallazgos restantes entre ambos ChatGPT.
+- Sin push ni PR: la orden exige una sola publicación final y ventana libre de Claude. Hasta resolver ese reparto no hay SHA remoto ni ejecución final de `verify`, `windows-installer` y `render-images`. No hubo despliegue ni cambios en dinero, API, Render, producción, base o credenciales.
+
+## 2026-11-14 · ChatGPT PC · tercer recorrido y Windows limpio
+
+- **Orden/base/rama:** «Cola 14-nov», `origin/nexora-cloud` `1d118b16e779ab41827d60daee0e59295747f643`; `chatgpt-pc/despues3-14nov`. Solo documentos/capturas; ningún cambio de código ni despliegue.
+- **Entrega:** sección 9 de [LINEA_BASE_TANDA1_13NOV.md](../validacion/LINEA_BASE_TANDA1_13NOV.md), [INSTALACION_LIMPIA_14NOV.md](../validacion/INSTALACION_LIMPIA_14NOV.md), 93 PNG web a 1366×900/390×844 y 17 capturas nativas de VM; registros de ejecución y manifiesto de dimensiones/SHA-256. Evidencias anteriores conservadas.
+- **DIS-01, parcial:** Ayer/Hoy/Otro día cargan con «— / Cargando…». Tras los dos 503 por fecha vuelven a RD$0/0 facturas y no aparece Reintentar. El control confirma Ayer RD$5,100/17 facturas y Otro día RD$9,650/3; Hoy RD$0/0 es válido solo con respuesta confirmada.
+- **EST-03, parcial:** aviso, menú, carrito y Volver a Caja permanecen. Tras retirar el JSON mal formado y pulsar Reintentar inmediatamente, salen 0 consultas nuevas de Resumen y sigue el aviso; el carrito permanece idéntico a ambos tamaños.
+- **COM-08, pasa:** nombre con/sin acento, factura, teléfono con guiones con la dueña, contador N de M, vacío y limpieza. La vendedora busca el sufijo visible del teléfono enmascarado, no el número completo que su rol no recibe. 18 escenarios, sin nuevas consultas de lista al escribir.
+- **MOD-08, parcial:** sin tema guardado sigue al sistema; la elección manual se guarda y vence al sistema en ambos tamaños. Sigue habiendo un cuadro claro antes del oscuro a 1366; no se observó un cuadro claro en la secuencia móvil. Se conservaron 49 fotogramas y el registro de pintado.
+- **Windows:** el ISO se montó y Windows 10 Pro se instaló en la VM vacía hasta OOBE; ya no se da por probado que el medio esté dañado. La etapa de cuenta requiere intervención manual conforme a la skill de pantalla. VM Win10 Saved, Win11 Off, conexión cerrada. EXE exacto del CI de este HEAD preparado y con hash comprobado, pero **Nexora aún no instalado/ejecutado**; ventas/caja/respaldo/restauración quedan pendientes.
+- **Cierre/control:** dependencias congeladas, Prisma y build correctos; verificaciones documentales y de capturas. Navegador/API/web/PostgreSQL cerrados y puertos de prueba libres. La aceptación completa de las mejoras y del instalador no se declara concluida.
+
+## 2026-11-13 · ChatGPT PC · después de DIS-01 y EST-03
+
+- **Base y rama:** `origin/nexora-cloud` `7244c21ad26eb217b47fdc0e930ea14b3c4cc5bc`; `chatgpt-pc/despues-dis01-est03-13nov`. Solo documentos/capturas, sin código ni despliegue.
+- **Entrega:** sección 8 de [LINEA_BASE_TANDA1_13NOV.md](../validacion/LINEA_BASE_TANDA1_13NOV.md), 19 PNG nuevos a 1366×900/390×844, registro de ejecución y manifiesto con dimensiones/SHA-256. El «antes» permanece intacto.
+- **DIS-01, parcial:** la franja superior muestra «— / Cargando…» o «— / No se pudo cargar» correctamente. Con la misma consulta diaria retenida/503, «HOY» inferior sigue mostrando RD$0 y 0 facturas; el dato válido es RD$5,100/17 facturas. Tampoco aparece Reintentar para ese fallo diario. Hallazgos DIS-01-A/B.
+- **EST-03, parcial:** aviso y botones visibles, menú funcional y Volver a Caja → `#pos`; carrito con Adriana Torres, 1 Bandas Resistance/Lila y RD$300 idéntico antes/después, también navegando por Productos. Al retirar la respuesta mal formada HTTP200 y pulsar Reintentar inmediatamente, no se vuelve a consultar y el aviso permanece por el dato fresco en caché. Hallazgo EST-03-A; no se fuerza recuperación limpiando caché.
+- **Verificación:** dependencias congeladas, Prisma y build correctos; copia detenida de la misma base descartable, sin nuevas ventas. Capturas y datos revisados, archivos anteriores preservados. Navegadores/API/web/PostgreSQL cerrados y puertos de prueba libres.
+- **Bloqueos:** ninguno de ejecución. La aceptación completa queda pendiente de corregir los subcasos anteriores y repetirlos. No se intentó arreglar código en esta rama.
+
+## 2026-11-13 · ChatGPT PC · línea base de la primera tanda
+
+- **Orden y base:** «Cola 13-nov (2)»; `origin/nexora-cloud` `511d223f0c0c512f54b900265b2c6c1e59d4c560`. Rama `chatgpt-pc/linea-base-mejoras-13nov`.
+- **Entrega:** [LINEA_BASE_TANDA1_13NOV.md](../validacion/LINEA_BASE_TANDA1_13NOV.md), 79 PNG a 1366×900/390×844 (47 son fotogramas de recarga), registros de estados/uso/red e índice de dimensiones y SHA-256. Pasos exactos y criterio de «después» para DIS-01, EST-03, COM-08, COM-03, MOD-08, DIS-02 y EFI-01.
+- **Antes reproducido:** ceros y «Sin faltantes» durante carga/fallo de la consulta diaria; error de dibujo deja raíz vacía; 15 créditos sin buscador para vendedora, recorrido medido 6/13 acciones; formulario no muestra margen 10/20 %; fondo claro antes del oscuro guardado; Escape/clic fuera pierden pago RD$ 123.45 y texto 77.77; después de cobrar salen 10 GET y 213,227/213,169 bytes, mayormente catálogo.
+- **Preparación y controles:** dependencias congeladas, Prisma, 68 migraciones, seed y build terminaron correctamente. Base descartable; 15 créditos y 2 ventas en efectivo ficticios. Revisión visual de capturas y comprobación documental; ningún archivo de aplicación modificado. Navegador/API/web/PostgreSQL de prueba cerrados, puertos 3013/5183/5443 libres al terminar.
+- **Bloqueo acotado:** no se pudo capturar el panel gráfico de Red (`browserType.launch: spawn UNKNOWN` en modo con ventana). La medición real de Red sí está guardada mediante CDP, sin cabeceras, tokens ni cuerpos de clientes. Ninguno de los siete casos quedó sin reproducir.
+- **Pendiente:** repetir «después» cuando Norexos 1 avise de la integración de cada mejora. Solo documentos/capturas; sin código ni despliegue. El SHA publicado y CI se comunican en la entrega de esta rama.
+
+## 2026-11-13 · ChatGPT NUBE · especificaciones de la primera tanda
+
+- **Base y asignación:** `origin/nexora-cloud` `511d223f0c0c512f54b900265b2c6c1e59d4c560`; cola nueva `13-nov (2)` de `ORDENES_CHATGPT_NUBE.md`; rama `chatgpt-nube/espec-tanda1-13nov`.
+- **Resultado:** `docs/coordinacion/espec-tanda1/` contiene diez páginas y una tabla de construcción/dependencias. Las siete piezas autorizadas tienen cambio mínimo y regresión futura concreta; EST-02, COM-04 y el aviso COM-03 permanecen en diseño porque afectan promociones, totales o decisiones de precio y requieren confirmación de la dueña.
+- **Comprobaciones:** el control antes/después pasó sobre los 11 Markdown y los diez IDs; `tests/docs-sistema-citas.test.ts` pasó 4/4; Prettier pasó sobre las once especificaciones y `git diff --check` pasó sobre el diff completo. Tras `pnpm db:generate`, `pnpm check` pasó con 116 archivos/1,028 pruebas verdes, un archivo/10 pruebas omitidos por condiciones existentes y ambos builds verdes.
+- **Autoauditoría:** solo documentos de especificación e informes; citas contra archivos existentes; sin código, pruebas E2E, dinero, precios, mezcla, PR, despliegue, Render, producción, base de tienda o credenciales. El SHA final y los tres trabajos de CI se verificarán después del único push.
+
+## 2026-11-13 · ChatGPT PC · consulta de diseño y facilidad de uso
+
+- **Base y rama:** `origin/nexora-cloud` `4fef4d550fc465f2285876fa84ed55e6a6501c5f`; `chatgpt-pc/consulta-mejoras-13nov`. Solo documentos y capturas; sin código ni despliegue.
+- **Entrega:** `docs/coordinacion/consulta-13nov/PASO1_A_CIEGAS_PC.md`, `RESPUESTA_CHATGPT_PC.md` y `capturas/`. La lista propia se publicó antes de abrir el catálogo.
+- **Catálogo:** se abrieron las evidencias de las 28 propuestas en `3705f7d8` y `origin/producto-nexora`; el informe contiene veredicto, impacto, esfuerzo, riesgo, respuesta y certeza para cada una, más propuestas propias y prioridades.
+- **Pantalla local:** C1, C6, C13 y C15 pasaron con PostgreSQL local descartable y datos demo. C1 conservó F4; C6 dijo «Efectivo»; C13 mostró «hasta 10 % sin PIN» a vendedora y no a gerente; C15 nombró producto y existencia 1. Capturas dentro de la entrega.
+- **Límites:** sin térmica/gaveta/Windows limpio, WhatsApp Business, contable ni modo práctica instalado; esos puntos quedan declarados como no comprobados.
+
+## 2026-11-12 · ChatGPT NUBE · revisión nocturna de textos
+
+- **Alcance:** atendí las tres tareas nuevas de `ESTADO_MEJORAS_12NOV.md:63-65`: verificación de cinco guías locales, criterios en pantalla de C1/C2/C3/C10 y revisión técnica del contrato frente al tope aprobado de US$0.40 por usuario/día.
+- **Fuentes inmutables:** base `origin/nexora-cloud` `3705f7d8`; guías `origin/claude-pc/ayuda-local-12nov` `0963547f`; contrato `origin/claude-pc/asistente-analista` `9d419f30`. No edité ni sustituí esas ramas.
+- **Resultado:** `RESULTADOS_CHATGPT_NUBE.md` contiene la matriz paso → archivo:línea, la lista concreta de correcciones para Claude PC, los criterios antes/después y tres contradicciones contractuales. La principal: el contrato aún dice que US$0.40 está pendiente y describe el límite como absoluto, aunque la dueña lo aprobó y el código comprueba el acumulado antes de cada pregunta.
+- **Regresión y controles:** antes no existía esta entrega en ninguno de los dos informes; después el validador documental comprueba guías, mejoras, contrato y SHA fuente. Tras generar Prisma local, `pnpm check` pasó con 116 archivos y 1,028 pruebas verdes, más ambos builds. Solo se modificaron documentos de resultados.
+- **Límites:** no hubo mezcla, PR, despliegue ni acceso a Render, producción, base o credenciales; Windows-Smoke sigue pendiente.
+
+## 2026-11-12 · ChatGPT NUBE · corrección D12 de ayuda por rol
+
+- **Alcance:** corregí en `chatgpt-nube/ayuda-contenido-12nov` la entrega D12 revisada por Norexos 1. La aprobación de crédito ahora es condicional, desapareció el relleno señalado y se retiraron instrucciones sin respaldo demostrable.
+- **Evidencia:** `RESULTADOS_CHATGPT_NUBE.md` contiene la matriz de las 18 páginas, todos sus pasos y los rangos `archivo:línea` que los sustentan.
+- **Pruebas:** la regresión de las tres frases rechazadas, el contrato de las 18 páginas y `git diff --check` pasaron. `pnpm check` terminó con código 0: 116 archivos y 1,028 pruebas pasaron; uno y 10, respectivamente, se omitieron por condiciones existentes; ambos builds terminaron correctamente.
+- **Entrega:** el commit correctivo es `f7e2fedf8f6f6f3ab0ec1b039751defb054938c7`, sobre `origin/nexora-cloud` `b6de76a4df69a5f9f44c96f288c6a320de98aef0`. Solo se modificaron documentos. No se desplegó ni se tocó Render, producción, la base de la tienda, credenciales, dinero o precios. Los tres CI se comprueban sobre el SHA final publicado.
+
 ## 2026-11-07 · ChatGPT NUBE · `chatgpt-nube/contrato-correcciones` · correcciones técnicas del contrato
 
 - **Base y alcance:** rama creada desde `origin/nexora-cloud` `655570eba498eb3481901d671d38101c672749ba`. Solo se corrigieron los cinco borradores de `docs/venta/contrato/`; no se cambió código, precios, planes, credenciales, datos ni producción.
@@ -156,6 +307,16 @@ Aquí cada asistente deja, por entrega, lo que hizo para que Claude lo lea sin q
 - Qué pasó (pruebas que pasan y que fallan, con el texto exacto del error):
 - Qué falta o necesita decisión de la dueña:
 
+## 2026-11-12 · ChatGPT NUBE · `chatgpt-nube/fix-e2e-12nov` · `11e7f77c`, `6e770d8f`
+
+- **Qué hice:** corregí la causa común de los cuatro E2E rojos de `verify` en `b217f7ff`. A 1280 px, la barra lateral, el carrito y las acciones comprimían el campo «Buscar productos» hasta 0 px. En 901–1400 px la búsqueda ahora ocupa una segunda fila; en monitores de poca altura las miniaturas se compactan para conservar catálogo y «Cobrar» completos. Añadí una regresión que exige que el campo sea visible y mida al menos 120 px en 1280, 1366, 1536 y 1024 px.
+- **Prueba que falló antes:** el caso nuevo de `tests/e2e/pos-pantalla.spec.ts` falló en 1280×720 con `Expected: visible`, `Received: hidden` para `getByLabel('Buscar productos')`. Era el mismo síntoma de `caja-web`, `cuatro-cajas`, `incentivos` y `stock-en-vivo`.
+- **Pruebas después:** `pos-pantalla.spec.ts` pasó **16/16**; las cuatro suites afectadas pasaron **16/16**; la repetición focal pasó **5/5**; `pnpm check` pasó con typecheck, ESLint, **116 archivos/1,027 pruebas** y builds web/API verdes (1 archivo/10 pruebas omitidos por condiciones existentes). `git diff --check` pasó.
+- **Autoauditoría:** el commit solo cambia CSS responsivo y una aserción E2E. No cambia ventas, caja, precios, dinero, inventario, permisos, API, migraciones ni datos. Verifiqué que no haya desborde horizontal, que catálogo/carrito permanezcan visibles y que «Cobrar» siga dentro de la ventana. No se accedió a producción, Render, credenciales o la base de la tienda.
+- **Primer CI remoto:** el [run 43154863946](https://github.com/marcosfeliz28/awesome-outbid/actions/runs/43154863946) de `c3949d9f` dejó `windows-installer` y `render-images` verdes. `verify` pasó los cuatro E2E originales y 154/155 E2E, pero falló la regresión visual nueva en 1280×720: `inside(".product-card")` esperaba `true` y recibió `false`. Era un margen vertical de pocos píxeles dependiente del renderizado del runner. Compacté la miniatura de poca altura de 3:2 a 16:9 en `6e770d8f`; después el caso pasó 3/3, `pos-pantalla.spec.ts` 16/16 y `pnpm check` volvió a pasar con 1,027 pruebas.
+- **CI y artefacto:** pendiente comprobar los tres trabajos del nuevo último SHA. El CI Windows de `c3949d9f` generó `Nexora-POS-Setup-0.1.1-prueba` de **141,781,785 bytes**. No se certifica Windows-Smoke desde Linux.
+- **Bloqueo actual:** ninguno para publicar y ejecutar el CI nuevo. La prueba real del instalador en Windows queda en el carril de ChatGPT PC/PC MarcosFeliz.
+
 ## 2026-11-08 · ChatGPT NUBE · `chatgpt-nube/asistente-analista`
 
 - **Qué hice:** escribí la especificación del Asistente analista, un conjunto determinista de 100 preguntas con respuesta/cálculo esperado y la estimación de costo/cuotas. El detalle y la autoauditoría están en `docs/coordinacion/RESULTADOS_CHATGPT_NUBE.md`.
@@ -197,3 +358,13 @@ Baja `nexora-cloud` y corre con PostgreSQL: `tests/credito-api.test.ts`, `tests/
 - **Qué hice:** audité `security.ts` después del arreglo `5815b56e` para comprobar si `updateMany`/`upsert` permite saltarse el bloqueo de fuerza bruta. No encontré un bypass explotable. Añadí una regresión 29→30→31 y dejé el análisis detallado en `docs/coordinacion/RESULTADOS_CHATGPT_NUBE.md`.
 - **Qué pasó:** antes del arreglo, la suite focal falla 3/3 con `Error: P2025`; después pasa 3/3 y demuestra que el intento 30 recrea el cupo bloqueado y el 31 no compara la contraseña. `pnpm check` terminó con código 0: typecheck, ESLint, 112 archivos pasaron y 1 se omitió; 985 pruebas pasaron y 10 se omitieron; builds web/API correctos. Vite mostró la advertencia existente de chunk mayor de 500 kB, no un fallo.
 - **Qué falta:** publicar el commit final y confirmar `verify`, `windows-installer` y `render-images` en verde. No se desplegó ni se tocó Render, producción, credenciales o la base de la tienda.
+
+## 2026-11-12 · ChatGPT PC · línea base de pantallas
+
+- **Pieza y rama:** piezas 1 y 2 de `ORDEN_CHATGPT_PC_MEJORAS_12NOV.md`; `chatgpt-pc/linea-base-12nov`. Base observada `a251637415a031b888d4d95ed4546586c1417dbe`. Entrega de informe y 72 capturas: **`54ab675d41e4d373e52e1df67df7d68659fd5b07`**.
+- **Qué hice:** recorrido manual en Edge sobre Windows 11 Pro con una aplicación/base locales descartables y usuarios demo cajera, gerente y dueña. Viewports solicitados 1366×900 y 390×844; el informe indica también las dimensiones reales que devolvió el capturador. C1, C13, C15 y títulos C12 en los tres roles; C6/C9 como cajera; D5/D11 como dueña. Tres ventas demo completadas, sin mensajes externos, impresión ni datos de tienda real. Informe: `docs/validacion/LINEA_BASE_MEJORAS_12NOV.md`.
+- **Comandos y resultado:** `pnpm install --offline --frozen-lockfile`, `pnpm db:generate`, migraciones sobre base vacía, seed y `pnpm build`: correctos. `git diff --check` y comprobación del alcance documental: correctos. No se repitieron `pnpm check`, integración ni E2E porque esta pieza no cambia código de la aplicación y no sustituye el CI existente.
+- **Hallazgos:** F12 sin cliente requiere elegir cliente y otro F12 (3 acciones hasta abrir cobro). Cajera recibe aviso de PIN al 11 % al abrir cobro; gerente solo después de intentar finalizar, con rechazo del servidor; dueña sí completa 11 % sin PIN. No se alteró ninguna aprobación. Existencia 1 rechaza cantidad 2 con «Stock insuficiente.». Solicitudes muestra `cash`, frente a «Efectivo» en Ventas. Roles/bitácora conservan códigos internos. IA apagada: bloque «Uso y costo de IA» sin uso, sin menú «Preguntar a Norexos».
+- **BLOQUEADA C14:** no hay webcam física operativa; solo dispositivo virtual Camera AI Effect Opt-in con estado Error. No se concedieron permisos ni se cambiaron protecciones. Falta webcam y tres códigos físicos para probar continuidad/sonido.
+- **Pendientes condicionados:** recorrido DESPUÉS cuando se anuncie una fase desplegada; instalador de esa fase en Windows limpio/VM. El navegador de esta PC no certifica una instalación limpia ni firma. D12 se entrega por otra pieza, sin duplicarlo aquí.
+- **Limpieza y límites:** pestañas propias cerradas, viewport restablecido, API/Vite/PostgreSQL propios detenidos y puertos de prueba sin listeners. Solo documentos/capturas; ningún cambio en `apps/**`, `tests/e2e/**`, producción, Render, secretos, permisos o reglas de dinero. Sin despliegue ni gastos.

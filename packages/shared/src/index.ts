@@ -1,5 +1,9 @@
 import Decimal from "decimal.js";
 import { z } from "zod";
+// zod 4 prueba `new Function` (JIT) al validar; el contenedor de escritorio y la
+// web con política CSP sin `unsafe-eval` lo registran como bloqueo. En el
+// navegador se valida sin JIT (más lento solo en esquemas enormes).
+if (typeof window !== "undefined") z.config({ jitless: true });
 // La API usa esta misma instancia de zod. Con la API compilada (CommonJS) un
 // import directo de "zod" cargaría otra copia y sus errores no se reconocerían
 // (R4-08).
@@ -548,14 +552,14 @@ export const safeDiscount = (price: number, cost: number, minMargin = 15) =>
         ),
       );
 export const saleSchema = z.object({
-  offlineUuid: z.string().uuid(),
+  offlineUuid: z.guid(),
   capturedAt: z.string().datetime().optional(),
-  customerId: z.string().uuid().nullable().optional(),
-  cashSessionId: z.string().uuid(),
+  customerId: z.guid().nullable().optional(),
+  cashSessionId: z.guid(),
   items: z
     .array(
       z.object({
-        variantId: z.string().uuid(),
+        variantId: z.guid(),
         qty: stockQty(10000),
         discountPercent: z.number().min(0).max(100).default(0),
         // El descuento por monto no se guarda: se vuelve porcentaje y la línea
@@ -590,6 +594,10 @@ export const saleSchema = z.object({
   // «Crédito» o «Contraentrega» (dueña, 19-oct): sólo estadística; las dos van
   // con el método `cod` y las mismas reglas. Opcional: la huella offline no cambia.
   receivableKind: z.enum(["credit", "cod"]).optional(),
+  // Tope preventivo del cobro en dólares (largeForeignPayment): la caja
+  // confirma un pago en US$ muy por encima del total. No entra en la huella
+  // offline (se quita como managerPin).
+  confirmLargeForeign: z.boolean().optional(),
   payments: z
     .array(
       z
@@ -604,7 +612,7 @@ export const saleSchema = z.object({
             "credit",
             "cod",
           ]),
-          creditNoteId: z.string().uuid().optional(),
+          creditNoteId: z.guid().optional(),
           creditNoteCode: z
             .string()
             .trim()
@@ -643,6 +651,50 @@ export type SaleInput = z.infer<typeof saleSchema>;
 /** Equivalente en pesos de un pago en dólares, al centavo. */
 export const usdToDop = (amountUsd: Decimal.Value, rate: Decimal.Value) =>
   money(d(amountUsd).times(rate));
+/**
+ * Tope preventivo del cobro en dólares (caso FS-0000730, 19-nov: US$ 2,360
+ * tecleados en vez de US$ 40). Si un pago en US$, en pesos, supera 3 veces el
+ * total de la venta y el vuelto pasa de RD$ 5,000, la caja debe confirmarlo
+ * (`confirmLargeForeign`) y, la cajera, con el PIN de un gerente. Los pagos en
+ * US$ se suman. La API solo lo aplica con LARGE_FOREIGN_GUARD=on (apagado
+ * hasta que la caja tenga el botón de confirmación).
+ */
+export const LARGE_FOREIGN_FACTOR = 3;
+export const LARGE_FOREIGN_MIN_CHANGE = 5000;
+export function largeForeignPayment(
+  total: number,
+  payments: {
+    amount: number;
+    currency?: string;
+    amountUsd?: number;
+    usdRate?: number;
+  }[],
+) {
+  const paid = payments.reduce((a, p) => a.plus(p.amount), d(0));
+  const change = money(Decimal.max(0, paid.minus(total)));
+  if (!(change > LARGE_FOREIGN_MIN_CHANGE)) return null;
+  // Se suman todos los pagos en US$: partir el monto no evita el tope.
+  const usd = payments.filter((p) => p.currency === "USD");
+  const amount = money(usd.reduce((a, p) => a.plus(p.amount), d(0)));
+  if (!d(amount).gt(d(total).times(LARGE_FOREIGN_FACTOR))) return null;
+  return {
+    amountUsd: money(usd.reduce((a, p) => a.plus(p.amountUsd ?? 0), d(0))),
+    usdRate: usd[0].usdRate ?? 0,
+    amount,
+    total,
+    change,
+  };
+}
+export const largeForeignMessage = (
+  hit: NonNullable<ReturnType<typeof largeForeignPayment>>,
+  needsPin: boolean,
+) =>
+  `Revisa el monto en dólares: US$ ${formatAmount(hit.amountUsd)} a RD$ ${hit.usdRate} son ` +
+  `${formatMoney(hit.amount)}, más de ${LARGE_FOREIGN_FACTOR} veces el total de la venta ` +
+  `(${formatMoney(hit.total)}); el vuelto sería ${formatMoney(hit.change)}. ` +
+  (needsPin
+    ? "Si el monto es correcto, confirma el cobro en dólares y pide el PIN de un gerente."
+    : "Si el monto es correcto, confirma el cobro en dólares.");
 
 // ── Cuadre de caja de la tienda (docs/tienda/CUADRE_REPORTES_FACTURA.md) ──
 
@@ -1106,4 +1158,83 @@ export function surveyAnswers(input: unknown) {
     string,
     boolean | number | string | undefined
   >;
+}
+
+// Textos en español de los códigos internos que salen en reportes (métodos de
+// pago, tipos de kardex y eventos de bitácora). Un código nuevo sin etiqueta
+// sale tal cual, para no esconder datos. El JSON de la API conserva el código
+// (cash, return_waste, return…): la traducción es solo de lo que se ve en
+// pantalla, Excel y PDF (reportCellText / reportDisplayRows).
+
+const METHOD: Record<string, string> = {
+  cash: "Efectivo",
+  card: "Tarjeta",
+  transfer: "Transferencia",
+  credit: "Crédito",
+  cod: "Contraentrega",
+  credit_note: "Nota de crédito",
+};
+export const methodName = (method: string | null | undefined) =>
+  method ? (METHOD[method] ?? method) : "";
+
+const KARDEX: Record<string, string> = {
+  purchase: "Entrada",
+  sale: "Venta",
+  adjustment: "Ajuste",
+  count: "Conteo físico",
+  waste: "Merma",
+  supplier_return: "Devolución a proveedor",
+  return: "Devolución",
+  return_waste: "Merma por devolución",
+  void: "Anulación (vuelve al stock)",
+  transfer_in: "Traspaso recibido",
+  transfer_out: "Traspaso enviado",
+};
+export const kardexTypeName = (type: string) => KARDEX[type] ?? type;
+
+const AUDIT_ACTION: Record<string, string> = {
+  void: "Anulación",
+  return: "Devolución",
+  discount_approved: "Descuento aprobado",
+};
+export const auditActionName = (action: string) =>
+  AUDIT_ACTION[action] ?? action;
+
+// Columna con código interno de cada reporte y su traducción visible.
+const CODE_COLUMNS: Record<
+  string,
+  Record<string, ((v: string) => string) | undefined> | undefined
+> = {
+  "by-payment": { Método: methodName },
+  kardex: { Tipo: kardexTypeName },
+  "returns-discounts": { Evento: auditActionName },
+};
+// Columnas que solo sirven a programas (código interno): no se muestran.
+const HIDDEN_COLUMNS: Record<string, string[] | undefined> = {
+  "returns-discounts": ["Referencia"],
+};
+
+/** ¿Se muestra esta columna del reporte en pantalla, Excel y PDF? */
+export const reportColumnVisible = (report: string, key: string) =>
+  !HIDDEN_COLUMNS[report]?.includes(key);
+
+/** Texto visible de una celda: el código interno en español; lo demás igual. */
+export function reportCellText(report: string, key: string, value: unknown) {
+  const label = CODE_COLUMNS[report]?.[key];
+  return label && typeof value === "string" ? label(value) : value;
+}
+
+/** Filas tal como se ven (Excel y PDF): códigos en español, sin columnas internas. */
+export function reportDisplayRows<T extends Record<string, unknown>>(
+  report: string,
+  rows: T[],
+): Record<string, unknown>[] {
+  if (!CODE_COLUMNS[report] && !HIDDEN_COLUMNS[report]) return rows;
+  return rows.map((row) =>
+    Object.fromEntries(
+      Object.entries(row)
+        .filter(([key]) => reportColumnVisible(report, key))
+        .map(([key, value]) => [key, reportCellText(report, key, value)]),
+    ),
+  );
 }

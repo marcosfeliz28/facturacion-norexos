@@ -575,14 +575,58 @@ export async function takeStock(
   return pieces;
 }
 
+// A4: la clave queda en la bitácora del ajuste (after.operationId). Con el
+// candado por clave, un reenvío espera al primero; si éste ya se guardó, se
+// devuelve la variante sin duplicar. La misma clave con otros datos es error.
+// Dinero-12: conteo ciego. El «esperado» se guarda para aplicar, pero solo
+// lo ve quien aprueba el conteo (sale:manage), no quien cuenta.
+function blindCount<T extends { items: unknown }>(row: T, actor: Actor): T {
+  if (can(actor.permissions, "sale:manage") || !Array.isArray(row.items))
+    return row;
+  return {
+    ...row,
+    items: row.items.map(({ expected: _expected, ...item }: any) => item),
+  };
+}
+async function repeatedAdjustment(
+  tx: any,
+  actor: Actor,
+  data: { operationId?: string; variantId: string; type: string; qty: number },
+) {
+  if (!data.operationId) return null;
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"inventory-op:" + data.operationId}))::text AS locked`;
+  const previous = await tx.auditLog.findFirst({
+    where: {
+      entity: "variant",
+      entityId: data.variantId,
+      branchId: actor.branchId,
+      after: { path: ["operationId"], equals: data.operationId },
+    },
+    select: { action: true, after: true },
+  });
+  if (!previous) return null;
+  if (
+    previous.action !== data.type ||
+    Number((previous.after as any)?.qty) !== Number(data.qty)
+  )
+    bad("La clave de la operación ya corresponde a otro ajuste.");
+  return safe(await lockVariant(tx, data.variantId, actor), actor);
+}
+
 @Controller()
 export class InventoryController {
   constructor(@Inject(Database) private db: Database) {}
   @Get("inventory/stock")
   @Permit("catalog:read")
   async stock(@CurrentUser() actor: Actor) {
+    // INV-010: servicios y cursos (unidad «servicio») no llevan existencia;
+    // fuera de la lista y de sus contadores (sin existencias, stock bajo).
     const rows = await this.db.variant.findMany({
-      where: { branchId: actor.branchId, active: true },
+      where: {
+        branchId: actor.branchId,
+        active: true,
+        product: { unit: { not: "servicio" } },
+      },
       include: {
         product: { include: { category: true } },
         lots: true,
@@ -688,6 +732,10 @@ export class InventoryController {
         // N-1: la devolución a proveedor necesita proveedor y referencia.
         supplierId: uuid.optional(),
         reference: z.string().trim().min(1).max(60).optional(),
+        // A4 (auditoría 19-nov): clave opcional del formulario. Si llega
+        // repetida (reenvío, doble clic) se devuelve la variante sin volver a
+        // mover existencias. Sin clave se comporta como siempre.
+        operationId: uuid.optional(),
       }),
       body,
     );
@@ -712,6 +760,8 @@ export class InventoryController {
     return retrySerializable(() =>
       this.db.$transaction(
         async (tx) => {
+          const repeated = await repeatedAdjustment(tx, actor, data);
+          if (repeated) return repeated;
           const warehouse = data.warehouseId
             ? await tx.warehouse.findFirst({
                 where: {
@@ -722,6 +772,12 @@ export class InventoryController {
               })
             : null;
           if (data.warehouseId && !warehouse) bad("Almacén inválido.");
+          // Dinero-11: el proveedor se valida antes de elegir almacén; desde
+          // Casa también (antes solo se comprobaba en la Tienda).
+          if (data.type === "supplier_return")
+            await tx.supplier.findFirstOrThrow({
+              where: { id: data.supplierId, branchId: actor.branchId },
+            });
           if (warehouse && !warehouse.sellable) {
             const variant = await lockVariant(tx, data.variantId, actor);
             const before = Number(
@@ -866,13 +922,16 @@ export class InventoryController {
               undefined,
               data,
             );
+            if (data.type === "supplier_return")
+              await supplierReturnAlert(tx, actor, {
+                key: "supplier-return:" + randomUUID(),
+                supplierId: data.supplierId!,
+                reference: data.reference!,
+                cost: -data.qty * Number(variant.costAvg),
+              });
             if (data.qty < 0) await inventoryLossAlert(tx, actor);
             return safe({ ...variant, homeStock: after }, actor);
           }
-          if (data.type === "supplier_return")
-            await tx.supplier.findFirstOrThrow({
-              where: { id: data.supplierId, branchId: actor.branchId },
-            });
           const variant = await lockVariant(tx, data.variantId, actor);
           let lotId = data.lotId;
           if (
@@ -1519,13 +1578,14 @@ export class InventoryController {
       return safe((await describeReceipts(tx, [row], actor))[0], actor);
     });
   }
-  @Get("inventory/counts") @Permit("inventory:write") counts(
+  @Get("inventory/counts") @Permit("inventory:write") async counts(
     @CurrentUser() actor: Actor,
   ) {
-    return this.db.inventoryCount.findMany({
+    const rows = await this.db.inventoryCount.findMany({
       where: { branchId: actor.branchId },
       orderBy: { createdAt: "desc" },
     });
+    return rows.map((row) => blindCount(row, actor));
   }
   @Post("inventory/counts")
   @Permit("inventory:write")
@@ -1540,6 +1600,10 @@ export class InventoryController {
       }),
       body,
     );
+    // Dinero-12: la misma variante dos veces nunca se podría aplicar (la
+    // segunda línea ve el stock ya cambiado).
+    if (new Set(data.items.map((i) => i.variantId)).size !== data.items.length)
+      bad("Hay productos repetidos en el conteo: cuenta cada uno una sola vez.");
     const warehouse = data.warehouseId
       ? await this.db.warehouse.findFirst({
           where: {
@@ -1573,7 +1637,7 @@ export class InventoryController {
           );
       items.push({ ...item, expected: held });
     }
-    return this.db.inventoryCount.create({
+    const row = await this.db.inventoryCount.create({
       data: {
         items,
         userId: actor.id,
@@ -1581,6 +1645,12 @@ export class InventoryController {
         warehouseId: warehouse.id,
       },
     });
+    // B8 (auditoría 19-nov): el conteo queda en la bitácora sin copiar líneas.
+    await audit(this.db, actor, "create", "count", row.id, undefined, {
+      warehouseId: warehouse.id,
+      items: items.length,
+    });
+    return blindCount(row, actor);
   }
   @Post("inventory/counts/:id/apply")
   @RequireTerminal()

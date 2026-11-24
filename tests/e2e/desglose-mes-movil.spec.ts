@@ -17,24 +17,44 @@ test("«Ver detalle del mes» abre el desglose del mes y no cambia a Mercancía"
   await page.getByRole("button", { name: "Entrar a mi tienda" }).click();
   const panel = page.locator(".year-pie");
   await expect(panel).toBeVisible();
-  await panel.scrollIntoViewIfNeeded();
-  // Recharts anima el gráfico y rehace los sectores: el elemento puede desprenderse del DOM
-  // en pleno clic. Se espera a que el primer sector deje de moverse y el clic se reintenta
-  // (sin volver a pulsar si el botón ya salió, para no desmarcar el mes).
-  const sector = page.locator(".recharts-pie-sector").first();
+  // Centrar el gráfico antes de elegir un punto pintado. El centro de la caja
+  // SVG puede caer en el hueco del sector o detrás de la barra fija del móvil.
+  const chart = panel.locator(".recharts-wrapper").first();
+  await expect(chart).toBeVisible();
+  await chart.evaluate((el) =>
+    el.scrollIntoView({ block: "center", behavior: "instant" }),
+  );
   const detalle = page.getByRole("button", { name: "Ver detalle del mes" });
-  let last = "";
-  await expect
-    .poll(async () => {
-      const now = JSON.stringify(await sector.boundingBox());
-      const quiet = now === last;
-      last = now;
-      return quiet;
-    })
-    .toBe(true);
+  const sectors = chart.locator(".recharts-pie-sector path");
+  const hit = () =>
+    sectors.evaluateAll((paths) => {
+      for (const path of paths) {
+        if (!(path instanceof SVGGeometryElement)) continue;
+        const matrix = path.getScreenCTM();
+        if (!matrix) continue;
+        const box = path.getBoundingClientRect();
+        for (const row of [0.5, 0.25, 0.75]) {
+          for (const col of [0.5, 0.25, 0.75]) {
+            const x = box.left + col * box.width;
+            const y = box.top + row * box.height;
+            if (
+              document.elementFromPoint(x, y) === path &&
+              path.isPointInFill(
+                new DOMPoint(x, y).matrixTransform(matrix.inverse()),
+              )
+            )
+              return { x, y };
+          }
+        }
+      }
+      return null;
+    });
   await expect(async () => {
-    if (!(await detalle.isVisible()))
-      await sector.click({ force: true, timeout: 2000 });
+    if (!(await detalle.isVisible())) {
+      const point = await hit();
+      expect(point).not.toBeNull();
+      if (point) await page.mouse.click(point.x, point.y);
+    }
     await expect(detalle).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 15000 });
   await detalle.click();

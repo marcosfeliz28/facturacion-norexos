@@ -25,6 +25,7 @@ import {
   bad,
   denied,
   parse,
+  parsePatch,
   uuid,
 } from "./common";
 import { comprobarLimite, esFormato, nombreArchivo } from "./reportes/export";
@@ -57,7 +58,8 @@ import {
   approverPin,
   gvAprobacionDuena,
 } from "./gv-money";
-import { GV_CATALOGO, gvIncentivosMes } from "./gv-incentives";
+import { gvIncentivosMes } from "./gv-incentives";
+import { refreshClosedGvCash } from "./gv-caja";
 
 export { GV_CONCEPTS, GV_METHODS, gvTotals } from "./gv-money";
 export const GV_COURSE_TYPES = [
@@ -264,7 +266,7 @@ export class GvController {
     @Body() body: unknown,
     @CurrentUser() actor: Actor,
   ) {
-    const data = parse(courseInput.partial(), body);
+    const data = parsePatch(courseInput.partial(), body);
     const before = await this.course(actor, id);
     return this.db.$transaction(async (tx) => {
       const row = await tx.gvCourse.update({
@@ -380,7 +382,7 @@ export class GvController {
     @Body() body: unknown,
     @CurrentUser() actor: Actor,
   ) {
-    const { approverPin: pin, ...data } = parse(
+    const { approverPin: pin, ...data } = parsePatch(
       z
         .object({
           courseId: uuid,
@@ -507,6 +509,8 @@ export class GvController {
     const paymentId = parse(uuid, id);
     const approvedBy = await gvAprobacionDuena(this.db, actor, pin);
     return this.db.$transaction(async (tx) => {
+      // Mismo candado que el cierre de la caja de GV, antes que el pago.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${actor.branchId + ":gv-cash"}))::text AS locked`;
       await tx.$queryRaw`SELECT id FROM "GvPayment" WHERE id = ${paymentId}::uuid AND "branchId" = ${actor.branchId} FOR UPDATE`;
       const before = await tx.gvPayment.findFirst({
         where: { id: paymentId, branchId: actor.branchId },
@@ -535,6 +539,12 @@ export class GvController {
         ...row,
         approvedBy,
       });
+      await refreshClosedGvCash(
+        tx,
+        actor,
+        before.cashSessionId,
+        "void:" + row.id,
+      );
       return row;
     });
   }
@@ -561,6 +571,7 @@ export class GvController {
     );
     const paymentId = parse(uuid, id);
     return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${actor.branchId + ":gv-cash"}))::text AS locked`;
       await tx.$queryRaw`SELECT id FROM "GvPayment" WHERE id = ${paymentId}::uuid AND "branchId" = ${actor.branchId} FOR UPDATE`;
       const before = await tx.gvPayment.findFirst({
         where: { id: paymentId, branchId: actor.branchId },
@@ -608,6 +619,13 @@ export class GvController {
         before,
         row,
       );
+      if (!data.verified)
+        await refreshClosedGvCash(
+          tx,
+          actor,
+          before.cashSessionId,
+          "reject:" + row.id,
+        );
       return row;
     });
   }
@@ -849,10 +867,11 @@ export class GvController {
     const enrollments = await this.db.gvEnrollment.findMany({
       where: {
         branchId: actor.branchId,
-        course: { name: { in: GV_CATALOGO.map((c) => c.nombre) } },
       },
       include: {
-        course: { select: { name: true } },
+        course: {
+          select: { name: true, type: true, capacity: true },
+        },
         payments: {
           select: {
             id: true,
@@ -869,10 +888,13 @@ export class GvController {
       },
     });
     // Incentivo por pago: a quien cobró cada pago (eventos del mes pedido).
-    const calc = enrollments.flatMap((e) =>
+    // Orden de la dueña (16-nov): el incentivo de Clary empieza en octubre de 2026.
+    const calc = (period < "2026-10" ? [] : enrollments).flatMap((e) =>
       gvIncentivosMes(
         {
           courseName: e.course.name,
+          courseType: e.course.type,
+          courseCapacity: e.course.capacity,
           agreedPrice: e.agreedPrice,
           refundAmount: e.refundAmount,
           refundDate: e.refundDate,
@@ -919,6 +941,25 @@ export class GvController {
         total: p.total.toFixed(2),
         count: p.count,
       })),
+    };
+  }
+
+  // «Mi incentivo GV»: sólo lo que la usuaria de la sesión registró (cobró);
+  // ignora cualquier userId. Reusa el cálculo de arriba, sin costos.
+  @Get("incentives/me")
+  @Permit("gv:read")
+  async incentivesMe(
+    @Query() query: Record<string, string>,
+    @CurrentUser() actor: Actor,
+  ) {
+    const all = await this.incentives(query, actor);
+    const rows = all.rows.filter((r) => r.personId === actor.id);
+    const total = rows.reduce((a, r) => a.plus(r.amount), d(0));
+    return {
+      period: all.period,
+      rows,
+      total: total.toFixed(2),
+      count: rows.length,
     };
   }
 

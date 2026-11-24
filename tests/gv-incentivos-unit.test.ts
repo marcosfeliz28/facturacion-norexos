@@ -168,11 +168,18 @@ describe("GV · incentivo por pago (cobrador)", () => {
     ]);
   });
 
-  it("sólo pagos verificados: los por verificar no devengan", () => {
+  it("los pagos por verificar también devengan (orden 16-nov); el anulado no", () => {
     const e = alumna(AUTO, "4500", [
       pago("4500", "2026-10-03", { verified: false }),
     ]);
-    expect(gvIncentivosMes(e)).toEqual([]);
+    expect(gvIncentivosMes(e).map((x) => x.amount)).toEqual(["50.00"]);
+    const r = alumna(AUTO, "4500", [
+      pago("4500", "2026-10-03", {
+        verified: false,
+        rejectedAt: new Date("2026-10-04T12:00:00Z"),
+      }),
+    ]);
+    expect(gvIncentivosMes(r)).toEqual([]);
   });
 });
 
@@ -224,6 +231,40 @@ describe("GV · casos de moneda y catálogo", () => {
       pago("4500", "2026-10-03", { createdBy: "A" }),
     ]);
     expect(gvIncentivosMes(e)).toEqual([]);
+  });
+
+  it("por tipo (16-nov): grupal 50, personalizado y automaquillaje de 1 cupo 500, brazilian 0", () => {
+    const monto = (tipo: string, cupo: number, price: string, paid: string) =>
+      gvIncentivosMes({
+        ...alumna("Nombre libre", price, [
+          pago(paid, "2026-11-03", { createdBy: "C" }),
+        ]),
+        courseType: tipo,
+        courseCapacity: cupo,
+      }).map((x) => x.amount);
+    expect(monto("automaquillaje", 32, "4500", "4500")).toEqual(["50.00"]);
+    expect(monto("automaquillaje", 32, "4500", "2250")).toEqual(["25.00"]);
+    expect(monto("automaquillaje", 1, "12000", "12000")).toEqual(["500.00"]);
+    expect(monto("personalizado", 1, "18000", "18000")).toEqual(["500.00"]);
+    expect(monto("personalizado", 1, "18000", "9000")).toEqual(["250.00"]);
+    expect(monto("brazilian", 12, "18000", "18000")).toEqual([]);
+    expect(monto("boda", 1, "20000", "20000")).toEqual([]);
+  });
+
+  it("pagos sin verificar cuentan en proporción al % pagado (también adelantos); anulados no", () => {
+    const base = (paid: string, extra = {}) => ({
+      ...alumna("Nombre libre", "4500", [
+        pago(paid, "2026-11-03", { createdBy: "C", verified: false, ...extra }),
+      ]),
+      courseType: "automaquillaje",
+      courseCapacity: 32,
+    });
+    const monto = (e: any) => gvIncentivosMes(e).map((x) => x.amount);
+    expect(monto(base("4500"))).toEqual(["50.00"]);
+    expect(monto(base("2000"))).toEqual(["22.22"]);
+    expect(
+      monto(base("2000", { rejectedAt: new Date("2026-11-09T12:00:00Z") })),
+    ).toEqual([]);
   });
 
   it("maquilladora profesional: RD$ 1,000 en proporción al pago", () => {
@@ -295,7 +336,9 @@ describe("GV · moneda del pago (decisiones de la dueña, 31-oct)", () => {
     expect(ok.success).toBe(true);
   });
 
-  it("USD exige tasa; DOP no la necesita", () => {
+  // Decisión 2 (20-nov): la tasa la pone el servidor (Configuración), no la
+  // pantalla; un pago en US$ sin tasa ya no es un error del formulario.
+  it("USD ya no exige tasa en el formulario (la toma de Configuración); DOP tampoco", () => {
     const usdSinTasa = gvPaymentInput({}).safeParse({
       date: "2026-10-03",
       amount: 100,
@@ -303,7 +346,7 @@ describe("GV · moneda del pago (decisiones de la dueña, 31-oct)", () => {
       method: "efectivo",
       currency: "USD",
     });
-    expect(usdSinTasa.success).toBe(false);
+    expect(usdSinTasa.success).toBe(true);
     const usdConTasa = gvPaymentInput({}).safeParse({
       date: "2026-10-03",
       amount: 100,

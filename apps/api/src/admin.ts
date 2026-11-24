@@ -18,7 +18,9 @@ import {
   CurrentUser,
   Database,
   Permit,
+  RequireTerminal,
   parse,
+  parsePatch,
   uuid,
   amount,
   reason,
@@ -44,6 +46,7 @@ import {
   isImageDataUrl,
   LOGO_MAX_BYTES,
   RECEIVABLE_SHIFT_LIMIT,
+  permissions as ROLE_PERMISSIONS,
 } from "@fitstore/shared";
 import { normalizeUsername, passwordHash } from "./auth";
 import {
@@ -53,13 +56,22 @@ import {
   temporaryPasswordExpiry,
 } from "./password-policy";
 import { RequestRateLimitService } from "./rate-limit";
+import {
+  ANTIROBO_LIMITS,
+  antirroboLimit,
+  expenseHighAlert,
+  safeAfterCommit,
+  type ExpenseAlertInput,
+} from "./antirrobo";
+// B5 (auditoría 19-nov): los únicos permisos que entiende el sistema.
+const KNOWN_PERMISSIONS = new Set(Object.values(ROLE_PERMISSIONS).flat());
 
 const customerSchema = z.object({
   creditLimit: amount.optional(),
   name: z.string().trim().min(2).max(120),
-  phone: z.string().max(30).optional(),
+  phone: z.string().trim().max(30).optional(),
   email: z.string().email().or(z.literal("")).optional(),
-  legalId: z.string().max(30).optional(),
+  legalId: z.string().trim().max(30).optional(),
   notes: z.string().max(1000).default(""),
 });
 const anonymizeCustomerSchema = z.object({
@@ -67,9 +79,9 @@ const anonymizeCustomerSchema = z.object({
   requestRef: z.string().trim().min(3).max(100),
 });
 const supplierSchema = z.object({
-  name: z.string().min(2).max(120),
-  legalId: z.string().max(30).optional(),
-  phone: z.string().max(30).optional(),
+  name: z.string().trim().min(2).max(120),
+  legalId: z.string().trim().max(30).optional(),
+  phone: z.string().trim().max(30).optional(),
   email: z.string().email().or(z.literal("")).optional(),
   paymentTermsDays: z.number().int().min(0).max(365).default(30),
   leadTimeDays: z.number().int().min(0).max(365).default(7),
@@ -88,6 +100,15 @@ const configSchema = z.object({
   expiryDays: z.number().int().min(1).max(365),
   lowMargin: z.number().min(0).max(100),
   cashDifferenceLimit: amount,
+  // Hallazgo 22: devolución en efectivo (de quien no es «*») desde la que se
+  // avisa a la dueña. Sin la clave se conserva el valor guardado (RD$ 2,000).
+  returnCashAlertLimit: amount.optional(),
+  // Hallazgo 24: faltantes acumulados de una persona en 7 días desde los que se
+  // avisa a la dueña (RD$ 500 por defecto).
+  shortfallWeekLimit: amount.optional(),
+  // Hallazgo 27: gasto (de quien no es «*») desde el que se avisa a la dueña
+  // (RD$ 5,000 por defecto). La aprobación previa es un cambio aparte.
+  expenseAlertLimit: amount.optional(),
   receiptWidth: z.enum(["58", "80"]),
   sessionTimeoutMinutes: z.number().min(1).max(480),
   allowNegativeStock: z.boolean().default(false),
@@ -96,6 +117,10 @@ const configSchema = z.object({
   allowOfflineSales: z.boolean().default(false),
   // Venta sin costo (8-nov): apagado hasta que la dueña cargue los costos.
   blockZeroCostSales: z.boolean().default(false),
+  // Decisión 3 (20-nov): caja ciega (la cajera no ve lo esperado mientras
+  // cuenta y cierra). Encendida por defecto; solo la dueña la apaga. Sin la
+  // clave se conserva el valor guardado.
+  blindCashCount: z.boolean().optional(),
   allowCreditSales: z.boolean().default(false),
   creditApprovalThreshold: amount.default(1000),
   // Salidas de efectivo del turno que una cajera registra sin PIN de gerente
@@ -312,7 +337,7 @@ export class AdminController {
             !["phone", "legalId", "email"].includes(key) || !isMaskedPii(value),
         ),
       );
-    const data = parse(customerSchema.partial(), body);
+    const data = parsePatch(customerSchema.partial(), body);
     if (
       data.creditLimit !== undefined &&
       !can(actor.permissions, "sale:manage")
@@ -577,17 +602,23 @@ export class AdminController {
   }
   @Post("suppliers")
   @Permit("purchase:write")
-  supplier(@Body() body: unknown, @CurrentUser() actor: Actor) {
-    return this.db.supplier.create({
+  async supplier(@Body() body: unknown, @CurrentUser() actor: Actor) {
+    const row = await this.db.supplier.create({
       data: {
         ...parse(supplierSchema, body),
         createdBy: actor.id,
         branchId: actor.branchId,
       },
     });
+    // B8 (auditoría 19-nov): altas y cambios de configuración en la bitácora.
+    await audit(this.db, actor, "create", "supplier", row.id, undefined, row);
+    return row;
   }
   @Post("supplier-payments")
   @Permit("purchase:write")
+  // B3 (auditoría 19-nov): rebaja la cuenta por pagar; como el resto del
+  // dinero, sólo desde un equipo aprobado (también el rol almacén).
+  @RequireTerminal()
   async supplierPayment(@Body() body: unknown, @CurrentUser() actor: Actor) {
     const { operationId, ...data } = parse(
       z.object({
@@ -645,24 +676,46 @@ export class AdminController {
   @Get("expense-categories") @Permit("expense:write") expenseCategories() {
     return this.db.expenseCategory.findMany({ orderBy: { name: "asc" } });
   }
-  @Post("expense-categories") @Permit("expense:write") expenseCategory(
+  @Post("expense-categories") @Permit("expense:write") async expenseCategory(
     @Body() body: unknown,
+    @CurrentUser() actor: Actor,
   ) {
-    return this.db.expenseCategory.create({
+    const row = await this.db.expenseCategory.create({
       data: parse(
         z.object({ name: z.string().min(2), monthlyBudget: amount }),
         body,
       ),
     });
+    await audit(
+      this.db,
+      actor,
+      "create",
+      "expense_category",
+      row.id,
+      undefined,
+      row,
+    );
+    return row;
   }
-  @Patch("expense-categories/:id") @Permit("expense:write") budget(
+  @Patch("expense-categories/:id") @Permit("expense:write") async budget(
     @Param("id") id: string,
     @Body() body: unknown,
+    @CurrentUser() actor: Actor,
   ) {
-    return this.db.expenseCategory.update({
-      where: { id: parse(uuid, id) },
-      data: parse(z.object({ monthlyBudget: amount }), body),
-    });
+    const where = { id: parse(uuid, id) };
+    const data = parse(z.object({ monthlyBudget: amount }), body);
+    const before = await this.db.expenseCategory.findUniqueOrThrow({ where });
+    const row = await this.db.expenseCategory.update({ where, data });
+    await audit(
+      this.db,
+      actor,
+      "update",
+      "expense_category",
+      row.id,
+      { monthlyBudget: before.monthlyBudget },
+      data,
+    );
+    return row;
   }
   @Get("expenses") @Permit("expense:write") expenses(
     @CurrentUser() actor: Actor,
@@ -692,7 +745,8 @@ export class AdminController {
       }),
       body,
     );
-    return moneyDb(this.db).$transaction(async (tx) => {
+    let expenseAlert = null as ExpenseAlertInput | null;
+    const saved = await moneyDb(this.db).$transaction(async (tx) => {
       // D-M4: un reintento con la misma clave devuelve el mismo gasto.
       const existing = await idempotent(
         tx,
@@ -718,8 +772,29 @@ export class AdminController {
         },
       });
       await audit(tx, actor, "create", "expense", row.id, undefined, row);
+      // Hallazgo 27: el aviso se crea DESPUÉS de confirmar el gasto (nunca lo
+      // aborta). Sólo para quien no es la dueña («*») desde expenseAlertLimit.
+      if (!can(actor.permissions, "*"))
+        expenseAlert = {
+          id: row.id,
+          amount: row.amount,
+          method: row.method,
+          categoryId: row.categoryId,
+          settings: (
+            await tx.settings.findUnique({
+              where: { id: actor.branchId },
+            })
+          )?.data,
+        };
       return row;
     });
+    if (expenseAlert) {
+      const info = expenseAlert;
+      await safeAfterCommit("gasto alto", () =>
+        expenseHighAlert(this.db, actor, info),
+      );
+    }
+    return saved;
   }
   @Post("expenses/:id/void")
   @Permit("expense:write")
@@ -830,14 +905,24 @@ export class AdminController {
     ).data as Record<string, unknown>;
     // Instalaciones anteriores no tienen esta clave. El cliente y cualquier
     // integración reciben siempre el valor efectivo seguro, no undefined.
-    return {
+    const effective = {
       ...data,
       allowOfflineSales: data.allowOfflineSales === true,
       blockZeroCostSales: data.blockZeroCostSales === true,
+      blindCashCount: data.blindCashCount !== false,
       cashMovementApprovalLimit: cashMovementLimit(data),
       receivableShiftLimit: receivableShiftLimit(data),
+      returnCashAlertLimit: antirroboLimit(data, "returnCashAlertLimit"),
+      shortfallWeekLimit: antirroboLimit(data, "shortfallWeekLimit"),
+      expenseAlertLimit: antirroboLimit(data, "expenseAlertLimit"),
       requireCustomer: true,
     };
+    // Los umbrales antirrobo (auditoría, 23-nov) solo los conoce la dueña: ni
+    // la cajera ni gerencia los reciben, tampoco los guardados en el JSON.
+    if (!can(actor.permissions, "*"))
+      for (const key of Object.keys(ANTIROBO_LIMITS))
+        delete (effective as Record<string, unknown>)[key];
+    return effective;
   }
   @Put("settings")
   @Permit("*")
@@ -871,11 +956,22 @@ export class AdminController {
         blockZeroCostSales: hasBlockZeroCost
           ? config.blockZeroCostSales
           : previous?.blockZeroCostSales === true,
+        blindCashCount:
+          config.blindCashCount ?? previous?.blindCashCount !== false,
         // Una PWA anterior no envía el límite: no se afloja ni se endurece.
         cashMovementApprovalLimit:
           config.cashMovementApprovalLimit ?? cashMovementLimit(previous),
         receivableShiftLimit:
           config.receivableShiftLimit ?? receivableShiftLimit(previous),
+        returnCashAlertLimit:
+          config.returnCashAlertLimit ??
+          antirroboLimit(previous, "returnCashAlertLimit"),
+        shortfallWeekLimit:
+          config.shortfallWeekLimit ??
+          antirroboLimit(previous, "shortfallWeekLimit"),
+        expenseAlertLimit:
+          config.expenseAlertLimit ??
+          antirroboLimit(previous, "expenseAlertLimit"),
         transferAccounts:
           config.transferAccounts ??
           (previous?.transferAccounts as string[]) ??
@@ -1023,13 +1119,23 @@ export class AdminController {
     });
     // SEC-03: la lista del cambio con PIN no expone a quien tiene más
     // permisos (gerencia, administración) a una vendedora o cajera.
-    return (
-      users
-        // Las usuarias de GV no usan la caja de Macgen.
-        .filter((u) => u.role.name !== "gv")
-        .filter((u) => canSwitchUserTo(actor.permissions, u.role.permissions))
-        .map(({ role, ...u }) => ({ ...u, role: { name: role.name } }))
-    );
+    const listed = users
+      // Las usuarias de GV no usan la caja de Macgen.
+      .filter((u) => u.role.name !== "gv")
+      .filter((u) => canSwitchUserTo(actor.permissions, u.role.permissions));
+    // UC-21 (auditoría 19-nov): dos personas con el mismo nombre se distinguen
+    // en el selector por su caja o por un número de orden.
+    const seen = new Map<string, number>();
+    return listed.map(({ role, ...u }) => {
+      const twins = listed.filter((o) => o.name === u.name).length;
+      const n = (seen.get(u.name) ?? 0) + 1;
+      seen.set(u.name, n);
+      const name =
+        twins < 2
+          ? u.name
+          : `${u.name} (${u.cashierNumber ? "caja " + u.cashierNumber : n})`;
+      return { ...u, name, role: { name: role.name } };
+    });
   }
   @Get("users") @Permit("*") users(@CurrentUser() actor: Actor) {
     return this.db.user.findMany({
@@ -1322,6 +1428,16 @@ export class AdminController {
     });
     if (role.name === "admin" && !data.permissions.includes("*"))
       bad("El rol administrador debe conservar acceso completo.");
+    const unknown = data.permissions.filter((p) => !KNOWN_PERMISSIONS.has(p));
+    if (unknown.length) bad("Permiso desconocido: " + unknown.join(", ") + ".");
+    // Una cuenta con contraseña de 6 números no puede tener acceso fuerte.
+    if (
+      passwordPolicyForRole(role.name) === "cashier-six-digits" &&
+      data.permissions.some((p) => p === "*" || p === "sale:manage")
+    )
+      bad(
+        "Este rol entra con contraseña de 6 números: no puede tener acceso completo ni de gerencia.",
+      );
     return this.db.$transaction(async (tx) => {
       const updated = await tx.role.update({ where: { id }, data });
       await audit(tx, actor, "permissions", "role", id, role, updated);

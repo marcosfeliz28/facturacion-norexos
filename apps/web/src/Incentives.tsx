@@ -1,3 +1,9 @@
+import { configRatesSurveyText, type ConfigRatesSurveyKey } from "./configRatesSurveyLanguage";
+import { useLanguage } from "./inicioLanguage";
+import { cashText } from "./cashLanguage";
+import { useOperationsText } from "./operationsLanguage";
+import { PremiumWorkspace } from "./PremiumWorkspace";
+import "./premiumOperations.css";
 // Incentivos por cajera (docs/INCENTIVOS.md): interruptor «Venta al por
 // mayor» del punto de venta, cuadro «Mis incentivos» de la cajera (sólo lo
 // suyo), tarifas por categoría en Configuración y la pantalla «Incentivos»
@@ -129,6 +135,8 @@ export function WholesaleNotice({ on }: { on?: boolean }) {
 
 export function MyIncentives() {
   const user = useStore((s) => s.user)!;
+  const cashLanguage = useLanguage();
+  const ct = (text: string) => cashText(text, cashLanguage);
   const online = useStore((s) => s.online);
   const query = useQuery({
     queryKey: ["incentives-me"],
@@ -147,35 +155,36 @@ export function MyIncentives() {
       <div>
         <h3 id="incentive-mine-title">
           <HandCoins size={17} aria-hidden="true" />
-          Mis incentivos · {query.data.label}
+          {ct("Mis incentivos")} · {query.data.label}
         </h3>
         <strong data-testid="mis-incentivos-neto">
           {formatMoney(row?.net ?? 0)}
         </strong>
       </div>
       <p>
-        {netUnits(row?.units ?? [])} unidades · {row?.salesCount ?? 0} ventas ·{" "}
-        {row?.wholesaleSales ?? 0} al por mayor
+        {netUnits(row?.units ?? [])} {ct("unidades")} · {row?.salesCount ?? 0}{" "}
+        {ct("ventas")} · {row?.wholesaleSales ?? 0} {ct("al por mayor")}
         {row?.deductions ? (
-          <> · devoluciones {formatMoney(row.deductions)}</>
+          <> · {ct("devoluciones")} {formatMoney(row.deductions)}</>
         ) : null}
         {row?.pendingCollection ? (
-          <> · {formatMoney(row.pendingCollection)} de ventas por cobrar</>
+          <> · {formatMoney(row.pendingCollection)} {ct("de ventas por cobrar")}</>
         ) : null}
       </p>
       {query.data.pendingEstimate ? (
         <p className="incentive-pending" data-testid="incentivo-pendiente">
-          Incentivo pendiente de cobro (estimado):{" "}
+          {ct("Incentivo pendiente de cobro (estimado):")}{" "}
           <strong>{formatMoney(query.data.pendingEstimate)}</strong>
           <small>
             {" "}
-            No está en tu total. Se suma, en el mes del pago, cuando la
-            administración cobre esos créditos.
+            {ct(
+              "No está en tu total. Se suma, en el mes del pago, cuando la administración cobre esos créditos.",
+            )}
           </small>
         </p>
       ) : null}
       <small>
-        Sólo tú ves este cuadro. Se cuadra a fin de mes con la administración.
+        {ct("Solo tú ves este cuadro. Se cuadra a fin de mes con la administración.")}
       </small>
     </section>
   );
@@ -185,6 +194,8 @@ export function MyIncentives() {
 // Tarifas por categoría (Configuración, administración)
 
 export function IncentiveRates() {
+  const english = useLanguage() === "en";
+  const t = (key: ConfigRatesSurveyKey) => configRatesSurveyText(english, key);
   const client = useQueryClient();
   const query = useQuery({
     queryKey: ["incentive-rates"],
@@ -207,7 +218,7 @@ export function IncentiveRates() {
       amount: Number(draft[r.categoryId] ?? r.amount),
     }));
     if (rates.some((r) => !Number.isFinite(r.amount) || r.amount < 0)) {
-      toast("Cada tarifa debe ser un monto de 0 o más.", true);
+      toast(t("Cada tarifa debe ser un monto de 0 o más."), true);
       return;
     }
     setBusy(true);
@@ -217,7 +228,7 @@ export function IncentiveRates() {
         body: JSON.stringify({ rates }),
       });
       await client.invalidateQueries({ queryKey: ["incentive-rates"] });
-      toast("Tarifas de incentivos guardadas.");
+      toast(t("Tarifas de incentivos guardadas."));
     } catch (error: any) {
       toast(error.message, true);
     } finally {
@@ -230,21 +241,19 @@ export function IncentiveRates() {
       aria-labelledby="incentive-rates-title"
     >
       <div className="panel-heading">
-        <h3 id="incentive-rates-title">Incentivos por categoría</h3>
+        <h3 id="incentive-rates-title">{t("Incentivos por categoría")}</h3>
       </div>
       <p>
-        Lo que gana la cajera por cada unidad vendida. «Venta al por mayor» paga
-        la mitad. Cambiar una tarifa no altera lo ya ganado: cada venta guarda
-        la tarifa vigente al cobrar.
+        {t("Lo que gana la cajera por cada unidad vendida. «Venta al por mayor» paga la mitad. Cambiar una tarifa no altera lo ya ganado: cada venta guarda la tarifa vigente al cobrar.")}
       </p>
-      <QueryState query={query}>
+      <QueryState english={english} query={query}>
         <form onSubmit={save}>
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>CATEGORÍA</th>
-                  <th>RD$ POR UNIDAD</th>
+                  <th>{t("CATEGORÍA")}</th>
+                  <th>{t("RD$ POR UNIDAD")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -252,7 +261,7 @@ export function IncentiveRates() {
                   <tr key={r.categoryId}>
                     <td>
                       {r.name}{" "}
-                      {r.isDefault && <Badge tone="neutral">Por defecto</Badge>}
+                      {r.isDefault && <Badge tone="neutral">{t("Por defecto")}</Badge>}
                     </td>
                     <td>
                       <input
@@ -260,7 +269,7 @@ export function IncentiveRates() {
                         min="0"
                         step="0.01"
                         inputMode="decimal"
-                        aria-label={"Incentivo por unidad de " + r.name}
+                        aria-label={t("Incentivo por unidad de ") + r.name}
                         value={draft[r.categoryId] ?? ""}
                         onChange={(e) =>
                           setDraft({ ...draft, [r.categoryId]: e.target.value })
@@ -273,7 +282,7 @@ export function IncentiveRates() {
             </table>
           </div>
           <Button disabled={busy}>
-            {busy ? "Guardando…" : "Guardar tarifas"}
+            {busy ? t("Guardando…") : t("Guardar tarifas")}
           </Button>
         </form>
       </QueryState>
@@ -285,6 +294,8 @@ export function IncentiveRates() {
 // Pantalla «Incentivos» (gerencia y administración)
 
 export function IncentivesPage() {
+  const ot = useOperationsText();
+  const en = useLanguage() === "en";
   const user = useStore((s) => s.user)!;
   const admin = can(user.permissions, "*");
   const client = useQueryClient();
@@ -318,19 +329,18 @@ export function IncentivesPage() {
     }
   };
   return (
+    <PremiumWorkspace area="incentives">
     <div className="incentives-page">
       <div className="page-heading">
         <div>
-          <span className="eyebrow">CUADRE MENSUAL</span>
-          <h1>Incentivos</h1>
+          <span className="eyebrow">{ot("CUADRE MENSUAL")}</span>
+          <h1>{ot("Incentivos")}</h1>
           <p>
-            Lo que gana cada cajera por unidad vendida, con su nombre. Se cuadra
-            y se cierra a fin de mes.
-          </p>
+            {ot("Lo que gana cada cajera por unidad vendida, con su nombre. Se cuadra y se cierra a fin de mes.")}</p>
         </div>
         <div className="heading-actions">
           <label className="field incentive-month">
-            <span>Mes</span>
+            <span>{ot("Mes")}</span>
             <input
               type="month"
               value={month}
@@ -348,25 +358,23 @@ export function IncentivesPage() {
             }
           >
             <Download size={16} />
-            Exportar Excel
-          </Button>
+            {ot("Exportar Excel")}</Button>
           {/* B-3: sólo un mes terminado se cierra (la API lo exige). */}
           {admin && report && !report.closed && month < currentMonth() && (
             <Button onClick={() => setClosing(true)}>
               <Lock size={16} />
-              Cerrar mes
-            </Button>
+              {ot("Cerrar mes")}</Button>
           )}
         </div>
       </div>
-      <QueryState query={query}>
+      <QueryState english={en} query={query}>
         {report && (
           <div className="panel">
             <div className="panel-heading incentive-status">
               <h2>{report.label}</h2>
               {report.closed ? (
                 <Badge tone="success">
-                  Mes cerrado ·{" "}
+                  {ot("Mes cerrado ·")}{" "}
                   {new Date(report.closed.closedAt).toLocaleString("es-DO", {
                     timeZone: "America/Santo_Domingo",
                     dateStyle: "short",
@@ -375,19 +383,16 @@ export function IncentivesPage() {
                   · {report.closed.closedByName}
                 </Badge>
               ) : (
-                <Badge tone="warning">Mes abierto · cifras preliminares</Badge>
+                <Badge tone="warning">{ot("Mes abierto · cifras preliminares")}</Badge>
               )}
             </div>
             {admin && !report.closed && month === currentMonth() && (
               <p className="incentive-hint">
-                El mes en curso se cierra cuando termine, a partir del día 1 del
-                mes siguiente.
-              </p>
+                {ot("El mes en curso se cierra cuando termine, a partir del día 1 del mes siguiente.")}</p>
             )}
             {report.openPeriod && report.openPeriod !== currentMonth() && (
               <p className="incentive-hint">
-                Este mes ya se cerró: las ventas y devoluciones nuevas cuentan
-                en {report.openPeriod}.
+                {ot("Este mes ya se cerró: las ventas y devoluciones nuevas cuentan en")}{report.openPeriod}.
               </p>
             )}
             {rows.length ? (
@@ -395,14 +400,14 @@ export function IncentivesPage() {
                 <table className="incentive-table">
                   <thead>
                     <tr>
-                      <th>CAJERA</th>
-                      <th>VENTAS</th>
-                      <th>UNIDADES POR CATEGORÍA</th>
-                      <th>BRUTO</th>
-                      <th>DEVOLUCIONES Y ANULACIONES</th>
-                      <th>AL POR MAYOR</th>
-                      <th>NETO</th>
-                      <th>POR COBRAR</th>
+                      <th>{ot("CAJERA")}</th>
+                      <th>{ot("VENTAS")}</th>
+                      <th>{ot("UNIDADES POR CATEGORÍA")}</th>
+                      <th>{ot("BRUTO")}</th>
+                      <th>{ot("DEVOLUCIONES Y ANULACIONES")}</th>
+                      <th>{ot("AL POR MAYOR")}</th>
+                      <th>{ot("NETO")}</th>
+                      <th>{ot("POR COBRAR")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -422,12 +427,10 @@ export function IncentivesPage() {
                             }
                           >
                             <FileText size={14} aria-hidden="true" />
-                            Recibo PDF
-                          </button>
+                            {ot("Recibo PDF")}</button>
                           {r.lateEntries > 0 && (
                             <small>
-                              {r.lateEntries} movimiento(s) de un mes ya cerrado
-                            </small>
+                              {r.lateEntries} {ot("movimiento(s) de un mes ya cerrado")}</small>
                           )}
                         </td>
                         <td>{r.salesCount}</td>
@@ -437,16 +440,14 @@ export function IncentivesPage() {
                           {formatMoney(r.deductions)}
                           {r.priorDeductions !== 0 && (
                             <small>
-                              {formatMoney(r.priorDeductions)} de ventas de
-                              meses anteriores
-                            </small>
+                              {formatMoney(r.priorDeductions)} {ot("de ventas de meses anteriores")}</small>
                           )}
                         </td>
                         <td>
                           {r.wholesaleSales}{" "}
                           {r.salesCount > 0 &&
                             r.wholesaleSales / r.salesCount >= 0.5 && (
-                              <Badge tone="warning">Revisar</Badge>
+                              <Badge tone="warning">{ot("Revisar")}</Badge>
                             )}
                         </td>
                         <td>
@@ -454,8 +455,7 @@ export function IncentivesPage() {
                           {r.negative && (
                             <small className="incentive-negative">
                               <AlertTriangle size={13} aria-hidden="true" />
-                              Saldo negativo por devoluciones
-                            </small>
+                              {ot("Saldo negativo por devoluciones")}</small>
                           )}
                         </td>
                         <td>
@@ -468,7 +468,7 @@ export function IncentivesPage() {
                           )}
                           {r.pendingEstimate ? (
                             <small>
-                              Por cobrar (estimado):{" "}
+                              {ot("Por cobrar (estimado):")}{" "}
                               {formatMoney(r.pendingEstimate)}
                             </small>
                           ) : null}
@@ -494,62 +494,48 @@ export function IncentivesPage() {
               </div>
             ) : (
               <p className="incentive-hint">
-                Todavía no hay ventas con incentivo en este mes.
-              </p>
+                {ot("Todavía no hay ventas con incentivo en este mes.")}</p>
             )}
           </div>
         )}
       </QueryState>
       <div className="panel incentive-rules">
-        <h2>Cómo se calcula</h2>
+        <h2>{ot("Cómo se calcula")}</h2>
         <ul>
           <li>
-            Cada unidad vendida paga la tarifa de su categoría a la cajera que
-            registra la venta:{" "}
+            {ot("Cada unidad vendida paga la tarifa de su categoría a la cajera que registra la venta:")}{" "}
             {(rates.data ?? [])
               .filter((r) => r.amount > 0)
               .map((r) => `${r.name} ${formatMoney(r.amount)}`)
-              .join(" · ") || "sin tarifas"}
-            . Las tarifas se cambian en Configuración y no alteran lo ya ganado.
-          </li>
+              .join(" · ") || ot("sin tarifas")}
+            {ot(". Las tarifas se cambian en Configuración y no alteran lo ya ganado.")}</li>
           <li>
-            «Venta al por mayor» (un clic en el punto de venta) paga la mitad
-            del incentivo de esa venta; no cambia precios ni totales. La columna
-            «Al por mayor» ayuda a revisar su uso.
-          </li>
+            {ot("«Venta al por mayor» (un clic en el punto de venta) paga la mitad del incentivo de esa venta; no cambia precios ni totales. La columna «Al por mayor» ayuda a revisar su uso.")}</li>
           <li>
-            Devoluciones y anulaciones descuentan en el mes en que ocurren, por
-            unidades devueltas, aunque la venta sea de un mes anterior.
-          </li>
+            {ot("Devoluciones y anulaciones descuentan en el mes en que ocurren, por unidades devueltas, aunque la venta sea de un mes anterior.")}</li>
           <li>
-            «Por cobrar»: incentivo de ventas a crédito o contraentrega aún sin
-            cobrar. Está incluido en el neto; la dueña decide si lo retiene.
-          </li>
+            {ot("«Por cobrar»: incentivo de ventas a crédito o contraentrega aún sin cobrar. Está incluido en el neto; la dueña decide si lo retiene.")}</li>
           <li>
-            «Cerrar mes» guarda el cuadre y ya no cambia. Una venta tardía o una
-            devolución de ese mes cuenta en el siguiente mes abierto, con nota.
-          </li>
+            {ot("«Cerrar mes» guarda el cuadre y ya no cambia. Una venta tardía o una devolución de ese mes cuenta en el siguiente mes abierto, con nota.")}</li>
         </ul>
       </div>
-      <Modal
+      <Modal closeLabel={en ? "Close" : "Cerrar"}
         open={closing}
         onClose={() => setClosing(false)}
         title={"Cerrar " + (report?.label ?? month)}
       >
         <p>
-          Se guardará el cuadre de cada cajera tal como está ahora (neto{" "}
-          {formatMoney(sum("net"))}). Después no se recalcula: las ventas
-          tardías y devoluciones de este mes contarán en el mes siguiente.
-        </p>
+          {ot("Se guardará el cuadre de cada cajera tal como está ahora (neto")}{" "}
+          {formatMoney(sum("net"))}{ot("). Después no se recalcula: las ventas tardías y devoluciones de este mes contarán en el mes siguiente.")}</p>
         <div className="modal-footer">
           <Button variant="secondary" onClick={() => setClosing(false)}>
-            Cancelar
-          </Button>
+            {ot("Cancelar")}</Button>
           <Button onClick={close} disabled={busy}>
             {busy ? "Cerrando…" : "Cerrar el mes"}
           </Button>
         </div>
       </Modal>
     </div>
+    </PremiumWorkspace>
   );
 }

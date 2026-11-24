@@ -1,4 +1,5 @@
 import Dexie, { type Table } from "dexie";
+import { THEME_KEY, initialTheme, type Theme } from "./theme";
 import { create } from "zustand";
 import type { QueryClient } from "@tanstack/react-query";
 import type { SaleInput } from "@fitstore/shared";
@@ -96,7 +97,7 @@ export const useStore = create<{
   customerId: string | null;
   globalDiscount: number;
   online: boolean;
-  theme: string;
+  theme: Theme;
   setSession: (user: User, token: string | null) => void;
   clearSession: () => void;
   add: (variant: Variant, product: Product) => void;
@@ -114,7 +115,7 @@ export const useStore = create<{
   customerId: null,
   globalDiscount: 0,
   online: navigator.onLine,
-  theme: localStorage.getItem("fitstore-theme") || "light",
+  theme: initialTheme(),
   setSession: (user, token) => set({ user, token }),
   clearSession: () =>
     set({
@@ -154,7 +155,7 @@ export const useStore = create<{
   toggleTheme: () =>
     set((state) => {
       const theme = state.theme === "light" ? "dark" : "light";
-      localStorage.setItem("fitstore-theme", theme);
+      localStorage.setItem(THEME_KEY, theme);
       return { theme };
     }),
 }));
@@ -613,6 +614,55 @@ export async function download(
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+// Para reimprimir: abre el PDF en una pestaña nueva en vez de forzar la
+// descarga a disco, para no obligar a buscarlo luego en Descargas. La
+// pestaña abre primero en blanco (clic síncrono, evita el bloqueador de
+// ventanas emergentes) y se navega al blob una vez descargado. Mismo tope de
+// encabezados y de un solo reintento tras refrescar sesión que download().
+export async function printPdf(
+  path: string,
+  retry = true,
+  timeoutMs = DOWNLOAD_TIMEOUT_MS,
+) {
+  const win = window.open("", "_blank");
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response;
+  try {
+    response = await fetch("/api" + path, {
+      headers: { Authorization: "Bearer " + useStore.getState().token },
+      credentials: "include",
+      signal: controller.signal,
+    });
+  } catch (e) {
+    win?.close();
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+  if (response.status === 401 && retry) {
+    await refreshSession();
+    return printPdf(path, false, timeoutMs);
+  }
+  if (!response.ok) {
+    win?.close();
+    const body =
+      response.status === 400 ? await response.json().catch(() => null) : null;
+    throw new Error(
+      typeof body?.message === "string" ? body.message : DOWNLOAD_FAILED,
+    );
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  if (!win) {
+    // Bloqueado por el navegador: igual se puede ver/imprimir en esta pestaña.
+    window.location.href = url;
+    return;
+  }
+  win.location.href = url;
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
 let goodsSync: Promise<void> | null = null;

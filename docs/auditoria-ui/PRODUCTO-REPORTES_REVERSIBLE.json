@@ -1,0 +1,22 @@
+[
+  {
+    "before": "import { formatMoney, can } from \"@fitstore/shared\";\n",
+    "after": "import {\n  formatMoney,\n  can,\n  reportColumnVisible,\n  reportDisplayRows,\n} from \"@fitstore/shared\";\n"
+  },
+  {
+    "before": "  const rows = query.data?.rows || [];\n",
+    "after": "  const rows = query.data?.rows || [];\n  // La API conserva códigos internos; solo la presentación los localiza.\n  const displayRows = en ? rows : reportDisplayRows(report, rows);\n"
+  },
+  {
+    "before": "    .filter((k) => k !== \"class\")\n",
+    "after": "    .filter((k) => k !== \"class\" && reportColumnVisible(report, k))\n"
+  },
+  {
+    "before": "      render: (row: any) =>\n        typeof row[key] === \"number\"\n          ? row[key].toLocaleString(en ? \"en-US\" : \"es-DO\", { maximumFractionDigits: 2 })\n          : String(row[key] ?? \"—\"),\n",
+    "after": "      render: (row: any) => {\n        const value = reportCellTextForLanguage(report, key, row[key], en);\n        if (\n          reportColumnIsMoney(report, key) &&\n          value !== \"\" &&\n          Number.isFinite(Number(value))\n        )\n          return formatMoney(Number(value));\n        return typeof value === \"number\"\n          ? value.toLocaleString(en ? \"en-US\" : \"es-DO\", {\n              maximumFractionDigits: 2,\n            })\n          : String(value ?? \"—\");\n      },\n"
+  },
+  {
+    "before": "                rows={rows}\n                columns={columns}\n",
+    "after": "                rows={displayRows}\n                columns={columns}\n"
+  }
+]

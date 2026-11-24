@@ -1,3 +1,7 @@
+import { useOperationsText } from "./operationsLanguage";
+import { useLanguage } from "./inicioLanguage";
+import { PremiumWorkspace } from "./PremiumWorkspace";
+import "./premiumOperations.css";
 // GV Makeup Studio: cursos, inscripciones y cobros (docs/coordinacion/MODULO-GV.md).
 // Registro de seguimiento: no es la caja ni factura.
 import { useState } from "react";
@@ -97,7 +101,8 @@ const money = (value: string | number) => (
 const paymentAmount = (p: Payment) =>
   p.currency === "USD" ? (
     <span className="gv-money">
-      US$ {Number(p.amount).toLocaleString("es-DO", {
+      US${" "}
+      {Number(p.amount).toLocaleString("es-DO", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}
@@ -130,21 +135,28 @@ function Options({ map }: { map: Record<string, string> }) {
 }
 
 export function Gv() {
+  const ot = useOperationsText();
+  const en = useLanguage() === "en";
   const user = useStore((s) => s.user)!;
   const [tab, setTab] = useState<
-    "courses" | "appointments" | "leads" | "transfers" | "cash" | "reports"
+    | "courses"
+    | "appointments"
+    | "leads"
+    | "transfers"
+    | "cash"
+    | "incentive"
+    | "reports"
   >("courses");
   const [courseId, setCourseId] = useState<string | null>(null);
   return (
+    <PremiumWorkspace area="gv">
     <section className="gv-page">
       <div className="page-heading">
         <div>
           <div className="eyebrow">GV MAKEUP STUDIO</div>
-          <h1>Cursos y cobros</h1>
+          <h1>{ot("Cursos y cobros")}</h1>
           <p>
-            Inscripciones y pagos de GV. No es la caja: los productos se venden
-            en el punto de venta.
-          </p>
+            {ot("Inscripciones y pagos de GV. No es la caja: los productos se venden en el punto de venta.")}</p>
         </div>
       </div>
       <div className="tabs" role="tablist">
@@ -157,40 +169,42 @@ export function Gv() {
             setCourseId(null);
           }}
         >
-          Cursos
-        </button>
+          {ot("Cursos")}</button>
         <button
           role="tab"
           aria-selected={tab === "appointments"}
           className={tab === "appointments" ? "active" : ""}
           onClick={() => setTab("appointments")}
         >
-          Citas
-        </button>
+          {ot("Citas")}</button>
         <button
           role="tab"
           aria-selected={tab === "leads"}
           className={tab === "leads" ? "active" : ""}
           onClick={() => setTab("leads")}
         >
-          Interesadas
-        </button>
+          {ot("Interesadas")}</button>
         <button
           role="tab"
           aria-selected={tab === "transfers"}
           className={tab === "transfers" ? "active" : ""}
           onClick={() => setTab("transfers")}
         >
-          Por verificar
-        </button>
+          {ot("Por verificar")}</button>
         <button
           role="tab"
           aria-selected={tab === "cash"}
           className={tab === "cash" ? "active" : ""}
           onClick={() => setTab("cash")}
         >
-          Caja GV
-        </button>
+          {ot("Caja GV")}</button>
+        <button
+          role="tab"
+          aria-selected={tab === "incentive"}
+          className={tab === "incentive" ? "active" : ""}
+          onClick={() => setTab("incentive")}
+        >
+          {ot("Mi incentivo")}</button>
         {can(user.permissions, "gv:reports") && (
           <button
             role="tab"
@@ -198,26 +212,104 @@ export function Gv() {
             className={tab === "reports" ? "active" : ""}
             onClick={() => setTab("reports")}
           >
-            Reportes
-          </button>
+            {ot("Reportes")}</button>
         )}
       </div>
-      {tab === "courses" &&
-        (courseId ? (
-          <CourseDetail id={courseId} back={() => setCourseId(null)} />
-        ) : (
-          <Courses open={setCourseId} />
-        ))}
+      {tab === "courses" && (
+        <div className="gv-workspace-layout">
+          <div className="gv-course-list"><Courses open={setCourseId} /></div>
+          <div className="gv-course-detail">
+            {courseId ? <CourseDetail key={courseId} id={courseId} back={() => setCourseId(null)} /> :
+              <div className="panel"><h2>{en ? "Course details" : "Detalle del curso"}</h2><p>{en ? "Select a course to view its actual enrollments and payments." : "Selecciona un curso para consultar sus inscripciones y cobros reales."}</p></div>}
+          </div>
+        </div>
+      )}
       {tab === "appointments" && <GvAppointments />}
       {tab === "leads" && <GvLeads />}
       {tab === "transfers" && <Transfers />}
       {tab === "cash" && <GvCaja />}
+      {tab === "incentive" && <MyIncentive />}
       {tab === "reports" && <Reports />}
     </section>
+    </PremiumWorkspace>
+  );
+}
+
+type MyIncentiveData = {
+  total: string;
+  count: number;
+  rows: {
+    enrollmentId: string;
+    clientName: string;
+    course: string;
+    kind: string;
+    amount: string;
+  }[];
+};
+
+function MyIncentiveMonth({ period }: { period: string }) {
+  const q = useQuery<MyIncentiveData>({
+    queryKey: ["gv-my-incentive", period],
+    queryFn: () => api(`/gv/incentives/me?period=${period}`),
+  });
+  return (
+    <QueryState query={q}>
+      <div className="panel">
+        <strong>
+          {period}: {formatMoney(q.data?.total ?? "0")}
+        </strong>
+        <span> · {q.data?.count ?? 0} movimientos que tú registraste</span>
+        {q.data?.rows.map((r, i) => (
+          <div key={`${r.enrollmentId}-${i}`}>
+            {r.clientName} · {r.course} · {formatMoney(r.amount)}
+          </div>
+        ))}
+      </div>
+    </QueryState>
+  );
+}
+
+// Muestra el mes pasado (por pagar) y el que corre; el total suma ambos.
+function MyIncentive() {
+  const hoy = businessDate();
+  const [y, m] = hoy.slice(0, 7).split("-").map(Number);
+  const actual = hoy.slice(0, 7);
+  const pasado =
+    m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+  const a = useQuery<MyIncentiveData>({
+    queryKey: ["gv-my-incentive", pasado],
+    queryFn: () => api(`/gv/incentives/me?period=${pasado}`),
+  });
+  const b = useQuery<MyIncentiveData>({
+    queryKey: ["gv-my-incentive", actual],
+    queryFn: () => api(`/gv/incentives/me?period=${actual}`),
+  });
+  const total = Number(a.data?.total ?? 0) + Number(b.data?.total ?? 0);
+  // Estado de cierre: el último día del mes (al cerrar caja) y hasta el día 2.
+  const dia = Number(hoy.slice(8, 10));
+  const ultimo = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const cierre = dia === ultimo ? actual : dia <= 2 ? pasado : null;
+  return (
+    <>
+      {cierre && (
+        <div className="panel">
+          <strong>Estado de cierre de {cierre}</strong>
+          <span> · disponible hasta el día 2 del mes siguiente </span>
+          <Button onClick={() => window.print()}>Imprimir o guardar</Button>
+        </div>
+      )}
+      <div className="panel">
+        <strong>Total acumulado por cobrar: {formatMoney(total)}</strong>
+        <span> (mes pasado + mes en curso)</span>
+      </div>
+      <MyIncentiveMonth period={pasado} />
+      <MyIncentiveMonth period={actual} />
+    </>
   );
 }
 
 function Courses({ open }: { open: (id: string) => void }) {
+  const en = useLanguage() === "en";
   const courses = useQuery<Course[]>({
     queryKey: ["gv-courses"],
     queryFn: () => api("/gv/courses"),
@@ -226,9 +318,9 @@ function Courses({ open }: { open: (id: string) => void }) {
   return (
     <>
       <div className="gv-toolbar">
-        <Button onClick={() => setCreating(true)}>Nuevo curso</Button>
+        <Button onClick={() => setCreating(true)}>{en ? "New course" : "Nuevo curso"}</Button>
       </div>
-      <QueryState query={courses}>
+      <QueryState english={en} query={courses}>
         <div className="gv-cards">
           {courses.data?.map((c) => (
             <button
@@ -238,18 +330,18 @@ function Courses({ open }: { open: (id: string) => void }) {
             >
               <strong>{c.name}</strong>
               <span>
-                {TYPES[c.type]} · {dateText(c.date)}
-                {!c.active && " · inactivo"}
+                {en ? ({ automaquillaje: "Self makeup", brazilian: "Brazilian", personalizado: "Personalized", otro: "Other" }[c.type] ?? c.type) : TYPES[c.type]} · {dateText(c.date)}
+                {!c.active && (en ? " · inactive" : " · inactivo")}
               </span>
               <span>
-                {c.enrolled} / {c.capacity} inscritas · {money(c.price)}
+                {c.enrolled} / {c.capacity} {en ? "enrolled" : "inscritas"} · {money(c.price)}
               </span>
               <span>
-                Pagado {money(c.paid)} · Pendiente {money(c.pending)}
+                {en ? "Paid" : "Pagado"} {money(c.paid)} · {en ? "Pending" : "Pendiente"} {money(c.pending)}
               </span>
             </button>
           ))}
-          {!courses.data?.length && <p>Todavía no hay cursos.</p>}
+          {!courses.data?.length && <p>{en ? "No courses yet." : "Todavía no hay cursos."}</p>}
         </div>
       </QueryState>
       {creating && <CourseForm onClose={() => setCreating(false)} />}
@@ -447,18 +539,17 @@ function CourseDetail({ id, back }: { id: string; back: () => void }) {
           </div>
           <div className="panel">
             <div className="table-wrap" tabIndex={0}>
-              <table className="gv-table">
+              <table className="gv-table gv-enrollments">
                 <thead>
                   <tr>
                     <th>CLIENTA</th>
-                    <th>TELÉFONO</th>
+                    <th>PAGO</th>
                     <th className="num">PRECIO</th>
                     <th className="num">PAGADO</th>
                     <th className="num">PENDIENTE</th>
                     <th>ESTADO</th>
                     <th>ASISTIÓ</th>
                     <th>SET</th>
-                    <th />
                   </tr>
                 </thead>
                 <tbody>
@@ -466,22 +557,11 @@ function CourseDetail({ id, back }: { id: string; back: () => void }) {
                     <tr key={e.id}>
                       <td>
                         <strong>{e.clientName}</strong>
-                        {e.instagram && <small> {e.instagram}</small>}
+                        <small className="gv-sub">
+                          {e.phone}
+                          {e.instagram && " · " + e.instagram}
+                        </small>
                       </td>
-                      <td>{e.phone}</td>
-                      <td className="num">{money(e.agreedPrice)}</td>
-                      <td className="num">
-                        {money(e.paid)}
-                        {Number(e.unverified) > 0 && (
-                          <small> ({money(e.unverified)} por verificar)</small>
-                        )}
-                      </td>
-                      <td className="num">{money(e.pending)}</td>
-                      <td>{STATUS[e.status]}</td>
-                      <td>
-                        {e.attended === null ? "—" : e.attended ? "Sí" : "No"}
-                      </td>
-                      <td>{e.boughtBrushSet ? "Sí" : "No"}</td>
                       <td className="gv-actions">
                         <Button
                           variant="secondary"
@@ -497,6 +577,21 @@ function CourseDetail({ id, back }: { id: string; back: () => void }) {
                           Editar
                         </Button>
                       </td>
+                      <td className="num">{money(e.agreedPrice)}</td>
+                      <td className="num">
+                        {money(e.paid)}
+                        {Number(e.unverified) > 0 && (
+                          <small className="gv-sub">
+                            {money(e.unverified)} por verificar
+                          </small>
+                        )}
+                      </td>
+                      <td className="num">{money(e.pending)}</td>
+                      <td>{STATUS[e.status]}</td>
+                      <td>
+                        {e.attended === null ? "—" : e.attended ? "Sí" : "No"}
+                      </td>
+                      <td>{e.boughtBrushSet ? "Sí" : "No"}</td>
                     </tr>
                   ))}
                 </tbody>

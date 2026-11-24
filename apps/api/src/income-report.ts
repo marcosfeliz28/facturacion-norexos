@@ -16,7 +16,9 @@ import {
   canViewCashExpected,
   denied,
 } from "./common";
-import { groupIncomeDays } from "./income-day";
+import { cashReconciliation, groupIncomeDays } from "./income-day";
+import { saleIsGvSql, saleNotGvSql } from "./gv-scope";
+import { incomeKindName, methodName } from "./reportes/textos";
 
 type QueryInput = {
   from?: string;
@@ -79,7 +81,12 @@ export function incomeOptions(query: QueryInput) {
     end: new Date(to + "T23:59:59.999-04:00"),
   };
 }
-type Opt = ReturnType<typeof incomeOptions> & { excludeTest?: boolean };
+type Opt = ReturnType<typeof incomeOptions> & {
+  excludeTest?: boolean;
+  // GV es otra empresa: fuera por omisión; "only" da su total aparte y
+  // "include" sólo sirve para comparar con el arqueo de la caja.
+  gv?: "exclude" | "only" | "include";
+};
 function scopeSql(opt: Opt, kind: "sale" | "payment" | "return") {
   if (opt.scope === "all") return Prisma.empty;
   if (opt.scope === "session")
@@ -99,6 +106,10 @@ function eventsSql(actor: Actor, opt: Opt) {
   const saleScope = scopeSql(opt, "sale");
   const paymentScope = scopeSql(opt, "payment");
   const returnScope = scopeSql(opt, "return");
+  const gvFilter =
+    opt.gv === "include"
+      ? Prisma.empty
+      : Prisma.sql`AND ${opt.gv === "only" ? saleIsGvSql() : saleNotGvSql()}`;
   const testFilter = opt.excludeTest
     ? Prisma.sql`AND COALESCE(cs."registerId",'') !~* '^(qa|test|prueba)[-_]'`
     : Prisma.empty;
@@ -109,7 +120,7 @@ function eventsSql(actor: Actor, opt: Opt) {
       NULL::text AS bank, NULL::text AS reference, s."cashSessionId"::text AS "cashSessionId"
     FROM "Sale" s LEFT JOIN "CashSession" cs ON cs.id=s."cashSessionId"
     WHERE s."branchId"=${actor.branchId} AND s.status='completed'
-      AND s."createdAt">=${utc(opt.start)} AND s."createdAt"<=${utc(opt.end)} ${saleScope} ${testFilter}
+      AND s."createdAt">=${utc(opt.start)} AND s."createdAt"<=${utc(opt.end)} ${saleScope} ${testFilter} ${gvFilter}
     UNION ALL
     SELECT p.id::text, ${paymentTime}, ${paymentDate},
       CASE WHEN p."entryType"='installment' THEN 'collection_'||p.method
@@ -124,7 +135,7 @@ function eventsSql(actor: Actor, opt: Opt) {
       AND p."entryType" IN ('sale','installment')
       AND p.method IN ('cash','card','transfer','cod','credit')
       AND (p."entryType"='sale' OR p.status='ok')
-      AND ${paymentTime}>=${utc(opt.start)} AND ${paymentTime}<=${utc(opt.end)} ${paymentScope} ${testFilter}
+      AND ${paymentTime}>=${utc(opt.start)} AND ${paymentTime}<=${utc(opt.end)} ${paymentScope} ${testFilter} ${gvFilter}
     UNION ALL
     SELECT r.id::text, r."createdAt", ${returnDate}, 'return_total',
       -r.total, r.number, r."refundMethod", NULL::text, NULL::text,
@@ -132,7 +143,7 @@ function eventsSql(actor: Actor, opt: Opt) {
     FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId"
       LEFT JOIN "CashSession" cs ON cs.id=COALESCE(r."cashSessionId",s."cashSessionId")
     WHERE r."branchId"=${actor.branchId} AND s.status='completed'
-      AND r."createdAt">=${utc(opt.start)} AND r."createdAt"<=${utc(opt.end)} ${returnScope} ${testFilter}
+      AND r."createdAt">=${utc(opt.start)} AND r."createdAt"<=${utc(opt.end)} ${returnScope} ${testFilter} ${gvFilter}
     UNION ALL
     SELECT r.id::text, r."createdAt", ${returnDate}, 'return_'||r."refundMethod",
       -r."refundAmount", r.number, r."refundMethod", NULL::text, NULL::text,
@@ -141,7 +152,7 @@ function eventsSql(actor: Actor, opt: Opt) {
       LEFT JOIN "CashSession" cs ON cs.id=COALESCE(r."cashSessionId",s."cashSessionId")
     WHERE r."branchId"=${actor.branchId} AND s.status='completed' AND r."refundAmount">0
       AND r."refundMethod" IN ('cash','card','transfer')
-      AND r."createdAt">=${utc(opt.start)} AND r."createdAt"<=${utc(opt.end)} ${returnScope} ${testFilter}`;
+      AND r."createdAt">=${utc(opt.start)} AND r."createdAt"<=${utc(opt.end)} ${returnScope} ${testFilter} ${gvFilter}`;
 }
 const fields = [
   "day",
@@ -170,8 +181,19 @@ const labels = [
   "Vendido neto",
 ];
 const amount = (value: unknown) => Number(value ?? 0).toFixed(2);
-function csvCell(value: unknown) {
-  const s = String(value ?? "");
+// PDF: montos como en pantalla (RD$ 1,500.00); CSV y Excel quedan numéricos.
+const rd = (value: unknown) =>
+  "RD$ " +
+  Number(value ?? 0).toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+export function csvCell(value: unknown) {
+  let s = String(value ?? "");
+  // B1 (auditoría 19-nov): Excel ejecuta como fórmula el texto que empieza con
+  // = + - @ tab o retorno (referencia o banco escritos en caja); los importes
+  // negativos quedan como número.
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s;
   return /[",\r\n]/.test(s) ? `"${s.replaceAll('"', '""')}"` : s;
 }
 function csvLine(values: unknown[]) {
@@ -229,11 +251,7 @@ export class IncomeReportController {
       if (batch.length < 500) break;
     }
   }
-  private async reconciliation(
-    actor: Actor,
-    opt: Opt,
-    rows: ReturnType<typeof groupIncomeDays>,
-  ) {
+  private async reconciliation(actor: Actor, opt: Opt) {
     if (opt.scope !== "session") return null;
     const session = await this.db.cashSession.findFirst({
       where: { id: opt.scopeId, branchId: actor.branchId },
@@ -248,7 +266,9 @@ export class IncomeReportController {
         message:
           "Esta caja está abierta o abarca más de un día; el cierre no se compara con un solo día.",
       };
-    const row = rows.find((r) => r.day === businessDate(session.openedAt));
+    // El arqueo de la caja vio también las ventas GV cobradas en ella.
+    const all = await incomeSummary(this.db, actor, { ...opt, gv: "include" });
+    const row = all.find((r) => r.day === businessDate(session.openedAt));
     if (!row)
       return {
         comparable: false,
@@ -270,23 +290,24 @@ export class IncomeReportController {
       card: Number(session.expectedCard ?? 0),
       transfer: Number(session.expectedTransfer ?? 0),
     };
-    const report = {
-      cash: row.cash + row.collectionCash,
-      card: row.card + row.collectionCard,
-      transfer: row.transfer + row.collectionTransfer,
-    };
-    const difference = {
-      cash: Number((report.cash - expected.cash).toFixed(2)),
-      card: Number((report.card - expected.card).toFixed(2)),
-      transfer: Number((report.transfer - expected.transfer).toFixed(2)),
-    };
+    // D15: los pagos en dólares de esta caja (la caja los cuenta aparte).
+    const usdPayments = await this.db.payment.aggregate({
+      where: {
+        cashSessionId: session.id,
+        currency: "USD",
+        sale: { status: "completed" },
+        status: { not: "rejected" },
+        OR: [{ entryType: { not: "installment" } }, { status: "ok" }],
+      },
+      _sum: { amount: true, change: true },
+    });
     return {
       comparable: true,
       day: row.day,
-      report,
-      expected,
-      difference,
-      matches: Object.values(difference).every((value) => value === 0),
+      ...cashReconciliation(row, expected, {
+        amount: Number(usdPayments._sum.amount ?? 0),
+        change: Number(usdPayments._sum.change ?? 0),
+      }),
     };
   }
   @Get("reports/income-by-day")
@@ -340,11 +361,20 @@ export class IncomeReportController {
       const details = query.day
         ? await this.detail(actor, opt, (page - 1) * 100, 100, query.day)
         : [];
-      const reconciliation = await this.reconciliation(actor, opt, rows);
+      const reconciliation = await this.reconciliation(actor, opt);
+      const gvRows = await incomeSummary(this.db, actor, {
+        ...opt,
+        gv: "only",
+      });
+      const gv = {
+        total: Number(gvRows.reduce((a, r) => a + r.sold, 0).toFixed(2)),
+        moneyIn: Number(gvRows.reduce((a, r) => a + r.moneyIn, 0).toFixed(2)),
+      };
       return res.json({
         rows,
         totals,
         reconciliation,
+        gv,
         detail: details.map((e) => ({ ...e, amount: Number(e.amount) })),
         detailTotal: total,
         page,
@@ -395,8 +425,8 @@ export class IncomeReportController {
                 timeZone: "America/Santo_Domingo",
               }),
               e.number,
-              e.kind,
-              e.method,
+              incomeKindName(e.kind),
+              methodName(e.method),
               amount(e.amount),
               e.cashSessionId,
               e.cardLast4,
@@ -453,8 +483,8 @@ export class IncomeReportController {
               timeZone: "America/Santo_Domingo",
             }),
             e.number,
-            e.kind,
-            e.method,
+            incomeKindName(e.kind),
+            methodName(e.method),
             Number(e.amount),
             e.cashSessionId,
             e.cardLast4,
@@ -481,7 +511,7 @@ export class IncomeReportController {
     doc
       .fontSize(9)
       .text(
-        `${opt.from} a ${opt.to} · Fecha de emisión ${new Date().toLocaleDateString("es-DO")}`,
+        `${opt.from} a ${opt.to} · Fecha de emisión ${new Date().toLocaleDateString("es-DO", { timeZone: "America/Santo_Domingo" })}`,
       )
       .moveDown();
     for (const row of rows) {
@@ -489,16 +519,16 @@ export class IncomeReportController {
       doc
         .font("Helvetica-Bold")
         .text(
-          `${localDate(row.day)} · Vendido ${amount(row.sold)} · Ingresó ${amount(row.moneyIn)}`,
+          `${localDate(row.day)} · Vendido ${rd(row.sold)} · Ingresó ${rd(row.moneyIn)}`,
         );
       doc
         .font("Helvetica")
         .text(
-          `Venta: efectivo ${amount(row.cash)} · tarjeta ${amount(row.card)} · transferencia ${amount(row.transfer)} · crédito ${amount(row.creditGenerated)}`,
+          `Venta: efectivo ${rd(row.cash)} · tarjeta ${rd(row.card)} · transferencia ${rd(row.transfer)} · crédito ${rd(row.creditGenerated)}`,
         );
       doc
         .text(
-          `Cobros de crédito: efectivo ${amount(row.collectionCash)} · tarjeta ${amount(row.collectionCard)} · transferencia ${amount(row.collectionTransfer)} · devoluciones ${amount(row.returns)}`,
+          `Cobros de crédito: efectivo ${rd(row.collectionCash)} · tarjeta ${rd(row.collectionCard)} · transferencia ${rd(row.collectionTransfer)} · devoluciones ${rd(row.returns)}`,
         )
         .moveDown(0.5);
     }
@@ -507,7 +537,7 @@ export class IncomeReportController {
     for await (const event of this.exportDetail(actor, opt, total)) {
       if (doc.y > 520) doc.addPage();
       doc.text(
-        `${event.day} ${event.date.toLocaleTimeString("es-DO", { timeZone: "America/Santo_Domingo" })} · ${event.number ?? ""} · ${event.kind} · ${amount(event.amount)} · ${event.bank ?? ""} ${event.reference ?? ""}`,
+        `${event.day} ${event.date.toLocaleTimeString("es-DO", { timeZone: "America/Santo_Domingo" })} · ${event.number ?? ""} · ${incomeKindName(event.kind)} · ${rd(event.amount)} · ${event.bank ?? ""} ${event.reference ?? ""}`,
       );
     }
     doc.fontSize(8).text("Documento interno, sin valor fiscal");

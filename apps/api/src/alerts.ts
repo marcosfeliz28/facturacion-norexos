@@ -80,16 +80,49 @@ export const MANUAL_ALERT_TYPES = [
   "gv_day_no_close",
   // Venta sin conexión que entró con productos sin costo (sales.ts, 8-nov).
   "zero_cost_sale",
+  // Caja abierta con menos fondo que el último cierre (cash.ts, A3 19-nov).
+  "opening_shortfall",
+  // Pagos de una venta reemplazados en una caja abierta y baja el efectivo
+  // esperado (POST /sales/:id/payments/replace, 20-nov).
+  "cash_payments_replaced",
+  // Decisión 1 (20-nov): venta sin conexión sincronizada con productos sin
+  // costo; entra y queda para revisión de gerencia (sales.ts).
+  "offline_zero_cost_sale",
+  // Decisión 4 (20-nov): descuento que deja la venta o una línea por debajo
+  // del 15 % de margen (o sin costo); la venta se cobra normal (sales.ts).
+  "low_margin_discount",
+  // Decisión 7 (20-nov): más altas automáticas de equipos por hora que el
+  // tope; el equipo queda pendiente (realtime.ts).
+  "terminal_auto_limit",
+  // Antirrobo (23-nov): devolución en efectivo alta de gerencia (sales.ts).
+  "return_cash_high",
+  // Antirrobo (23-nov): faltantes acumulados de una persona en 7 días (cash.ts).
+  "shortfall_week",
+  // Antirrobo (23-nov): gasto alto de quien no es la dueña (admin.ts).
+  "expense_high",
+  // Antirrobo (23-nov): cierre con tarjeta en cero (cash.ts).
+  "card_zero_close",
 ];
 // Avisos que sólo ve la dueña («*»).
 export const OWNER_ONLY_ALERT_TYPES = [
   "sale_void_request",
   "usd_rate_offline",
   "cash_after_close",
+  "cash_payments_replaced",
   "card_batch_missing",
   "gv_cash_open_night",
   "gv_day_no_close",
   "zero_cost_sale",
+  // B2 (auditoría 19-nov): traen la IP y avisan de un posible robo de cuenta;
+  // la gerencia no debe poder marcarlas como resueltas antes que la dueña.
+  "login_unapproved_device",
+  "account_locked",
+  "terminal_auto_limit",
+  // Antirrobo (23-nov): avisos sobre el trabajo de gerencia; sólo la dueña.
+  "return_cash_high",
+  "shortfall_week",
+  "expense_high",
+  "card_zero_close",
 ];
 // N-5 (auditoría 01 v2): los avisos de descuento inusual nacen al registrar la
 // venta, con la misma clave y el mismo mensaje que la evaluación periódica,
@@ -840,7 +873,7 @@ export const alertRulesBody = z.object({
       z.object({
         type: z.string(),
         active: z.boolean(),
-        threshold: z.record(z.number()),
+        threshold: z.record(z.string(), z.number()),
       }),
     )
     .max(100),

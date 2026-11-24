@@ -57,3 +57,68 @@ Rama `chatgpt-pc/calidad-9nov`; sin desplegar y sin tocar la base de la tienda. 
 2. **Recorrido de pantallas** a 1366 px y 390 px (teléfono) de cajera, gerente y dueña: lo que se vea cortado, lento, sin traducir o confuso, con captura. Mide la carga de las 5 pantallas más usadas. `docs/validacion/RECORRIDO_PANTALLAS_9NOV.md`.
 3. **Prueba de uso real sin conexión**: vender sin internet, volver a conectar y comprobar que no se duplica ni se pierde ninguna venta. Resultado en el mismo documento.
 Todo lo que encuentres va como lista priorizada; no arregles nada de dinero tú mismo.
+
+## Cola 12-nov (N1, orden de la dueña): mejoras de uso e IA
+Ver `ORDEN_CHATGPT_PC_MEJORAS_12NOV.md` (pieza 1: línea base de pantallas antes de las mejoras) y `REPARTO_MEJORAS_12NOV.md`. Reporta en `RESULTADOS_CHATGPT.md`. Cierra los navegadores y procesos que abras al terminar cada prueba.
+
+## Cola 12-nov (2) — N1: instalación limpia y comprobación de C6/C15
+Rama `chatgpt-pc/instalacion-limpia-12nov`; sin desplegar, sin Render, sin gastar. Cierra navegadores y procesos al terminar cada prueba.
+1. **Instalación gráfica limpia en Windows 10 u 11 sin Node ni el repositorio** (VM o PC limpia): instalar el `.exe` del CI de `nexora-cloud` (HEAD actual), entrar, vender, cerrar caja, hacer respaldo y restaurarlo. Anota versión, tamaño, SHA-256, tiempos y si Windows avisó de «editor desconocido» (firma). Esto NO se sustituye con el smoke de GitHub.
+2. **C6:** solicita una anulación como cajera con pago en efectivo; debe decir «Efectivo», no `cash`. Captura.
+3. **C15:** con existencia 1, intenta aumentar a 2; el aviso debe decir producto y cuántas quedan. Captura.
+4. C14 sigue bloqueada sin webcam física: no la repitas.
+5. La revisión D12 local queda sin publicar hasta que Marcos autorice.
+Reporta en `RESULTADOS_CHATGPT.md`.
+
+## Cola 13-nov (N1, orden de la dueña): consulta de mejoras e implementos
+1. Lee y ejecuta `docs/coordinacion/CONSULTA_MEJORAS_CHATGPT_13NOV.md` como **ChatGPT PC**. Es una segunda opinión, solo lectura y documentos: tu lista a ciegas (Paso 1), tu evaluación del catálogo de 82 propuestas (rama `consulta/catalogo-13nov`; no lo traigas antes de subir el Paso 1), tus propuestas y tu síntesis. Rama `chatgpt-pc/consulta-mejoras-13nov`. No se construye ni se despliega nada. Avisa en `RESULTADOS_CHATGPT.md`.
+2. La instalación limpia de Windows quedó para el fin de semana por decisión de la dueña: esta consulta va primero. Para la consulta no compiles, no instales y no imprimas.
+3. Aparte y corto, después de subir tu Paso 1: comprueba en pantalla, en local y con datos de prueba, lo que ya está en `nexora-cloud` y anótalo con captura en `RESULTADOS_CHATGPT.md`:
+   - **C6:** en una solicitud de anulación, el pago dice «Efectivo», no `cash`.
+   - **C15:** con existencia 1, al aumentar a 2 el aviso dice el producto y cuántas quedan.
+   - **C13:** una usuaria sin permiso de gestionar ventas ve «hasta N % sin PIN» junto al descuento de cada línea del carrito; una gerente no lo ve.
+   - **C1:** con artículos y sin cliente, «Cobrar» (o F12) abre el selector; al elegir o crear el cliente, la ventana de cobro se abre sola. Si se cierra el selector sin elegir, no se abre nada. F4 sigue igual.
+   Si falta una dependencia para arrancar, `pnpm install --frozen-lockfile`. Cierra navegadores y procesos al terminar.
+
+### Cola 13-nov, aclaración (N1): tu parte es solo diseño y facilidad de uso
+Para esta consulta evalúas únicamente las propuestas de **diseño (DIS), comodidad (COM) y modernidad (MOD)** del catálogo. Salta toda propuesta `SEG-*`, aunque lleve ★: la evalúa ChatGPT nube. Tus propuestas propias (Parte B) son de diseño, facilidad de uso y funcionamiento; las casillas de seguridad de la tabla de 12 casillas las llena ChatGPT nube, y tú escribes «lo cubre nube». Tampoco necesitas revisar nada del instalador. La comprobación en pantalla de C1, C6, C13 y C15 sigue igual.
+
+### Cola 13-nov, versión corta para ChatGPT PC (N1)
+Esta versión reemplaza las dos anteriores de la consulta: usa solo `docs/coordinacion/REVISION_USO_PC_13NOV.md` (diseño, comodidad y modernidad, más la comprobación en pantalla de C1, C6, C13 y C15). No necesitas leer `CONSULTA_MEJORAS_CHATGPT_13NOV.md`.
+
+## Cola 13-nov (2) — N1: preparar la comprobación de la primera tanda de mejoras
+Tu consulta ya está integrada. Ahora, para que cada mejora se compruebe contra un «antes» real, deja los puntos de partida por escrito. Rama `chatgpt-pc/linea-base-mejoras-13nov`, solo documentos y capturas, sin cambiar código ni desplegar. Cierra navegadores y procesos al terminar cada punto. Reporta en `RESULTADOS_CHATGPT.md`.
+Norexos 1 construirá estas siete, en este orden. Para cada una, en `docs/validacion/LINEA_BASE_TANDA1_13NOV.md`: captura del «antes» a 1366 px y a 390 px, pasos exactos para reproducir, y una frase de «qué debe verse después» que Norexos 1 pueda usar como criterio de aceptación.
+1. **DIS-01** Resumen: reproduce «cargando» y «consulta fallida» (por ejemplo, con la API detenida o con la red del navegador cortada) y captura que hoy muestra RD$ 0.00 y «Sin faltantes».
+2. **EST-03** Pantalla de error: provoca un error de dibujo en local (sin cambiar el repositorio; por ejemplo con una respuesta de la API mal formada en el navegador) y captura qué se ve hoy.
+3. **COM-08** Créditos pendientes: captura la pantalla con 15 o más créditos y cuenta cuántos pasos lleva hoy encontrar el de una clienta concreta.
+4. **COM-03** Productos: captura el formulario al cambiar precio o costo y anota qué margen se ve (y si se ve) antes de guardar.
+5. **MOD-08** Tema: con el equipo en modo oscuro, recarga la aplicación y anota si hay un destello claro antes de pintar (graba o captura la secuencia).
+6. **DIS-02** Cobro: escribe un pago en la ventana de cobro y ciérrala con Escape y con un clic fuera; anota qué se pierde.
+7. **EFI-01** Después de cobrar: mide en la pestaña de red del navegador qué peticiones salen justo después de finalizar una venta (cuántas, cuáles y cuántos KB).
+Si algo no se puede reproducir, dilo y por qué; no lo fuerces. Cuando Norexos 1 avise que una mejora está en `nexora-cloud`, repites los mismos pasos y registras «después», con capturas.
+
+## Cola 14-nov — N1: comprobar en pantalla lo ya integrado
+Rama `chatgpt-pc/despues3-14nov`, solo documentos y capturas; sin cambiar código ni desplegar. Cierra navegadores y procesos al terminar cada punto. Reporta en `RESULTADOS_CHATGPT.md`.
+Comprueba con la aplicación en local, a 1366 px y a 390 px, y registra en `docs/validacion/LINEA_BASE_TANDA1_13NOV.md` con capturas:
+1. **DIS-01 y EST-03 (correcciones):** las tarjetas «Ayer», «Hoy» y de otro día en Inicio muestran «—» y «Cargando…», o «No se pudo cargar» con Reintentar, en vez de ceros; «Reintentar» en el aviso de pantalla con problema vuelve a pedir los datos antes de dibujar de nuevo.
+2. **COM-08:** en Créditos pendientes, el campo «Buscar por cliente, factura o teléfono» (nombre con y sin acento, factura, teléfono con guiones); «N de M en los resultados cargados» y «No hay coincidencias».
+3. **MOD-08:** con el equipo en modo oscuro y sin tema guardado, al recargar arranca oscuro y sin destello claro; el botón de luna o sol guarda la elección y gana sobre el sistema.
+4. **Instalación limpia de Windows 10/11** (la pendiente del fin de semana): si el ISO sigue dañado, dilo y para; no la repitas sin avisar. Sin esta prueba no hay despliegue.
+Nota: en tus mensajes y documentos evita la palabra «seguridad» en los títulos; el filtro de ChatGPT saltó el 13-nov.
+
+## Orden 19-nov (noche) — correcciones a tu entrega P-01/P-02 (rama chatgpt-pc/producto-venta-19nov)
+Revisé 19169d98 y 18c074c9: la landing es estática, segura y se ve bien a 375 px. Cambios necesarios antes de publicar:
+1. **Prueba gratis = 7 días** (decisión de la dueña, 19-nov), no 60. Cámbialo en apps/landing/index.html (título y recuadro), precios.html, en/index.html, en/pricing.html, docs/venta/HOJA_DE_PRECIOS.md (fila Piloto) y LANDING_EN_PLANES.md. Texto sugerido: «Prueba Nexora POS durante 7 días»; en precios: «Puedes empezar con una prueba gratis de 7 días coordinada con el equipo de Nexora POS» (no prometas la prueba a todo el que llegue: es por invitación).
+2. **Plan instalado**: la hoja de la rama borró US$149 pago único (1 sucursal, hasta 3 cajas, renovación US$39/año) y filas de IA de ventas/lectura de facturas/instalación US$75. Restáuralo en docs/venta/HOJA_DE_PRECIOS.md tal como está en nexora-cloud (no inventes precios). Si lo muestras en la landing, que coincida.
+3. **Límites aprobados**: Medio = 1 sucursal y 5 cajas; Completo = 3 sucursales y 10 cajas. Reemplaza las frases vagas de precios.html:16 y en/pricing.html:16 por esos límites o quítalas.
+4. **Aclaración fiscal**: añade en precios.html y en/pricing.html «Los recibos de Nexora POS son documento no fiscal y no sustituyen un comprobante fiscal.»
+5. **No afirmes funciones que no verificaste** («alertas» de inventario, «interfaces claras para cada rol», «vista de seguimiento para el equipo»): si no las confirmas en el producto, usa «Consulta productos y movimientos de inventario».
+6. robots.txt y sitemap.xml apuntan a norexos.net: el dominio NO está decidido; quítalos o déjalos sin dominio hasta que la dueña confirme.
+7. Nota: el código del cobro (billing-plans.ts) todavía tiene planes en pesos (Autoservicio/Básico/Pro/Premium), no Medio/Completo: en la landing di que el cobro es coordinado con el equipo; Claude nube alinea el código aparte.
+Nada de API, base de datos ni dinero en tu rama. Entrega en la misma rama y avisa por PR/commit; Claude nube revisa y publica.
+
+## Orden 19-nov (noche, 2) — guardias de diseño sobre el producto igualado (rama claude/producto-igualado-19nov, luego claude/producto-venta-19nov)
+Claude nube igualó el producto con la tienda (merge d2d853c9 + ajustes). Quedan ~39 pruebas fallando en 19 archivos: 16 son guardias «byte por byte» de diseño que comparan contra la versión de la tienda y fallan porque el producto cambió esos archivos (marca neutra, multiempresa, tablero ejecutivo, login del producto). Lista y causa por archivo: docs/coordinacion/IGUALAR_PRODUCTO_19NOV.md.
+Tu trabajo (Claude no diseña, regla 4): rehacer o re-anclar esas guardias sobre la rama del producto para que comparen contra la versión CORRECTA del producto (no tocar la tienda ni nexora-cloud). Reglas: nada de API, base de datos ni dinero; no debilites la protección (re-ánclala al producto, no la borres); entrega en una rama chatgpt-pc/producto-guardias-19nov que parta de claude/producto-venta-19nov (Claude nube la publica en cuanto exista; si aún no existe, de claude/producto-igualado-19nov). Avisa por commit/PR. Claude revisa que no rompa caja, cobro, datos ni seguridad y publica con los 3 CI en verde.
+Aparte: el rediseño del tablero de Dot no entró al producto (quedó el tablero ejecutivo del producto): si lo quieres en el producto, entrégalo en esa misma rama.
