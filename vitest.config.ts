@@ -160,6 +160,7 @@ export default defineConfig({
       "tests/gv-gerente-rol-migration-postgres.test.ts",
       "tests/dominio-redireccion.test.ts",
       "tests/gv-cierre-ciego.test.ts",
+      "tests/password-hash.test.ts",
       "tests/dinero-1nov.test.ts",
       "tests/avisos-propios.test.ts",
       "tests/intentos-borrados.test.ts",

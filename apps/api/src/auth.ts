@@ -12,7 +12,7 @@ import {
   Res,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { compare, hash } from "bcryptjs";
+import { compare, hash } from "./password-hash";
 import { createHash, randomBytes } from "node:crypto";
 import type { Request, Response } from "express";
 import {
