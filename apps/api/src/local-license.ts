@@ -50,6 +50,8 @@ export type LicenseState = {
   support?: "active" | "expiring" | "expired";
   supportUntil?: string;
   limits?: PerpetualClaims["limits"];
+  // Copia del disco a otra PC: la firma es válida pero la huella no. Solo frena altas.
+  fingerprintMismatch?: true;
 };
 const DAY = 86400000;
 const CLOCK_TOLERANCE = 5 * 60000;
@@ -162,12 +164,18 @@ export class LocalLicense {
     const bytes = Buffer.from(signature, "base64url");
     return this.keys.some((key) => verify(null, payload, key, bytes));
   }
-  private validate(value: unknown): SignedLicense {
+  // otroEquipo: al leer el historial guardado se acepta la huella de otra PC (clon del disco).
+  private validate(value: unknown, otroEquipo = false): SignedLicense {
     if (!value || typeof value !== "object")
       throw new Error("Licencia inválida.");
     const { claims: any3, signature: signature3 } = value as SignedLicense;
     if (any3 && (any3 as { version?: unknown }).version === 3)
-      return this.validatePerpetual(any3 as PerpetualClaims, signature3, value);
+      return this.validatePerpetual(
+        any3 as PerpetualClaims,
+        signature3,
+        value,
+        otroEquipo,
+      );
     const { claims: c, signature } = value as {
       claims: LicenseClaims;
       signature: string;
@@ -203,6 +211,7 @@ export class LocalLicense {
     c: PerpetualClaims,
     signature: unknown,
     value: unknown,
+    otroEquipo: boolean,
   ): SignedLicense {
     const isDate = (s: unknown) =>
       typeof s === "string" &&
@@ -213,7 +222,8 @@ export class LocalLicense {
     if (
       c.installationId !== this.options.installationId ||
       c.tenantId !== (this.options.tenantId ?? DEFAULT_TENANT) ||
-      c.deviceHash !== (this.options.deviceHash ?? deviceHash()) ||
+      (!otroEquipo &&
+        c.deviceHash !== (this.options.deviceHash ?? deviceHash())) ||
       !["active", "revoked"].includes(c.status) ||
       typeof signature !== "string" ||
       !isDate(c.issuedAt) ||
@@ -233,7 +243,7 @@ export class LocalLicense {
     const raw = readJson(this.tokenPath);
     if (!raw) return [];
     if (!Array.isArray(raw)) throw new Error("Historial de licencia inválido.");
-    return raw.map((item) => this.validate(item));
+    return raw.map((item) => this.validate(item, true));
   }
   install(value: unknown) {
     const token = this.validate(value);
@@ -294,6 +304,9 @@ export class LocalLicense {
           perpetual: true as const,
           supportUntil: claims.supportUntil,
           limits: claims.limits,
+          ...(claims.deviceHash !== (this.options.deviceHash ?? deviceHash())
+            ? { fingerprintMismatch: true as const }
+            : {}),
         };
         if (claims.status === "revoked")
           return {
@@ -426,6 +439,19 @@ export function perpetualLimits(
   if (!license) return undefined;
   const state = license.state(now);
   return state.mode === "write" && state.perpetual ? state.limits : undefined;
+}
+/** Código de error de la API cuando la licencia es de otro equipo (copia del disco). */
+export const LICENSE_DEVICE_CODE = "LICENSE_DEVICE_MISMATCH";
+/**
+ * Aviso si la licencia de pago único es de otra PC: las ventas siguen, pero las
+ * altas se bloquean hasta tener una licencia para este equipo.
+ */
+export function licenseDeviceMessage(
+  license: LocalLicense | undefined,
+  now?: number,
+): string | undefined {
+  if (!license?.state(now).fingerprintMismatch) return undefined;
+  return "Esta licencia es de otro equipo (la base se copió de otra PC). Las ventas siguen; para dar altas pida una licencia para este equipo.";
 }
 /**
  * Mensaje en español si una alta más dejaría el uso por encima del límite

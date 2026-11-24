@@ -17,6 +17,7 @@
 //   node instalador/tools/licencia-emitir.mjs mejorar --key privada.pem --installation ID --plan premium
 //   node instalador/tools/licencia-emitir.mjs reemitir --key privada.pem --installation ID
 //   node instalador/tools/licencia-emitir.mjs listar [--cliente texto] [--por-vencer]
+//   node instalador/tools/licencia-emitir.mjs respaldar-registro <carpeta> [--registro ruta.jsonl]
 //
 // Sin --plan, los límites se indican con --branches, --boxes y --users.
 // El registro por defecto es ./licencias-emitidas.jsonl (o NEXORA_LICENCIAS_REGISTRO).
@@ -28,7 +29,15 @@ import {
   createPublicKey,
   sign,
 } from "node:crypto";
-import { appendFileSync, existsSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  unlinkSync,
+} from "node:fs";
+import { join } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
 
@@ -314,8 +323,42 @@ export function listarLicencias(
   });
 }
 
+/**
+ * Copia el registro a `carpeta` con fecha y hora en el nombre, y verifica que la copia
+ * tiene el mismo sha256 que el original. Si no coincide, borra la copia y falla.
+ */
+export function respaldarRegistro({ registro, carpeta, now }) {
+  if (!existsSync(registro))
+    throw new Error(`No existe el registro ${registro}.`);
+  const iso = new Date(now).toISOString();
+  const nombre = `licencias-emitidas-${iso.slice(0, 10)}-${iso.slice(11, 19).replaceAll(":", "")}.jsonl`;
+  mkdirSync(carpeta, { recursive: true });
+  const destino = join(carpeta, nombre);
+  const hashOriginal = createHash("sha256")
+    .update(readFileSync(registro))
+    .digest("hex");
+  copyFileSync(registro, destino);
+  const hashCopia = createHash("sha256")
+    .update(readFileSync(destino))
+    .digest("hex");
+  if (hashCopia !== hashOriginal) {
+    unlinkSync(destino);
+    throw new Error(
+      "La copia no coincide con el registro; se borró. Reintente.",
+    );
+  }
+  return { destino, sha256: hashOriginal };
+}
+
 function main(argv) {
-  const ordenes = ["emitir", "listar", "renovar", "mejorar", "reemitir"];
+  const ordenes = [
+    "emitir",
+    "listar",
+    "renovar",
+    "mejorar",
+    "reemitir",
+    "respaldar-registro",
+  ];
   const orden = ordenes.includes(argv[0]) ? argv[0] : "emitir";
   const args = ordenes.includes(argv[0]) ? argv.slice(1) : argv;
   const get = (name) => {
@@ -327,6 +370,20 @@ function main(argv) {
     process.env.NEXORA_LICENCIAS_REGISTRO ??
     REGISTRO_POR_DEFECTO;
   const now = Date.now();
+
+  if (orden === "respaldar-registro") {
+    const carpeta = args.find(
+      (a, i) => !a.startsWith("--") && args[i - 1] !== "--registro",
+    );
+    if (!carpeta)
+      throw new Error(
+        "Indica la carpeta de destino: respaldar-registro <carpeta>.",
+      );
+    const { destino, sha256 } = respaldarRegistro({ registro, carpeta, now });
+    console.error(`Respaldo verificado: ${destino}`);
+    console.log(`sha256 ${sha256}`);
+    return;
+  }
 
   if (orden === "listar") {
     const filas = listarLicencias(leerRegistro(registro), {

@@ -1269,6 +1269,7 @@ export class AdminController {
     return {
       limits: perpetualLimits(localLicense()) ?? null,
       usage: { users: usage.users, boxes: usage.boxes, branches: usage.branches },
+      fingerprintMismatch: localLicense()?.state().fingerprintMismatch === true,
     };
   }
   @Post("users")
