@@ -33,6 +33,7 @@ export default defineConfig({
       "tests/docs-sistema-citas.test.ts",
       "tests/reglas-si.test.ts",
       "tests/citas-reanclar.test.ts",
+      "tests/fotos-estado.test.ts",
       "tests/pre-empuje.test.ts",
       "tests/tildes-nuevas.test.ts",
       "tests/esqueleto-tabla.test.ts",
