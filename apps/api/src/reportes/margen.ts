@@ -22,10 +22,16 @@ const money = (venta: unknown, costo: unknown) => ({
 
 // Margen agrupado por una columna (producto, categoría, marca, cajera).
 const by =
-  (header: string, key: Prisma.Sql, withGv = false): ReportDef["run"] =>
+  (
+    header: string,
+    key: Prisma.Sql,
+    withGv = false,
+    // Personas distintas con el mismo nombre no se funden: se agrupa también por id.
+    groupId?: Prisma.Sql,
+  ): ReportDef["run"] =>
   async (db, actor, range) =>
     (
-      await db.$queryRaw`SELECT ${key} AS k, SUM(${units}) AS units, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range, withGv)} GROUP BY 1 HAVING SUM(${units}) > 0 ORDER BY venta DESC`
+      await db.$queryRaw`SELECT ${key} AS k, SUM(${units}) AS units, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range, withGv)} GROUP BY 1${groupId ? Prisma.sql`, ${groupId}` : Prisma.empty} HAVING SUM(${units}) > 0 ORDER BY venta DESC`
     ).map((r: any) => ({
       [header]: r.k,
       Unidades: num(r.units),
@@ -67,7 +73,12 @@ export const margen: Record<string, ReportDef> = {
     title: "Margen por cajera",
     group: "Margen",
     margin: true,
-    run: by("Cajera", Prisma.sql`COALESCE(u.name, 'Sin cajera')`),
+    run: by(
+      "Cajera",
+      Prisma.sql`COALESCE(u.name, 'Sin cajera')`,
+      false,
+      Prisma.sql`s."sellerId"`,
+    ),
   },
   "ventas-margen-bajo": {
     title: `Ventas con margen menor a ${MIN} %`,

@@ -292,12 +292,12 @@ export const dinero: Record<string, ReportDef> = {
     async run(db, actor, range) {
       if (!canViewCashExpected(actor)) denied();
       const rows: any[] = await db.$queryRaw`
-        SELECT COALESCE(u.name, c."userId") AS name, COUNT(*) AS n,
+        SELECT COALESCE(u.name, c."userId") AS name, c."userId" AS uid, COUNT(*) AS n,
           COALESCE(SUM(c."differenceCash"), 0) AS cash, COALESCE(SUM(c."differenceCard"), 0) AS card, COALESCE(SUM(c."differenceTransfer"), 0) AS transfer, COALESCE(SUM(c.difference), 0) AS total,
           COUNT(*) FILTER (WHERE c.difference < 0) AS short, COUNT(*) FILTER (WHERE c.difference > 0) AS over
           FROM "CashSession" c LEFT JOIN "User" u ON u.id::text = c."userId"
           WHERE c."branchId" = ${actor.branchId} AND c."closedAt" IS NOT NULL AND c."closedAt" >= ${utc(range.gte)} AND c."closedAt" <= ${utc(range.lte)}
-          GROUP BY 1 ORDER BY 6`;
+          GROUP BY c."userId", 1 ORDER BY 6, c."userId"`;
       return rows.map((r) => ({
         Cajera: r.name,
         "Cajas cerradas": Number(r.n),

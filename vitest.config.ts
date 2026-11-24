@@ -161,6 +161,7 @@ export default defineConfig({
       "tests/dominio-redireccion.test.ts",
       "tests/gv-cierre-ciego.test.ts",
       "tests/password-hash.test.ts",
+      "tests/reportes-exactos.test.ts",
       "tests/dinero-1nov.test.ts",
       "tests/avisos-propios.test.ts",
       "tests/intentos-borrados.test.ts",

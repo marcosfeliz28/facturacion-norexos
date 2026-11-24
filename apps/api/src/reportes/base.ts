@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { d } from "@fitstore/shared";
 import type { Actor } from "../common";
 
 // Los 40 reportes de la dueña (orden 18-oct). Cada grupo vive en su archivo y
@@ -24,6 +25,17 @@ export const utc = (date: Date) =>
 // Día, hora y mes de negocio (Santo Domingo) de una columna UTC.
 export const local = (column: Prisma.Sql) =>
   Prisma.sql`((${column} AT TIME ZONE 'UTC') AT TIME ZONE 'America/Santo_Domingo')`;
-export const num = (v: unknown) => Math.round(Number(v ?? 0) * 100) / 100;
+// Redondeo exacto, mitad hacia arriba, con decimales (no con flotantes): 3816.835
+// debe dar 3816.84 y -3.75 debe dar -3.8 (antes 3816.83 y -3.7).
+const exacto = (v: unknown) => {
+  try {
+    return d(String(v ?? 0));
+  } catch {
+    return d(0);
+  }
+};
+export const num = (v: unknown) => exacto(v).toDecimalPlaces(2).toNumber();
 export const pct = (part: unknown, whole: unknown) =>
-  Number(whole) ? Math.round((Number(part) / Number(whole)) * 1000) / 10 : 0;
+  exacto(whole).isZero()
+    ? 0
+    : exacto(part).div(exacto(whole)).times(100).toDecimalPlaces(1).toNumber();

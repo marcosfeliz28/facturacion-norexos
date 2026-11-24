@@ -2431,8 +2431,15 @@ export async function sendStoreReport(
     if (rows[0]) doc.text(Object.keys(rows[0]).join("  |  ")).moveDown(0.3);
     for (const row of rows)
       doc.text(
-        Object.values(row)
-          .map((v) => String(v ?? ""))
+        Object.entries(row)
+          .map(([k, v]) =>
+            typeof v === "number" && !/^Cant/i.test(k)
+              ? v.toLocaleString("es-DO", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              : String(v ?? ""),
+          )
           .join("  |  "),
       );
     doc.moveDown().text(report.note);

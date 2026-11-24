@@ -2,7 +2,7 @@ import { Controller, Get, Inject, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
 import PDFDocument from "pdfkit";
 import { Prisma } from "@prisma/client";
-import { can, formatMoney } from "@fitstore/shared";
+import { can, d, formatMoney, money } from "@fitstore/shared";
 import {
   Actor,
   CurrentUser,
@@ -132,8 +132,8 @@ export class FormalReportController {
     ]);
     const sales = salesAmounts[0],
       returned = returnsAmounts[0];
-    const sold = num(sales?.sold) - num(returned?.total);
-    const cost = num(sales?.cost) - num(returned?.cost);
+    const sold = money(d(num(sales?.sold)).minus(num(returned?.total)));
+    const cost = money(d(num(sales?.cost)).minus(num(returned?.cost)));
     const moneyIn = daily.reduce((sum, row) => sum + row.moneyIn, 0);
     const registerMoneyIn = dailyWithGv.reduce(
       (sum, row) => sum + row.moneyIn,
@@ -473,10 +473,12 @@ export class FormalReportController {
         discounts: num(sales?.discount),
         sales: Number(sales?.count ?? 0),
         returns: Number(returned?.count ?? 0),
-        moneyIn,
-        cashIn,
-        bankIn,
-        creditGenerated: daily.reduce((sum, r) => sum + r.creditGenerated, 0),
+        moneyIn: money(moneyIn),
+        cashIn: money(cashIn),
+        bankIn: money(bankIn),
+        creditGenerated: money(
+          daily.reduce((sum, r) => sum + r.creditGenerated, 0),
+        ),
       },
       // GV es otra empresa: aparte, no suma en los totales de arriba.
       gv,

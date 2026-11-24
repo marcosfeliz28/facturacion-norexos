@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { d } from "@fitstore/shared";
 import { neutralizar, type Columna, type Formato, type Modelo } from "./export";
 
 // Excel del reporte: Resumen, una hoja por sección y Guía. Totales con SUBTOTAL
@@ -81,6 +82,8 @@ export async function renderXlsx(m: Modelo): Promise<Buffer> {
       const col = hoja.getColumn(i + 1);
       col.numFmt = FORMATO_XLSX[c.formato];
     });
+    // Igual que el PDF: una tabla vacía lo dice en vez de quedar en blanco.
+    if (!sec.filas.length) hoja.addRow(["Sin movimientos en este período."]);
     if (sec.totales && sec.filas.length) {
       const fila = hoja.addRow(
         sec.columnas.map((_, i) => (i === 0 ? "Total" : null)),
@@ -90,8 +93,20 @@ export async function renderXlsx(m: Modelo): Promise<Buffer> {
         if (!(c.clave in sec.totales!)) return;
         const letra = colLetra(i + 1);
         const ultima = sec.filas.length + 1;
+        // Con el resultado guardado, la fila Total se ve también en visores que
+        // no recalculan (vista previa, correo, celular).
+        const suma = sec.filas.reduce(
+          (a, f) =>
+            a.plus(
+              Number.isFinite(Number(f[c.clave]))
+                ? String(Number(f[c.clave]))
+                : 0,
+            ),
+          d(0),
+        );
         fila.getCell(i + 1).value = {
           formula: `SUBTOTAL(9,${letra}2:${letra}${ultima})`,
+          result: suma.toNumber(),
         };
         fila.getCell(i + 1).numFmt = FORMATO_XLSX[c.formato];
       });

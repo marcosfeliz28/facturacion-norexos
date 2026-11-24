@@ -34,6 +34,8 @@ export type Presentacion = {
   tituloResumen?: string;
   tituloDetalle?: string;
   totales?: string[];
+  // Aclara de qué filas son los totales cuando no son todo el período (p. ej. top 20).
+  alcanceTotales?: string;
   grafica?: Grafica;
 };
 export type Formato = "moneda" | "entero" | "decimal" | "porcentaje" | "texto";
@@ -79,7 +81,20 @@ export const PRESENTACION: Record<string, Presentacion> = {
   "ventas-por-hora": { totales: ["Facturas", "Ventas netas"] },
   "ventas-por-dia-semana": { totales: ["Facturas", "Ventas netas"] },
   "ranking-cajeras": { totales: ["Facturas", "Unidades", "Ventas netas"] },
-  "top-clientes": { totales: ["Facturas", "Ventas netas"] },
+  "top-clientes": {
+    totales: ["Facturas", "Ventas netas"],
+    alcanceTotales: "de estos 20 clientes",
+  },
+  "unidades-por-factura": {
+    grafica: {
+      tipo: "barras",
+      titulo: "Facturas por cantidad de unidades",
+      etiqueta: "Unidades",
+      valor: "Facturas",
+      // La fila final de promedio y total no es una barra de la gráfica.
+      filtro: (f) => !String(f.Unidades ?? "").startsWith("Promedio"),
+    },
+  },
   "ventas-categoria-mes": { totales: ["Unidades", "Ventas netas"] },
   "ventas-por-marca": { totales: ["Unidades", "Ventas netas"] },
   "ticket-promedio": {
@@ -340,7 +355,9 @@ export function construirModelo(p: {
         etiqueta:
           clave === "Total"
             ? "Gran total"
-            : "Total " + columnaDe(clave).etiqueta.toLowerCase(),
+            : "Total " +
+              columnaDe(clave).etiqueta.toLowerCase() +
+              (pres.alcanceTotales ? " " + pres.alcanceTotales : ""),
         valor,
         formato: formatos.get(clave) ?? "decimal",
       }))

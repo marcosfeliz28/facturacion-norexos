@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { d } from "@fitstore/shared";
 import type { Actor } from "../common";
 import { saleNotGvSql } from "../gv-scope";
 import { local, num, pct, utc, type Range, type ReportDef } from "./base";
@@ -21,7 +22,7 @@ const AT = local(Prisma.sql`at`);
 
 const total = (rows: any[]) => rows.reduce((a, r) => a + Number(r.net), 0);
 const ticket = (net: unknown, invoices: unknown) =>
-  Number(invoices) ? num(Number(net) / Number(invoices)) : 0;
+  Number(invoices) ? num(d(String(net)).div(String(invoices))) : 0;
 
 // Mes de negocio (AAAA-MM) de una fecha. shortcut: Santo Domingo es UTC-4 todo
 // el año (sin horario de verano); si eso cambia, usar la zona horaria real.
