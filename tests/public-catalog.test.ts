@@ -1,0 +1,413 @@
+import { createRequire } from "node:module";
+import { describe, expect, it } from "vitest";
+import { createAppModule } from "../apps/api/src/app";
+import { AuthGuard } from "../apps/api/src/common";
+import { expiredQty } from "../apps/api/src/inventory";
+import {
+  PublicCatalogController,
+  PublicRateLimitGuard,
+} from "../apps/api/src/public-catalog";
+import {
+  PUBLIC_PRODUCT_SELECT,
+  TtlCache,
+  availabilityOf,
+  etagOf,
+  filterItems,
+  parseOrigins,
+  slugOf,
+  toPublicItem,
+  type PublicProductRow,
+} from "../apps/api/src/public-catalog-core";
+
+const unsellable = (l: any, c: any) => Number(expiredQty(l, c));
+const FORBIDDEN = [
+  "costAvg",
+  "cost",
+  "wholesalePrice",
+  "lots",
+  "lot",
+  "supplier",
+  "supplierId",
+  "minStock",
+  "maxStock",
+  "stock",
+  "physicalStock",
+  "sellableStock",
+  "branchId",
+  "taxRate",
+  "createdBy",
+  "barcode",
+  "sku",
+];
+const keysDeep = (v: unknown, out = new Set<string>()): Set<string> => {
+  if (Array.isArray(v)) v.forEach((x) => keysDeep(x, out));
+  else if (v && typeof v === "object")
+    for (const [k, x] of Object.entries(v)) {
+      out.add(k);
+      keysDeep(x, out);
+    }
+  return out;
+};
+const row = (
+  over: Partial<PublicProductRow> = {},
+  stock = 10,
+): PublicProductRow => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  name: "Proteína Whey Ñandú",
+  sku: "WH-001",
+  brand: "Marca",
+  description: "Rica",
+  imageUrl: null,
+  category: { name: "Suplementos", requiresExpiry: false },
+  variants: [
+    {
+      id: "22222222-2222-4222-8222-222222222222",
+      sku: "WH-001-CH",
+      attributes: { sabor: "Chocolate", tamaño: "2 lb" },
+      price: "2500.00",
+      stock,
+      lots: [],
+    },
+  ],
+  ...over,
+});
+// Datos con campos prohibidos «colados» en la fila, como si alguien cambiara el select.
+const dirty = (r: PublicProductRow) => ({
+  ...r,
+  costAvg: "900",
+  supplierId: "x",
+  minStock: 5,
+  variants: r.variants.map((v) => ({
+    ...v,
+    costAvg: "1000",
+    wholesalePrice: "2000",
+    barcode: "7",
+  })),
+});
+
+describe("catálogo público · sin filtraciones", () => {
+  const items = [
+    toPublicItem(dirty(row()) as any, unsellable)!,
+    toPublicItem(
+      row({ category: { name: "Fajas", requiresExpiry: false } }, 2),
+      unsellable,
+    )!,
+  ];
+  const body = JSON.parse(JSON.stringify({ updatedAt: "x", items }));
+  it("ninguna clave prohibida aparece en la respuesta serializada", () => {
+    const keys = keysDeep(body);
+    for (const bad of FORBIDDEN) expect(keys.has(bad), bad).toBe(false);
+    const text = JSON.stringify(body);
+    expect(text).not.toMatch(/900|1000|2000|WH-001-CH|7"/);
+  });
+  it("el select es lista blanca: nada de costos ni proveedor", () => {
+    const s = JSON.stringify(PUBLIC_PRODUCT_SELECT);
+    for (const bad of [
+      "costAvg",
+      "wholesalePrice",
+      "supplierId",
+      "minStock",
+      "maxStock",
+      "branchId",
+      'cost"',
+    ])
+      expect(s).not.toContain(bad);
+    // lotes solo qty+expiryDate (para restar vencidos), nunca cost.
+    expect(
+      Object.keys(PUBLIC_PRODUCT_SELECT.variants.select.lots.select).sort(),
+    ).toEqual(["expiryDate", "qty"]);
+  });
+  it("el fuente del módulo no usa include ni safe()", async () => {
+    const { readFileSync } = await import("node:fs");
+    for (const f of ["public-catalog.ts", "public-catalog-core.ts"]) {
+      const src = readFileSync(
+        new URL(`../apps/api/src/${f}`, import.meta.url),
+        "utf8",
+      );
+      const code = src.replace(/\/\/.*$/gm, "");
+      expect(code).not.toMatch(/\binclude\s*:/);
+      expect(code).not.toMatch(/\bsafe\(/);
+    }
+  });
+});
+
+describe("catálogo público · contrato v1", () => {
+  const item = toPublicItem(row(), unsellable)!;
+  it("claves exactas del item y de la variante", () => {
+    expect(Object.keys(item).sort()).toEqual(
+      [
+        "area",
+        "brand",
+        "category",
+        "description",
+        "id",
+        "imageUrl",
+        "name",
+        "slug",
+        "variants",
+      ].sort(),
+    );
+    expect(Object.keys(item.variants[0]).sort()).toEqual(
+      ["attributes", "availability", "id", "label", "price"].sort(),
+    );
+    expect(item.area).toBe("suplementos");
+    expect(item.variants[0].price).toBe(2500);
+    expect(item.variants[0].label).toBe("Chocolate · 2 lb");
+    expect(item.slug).toBe("proteina-whey-nandu-wh-001");
+  });
+  it("área por categoría y las no mapeadas no se publican", () => {
+    const a = (name: string) =>
+      toPublicItem(
+        row({ category: { name, requiresExpiry: false } }),
+        unsellable,
+      )?.area ?? null;
+    expect(a("Maquillaje")).toBe("maquillaje");
+    expect(a("FAJAS")).toBe("fajas-tenis");
+    expect(a("Tenis")).toBe("fajas-tenis");
+    expect(a("Calzado")).toBe("fajas-tenis");
+    expect(a("Ropa deportiva")).toBeNull();
+    expect(a("Accesorios")).toBeNull();
+  });
+  it("disponibilidad, lotes vencidos y sin variantes", () => {
+    expect(availabilityOf(0)).toBe("agotado");
+    expect(availabilityOf(3)).toBe("pocas");
+    expect(availabilityOf(4)).toBe("disponible");
+    const vencido = row(
+      { category: { name: "Suplementos", requiresExpiry: true } },
+      5,
+    );
+    vencido.variants[0].lots = [{ qty: 5, expiryDate: new Date("2020-01-01") }];
+    expect(toPublicItem(vencido, unsellable)!.variants[0].availability).toBe(
+      "agotado",
+    );
+    expect(toPublicItem(row({ variants: [] }), unsellable)).toBeNull();
+  });
+  it("imageUrl solo http(s) o ruta; data: y javascript: se descartan", () => {
+    const img = (u: string) =>
+      toPublicItem(row({ imageUrl: u }), unsellable)!.imageUrl;
+    expect(img("https://x.test/a.jpg")).toBe("https://x.test/a.jpg");
+    expect(img("data:image/png;base64,AAA")).toBeNull();
+    expect(img("javascript:alert(1)")).toBeNull();
+    expect(img("//evil.test/a.png")).toBeNull();
+  });
+  it("búsqueda por palabra y filtro de área; slug estable; etag estable", () => {
+    const list = [
+      item,
+      toPublicItem(
+        row({
+          name: "Faja Pro",
+          sku: "F1",
+          category: { name: "Fajas", requiresExpiry: false },
+          variants: [
+            {
+              id: "3",
+              sku: "F1-M",
+              attributes: { talla: "M" },
+              price: 1,
+              stock: 1,
+              lots: [],
+            },
+          ],
+        }),
+        unsellable,
+      )!,
+    ];
+    expect(filterItems(list, "fajas-tenis").map((i) => i.name)).toEqual([
+      "Faja Pro",
+    ]);
+    expect(filterItems(list, undefined, "chocolate 2 libras").length).toBe(1);
+    expect(filterItems(list, undefined, "zzz").length).toBe(0);
+    expect(slugOf("A B", "x-1")).toBe(slugOf("A B", "x-1"));
+    expect(etagOf("a")).toBe(etagOf("a"));
+    expect(etagOf("a")).not.toBe(etagOf("b"));
+  });
+  it("CORS: solo orígenes explícitos, nunca *", () => {
+    expect(parseOrigins("https://a.test/, *, https://b.test")).toEqual([
+      "https://a.test",
+      "https://b.test",
+    ]);
+    expect(parseOrigins(undefined)).toEqual([]);
+  });
+  it("caché 45 s: una sola carga dentro de la ventana", async () => {
+    let t = 0,
+      calls = 0;
+    const c = new TtlCache<number>(45_000, () => t);
+    const load = async () => ++calls;
+    await Promise.all([c.get(load), c.get(load)]);
+    t = 44_000;
+    await c.get(load);
+    expect(calls).toBe(1);
+    t = 46_000;
+    await c.get(load);
+    expect(calls).toBe(2);
+  });
+});
+
+const ctx = (ip: string) =>
+  ({ switchToHttp: () => ({ getRequest: () => ({ ip }) }) }) as any;
+describe("catálogo público · límite por IP", () => {
+  it("429 al pasar el cupo, por IP independiente", () => {
+    process.env.PUBLIC_CATALOG_RATE_LIMIT = "3";
+    const g = new PublicRateLimitGuard();
+    for (let i = 0; i < 3; i++)
+      expect(g.canActivate(ctx("1.1.1.1"))).toBe(true);
+    expect(() => g.canActivate(ctx("1.1.1.1"))).toThrow(/Demasiadas/);
+    expect(g.canActivate(ctx("2.2.2.2"))).toBe(true);
+    delete process.env.PUBLIC_CATALOG_RATE_LIMIT;
+  });
+});
+
+describe("catálogo público · rutas", () => {
+  const requireApi = createRequire(
+    new URL("../apps/api/package.json", import.meta.url),
+  );
+  requireApi("reflect-metadata");
+  const { Reflector } = requireApi("@nestjs/core");
+  const reflector = new Reflector();
+  it("solo GET y @Public en el controlador público", () => {
+    const proto = PublicCatalogController.prototype as any;
+    for (const n of ["list", "one"]) {
+      expect(Reflect.getMetadata("method", proto[n])).toBe(0); // GET
+      expect(reflector.get("public", proto[n])).toBe(true);
+    }
+    expect(Reflect.getMetadata("path", PublicCatalogController)).toBe(
+      "public/catalog",
+    );
+  });
+  it("las rutas internas siguen sin token -> 401", async () => {
+    const guard = new AuthGuard({} as any, {} as any, reflector);
+    const controllers: any[] = Reflect.getMetadata(
+      "controllers",
+      createAppModule("clave-de-prueba-local-de-al-menos-32-caracteres"),
+    );
+    const internal = controllers.find((c) => c.name === "CatalogController");
+    const handler = internal.prototype.list;
+    const c: any = {
+      getHandler: () => handler,
+      getClass: () => internal,
+      switchToHttp: () => ({ getRequest: () => ({ headers: {} }) }),
+    };
+    await expect(guard.canActivate(c)).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe("catalogo-ejemplo.json cumple el contrato", () => {
+  it("claves exactas, áreas válidas y sin campos prohibidos", async () => {
+    const { readFileSync } = await import("node:fs");
+    const ej = JSON.parse(
+      readFileSync(
+        new URL(
+          "../docs/coordinacion/tienda-online/catalogo-ejemplo.json",
+          import.meta.url,
+        ),
+        "utf8",
+      ),
+    );
+    expect(Object.keys(ej).sort()).toEqual(["items", "updatedAt"]);
+    expect(ej.items.length).toBeGreaterThanOrEqual(10);
+    const areas = new Set<string>();
+    for (const i of ej.items) {
+      expect(Object.keys(i).sort()).toEqual([
+        "area",
+        "brand",
+        "category",
+        "description",
+        "id",
+        "imageUrl",
+        "name",
+        "slug",
+        "variants",
+      ]);
+      areas.add(i.area);
+      for (const v of i.variants) {
+        expect(Object.keys(v).sort()).toEqual([
+          "attributes",
+          "availability",
+          "id",
+          "label",
+          "price",
+        ]);
+        expect(["disponible", "pocas", "agotado"]).toContain(v.availability);
+      }
+    }
+    expect([...areas].sort()).toEqual([
+      "fajas-tenis",
+      "maquillaje",
+      "suplementos",
+    ]);
+    const keys = keysDeep(ej);
+    for (const bad of FORBIDDEN) expect(keys.has(bad), bad).toBe(false);
+  });
+});
+
+describe("catálogo público · HTTP real con base simulada", () => {
+  it("ETag/304, CORS por lista, 404, 400, 503 sin detalles", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database, ApiExceptionFilter } =
+      await import("../apps/api/src/common");
+    let fail = false;
+    const db = {
+      product: {
+        findMany: async () => {
+          if (fail) throw new Error("prisma secreto");
+          return [row()];
+        },
+      },
+    };
+    process.env.PUBLIC_CATALOG_ORIGINS = "https://tienda.test";
+    class TestModule {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [{ provide: Database, useValue: db }, PublicRateLimitGuard],
+    })(TestModule);
+    const app = await NestFactory.create(TestModule, { logger: false });
+    app.setGlobalPrefix("api");
+    app.useGlobalFilters(new ApiExceptionFilter());
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    const r = await fetch(base, { headers: { origin: "https://tienda.test" } });
+    expect(r.status).toBe(200);
+    expect(r.headers.get("cache-control")).toBe(
+      "public, max-age=30, stale-while-revalidate=60",
+    );
+    expect(r.headers.get("access-control-allow-origin")).toBe(
+      "https://tienda.test",
+    );
+    const etag = r.headers.get("etag")!;
+    const text = await r.text();
+    for (const bad of ["costAvg", "wholesalePrice", "lots", "minStock"])
+      expect(text).not.toContain(bad);
+    expect(
+      (await fetch(base, { headers: { "if-none-match": etag } })).status,
+    ).toBe(304);
+    expect(
+      (
+        await fetch(base, { headers: { origin: "https://evil.test" } })
+      ).headers.get("access-control-allow-origin"),
+    ).toBeNull();
+    expect((await fetch(base + "?area=x")).status).toBe(400);
+    expect((await fetch(base + "/no-existe")).status).toBe(404);
+    expect((await fetch(base + "/proteina-whey-nandu-wh-001")).status).toBe(
+      200,
+    );
+    fail = true; // la caché aún vale: sigue sirviendo
+    expect((await fetch(base)).status).toBe(200);
+    await app.close();
+    // Base caída desde el inicio: 503 sin detalle interno.
+    const app2 = await NestFactory.create(TestModule, { logger: false });
+    app2.setGlobalPrefix("api");
+    app2.useGlobalFilters(new ApiExceptionFilter());
+    await app2.listen(0, "127.0.0.1");
+    const r2 = await fetch((await app2.getUrl()) + "/api/public/catalog");
+    expect(r2.status).toBe(503);
+    expect(await r2.text()).not.toMatch(/prisma|secreto/i);
+    await app2.close();
+    delete process.env.PUBLIC_CATALOG_ORIGINS;
+  });
+});

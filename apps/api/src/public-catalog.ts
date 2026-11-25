@@ -1,0 +1,152 @@
+import {
+  CanActivate,
+  Controller,
+  ExecutionContext,
+  Get,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  Param,
+  Query,
+  Req,
+  Res,
+  ServiceUnavailableException,
+  UseGuards,
+} from "@nestjs/common";
+import type { Request, Response } from "express";
+import { Database, Public } from "./common";
+import { expiredQty } from "./inventory";
+import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
+import { CACHE_CONTROL, CACHE_TTL_MS } from "./public-catalog-config";
+import {
+  PUBLIC_PRODUCT_SELECT,
+  TtlCache,
+  etagOf,
+  filterItems,
+  isPublicArea,
+  parseOrigins,
+  toPublicItem,
+  type PublicItem,
+} from "./public-catalog-core";
+
+const positive = (v: string | undefined, fallback: number) => {
+  const n = Number(v);
+  return Number.isSafeInteger(n) && n > 0 ? n : fallback;
+};
+export const PUBLIC_CATALOG_RATE_LIMIT = () =>
+  positive(process.env.PUBLIC_CATALOG_RATE_LIMIT, 120);
+
+/** Límite por IP (X-Forwarded-For solo de `trustedProxies`, ver main.ts). */
+@Injectable()
+export class PublicRateLimitGuard implements CanActivate {
+  private readonly store = new ValidatedRateLimitStore();
+  canActivate(context: ExecutionContext) {
+    const req = context.switchToHttp().getRequest<Request>();
+    if (
+      this.store.exceeds(
+        "public-catalog",
+        [clientIp(req)],
+        PUBLIC_CATALOG_RATE_LIMIT(),
+      )
+    )
+      throw new HttpException("Demasiadas consultas. Espera un minuto.", 429);
+    return true;
+  }
+}
+
+// Excepción a la regla 3 de seguridad-20 (rutas públicas): ver
+// docs/auditoria/TIENDA_PUBLICA_EXCEPCION.md. Solo GET, solo lectura.
+@Controller("public/catalog")
+@UseGuards(PublicRateLimitGuard)
+export class PublicCatalogController {
+  private readonly cache = new TtlCache<{
+    updatedAt: string;
+    items: PublicItem[];
+  }>(CACHE_TTL_MS);
+  constructor(@Inject(Database) private readonly db: Database) {}
+
+  private load() {
+    return this.cache.get(async () => {
+      const rows = await this.db.product.findMany({
+        where: {
+          active: true,
+          isKit: false,
+          unit: { not: "servicio" },
+          branchId: process.env.PUBLIC_CATALOG_BRANCH?.trim() || "main",
+        },
+        select: PUBLIC_PRODUCT_SELECT,
+        orderBy: { name: "asc" },
+      });
+      const unsellable = (
+        lots: Parameters<typeof expiredQty>[0],
+        category: { requiresExpiry: boolean },
+      ) => Number(expiredQty(lots, category));
+      return {
+        updatedAt: new Date().toISOString(),
+        items: rows
+          .map((r) => toPublicItem(r as any, unsellable))
+          .filter((i): i is PublicItem => !!i),
+      };
+    });
+  }
+
+  private reply(req: Request, res: Response, body: unknown) {
+    const text = JSON.stringify(body);
+    const etag = etagOf(text);
+    const origin = String(req.headers.origin ?? "").replace(/\/+$/, "");
+    if (
+      origin &&
+      parseOrigins(process.env.PUBLIC_CATALOG_ORIGINS).includes(origin)
+    )
+      res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    res.setHeader("Cache-Control", CACHE_CONTROL);
+    res.setHeader("ETag", etag);
+    if (req.headers["if-none-match"] === etag) return res.status(304).end();
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    return res.status(200).send(text);
+  }
+
+  private async data() {
+    try {
+      return await this.load();
+    } catch {
+      // Sin detalles internos: ni mensaje de Prisma ni nombres de tablas.
+      throw new ServiceUnavailableException("Catálogo no disponible.");
+    }
+  }
+
+  @Public()
+  @Get()
+  async list(
+    @Query() query: Record<string, unknown>,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const area = typeof query.area === "string" ? query.area : undefined;
+    if (area && !isPublicArea(area))
+      throw new HttpException("Área no válida.", 400);
+    const q =
+      typeof query.q === "string" ? query.q.trim().slice(0, 100) : undefined;
+    const { updatedAt, items } = await this.data();
+    return this.reply(req, res, {
+      updatedAt,
+      items: filterItems(items, area, q),
+    });
+  }
+
+  @Public()
+  @Get(":slug")
+  async one(
+    @Param("slug") slug: string,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const { items } = await this.data();
+    const item = items.find((i) => i.slug === slug);
+    if (!item) throw new NotFoundException("Producto no encontrado.");
+    return this.reply(req, res, item);
+  }
+}

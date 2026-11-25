@@ -1,0 +1,214 @@
+import { createHash } from "node:crypto";
+import { d, matchesSearch, quantity } from "@fitstore/shared";
+import {
+  AREA_BY_CATEGORY,
+  LOW_STOCK_MAX,
+  PUBLIC_AREAS,
+  type PublicArea,
+} from "./public-catalog-config";
+
+// Lista blanca de lo que se lee de la base (sin include, sin safe()). Nada de
+// costAvg, wholesalePrice, supplierId, minStock, maxStock, branchId.
+export const PUBLIC_PRODUCT_SELECT = {
+  id: true,
+  name: true,
+  sku: true,
+  brand: true,
+  description: true,
+  imageUrl: true,
+  category: { select: { name: true, requiresExpiry: true } },
+  variants: {
+    where: { active: true },
+    orderBy: { price: "asc" },
+    select: {
+      id: true,
+      sku: true,
+      attributes: true,
+      price: true,
+      // Solo para restar lo vencido, igual que catalog.ts sellable(); no sale.
+      stock: true,
+      lots: {
+        where: { qty: { gt: 0 } },
+        select: { qty: true, expiryDate: true },
+      },
+    },
+  },
+} as const;
+
+export type PublicVariantRow = {
+  id: string;
+  sku: string;
+  attributes: unknown;
+  price: unknown;
+  stock: unknown;
+  lots: { qty: unknown; expiryDate: Date | null }[];
+};
+export type PublicProductRow = {
+  id: string;
+  name: string;
+  sku: string;
+  brand: string;
+  description: string;
+  imageUrl: string | null;
+  category: { name: string; requiresExpiry: boolean };
+  variants: PublicVariantRow[];
+};
+export type PublicAvailability = "disponible" | "pocas" | "agotado";
+export type PublicVariant = {
+  id: string;
+  label: string;
+  attributes: Record<string, string>;
+  price: number;
+  availability: PublicAvailability;
+};
+export type PublicItem = {
+  id: string;
+  slug: string;
+  name: string;
+  brand: string;
+  description: string;
+  area: PublicArea;
+  category: string;
+  imageUrl: string | null;
+  variants: PublicVariant[];
+};
+
+const fold = (s: string) =>
+  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+export const slugify = (s: string) =>
+  fold(s)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 80);
+export const areaOf = (categoryName: string): PublicArea | null =>
+  AREA_BY_CATEGORY[fold(categoryName)] ?? null;
+export const slugOf = (name: string, sku: string) =>
+  [slugify(name), slugify(sku)].filter(Boolean).join("-");
+
+export const availabilityOf = (sellable: number): PublicAvailability =>
+  sellable <= 0
+    ? "agotado"
+    : sellable <= LOW_STOCK_MAX
+      ? "pocas"
+      : "disponible";
+
+// Vendible = Variant.stock (suma de los almacenes `sellable`; ver
+// inventory.ts, `held = warehouse.sellable ? variant.stock : ...`) menos los
+// lotes que la venta no toma (vencidos, o sin fecha si la categoría la exige),
+// como catalog.ts sellable(). `unsellable` se inyecta (expiredQty de
+// inventory.ts) para que este archivo siga puro.
+export const sellableQty = (
+  v: PublicVariantRow,
+  category: { requiresExpiry: boolean },
+  unsellable: (
+    lots: PublicVariantRow["lots"],
+    category: { requiresExpiry: boolean },
+  ) => number,
+) =>
+  Number(
+    quantity(d(String(v.stock)).minus(String(unsellable(v.lots, category)))),
+  );
+
+const safeImage = (url: string | null) =>
+  url && /^(https?:\/\/|\/)[^\s]{1,990}$/i.test(url) && !url.startsWith("//")
+    ? url
+    : null;
+
+const cleanAttributes = (raw: unknown): Record<string, string> => {
+  const out: Record<string, string> = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw))
+    for (const [k, v] of Object.entries(raw as Record<string, unknown>))
+      if (
+        (typeof v === "string" || typeof v === "number") &&
+        String(v).trim() &&
+        Object.keys(out).length < 10
+      )
+        out[k.slice(0, 40)] = String(v).trim().slice(0, 60);
+  return out;
+};
+
+/** Construye un item público, o null si su categoría no se publica / no tiene variantes. */
+export function toPublicItem(
+  p: PublicProductRow,
+  unsellable: Parameters<typeof sellableQty>[2],
+): PublicItem | null {
+  const area = areaOf(p.category.name);
+  if (!area) return null;
+  const variants = p.variants.map((v): PublicVariant => {
+    const attributes = cleanAttributes(v.attributes);
+    return {
+      id: v.id,
+      label: Object.values(attributes).join(" · ") || "Único",
+      attributes,
+      price: Number(Number(String(v.price)).toFixed(2)),
+      availability: availabilityOf(sellableQty(v, p.category, unsellable)),
+    };
+  });
+  if (!variants.length) return null;
+  return {
+    id: p.id,
+    slug: slugOf(p.name, p.sku),
+    name: p.name,
+    brand: p.brand,
+    description: p.description.slice(0, 1000),
+    area,
+    category: p.category.name,
+    imageUrl: safeImage(p.imageUrl),
+    variants,
+  };
+}
+
+export const filterItems = (
+  items: PublicItem[],
+  area?: string,
+  q?: string,
+): PublicItem[] =>
+  items.filter(
+    (i) =>
+      (!area || i.area === area) &&
+      (!q ||
+        matchesSearch(
+          [i.name, i.brand, i.category, ...i.variants.map((v) => v.label)].join(
+            " ",
+          ),
+          q,
+        )),
+  );
+
+export const isPublicArea = (v: string): v is PublicArea =>
+  (PUBLIC_AREAS as readonly string[]).includes(v);
+
+export const etagOf = (body: string) =>
+  '"' +
+  createHash("sha256").update(body).digest("base64url").slice(0, 27) +
+  '"';
+
+/** Caché en memoria de un solo valor con vencimiento. */
+export class TtlCache<T> {
+  private value?: { at: number; data: T };
+  private pending?: Promise<T>;
+  constructor(
+    private readonly ttlMs: number,
+    private readonly now: () => number = Date.now,
+  ) {}
+  async get(load: () => Promise<T>): Promise<T> {
+    if (this.value && this.now() - this.value.at < this.ttlMs)
+      return this.value.data;
+    // Una sola carga a la vez: un golpe de visitas no multiplica consultas.
+    this.pending ??= load()
+      .then((data) => {
+        this.value = { at: this.now(), data };
+        return data;
+      })
+      .finally(() => {
+        this.pending = undefined;
+      });
+    return this.pending;
+  }
+}
+
+export const parseOrigins = (value: string | undefined) =>
+  (value ?? "")
+    .split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter((o) => /^https?:\/\/[^\s*]+$/i.test(o));

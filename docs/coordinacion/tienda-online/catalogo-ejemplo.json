@@ -1,0 +1,419 @@
+{
+  "updatedAt": "2026-11-25T12:00:00.000Z",
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "slug": "proteina-whey-ficticia-ej-wh-01",
+      "name": "Proteína Whey Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Proteína de suero ficticia para pruebas de diseño.",
+      "area": "suplementos",
+      "category": "Suplementos",
+      "imageUrl": "https://ejemplo.test/fotos/ej-wh-01.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000002",
+          "label": "Chocolate · 2 lb",
+          "attributes": {
+            "sabor": "Chocolate",
+            "tamaño": "2 lb"
+          },
+          "price": 2450,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000003",
+          "label": "Vainilla · 2 lb",
+          "attributes": {
+            "sabor": "Vainilla",
+            "tamaño": "2 lb"
+          },
+          "price": 2450,
+          "availability": "pocas"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000004",
+          "label": "Fresa · 5 lb",
+          "attributes": {
+            "sabor": "Fresa",
+            "tamaño": "5 lb"
+          },
+          "price": 4900,
+          "availability": "agotado"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "slug": "creatina-monohidratada-ficticia-ej-cr-02",
+      "name": "Creatina Monohidratada Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Creatina ficticia en polvo.",
+      "area": "suplementos",
+      "category": "Suplementos",
+      "imageUrl": "https://ejemplo.test/fotos/ej-cr-02.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "label": "Sin sabor · 300 g",
+          "attributes": {
+            "sabor": "Sin sabor",
+            "tamaño": "300 g"
+          },
+          "price": 1350,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000007",
+          "label": "Sin sabor · 500 g",
+          "attributes": {
+            "sabor": "Sin sabor",
+            "tamaño": "500 g"
+          },
+          "price": 1990,
+          "availability": "disponible"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "slug": "pre-entreno-ficticio-ej-pe-03",
+      "name": "Pre-entreno Ficticio",
+      "brand": "Marca Ejemplo",
+      "description": "Pre-entreno ficticio.",
+      "area": "suplementos",
+      "category": "Suplementos",
+      "imageUrl": null,
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000009",
+          "label": "Frutas · 30 dosis",
+          "attributes": {
+            "sabor": "Frutas",
+            "tamaño": "30 dosis"
+          },
+          "price": 1800,
+          "availability": "pocas"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000010",
+          "label": "Limón · 30 dosis",
+          "attributes": {
+            "sabor": "Limón",
+            "tamaño": "30 dosis"
+          },
+          "price": 1800,
+          "availability": "agotado"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "slug": "multivitaminico-ficticio-ej-mv-04",
+      "name": "Multivitamínico Ficticio",
+      "brand": "Marca Ejemplo",
+      "description": "Multivitamínico ficticio.",
+      "area": "suplementos",
+      "category": "Suplementos",
+      "imageUrl": "https://ejemplo.test/fotos/ej-mv-04.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000012",
+          "label": "60 tabletas",
+          "attributes": {
+            "presentación": "60 tabletas"
+          },
+          "price": 950,
+          "availability": "disponible"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "slug": "colageno-ficticio-ej-co-05",
+      "name": "Colágeno Ficticio",
+      "brand": "Marca Ejemplo",
+      "description": "Colágeno ficticio.",
+      "area": "suplementos",
+      "category": "Suplementos",
+      "imageUrl": null,
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000014",
+          "label": "Naranja · 450 g",
+          "attributes": {
+            "sabor": "Naranja",
+            "tamaño": "450 g"
+          },
+          "price": 1600,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000015",
+          "label": "Piña · 450 g",
+          "attributes": {
+            "sabor": "Piña",
+            "tamaño": "450 g"
+          },
+          "price": 1600,
+          "availability": "pocas"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "slug": "base-liquida-ficticia-ej-ba-06",
+      "name": "Base Líquida Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Base líquida ficticia.",
+      "area": "maquillaje",
+      "category": "Maquillaje",
+      "imageUrl": "https://ejemplo.test/fotos/ej-ba-06.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000017",
+          "label": "Claro",
+          "attributes": {
+            "tono": "Claro"
+          },
+          "price": 890,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000018",
+          "label": "Medio",
+          "attributes": {
+            "tono": "Medio"
+          },
+          "price": 890,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000019",
+          "label": "Oscuro",
+          "attributes": {
+            "tono": "Oscuro"
+          },
+          "price": 890,
+          "availability": "pocas"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "slug": "labial-mate-ficticio-ej-la-07",
+      "name": "Labial Mate Ficticio",
+      "brand": "Marca Ejemplo",
+      "description": "Labial mate ficticio.",
+      "area": "maquillaje",
+      "category": "Maquillaje",
+      "imageUrl": "https://ejemplo.test/fotos/ej-la-07.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000021",
+          "label": "Rojo",
+          "attributes": {
+            "tono": "Rojo"
+          },
+          "price": 450,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000022",
+          "label": "Nude",
+          "attributes": {
+            "tono": "Nude"
+          },
+          "price": 450,
+          "availability": "agotado"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000023",
+          "label": "Rosa",
+          "attributes": {
+            "tono": "Rosa"
+          },
+          "price": 450,
+          "availability": "disponible"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000024",
+      "slug": "paleta-de-sombras-ficticia-ej-so-08",
+      "name": "Paleta de Sombras Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Paleta de sombras ficticia.",
+      "area": "maquillaje",
+      "category": "Maquillaje",
+      "imageUrl": null,
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000025",
+          "label": "Tierra",
+          "attributes": {
+            "paleta": "Tierra"
+          },
+          "price": 1250,
+          "availability": "pocas"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000026",
+      "slug": "mascara-de-pestanas-ficticia-ej-ma-09",
+      "name": "Máscara de Pestañas Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Máscara ficticia.",
+      "area": "maquillaje",
+      "category": "Maquillaje",
+      "imageUrl": "https://ejemplo.test/fotos/ej-ma-09.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000027",
+          "label": "Negro",
+          "attributes": {
+            "color": "Negro"
+          },
+          "price": 520,
+          "availability": "disponible"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000028",
+      "slug": "faja-colombiana-ficticia-ej-fa-10",
+      "name": "Faja Colombiana Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Faja ficticia de compresión.",
+      "area": "fajas-tenis",
+      "category": "Fajas",
+      "imageUrl": "https://ejemplo.test/fotos/ej-fa-10.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000029",
+          "label": "S · Beige",
+          "attributes": {
+            "talla": "S",
+            "color": "Beige"
+          },
+          "price": 2100,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000030",
+          "label": "M · Beige",
+          "attributes": {
+            "talla": "M",
+            "color": "Beige"
+          },
+          "price": 2100,
+          "availability": "pocas"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000031",
+          "label": "L · Negro",
+          "attributes": {
+            "talla": "L",
+            "color": "Negro"
+          },
+          "price": 2100,
+          "availability": "agotado"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000032",
+      "slug": "faja-deportiva-ficticia-ej-fd-11",
+      "name": "Faja Deportiva Ficticia",
+      "brand": "Marca Ejemplo",
+      "description": "Faja deportiva ficticia.",
+      "area": "fajas-tenis",
+      "category": "Fajas",
+      "imageUrl": null,
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000033",
+          "label": "M",
+          "attributes": {
+            "talla": "M"
+          },
+          "price": 1750,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000034",
+          "label": "XL",
+          "attributes": {
+            "talla": "XL"
+          },
+          "price": 1750,
+          "availability": "disponible"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000035",
+      "slug": "tenis-running-ficticios-ej-te-12",
+      "name": "Tenis Running Ficticios",
+      "brand": "Marca Ejemplo",
+      "description": "Tenis ficticios para correr.",
+      "area": "fajas-tenis",
+      "category": "Tenis",
+      "imageUrl": "https://ejemplo.test/fotos/ej-te-12.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000036",
+          "label": "8 · Blanco",
+          "attributes": {
+            "talla": "8",
+            "color": "Blanco"
+          },
+          "price": 3900,
+          "availability": "disponible"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000037",
+          "label": "9 · Blanco",
+          "attributes": {
+            "talla": "9",
+            "color": "Blanco"
+          },
+          "price": 3900,
+          "availability": "pocas"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000038",
+          "label": "9 · Negro",
+          "attributes": {
+            "talla": "9",
+            "color": "Negro"
+          },
+          "price": 3900,
+          "availability": "agotado"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000039",
+      "slug": "tenis-casuales-ficticios-ej-tc-13",
+      "name": "Tenis Casuales Ficticios",
+      "brand": "Marca Ejemplo",
+      "description": "Tenis casuales ficticios.",
+      "area": "fajas-tenis",
+      "category": "Tenis",
+      "imageUrl": "https://ejemplo.test/fotos/ej-tc-13.jpg",
+      "variants": [
+        {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "label": "7",
+          "attributes": {
+            "talla": "7"
+          },
+          "price": 3200,
+          "availability": "agotado"
+        }
+      ]
+    }
+  ]
+}
