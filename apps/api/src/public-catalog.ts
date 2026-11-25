@@ -21,6 +21,7 @@ import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
 import { CACHE_CONTROL, CACHE_TTL_MS } from "./public-catalog-config";
 import {
   PUBLIC_PRODUCT_SELECT,
+  cleanQuery,
   TtlCache,
   etagOf,
   filterItems,
@@ -129,7 +130,9 @@ export class PublicCatalogController {
     if (area && !isPublicArea(area))
       throw new HttpException("Área no válida.", 400);
     const q =
-      typeof query.q === "string" ? query.q.trim().slice(0, 100) : undefined;
+      typeof query.q === "string"
+        ? cleanQuery(query.q.slice(0, 100))
+        : undefined;
     const { updatedAt, items } = await this.data();
     return this.reply(req, res, {
       updatedAt,

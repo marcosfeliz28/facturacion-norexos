@@ -1035,7 +1035,9 @@ const hasTerm = (hay: string, a: string) =>
     ? new RegExp("(^|[^a-z0-9])" + a + "($|[^a-z0-9])").test(hay)
     : /^\d/.test(a)
       ? // «2lb» no debe encontrar «12lb»: los números se buscan desde su inicio.
-        new RegExp("(^|[^\\d.])" + a.replace(/\./g, "\\.")).test(hay)
+        new RegExp(
+          "(^|[^\\d.])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+        ).test(hay)
       : hay.includes(a);
 /** Cuántas palabras de la búsqueda tiene el texto (para los parecidos). */
 export const searchHits = (text: string, query: string) => {

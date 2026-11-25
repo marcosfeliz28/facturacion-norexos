@@ -1,5 +1,6 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
+import { matchesSearch } from "../packages/shared/src/index";
 import { createAppModule } from "../apps/api/src/app";
 import { AuthGuard } from "../apps/api/src/common";
 import { expiredQty } from "../apps/api/src/inventory";
@@ -11,6 +12,7 @@ import {
   PUBLIC_PRODUCT_SELECT,
   TtlCache,
   availabilityOf,
+  cleanQuery,
   etagOf,
   filterItems,
   parseOrigins,
@@ -409,5 +411,35 @@ describe("catálogo público · HTTP real con base simulada", () => {
     expect(await r2.text()).not.toMatch(/prisma|secreto/i);
     await app2.close();
     delete process.env.PUBLIC_CATALOG_ORIGINS;
+  });
+});
+
+const timed = (f: () => unknown) => {
+  const t = Date.now();
+  f();
+  return Date.now() - t;
+};
+describe("auditoría · 1 regex en ?q=", () => {
+  const hay = "!x" + "1".repeat(27);
+  it("matchesSearch: metacaracteres literales, sin colgar ni lanzar", () => {
+    expect(timed(() => matchesSearch(hay, "1(1+)+!"))).toBeLessThan(200);
+    expect(() => matchesSearch(hay, "1(")).not.toThrow();
+    expect(matchesSearch(hay, "1(")).toBe(false);
+    expect(matchesSearch("whey 2lb", "2lb")).toBe(true);
+    expect(matchesSearch("whey 12lb", "2lb")).toBe(false);
+    expect(matchesSearch("whey 2.5lb", "2.5lb")).toBe(true);
+    expect(matchesSearch("whey 2x5lb", "2.5lb")).toBe(false);
+  });
+  it("cleanQuery quita metacaracteres y deja decimales", () => {
+    expect(cleanQuery("1(1+)+!")).toBe("11");
+    expect(cleanQuery("  2.5 lb ")).toBe("2.5 lb");
+    expect(cleanQuery("Cápsulas")).toBe("Cápsulas");
+  });
+  it("filterItems (ruta pública) no cuelga ni lanza", () => {
+    const items = [toPublicItem(row({ name: hay }), unsellable)!];
+    expect(timed(() => filterItems(items, undefined, "1(1+)+!"))).toBeLessThan(
+      200,
+    );
+    expect(() => filterItems(items, undefined, "1(")).not.toThrow();
   });
 });

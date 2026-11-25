@@ -175,6 +175,10 @@ export const filterItems = (
         )),
   );
 
+/** `?q=` de la ruta pública: solo letras, números, espacios y . , (decimales). */
+export const cleanQuery = (q: string) =>
+  q.replace(/[^\p{L}\p{N}\s.,]/gu, "").trim();
+
 export const isPublicArea = (v: string): v is PublicArea =>
   (PUBLIC_AREAS as readonly string[]).includes(v);
 
