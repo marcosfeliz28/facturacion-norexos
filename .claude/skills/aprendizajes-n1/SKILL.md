@@ -101,3 +101,6 @@ description: Lecciones operativas de Norexos 1 (cómo hacer las cosas rápido y 
 - Si la copia local se cae sola al pedir recibos: buscar logos PNG dañados en `Settings.data` (hallazgo 18) y quitarlos con `data - 'logo'`.
 - Verificar un despliegue de la web del producto: el Dashboard va en un chunk aparte (`assets/Dashboard-*.js`), no en `index-*.js`.
 - DeepSeek tiene límite de largo: mandar archivos cortos, un lote por chat.
+- 24-nov: reparto de modelos fijado por Marcos en `.claude/skills/cerebro-agentes/SKILL.md` (Opus piensa, Sonnet construye, Haiku mecánico; el coordinador recopila y habla). Un agente Haiku con brief cerrado hizo en ~3 min el respaldo externo y la huella de licencia; ambos señalaron que el formateador automático reformatea archivos enteros: pedir que reaplique solo sus líneas.
+- 24-nov: la repetición de un trabajo de CI falla en `upload-artifact` si el artefacto ya existe (v4): el paso lleva `overwrite: true`.
+
