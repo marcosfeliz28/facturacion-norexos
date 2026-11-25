@@ -1,0 +1,43 @@
+/* Tokens: el diseño de ChatGPT/Dot reemplaza estos valores. */
+:root {
+  --color-primary: #6d28d9;
+  --color-buy: #15803d;
+  --color-bg: #ffffff;
+  --color-text: #1f2937;
+  --color-muted: #4b5563;
+  --color-border: #d1d5db;
+  --color-error: #b91c1c;
+  --radius: 8px;
+  --gutter: 16px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: var(--font); background: var(--color-bg); color: var(--color-text); }
+main, .top, .foot { max-width: 1100px; margin: 0 auto; padding: var(--gutter); }
+a { color: var(--color-primary); }
+:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
+.skip { position: absolute; left: -999px; } .skip:focus { left: var(--gutter); top: 4px; background: #fff; }
+.top { display: flex; flex-wrap: wrap; gap: var(--gutter); align-items: center; justify-content: space-between; }
+.top nav { display: flex; flex-wrap: wrap; gap: 12px; }
+.brand { font-weight: 700; font-size: 1.25rem; }
+.grid { list-style: none; padding: 0; display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+.card { border: 1px solid var(--color-border); border-radius: var(--radius); padding: 12px; }
+.card a { text-decoration: none; color: inherit; }
+.photo { display: block; width: 100%; max-width: 320px; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius); background: #f3f4f6; }
+.photo-empty { display: grid; place-items: center; color: var(--color-muted); }
+.areas { display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.area-tile { border: 2px solid var(--color-primary); border-radius: var(--radius); padding: 24px; text-align: center; font-weight: 600; text-decoration: none; }
+.filters { display: flex; flex-wrap: wrap; gap: var(--gutter); margin-bottom: var(--gutter); }
+label { display: block; } input, select, textarea { display: block; min-height: 44px; font: inherit; max-width: 100%; }
+.variant { display: block; padding: 8px 0; } .variant input { display: inline-block; min-height: 0; }
+.muted { color: var(--color-muted); } .price { font-weight: 700; }
+.badge { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--color-border); font-size: .85rem; }
+.badge-pocas { color: #92400e; } .badge-agotado { color: var(--color-error); }
+button, .btn { min-height: 44px; padding: 0 16px; border-radius: var(--radius); border: 1px solid var(--color-primary); background: #fff; color: var(--color-primary); font: inherit; cursor: pointer; display: inline-flex; align-items: center; text-decoration: none; margin: 4px 4px 4px 0; }
+.buy { background: var(--color-buy); border-color: var(--color-buy); color: #fff; }
+button:disabled { background: #e5e7eb; border-color: #e5e7eb; color: #4b5563; cursor: not-allowed; }
+.notice { border-left: 4px solid var(--color-primary); padding: 8px 12px; background: #f5f3ff; }
+.error { color: var(--color-error); margin: 4px 0; }
+.cart-group { border: 1px solid var(--color-border); border-radius: var(--radius); padding: var(--gutter); margin-bottom: var(--gutter); }
+.cart-group input[type="number"] { display: inline-block; width: 4.5rem; }
+.foot { color: var(--color-muted); font-size: .85rem; }

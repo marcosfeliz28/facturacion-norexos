@@ -1,0 +1,78 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { renderToString } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { addToCart, emptyCarts, groupTotal, loadCarts, setQty } from "./cart";
+import { formatRD } from "./format";
+import { mockCatalog } from "./mock";
+import { submitQuote, validateCustomer } from "./orders";
+import { ProductCard } from "./pages";
+import { productJsonLd } from "./seo";
+
+const [labial, , whey, , faja] = mockCatalog.items;
+
+describe("carrito por área", () => {
+  it("añade solo al carrito de su área", () => {
+    expect(addToCart(emptyCarts(), "suplementos", labial!, "v-1a")).toEqual({ ok: false, reason: "area" });
+    const r = addToCart(emptyCarts(), "maquillaje", labial!, "v-1a");
+    expect(r.ok && r.carts.maquillaje).toHaveLength(1);
+    expect(r.ok && r.carts.suplementos).toHaveLength(0);
+  });
+  it("agotado no se añade", () => {
+    expect(addToCart(emptyCarts(), "maquillaje", labial!, "v-1c")).toEqual({ ok: false, reason: "agotado" });
+    expect(addToCart(emptyCarts(), "suplementos", whey!, "v-3c")).toEqual({ ok: false, reason: "agotado" });
+  });
+  it("variante inexistente o cantidad inválida se rechaza", () => {
+    expect(addToCart(emptyCarts(), "maquillaje", labial!, "nope").ok).toBe(false);
+    expect(addToCart(emptyCarts(), "maquillaje", labial!, "v-1a", 0).ok).toBe(false);
+  });
+  it("suma precio x cantidad por grupo, independiente", () => {
+    let c = emptyCarts();
+    for (const [g, p, v, q] of [["suplementos", whey!, "v-3a", 2], ["fajas-tenis", faja!, "v-5a", 1], ["suplementos", whey!, "v-3b", 1]] as const) {
+      const r = addToCart(c, g, p, v, q);
+      if (r.ok) c = r.carts;
+    }
+    expect(groupTotal(c.suplementos)).toBe(2450 * 3);
+    expect(groupTotal(c["fajas-tenis"])).toBe(1800);
+    expect(groupTotal(c.maquillaje)).toBe(0);
+    expect(groupTotal(setQty(c, "suplementos", "v-3b", 0).suplementos)).toBe(4900);
+  });
+  it("evita errores de coma flotante y formatea RD$", () => {
+    const l = { variantId: "x", productId: "x", slug: "x", name: "x", label: "x", price: 0.1, qty: 3 };
+    expect(groupTotal([l])).toBe(0.3);
+    expect(formatRD(1200.5)).toBe("RD$ 1,200.50");
+  });
+  it("carga segura si el almacenamiento está corrupto o falla", () => {
+    expect(loadCarts({ getItem: () => "{no json" })).toEqual(emptyCarts());
+    expect(loadCarts({ getItem: () => { throw new Error("bloqueado"); } })).toEqual(emptyCarts());
+  });
+});
+
+describe("cotización", () => {
+  it("valida nombre y teléfono", () => {
+    expect(validateCustomer({ name: "", phone: "abc", note: "" })).toMatchObject({ name: expect.any(String), phone: expect.any(String) });
+    expect(validateCustomer({ name: "Ana", phone: "809-555-0100", note: "" })).toEqual({});
+  });
+  it("submitQuote es stub con número ficticio", async () => {
+    const r = await submitQuote("maquillaje", [], { name: "Ana", phone: "8095550100", note: "" }, "whatsapp");
+    expect(r.orderNumber).toBe("WEB-2026-0001");
+  });
+});
+
+describe("contrato y SEO", () => {
+  it("el JSON-LD y la tarjeta usan solo campos del contrato", () => {
+    const ld = JSON.stringify(productJsonLd(whey!));
+    expect(ld).toContain('"@type":"Product"');
+    expect(ld).toContain("InStock");
+    const html = renderToString(<ProductCard p={labial!} />);
+    expect(html).toContain("Sin foto");
+    expect(html).toContain("RD$ 650.00");
+  });
+  it("ninguna clave prohibida aparece en el código fuente", () => {
+    const dir = __dirname;
+    const files = readdirSync(dir).filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes(".test."));
+    const bad = /costAvg|wholesalePrice|supplier|\bcost\b|\blots?\b/i;
+    for (const f of files) expect(readFileSync(join(dir, f), "utf8"), f).not.toMatch(bad);
+    expect(files.length).toBeGreaterThan(8);
+  });
+});

@@ -1,0 +1,188 @@
+import { useMemo, useState, type FormEvent } from "react";
+import { add, clearGroup, groupCount, groupTotal, setCarts, setQty, useCarts } from "./cart";
+import { formatRD } from "./format";
+import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
+import { Link } from "./router";
+import { productJsonLd, useHead } from "./seo";
+import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
+
+export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
+const allSoldOut = (p: Product) => p.variants.every((v) => v.availability === "agotado");
+
+export function Photo({ product }: { product: Product }) {
+  // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
+  return product.imageUrl ? (
+    <img className="photo" src={product.imageUrl} alt={product.name} width={320} height={320} loading="lazy" decoding="async" />
+  ) : (
+    <div className="photo photo-empty" role="img" aria-label={`${product.name}, sin foto`}>Sin foto</div>
+  );
+}
+
+export function ProductCard({ p }: { p: Product }) {
+  const from = fromPrice(p);
+  return (
+    <li className="card">
+      <Link to={`/p/${p.slug}`}>
+        <Photo product={p} />
+        <h3>{p.name}</h3>
+      </Link>
+      <p className="muted">{p.brand} · {p.category}</p>
+      <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
+      {allSoldOut(p) && <p className="badge badge-agotado">Agotado</p>}
+    </li>
+  );
+}
+
+export function HomePage({ catalog }: { catalog: Catalog }) {
+  useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
+  return (
+    <>
+      <h1>Tienda</h1>
+      <section aria-label="Áreas" className="areas">
+        {AREAS.map((a) => (
+          <Link key={a} to={`/${a}`} className="area-tile">{AREA_LABEL[a]}</Link>
+        ))}
+      </section>
+      <h2>Novedades</h2>
+      <ul className="grid">{catalog.items.slice(0, 8).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+    </>
+  );
+}
+
+export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
+  const [q, setQ] = useState("");
+  const [cat, setCat] = useState("");
+  useHead(`${AREA_LABEL[area]} | Tienda`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
+  const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
+  const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
+  const shown = inArea.filter(
+    (p) => (!cat || p.category === cat) && (`${p.name} ${p.brand}`.toLowerCase().includes(q.trim().toLowerCase())),
+  );
+  return (
+    <>
+      <h1>{AREA_LABEL[area]}</h1>
+      <div className="filters">
+        <label>Buscar
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <label>Categoría
+          <select value={cat} onChange={(e) => setCat(e.target.value)}>
+            <option value="">Todas</option>
+            {cats.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+      </div>
+      {shown.length === 0 ? <p>No hay productos con ese filtro.</p> : <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul>}
+    </>
+  );
+}
+
+export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
+  const p = catalog.items.find((x) => x.slug === slug);
+  const [variantId, setVariantId] = useState<string>(() => (p?.variants.find((v) => v.availability !== "agotado") ?? p?.variants[0])?.id ?? "");
+  const [msg, setMsg] = useState("");
+  const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
+  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
+  if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
+  const variant = p.variants.find((v) => v.id === variantId);
+  const soldOut = !variant || variant.availability === "agotado";
+  const onAdd = () => {
+    const r = add(p.area, p, variantId);
+    setMsg(r.ok ? "Añadido al carrito." : r.reason === "agotado" ? "Agotado: no se puede añadir." : "No se pudo añadir.");
+  };
+  return (
+    <article>
+      <Photo product={p} />
+      <h1>{p.name}</h1>
+      <p className="muted">{p.brand} · {p.category}</p>
+      <p>{p.description}</p>
+      <fieldset>
+        <legend>Opción</legend>
+        {p.variants.map((v) => (
+          <label key={v.id} className="variant">
+            <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => setVariantId(v.id)} />
+            {v.label} · {formatRD(v.price)} · <span className={`badge badge-${v.availability}`}>{AVAILABILITY_LABEL[v.availability]}</span>
+          </label>
+        ))}
+      </fieldset>
+      {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
+      <button className="buy" type="button" disabled={soldOut} onClick={onAdd}>
+        {soldOut ? "Agotado" : "Añadir al carrito"}
+      </button>
+      <p role="status">{msg}</p>
+    </article>
+  );
+}
+
+export function CartPage() {
+  const carts = useCarts();
+  const any = AREAS.some((a) => carts[a].length);
+  useHead("Carrito | Tienda", "Tus carritos por área.");
+  return (
+    <>
+      <h1>Carrito</h1>
+      {!any && <p>Tu carrito está vacío.</p>}
+      {AREAS.filter((a) => carts[a].length).map((a) => (
+        <section key={a} aria-labelledby={`h-${a}`} className="cart-group">
+          <h2 id={`h-${a}`}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
+          <ul>
+            {carts[a].map((l) => (
+              <li key={l.variantId}>
+                <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
+                <input aria-label={`Cantidad de ${l.name} ${l.label}`} type="number" min={0} max={99} value={l.qty}
+                  onChange={(e) => setCarts(setQty(carts, a, l.variantId, Number(e.target.value) || 0))} />
+              </li>
+            ))}
+          </ul>
+          <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(carts[a]))} <span className="muted">ITBIS incluido</span></p>
+          <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
+          <button type="button" onClick={() => setCarts(clearGroup(carts, a))}>Vaciar</button>
+        </section>
+      ))}
+    </>
+  );
+}
+
+export function QuotePage({ group }: { group: Area }) {
+  const lines = useCarts()[group];
+  const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [done, setDone] = useState("");
+  useHead(`Cotización ${AREA_LABEL[group]} | Tienda`, "Resumen de tu cotización.");
+  const send = async (e: FormEvent, channel: Channel) => {
+    e.preventDefault();
+    const er = validateCustomer(c);
+    setErrors(er);
+    if (Object.keys(er).length || !lines.length) return;
+    const r = await submitQuote(group, lines, c, channel);
+    setDone(r.orderNumber);
+  };
+  if (done) return <p role="status">Cotización {done} registrada. La vendedora te contactará. (Prueba: aún no se envía nada.)</p>;
+  if (!lines.length) return <p>No hay productos en este carrito. <Link to="/carrito">Volver al carrito</Link></p>;
+  return (
+    <>
+      <h1>Cotización · {AREA_LABEL[group]}</h1>
+      <p className="notice" role="note">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
+      <ul>
+        {lines.map((l) => <li key={l.variantId}>{l.name} · {l.label} × {l.qty} = {formatRD(l.price * l.qty)}</li>)}
+      </ul>
+      <p className="price">Total: {formatRD(groupTotal(lines))}</p>
+      <form noValidate onSubmit={(e) => e.preventDefault()}>
+        <label>Nombre
+          <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required />
+        </label>
+        {errors.name && <p role="alert" className="error">{errors.name}</p>}
+        <label>Teléfono
+          <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required />
+        </label>
+        {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
+        <label>Nota (opcional)
+          <textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} />
+        </label>
+        {errors.note && <p role="alert" className="error">{errors.note}</p>}
+        <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>
+        <button type="button" className="buy" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>
+      </form>
+    </>
+  );
+}
