@@ -110,6 +110,13 @@ jobs:
           $answer = Join-Path $env:PRUEBA_DIR 'respuesta.ini'
           [IO.File]::WriteAllText($answer, $ini, [Text.UnicodeEncoding]::new($false, $true, $true))
 
+          # Transcripción de PowerShell 5.1 (política de máquina) para ver la salida de los scripts que lanza el .exe.
+          $trDir = Join-Path $env:PRUEBA_DIR 'transcripts'
+          New-Item -ItemType Directory -Force -Path $trDir | Out-Null
+          $pol = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\PowerShell\Transcription'
+          New-Item -Path $pol -Force | Out-Null
+          Set-ItemProperty -Path $pol -Name EnableTranscripting -Value 1 -Type DWord
+          Set-ItemProperty -Path $pol -Name OutputDirectory -Value $trDir
           $sw = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process -FilePath $env:SETUP_PATH -ArgumentList @('/S', "/ANSWER=$answer") -PassThru
           # Cada 30 s se vigila el instalador. Si Install-FitStore.ps1 ya no corre pero el .exe sigue
@@ -162,6 +169,13 @@ jobs:
           Remove-Item -LiteralPath $answer -Force -ErrorAction SilentlyContinue
           Write-Host "Instalador terminó con código $code en $([int]$sw.Elapsed.TotalSeconds) s."
           if ($code -ne 0) {
+            Get-ChildItem -LiteralPath $trDir -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+              $t = Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
+              if ($t -match 'Install-FitStore|Configure-Network|Preflight') {
+                Write-Host "----- transcripción $($_.Name) (últimas 70 líneas)"
+                ($t -split "`r?`n") | Select-Object -Last 70 | ForEach-Object { Write-Host "  [tr] $_" }
+              }
+            }
             $r = Join-Path $env:PRUEBA_DIR 'diag.ini'
             $ver = (Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'instalador/VERSION') -Raw).Trim()
             [IO.File]::WriteAllText($r, $ini, [Text.UTF8Encoding]::new($false))
