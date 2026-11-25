@@ -110,7 +110,7 @@ export const sellableQty = (
   );
 
 const safeImage = (url: string | null) =>
-  url && /^(https?:\/\/|\/)[^\s]{1,990}$/i.test(url) && !url.startsWith("//")
+  url && /^(https?:\/\/[^\s\\]{1,990}|\/[^\s/\\][^\s\\]{0,989})$/i.test(url)
     ? url
     : null;
 

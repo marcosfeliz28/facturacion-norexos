@@ -497,3 +497,24 @@ describe("auditoría · 2 CORS con credenciales global", () => {
     delete process.env.PUBLIC_CATALOG_ORIGINS;
   });
 });
+
+describe("auditoría · 5 safeImage", () => {
+  it("rechaza barra invertida y // ; acepta rutas propias y http(s)", () => {
+    const img = (u: string) =>
+      toPublicItem(row({ imageUrl: u }), unsellable)!.imageUrl;
+    for (const bad of [
+      "/\\evil.test/a.png",
+      "/\\\\evil.test",
+      "https://x.test\\a",
+      "//evil.test/a",
+      "/",
+    ])
+      expect(img(bad), bad).toBeNull();
+    for (const ok of [
+      "/img/a.jpg",
+      "https://x.test/a.jpg?x=1",
+      "http://x.test/a.png",
+    ])
+      expect(img(ok), ok).toBe(ok);
+  });
+});
