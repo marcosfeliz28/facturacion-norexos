@@ -112,7 +112,27 @@ jobs:
 
           $sw = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process -FilePath $env:SETUP_PATH -ArgumentList @('/S', "/ANSWER=$answer") -PassThru
-          $done = $p.WaitForExit(25 * 60 * 1000)
+          # Diagnóstico cada 90 s mientras corre (la cuota de artefactos impide subir logs):
+          # procesos hijos, últimas líneas de los logs y archivos más recientes.
+          $limite = (Get-Date).AddMinutes(25)
+          $done = $false
+          while ((Get-Date) -lt $limite) {
+            if ($p.WaitForExit(90000)) { $done = $true; break }
+            Write-Host "=== DIAG $([int]$sw.Elapsed.TotalSeconds) s ==="
+            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
+              Where-Object { $_.Name -match 'Norexos|FitStore|powershell|pwsh|msiexec|vc_redist|VC_redist|initdb|pg_ctl|postgres|node|WinSW|sc\.exe|icacls|certutil|netsh|schtasks|cmd' -and $_.ProcessId -ne $PID } |
+              ForEach-Object { $c = [string]$_.CommandLine; if ($c.Length -gt 220) { $c = $c.Substring(0, 220) }; Write-Host "  proc $($_.ProcessId) <- $($_.ParentProcessId) $($_.Name) $c" }
+            if (Test-Path -LiteralPath $env:DATA_DIR) {
+              Get-ChildItem -LiteralPath $env:DATA_DIR -Recurse -File -ErrorAction SilentlyContinue |
+                Sort-Object LastWriteTime -Descending | Select-Object -First 6 |
+                ForEach-Object { Write-Host "  archivo $($_.LastWriteTime.ToString('HH:mm:ss')) $($_.FullName) $($_.Length)" }
+              Get-ChildItem -LiteralPath "$env:DATA_DIR\logs" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+                Write-Host "  --- $($_.FullName) (últimas 12 líneas)"
+                Get-Content -LiteralPath $_.FullName -Tail 12 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    $_" }
+              }
+            } else { Write-Host "  (aún no existe $env:DATA_DIR)" }
+            Get-Service FitStore* -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  servicio $($_.Name) $($_.Status)" }
+          }
           if (-not $done) {
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $answer -Force -ErrorAction SilentlyContinue
