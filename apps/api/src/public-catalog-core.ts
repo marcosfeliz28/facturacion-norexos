@@ -203,6 +203,10 @@ export const etagOf = (body: string) =>
   createHash("sha256").update(body).digest("base64url").slice(0, 27) +
   '"';
 
+/** If-None-Match: lista de etags, ignorando el prefijo débil W/ (nginx gzip). */
+export const etagMatches = (header: string | undefined, etag: string) =>
+  (header ?? "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
+
 /** Caché en memoria de un solo valor con vencimiento. */
 export class TtlCache<T> {
   private value?: { at: number; data: T };

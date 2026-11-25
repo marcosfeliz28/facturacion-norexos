@@ -13,6 +13,7 @@ import {
   TtlCache,
   availabilityOf,
   cleanQuery,
+  etagMatches,
   etagOf,
   filterItems,
   parseOrigins,
@@ -395,6 +396,9 @@ describe("catálogo público · HTTP real con base simulada", () => {
       (await fetch(base, { headers: { "if-none-match": etag } })).status,
     ).toBe(304);
     expect(
+      (await fetch(base, { headers: { "if-none-match": "W/" + etag } })).status,
+    ).toBe(304);
+    expect(
       (
         await fetch(base, { headers: { origin: "https://evil.test" } })
       ).headers.get("access-control-allow-origin"),
@@ -496,6 +500,17 @@ describe("auditoría · 2 CORS con credenciales global", () => {
     expect(nf.headers.get("access-control-allow-credentials")).toBeNull();
     await app.close();
     delete process.env.PUBLIC_CATALOG_ORIGINS;
+  });
+});
+
+describe("auditoría · 8 ETag débil", () => {
+  it("etagMatches ignora W/ y acepta listas", () => {
+    const e = etagOf("x");
+    expect(etagMatches(e, e)).toBe(true);
+    expect(etagMatches("W/" + e, e)).toBe(true);
+    expect(etagMatches('"otro", W/' + e, e)).toBe(true);
+    expect(etagMatches('"otro"', e)).toBe(false);
+    expect(etagMatches(undefined, e)).toBe(false);
   });
 });
 

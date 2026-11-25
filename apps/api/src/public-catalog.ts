@@ -23,6 +23,7 @@ import {
   PUBLIC_PRODUCT_SELECT,
   cleanQuery,
   TtlCache,
+  etagMatches,
   etagOf,
   filterItems,
   isPublicArea,
@@ -114,7 +115,8 @@ export class PublicCatalogController {
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader("Cache-Control", CACHE_CONTROL);
     res.setHeader("ETag", etag);
-    if (req.headers["if-none-match"] === etag) return res.status(304).end();
+    if (etagMatches(req.headers["if-none-match"], etag))
+      return res.status(304).end();
     res.setHeader("Content-Type", "application/json; charset=utf-8");
     return res.status(200).send(text);
   }
