@@ -96,11 +96,11 @@ Function .onInit
   Pop $0
   StrCpy $InstallerMutex $9
   ${If} $InstallerMutex == 0
-    MessageBox MB_ICONSTOP "Windows no pudo crear el bloqueo exclusivo del instalador de Norexos. No se modificó la aplicación."
+    MessageBox MB_ICONSTOP "Windows no pudo crear el bloqueo exclusivo del instalador de Norexos. No se modificó la aplicación." /SD IDOK
     SetErrorLevel 3
     Abort
   ${ElseIf} $0 == 183
-    MessageBox MB_ICONSTOP "Ya hay otra instalación, actualización o desinstalación de Norexos en curso. Espera a que termine antes de volver a intentarlo."
+    MessageBox MB_ICONSTOP "Ya hay otra instalación, actualización o desinstalación de Norexos en curso. Espera a que termine antes de volver a intentarlo." /SD IDOK
     SetErrorLevel 3
     Abort
   ${EndIf}
@@ -126,11 +126,11 @@ Function .onInit
     StrCpy $1 ""
   ${EndIf}
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Norexos requiere Windows de 64 bits."
+    MessageBox MB_ICONSTOP "Norexos requiere Windows de 64 bits." /SD IDOK
     Abort
   ${EndIf}
   ${IfNot} ${AtLeastWin10}
-    MessageBox MB_ICONSTOP "Norexos requiere Windows 10 o Windows 11. Se recomienda Windows 11."
+    MessageBox MB_ICONSTOP "Norexos requiere Windows 10 o Windows 11. Se recomienda Windows 11." /SD IDOK
     Abort
   ${EndIf}
   StrCpy $UpdateMode "nuevo"
@@ -276,7 +276,7 @@ Section "Norexos" SecMain
     nsExec::ExecToLog '"$PowerShellExe" -NoProfile -ExecutionPolicy Bypass -File "$PLUGINSDIR\Preflight-FitStore.ps1" -ExistingInstallDir "$INSTDIR" -ExpectedPostgresMajor "${POSTGRES_MAJOR}" -InstallerSession "$InstallerSession"'
     Pop $0
     ${If} $0 != 0
-    MessageBox MB_ICONSTOP "No se pudo completar la preparación de la actualización. Se intentará recuperar la instalación anterior si existe una transacción válida de esta ejecución. Revisa el registro de FitStore."
+    MessageBox MB_ICONSTOP "No se pudo completar la preparación de la actualización. Se intentará recuperar la instalación anterior si existe una transacción válida de esta ejecución. Revisa el registro de FitStore." /SD IDOK
       SetErrorLevel 1
       Abort
     ${EndIf}
@@ -293,7 +293,7 @@ Section "Norexos" SecMain
   Pop $1
   Pop $2
   ${If} $1 != 0
-    MessageBox MB_ICONSTOP "No se pudo proteger el archivo temporal de credenciales. La instalación se canceló."
+    MessageBox MB_ICONSTOP "No se pudo proteger el archivo temporal de credenciales. La instalación se canceló." /SD IDOK
     Delete $AnswerFile
     SetErrorLevel 1
     Abort
@@ -315,11 +315,11 @@ Section "Norexos" SecMain
   ${If} $0 != 0
     Call TryRollbackUpdate
     ${If} $RollbackResult == "correcto"
-      MessageBox MB_ICONSTOP "La actualización no terminó. Se restauró y verificó automáticamente la versión anterior. Revisa: $ProgramDataDir\FitStore POS\logs\instalador.log"
+      MessageBox MB_ICONSTOP "La actualización no terminó. Se restauró y verificó automáticamente la versión anterior. Revisa: $ProgramDataDir\FitStore POS\logs\instalador.log" /SD IDOK
     ${ElseIf} $UpdateMode == "actualizar"
-      MessageBox MB_ICONSTOP "La actualización no terminó y el rollback automático necesita revisión. No continúes usando la aplicación hasta revisar: $ProgramDataDir\FitStore POS\logs\instalador.log"
+      MessageBox MB_ICONSTOP "La actualización no terminó y el rollback automático necesita revisión. No continúes usando la aplicación hasta revisar: $ProgramDataDir\FitStore POS\logs\instalador.log" /SD IDOK
     ${Else}
-      MessageBox MB_ICONSTOP "La configuración de Norexos no terminó. Los datos existentes no se borraron. Revisa: $ProgramDataDir\FitStore POS\logs\instalador.log"
+      MessageBox MB_ICONSTOP "La configuración de Norexos no terminó. Los datos existentes no se borraron. Revisa: $ProgramDataDir\FitStore POS\logs\instalador.log" /SD IDOK
     ${EndIf}
     SetErrorLevel 1
     Abort
@@ -344,11 +344,11 @@ Function un.onInit
   Pop $0
   StrCpy $InstallerMutex $9
   ${If} $InstallerMutex == 0
-    MessageBox MB_ICONSTOP "Windows no pudo crear el bloqueo exclusivo del desinstalador. No se modificó FitStore POS."
+    MessageBox MB_ICONSTOP "Windows no pudo crear el bloqueo exclusivo del desinstalador. No se modificó FitStore POS." /SD IDOK
     SetErrorLevel 3
     Abort
   ${ElseIf} $0 == 183
-    MessageBox MB_ICONSTOP "Ya hay otra instalación, actualización o desinstalación de FitStore POS en curso. Espera a que termine antes de volver a intentarlo."
+    MessageBox MB_ICONSTOP "Ya hay otra instalación, actualización o desinstalación de FitStore POS en curso. Espera a que termine antes de volver a intentarlo." /SD IDOK
     SetErrorLevel 3
     Abort
   ${EndIf}
@@ -362,7 +362,7 @@ FunctionEnd
 
 Section "Uninstall"
   ${If} $INSTDIR != "$PROGRAMFILES64\FitStore POS"
-    MessageBox MB_ICONSTOP "La ruta de instalación no pasó la comprobación de seguridad. No se eliminó nada."
+    MessageBox MB_ICONSTOP "La ruta de instalación no pasó la comprobación de seguridad. No se eliminó nada." /SD IDOK
     SetErrorLevel 1
     Abort
   ${EndIf}
@@ -377,7 +377,7 @@ KeepData:
   ${EndIf}
   Pop $0
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "La desinstalación segura no terminó. No se eliminaron los archivos del programa."
+    MessageBox MB_ICONSTOP "La desinstalación segura no terminó. No se eliminaron los archivos del programa." /SD IDOK
     SetErrorLevel 1
     Abort
   ${EndIf}
