@@ -112,26 +112,44 @@ jobs:
 
           $sw = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process -FilePath $env:SETUP_PATH -ArgumentList @('/S', "/ANSWER=$answer") -PassThru
-          # Diagnóstico cada 90 s mientras corre (la cuota de artefactos impide subir logs):
-          # procesos hijos, últimas líneas de los logs y archivos más recientes.
+          # Cada 30 s se vigila el instalador. Si Install-FitStore.ps1 ya no corre pero el .exe sigue
+          # vivo (hay un MessageBox sin /SD esperando en un escritorio invisible tras un fallo), se
+          # mata el .exe y se repite Install-FitStore.ps1 a mano para ver su error literal.
           $limite = (Get-Date).AddMinutes(25)
           $done = $false
+          $sinPs = 0
+          $ciclo = 0
           while ((Get-Date) -lt $limite) {
-            if ($p.WaitForExit(90000)) { $done = $true; break }
-            Write-Host "=== DIAG $([int]$sw.Elapsed.TotalSeconds) s ==="
-            Get-CimInstance Win32_Process -ErrorAction SilentlyContinue |
-              Where-Object { $_.Name -match 'Norexos|FitStore|powershell|pwsh|msiexec|vc_redist|VC_redist|initdb|pg_ctl|postgres|node|WinSW|sc\.exe|icacls|certutil|netsh|schtasks|cmd' -and $_.ProcessId -ne $PID } |
-              ForEach-Object { $c = [string]$_.CommandLine; if ($c.Length -gt 220) { $c = $c.Substring(0, 220) }; Write-Host "  proc $($_.ProcessId) <- $($_.ParentProcessId) $($_.Name) $c" }
-            if (Test-Path -LiteralPath $env:DATA_DIR) {
-              Get-ChildItem -LiteralPath $env:DATA_DIR -Recurse -File -ErrorAction SilentlyContinue |
-                Sort-Object LastWriteTime -Descending | Select-Object -First 6 |
-                ForEach-Object { Write-Host "  archivo $($_.LastWriteTime.ToString('HH:mm:ss')) $($_.FullName) $($_.Length)" }
+            if ($p.WaitForExit(30000)) { $done = $true; break }
+            $ciclo++
+            $psVivo = @(Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
+              Where-Object { $_.CommandLine -match 'Install-FitStore|Preflight-FitStore|Backup-FitStore|Configure-Network' }).Count
+            if ($psVivo -eq 0 -and (Test-Path -LiteralPath "$env:DATA_DIR\state.json")) { $sinPs++ } else { $sinPs = 0 }
+            if ($ciclo % 6 -eq 0) {
+              Write-Host "=== DIAG $([int]$sw.Elapsed.TotalSeconds) s (scripts PowerShell vivos: $psVivo, ciclos sin script: $sinPs) ==="
+              Get-Service FitStore* -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  servicio $($_.Name) $($_.Status)" }
+            }
+            if ($sinPs -ge 3) {
+              Write-Host "=== El instalador sigue vivo pero Install-FitStore.ps1 ya terminó: se asume MessageBox de error sin /SD ==="
+              Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+              $r = Join-Path $env:PRUEBA_DIR 'diag.ini'
+              $ver = (Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'instalador/VERSION') -Raw).Trim()
+              [IO.File]::WriteAllText($r, $ini, [Text.UTF8Encoding]::new($false))
+              Write-Host "=== Repitiendo Install-FitStore.ps1 a mano (modo reanudar) ==="
+              $ErrorActionPreference = 'Continue'
+              & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:INSTALL_DIR\scripts\Install-FitStore.ps1" -InstallDir $env:INSTALL_DIR -RespuestaPath $r -Version $ver 2>&1 | ForEach-Object { Write-Host "  [ps] $_" }
+              Write-Host "=== Install-FitStore.ps1 manual terminó con código $LASTEXITCODE ==="
+              Remove-Item -LiteralPath $r -Force -ErrorAction SilentlyContinue
+              $ErrorActionPreference = 'Stop'
               Get-ChildItem -LiteralPath "$env:DATA_DIR\logs" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
-                Write-Host "  --- $($_.FullName) (últimas 12 líneas)"
-                Get-Content -LiteralPath $_.FullName -Tail 12 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    $_" }
+                Write-Host "  --- $($_.FullName) (últimas 60 líneas)"
+                Get-Content -LiteralPath $_.FullName -Tail 60 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "    $_" }
               }
-            } else { Write-Host "  (aún no existe $env:DATA_DIR)" }
-            Get-Service FitStore* -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  servicio $($_.Name) $($_.Status)" }
+              Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 2; StartTime = (Get-Date).AddMinutes(-40) } -MaxEvents 8 -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "  [evento] $($_.ProviderName): $(($_.Message -split "`n")[0])" }
+              Remove-Item -LiteralPath $answer -Force -ErrorAction SilentlyContinue
+              throw 'El instalador exe quedó colgado tras un fallo de Install-FitStore.ps1 (ver bloque [ps] arriba).'
+            }
           }
           if (-not $done) {
             Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
