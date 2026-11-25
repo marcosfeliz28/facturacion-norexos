@@ -555,3 +555,41 @@ describe("auditoría · 6 slugs", () => {
     expect(out.every((i) => i.id)).toBe(true);
   });
 });
+
+describe("auditoría · 9 tope de tiempo y valor anterior", () => {
+  it("falla de la base: sirve el valor anterior y reintenta pronto", async () => {
+    let t = 0,
+      fail = false,
+      calls = 0;
+    const c = new TtlCache<string>(45_000, () => t, 1_000, 10_000);
+    const load = async () => {
+      calls++;
+      if (fail) throw new Error("prisma secreto");
+      return "v" + calls;
+    };
+    expect(await c.get(load)).toBe("v1");
+    fail = true;
+    t = 46_000;
+    expect(await c.get(load)).toBe("v1"); // stale, sin lanzar
+    t = 50_000;
+    expect(await c.get(load)).toBe("v1"); // aún en espera de reintento
+    expect(calls).toBe(2);
+    t = 57_000;
+    fail = false;
+    expect(await c.get(load)).toBe("v3"); // reintento a los 10 s
+  });
+  it("sin valor anterior el error sube; una carga colgada se corta", async () => {
+    const c = new TtlCache<number>(45_000, Date.now, 30, 10_000);
+    const t0 = Date.now();
+    await expect(c.get(() => new Promise<number>(() => {}))).rejects.toThrow(
+      /tiempo/,
+    );
+    expect(Date.now() - t0).toBeLessThan(1_000);
+    await expect(c.get(async () => 7)).resolves.toBe(7);
+    // ya con valor, una carga colgada devuelve el anterior
+    const c2 = new TtlCache<number>(1, Date.now, 30, 10_000);
+    await c2.get(async () => 1);
+    await new Promise((r) => setTimeout(r, 5));
+    await expect(c2.get(() => new Promise<number>(() => {}))).resolves.toBe(1);
+  });
+});

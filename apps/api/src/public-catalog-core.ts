@@ -207,27 +207,51 @@ export const etagOf = (body: string) =>
 export const etagMatches = (header: string | undefined, etag: string) =>
   (header ?? "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
 
-/** Caché en memoria de un solo valor con vencimiento. */
+/**
+ * Caché en memoria de un solo valor con vencimiento. La carga tiene tope de
+ * tiempo; si falla o se pasa, se sirve el valor anterior (stale) y se reintenta
+ * en `retryMs`. Sin valor anterior, el error sube.
+ */
 export class TtlCache<T> {
   private value?: { at: number; data: T };
   private pending?: Promise<T>;
   constructor(
     private readonly ttlMs: number,
     private readonly now: () => number = Date.now,
+    private readonly timeoutMs = 8_000,
+    private readonly retryMs = 10_000,
   ) {}
   async get(load: () => Promise<T>): Promise<T> {
     if (this.value && this.now() - this.value.at < this.ttlMs)
       return this.value.data;
     // Una sola carga a la vez: un golpe de visitas no multiplica consultas.
-    this.pending ??= load()
+    this.pending ??= this.withTimeout(load())
       .then((data) => {
         this.value = { at: this.now(), data };
         return data;
+      })
+      .catch((e) => {
+        if (!this.value) throw e;
+        this.value.at =
+          this.now() - this.ttlMs + Math.min(this.retryMs, this.ttlMs);
+        return this.value.data;
       })
       .finally(() => {
         this.pending = undefined;
       });
     return this.pending;
+  }
+  private withTimeout(p: Promise<T>) {
+    let timer: ReturnType<typeof setTimeout>;
+    return Promise.race([
+      p,
+      new Promise<never>((_, rej) => {
+        timer = setTimeout(
+          () => rej(new Error("tiempo de carga agotado")),
+          this.timeoutMs,
+        );
+      }),
+    ]).finally(() => clearTimeout(timer));
   }
 }
 
