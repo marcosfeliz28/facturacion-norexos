@@ -155,7 +155,7 @@ async function main() {
     }
     if (input.mode === "bootstrap")
       await tx.settings.upsert({
-        where: { id: "main" },
+        where: { tenantId_id: { tenantId: TENANT_ID, id: "main" } },
         create: {
           id: "main",
           data: {
@@ -183,7 +183,7 @@ async function main() {
     if (input.mode === "bootstrap")
       for (const [index, name] of categories.entries())
         await tx.category.upsert({
-          where: { name },
+          where: { tenantId_name: { tenantId: TENANT_ID, name } },
           create: {
             name,
             requiresLot: index === 0 || index === 4,
@@ -207,13 +207,13 @@ async function main() {
         "Otros",
       ])
         await tx.expenseCategory.upsert({
-          where: { name },
+          where: { tenantId_name: { tenantId: TENANT_ID, name } },
           create: { name, monthlyBudget: 0 },
           update: {},
         });
   });
   const verified = await db.user.findUnique({
-    where: { email },
+    where: { tenantId_email: { tenantId: TENANT_ID, email } },
     include: { role: true },
   });
   if (
