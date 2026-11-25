@@ -169,12 +169,20 @@ jobs:
           "SHA-256 de ${name}: $hash"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        id: subir-exe
         if: steps.exe.outcome == 'success'
+        # El instalador ya compiló y se validó; si la cuota de artefactos de GitHub
+        # está llena, se avisa pero no se tumba el CI (pasó el 25-nov).
+        continue-on-error: true
         with:
           name: Nexora-POS-Setup-${{ steps.exe.outputs.version }}
           path: |
             instalador/dist/Nexora-POS-Setup-${{ steps.exe.outputs.version }}.exe
             instalador/dist/Nexora-POS-Setup-${{ steps.exe.outputs.version }}.exe.sha256.txt
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 3
           compression-level: 0
+      - name: Avisar si no se pudo subir el instalador
+        if: steps.subir-exe.outcome == 'failure'
+        shell: pwsh
+        run: Write-Output '::warning::El instalador compiló pero no se subió como artefacto (¿cuota de almacenamiento llena?). Borra artefactos viejos en Actions.'
