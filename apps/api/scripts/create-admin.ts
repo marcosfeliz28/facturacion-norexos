@@ -5,6 +5,7 @@ import { z } from "zod";
 import { permissions, categories } from "@fitstore/shared";
 config({ path: "../../.env", quiet: true });
 const db = new PrismaClient();
+const TENANT_ID = "00000000-0000-0000-0000-000000000001";
 async function main() {
   const input = z
     .object({
@@ -30,11 +31,13 @@ async function main() {
     if (input.mode === "bootstrap")
       for (const [name, grants] of Object.entries(permissions))
         await tx.role.upsert({
-          where: { name },
-          create: { name, permissions: grants },
+          where: { tenantId_name: { tenantId: TENANT_ID, name } },
+          create: { tenantId: TENANT_ID, name, permissions: grants },
           update: {},
         });
-    const role = await tx.role.findUnique({ where: { name: "admin" } });
+    const role = await tx.role.findUnique({
+      where: { tenantId_name: { tenantId: TENANT_ID, name: "admin" } },
+    });
     if (!role) throw new Error("No existe el rol administrador.");
     const matches = await tx.user.findMany({
       where: { email: { equals: email, mode: "insensitive" } },
