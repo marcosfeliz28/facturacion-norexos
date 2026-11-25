@@ -383,7 +383,22 @@ jobs:
           if ($dumpsDespues.Count -lt $antes -or $dumpsDespues.Count -eq 0) { $fallos += "respaldos antes=$antes después=$($dumpsDespues.Count)" }
           if (-not (Test-Path -LiteralPath "$env:DATA_DIR\PostgreSQL\data\PG_VERSION")) { $fallos += 'se borró la base de datos' }
           if (-not (Test-Path -LiteralPath "$env:DATA_DIR\state.json")) { $fallos += 'se borró state.json' }
-          if ($fallos.Count -gt 0) { throw ($fallos -join ' | ') }
+          if ($fallos.Count -gt 0) {
+            Write-Host '=== DIAG desinstalación ==='
+            Get-Service FitStore* -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  servicio $($_.Name) $($_.Status)" }
+            & "$env:SystemRoot\System32\sc.exe" queryex FitStorePostgreSQL 2>&1 | ForEach-Object { Write-Host "  [sc] $_" }
+            Get-ChildItem -LiteralPath $env:INSTALL_DIR -Recurse -File -Force -ErrorAction SilentlyContinue | Select-Object -First 15 | ForEach-Object { Write-Host "  [resto] $($_.FullName)" }
+            Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$env:INSTALL_DIR*" } | ForEach-Object { Write-Host "  [proc] $($_.Id) $($_.Path)" }
+            Get-ChildItem -LiteralPath "$env:PRUEBA_DIR\transcripts" -Recurse -File -ErrorAction SilentlyContinue | ForEach-Object {
+              $t = Get-Content -LiteralPath $_.FullName -Raw -ErrorAction SilentlyContinue
+              if ($t -match 'Uninstall-FitStore') {
+                Write-Host "----- transcripción $($_.Name) (últimas 60 líneas)"
+                ($t -split "`r?`n") | Select-Object -Last 60 | ForEach-Object { Write-Host "  [tr] $_" }
+              }
+            }
+            Get-Content -LiteralPath "$env:DATA_DIR\logs\instalador.log" -Tail 25 -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "  [log] $_" }
+            throw ($fallos -join ' | ')
+          }
           "detalle: servicios, tarea y firewall retirados; datos y $($dumpsDespues.Count) .dump conservados (antes $antes)" | Out-File -FilePath "$env:PRUEBA_DIR\detalle-desinstalar.txt" -Encoding utf8
 
       - name: Recoger logs y resumen
