@@ -212,3 +212,8 @@ Cloudflare (cuenta 875b3a7f…): `norexos.net` registrable a US$11,86/año (`.co
   - **Qué falta saber (no se inventa):** (a) qué es exactamente «servicio amarrado» (no aparece definido en el repositorio); (b) el monto que se le debe de octubre; (c) la tarifa o regla para calcular el monto del mes; (d) si «cada 30 días» corre desde el pago de fin de noviembre o desde otra fecha; (e) si el contador lo ve solo ella o también la gerencia.
   - **Lo que ya existe:** el módulo GV paga un incentivo por pago de curso a quien cobra cada pago (`apps/api/src/gv-incentives.ts`, `docs/sistema/GV.md`). Verificado en el sistema el 14-nov (solo lectura): `GET /gv/incentives` devuelve **0 filas en 2026-10 y en 2026-11**, así que ese incentivo **no existe hoy como dato**; el monto de «servicio amarrado» no se puede sacar del sistema.
   - **Toca dinero:** sí. Cuando se construya va como los demás cambios de dinero: confirmación de la dueña, verificación ×3 y revisión de dinero. Nunca se paga ni se registra un pago desde el sistema sin su orden.
+
+## 25-nov-2026 (madrugada UTC): despliegues
+- **Tienda** `e4eb9d9f` (PIN sin bloqueo, reportes exactos, devoluciones netas, CI): API live 01:12 UTC, web live 02:32 UTC. Condiciones: 3 CI verdes en el SHA exacto (run 45510649706), 0 cajas de tienda y GV abiertas, última venta 21:38 UTC. Verificado: /api/health ok, web 200, logs de error vacíos.
+- **Producto** `fd65a54f` (licencia v3 con límites, respaldo externo con alerta 48 h, huella contra clonación, registro de licencias): API live 02:17 UTC, web en despliegue 02:38 UTC. CI verde en el SHA exacto (run 45510701651).
+- R9-caja-2 era una carrera de la prueba (select() un frame después del aviso), no de la caja; corregida esperando la selección.
