@@ -28,6 +28,7 @@ import {
   isPublicArea,
   parseOrigins,
   toPublicItem,
+  uniqueSlugs,
   type PublicItem,
 } from "./public-catalog-core";
 
@@ -91,9 +92,11 @@ export class PublicCatalogController {
       ) => Number(expiredQty(lots, category));
       return {
         updatedAt: new Date().toISOString(),
-        items: rows
-          .map((r) => toPublicItem(r as any, unsellable))
-          .filter((i): i is PublicItem => !!i),
+        items: uniqueSlugs(
+          rows
+            .map((r) => toPublicItem(r as any, unsellable))
+            .filter((i): i is PublicItem => !!i),
+        ),
       };
     });
   }

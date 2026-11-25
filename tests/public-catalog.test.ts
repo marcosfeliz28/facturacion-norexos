@@ -18,6 +18,7 @@ import {
   parseOrigins,
   slugOf,
   toPublicItem,
+  uniqueSlugs,
   type PublicProductRow,
 } from "../apps/api/src/public-catalog-core";
 
@@ -516,5 +517,26 @@ describe("auditoría · 5 safeImage", () => {
       "http://x.test/a.png",
     ])
       expect(img(ok), ok).toBe(ok);
+  });
+});
+
+describe("auditoría · 6 slugs", () => {
+  const mkItem = (id: string, name: string, sku: string) =>
+    toPublicItem(row({ id, name, sku }), unsellable)!;
+  it("nombre solo con símbolos: nunca vacío; duplicados con sufijo del id", () => {
+    const out = uniqueSlugs([
+      mkItem("cabc123456", "★★★", "!!"),
+      mkItem("cabc999999", "***", "??"),
+      mkItem("cx00000001", "Whey", "W1"),
+      mkItem("cx00000002", "Whey", "W1"),
+      mkItem("cx00000003", "Único", "U1"),
+    ]);
+    const slugs = out.map((i) => i.slug);
+    expect(slugs.every((s) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s))).toBe(true);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(slugs[0]).toBe("producto-123456");
+    expect(slugs[2]).toBe("whey-w1-000001");
+    expect(slugs[4]).toBe("unico-u1");
+    expect(out.every((i) => i.id)).toBe(true);
   });
 });

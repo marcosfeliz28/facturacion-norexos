@@ -147,7 +147,7 @@ export function toPublicItem(
   if (!variants.length) return null;
   return {
     id: p.id,
-    slug: slugOf(p.name, p.sku),
+    slug: slugOf(p.name, p.sku) || "producto",
     name: p.name,
     brand: p.brand,
     description: p.description.slice(0, 1000),
@@ -157,6 +157,22 @@ export function toPublicItem(
     variants,
   };
 }
+
+/** Slug repetido o genérico: todos los que chocan llevan el sufijo del id. */
+export const uniqueSlugs = (items: PublicItem[]): PublicItem[] => {
+  const count = new Map<string, number>();
+  for (const i of items) count.set(i.slug, (count.get(i.slug) ?? 0) + 1);
+  return items.map((i) =>
+    i.slug === "producto" || (count.get(i.slug) ?? 0) > 1
+      ? {
+          ...i,
+          slug: `${i.slug}-${fold(i.id)
+            .replace(/[^a-z0-9]/g, "")
+            .slice(-6)}`,
+        }
+      : i,
+  );
+};
 
 export const filterItems = (
   items: PublicItem[],
