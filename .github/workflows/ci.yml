@@ -84,6 +84,7 @@ jobs:
         continue-on-error: true
         with:
           name: fitstore-test-evidence
+          retention-days: 2
           path: |
             playwright-report
             test-results
@@ -147,6 +148,7 @@ jobs:
         if: failure()
         with:
           name: verify-product-evidence
+          retention-days: 2
           path: |
             playwright-report/product
             test-results
@@ -212,7 +214,7 @@ jobs:
       # instalador/README.md, «Compilado en CI y firma de código».
       - name: Instalar NSIS si falta (Chocolatey del runner)
         id: nsis
-        if: github.event_name == 'push' && (github.ref == 'refs/heads/nexora-cloud' || startsWith(github.ref, 'refs/heads/claude-pc/') || startsWith(github.ref, 'refs/heads/chatgpt-'))
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/nexora-cloud' || github.ref == 'refs/heads/producto-nexora' || startsWith(github.ref, 'refs/heads/claude-pc/') || startsWith(github.ref, 'refs/heads/chatgpt-'))
         shell: pwsh
         run: |
           $nsis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1

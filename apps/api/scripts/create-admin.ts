@@ -5,6 +5,7 @@ import { z } from "zod";
 import { permissions, categories } from "@fitstore/shared";
 config({ path: "../../.env", quiet: true });
 const db = new PrismaClient();
+const TENANT_ID = "00000000-0000-0000-0000-000000000001";
 async function main() {
   const input = z
     .object({
@@ -30,14 +31,16 @@ async function main() {
     if (input.mode === "bootstrap")
       for (const [name, grants] of Object.entries(permissions))
         await tx.role.upsert({
-          where: { name },
-          create: { name, permissions: grants },
+          where: { tenantId_name: { tenantId: TENANT_ID, name } },
+          create: { tenantId: TENANT_ID, name, permissions: grants },
           update: {},
         });
-    const role = await tx.role.findUnique({ where: { name: "admin" } });
+    const role = await tx.role.findUnique({
+      where: { tenantId_name: { tenantId: TENANT_ID, name: "admin" } },
+    });
     if (!role) throw new Error("No existe el rol administrador.");
     const matches = await tx.user.findMany({
-      where: { email: { equals: email, mode: "insensitive" } },
+      where: { tenantId: TENANT_ID, email: { equals: email, mode: "insensitive" } },
       take: 2,
     });
     if (matches.length > 1)
@@ -121,7 +124,7 @@ async function main() {
     } else {
       if (input.mode === "repair")
         throw new Error("No existe una cuenta propietaria con ese correo.");
-      if ((await tx.user.count()) > 0)
+      if ((await tx.user.count({ where: { tenantId: TENANT_ID } })) > 0)
         throw new Error(
           "La base ya contiene usuarios y no se puede crear otro propietario.",
         );
@@ -152,7 +155,7 @@ async function main() {
     }
     if (input.mode === "bootstrap")
       await tx.settings.upsert({
-        where: { id: "main" },
+        where: { tenantId_id: { tenantId: TENANT_ID, id: "main" } },
         create: {
           id: "main",
           data: {
@@ -180,7 +183,7 @@ async function main() {
     if (input.mode === "bootstrap")
       for (const [index, name] of categories.entries())
         await tx.category.upsert({
-          where: { name },
+          where: { tenantId_name: { tenantId: TENANT_ID, name } },
           create: {
             name,
             requiresLot: index === 0 || index === 4,
@@ -204,13 +207,13 @@ async function main() {
         "Otros",
       ])
         await tx.expenseCategory.upsert({
-          where: { name },
+          where: { tenantId_name: { tenantId: TENANT_ID, name } },
           create: { name, monthlyBudget: 0 },
           update: {},
         });
   });
   const verified = await db.user.findUnique({
-    where: { email },
+    where: { tenantId_email: { tenantId: TENANT_ID, email } },
     include: { role: true },
   });
   if (
