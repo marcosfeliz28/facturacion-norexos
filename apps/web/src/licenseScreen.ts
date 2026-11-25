@@ -218,3 +218,16 @@ export function identityCopyText(identity: unknown): string {
     `Código del equipo: ${text("deviceHash")}`,
   ].join("\n");
 }
+
+/** Avisos de /local-license/usage: respaldo atrasado y licencia copiada de otra PC. */
+export function usageNotices(usage: unknown): string[] {
+  const data = isRecord(usage) ? usage : {};
+  const notices: string[] = [];
+  if (data.backupAlert === true)
+    notices.push("Hace más de 48 horas que no hay copia de respaldo externa.");
+  if (data.fingerprintMismatch === true)
+    notices.push(
+      "Esta licencia parece copiada de otra PC: no se pueden dar de alta productos/usuarios/cajas nuevas; las ventas siguen.",
+    );
+  return notices;
+}

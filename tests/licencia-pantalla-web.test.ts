@@ -5,6 +5,7 @@ import {
   identityCopyText,
   licenseView,
   limitText,
+  usageNotices,
 } from "../apps/web/src/licenseScreen";
 
 const active = {
@@ -175,5 +176,20 @@ describe("pantalla Licencia · activación y datos del equipo", () => {
       "Código de instalación: inst-1\nCódigo de la empresa: tenant-1\nCódigo del equipo: abc123",
     );
     expect(identityCopyText(undefined)).toMatch(/Código del equipo: $/);
+  });
+});
+
+describe("pantalla Licencia · avisos de uso", () => {
+  it("sin alertas no muestra nada, ni con datos raros", () => {
+    expect(usageNotices({ backupAlert: false, fingerprintMismatch: false })).toEqual([]);
+    expect(usageNotices(undefined)).toEqual([]);
+    expect(usageNotices("x")).toEqual([]);
+  });
+  it("respaldo atrasado y licencia copiada muestran su aviso", () => {
+    const both = usageNotices({ backupAlert: true, fingerprintMismatch: true });
+    expect(both).toHaveLength(2);
+    expect(both[0]).toContain("48 horas");
+    expect(both[1]).toContain("copiada de otra PC");
+    expect(usageNotices({ backupAlert: true })).toHaveLength(1);
   });
 });
