@@ -199,8 +199,8 @@ if ($trustedProfiles.Count -eq 0) {
   Write-FitStoreLog -InstallDir $paths.Install -Level "AVISO" -Message "No hay una conexión activa marcada como Privada o Dominio. La instalación local sigue siendo válida; otros equipos no podrán entrar hasta corregir el perfil de red."
 }
 
-$webService = Get-Service -Name $script:WebService -ErrorAction SilentlyContinue
-if ($mustIssue -and $null -ne $webService -and $webService.Status -eq "Running") {
+$webServiceObj = Get-Service -Name $script:WebService -ErrorAction SilentlyContinue
+if ($mustIssue -and $null -ne $webServiceObj -and $webServiceObj.Status -eq "Running") {
   Restart-Service -Name $script:WebService -Force -ErrorAction Stop
   Wait-FitStoreHttp -Url "https://localhost:4173/__fitstore/health" -TimeoutSeconds 60
 }
