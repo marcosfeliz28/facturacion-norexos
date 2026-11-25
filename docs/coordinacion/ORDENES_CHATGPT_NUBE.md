@@ -143,3 +143,6 @@ Esperado: `HTTP/2 200` y certificado válido. Si `www` responde con redirección
 - Si el dominio tiene registros `CAA`, incluir `letsencrypt.org` y `pki.goog` (verificado en la documentación de Render); no borrarlos sin mirar.
 
 Cuando esté, avisar a Norexos 1 para verificar y desplegar el redirect www→apex si hace falta (Render ya lo añade solo; Norexos 1 solo confirma).
+
+## 25-nov · Tienda online (nueva orden de Marcos)
+Lee `docs/coordinacion/TIENDA_ONLINE.md` (canal compartido con Claude nube: reparto, reglas, contrato de datos, fases y bitácora). Tu parte es el diseño 3D/2.5D, UX y piezas visuales de la tienda; nada de API, base de datos ni dinero en tus ramas. Anota tu avance en la Bitácora de ese archivo.
