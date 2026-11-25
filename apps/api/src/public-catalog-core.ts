@@ -255,6 +255,47 @@ export class TtlCache<T> {
   }
 }
 
+/** IPv6 se agrupa por /64 (un cliente recibe un /64 entero); IPv4 igual. */
+export const limitKey = (ip: string) => {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail = ""] = ip.split("::");
+  const h = head ? head.split(":") : [];
+  const t = ip.includes("::") && tail ? tail.split(":") : [];
+  const groups = ip.includes("::")
+    ? [...h, ...Array(Math.max(0, 8 - h.length - t.length)).fill("0"), ...t]
+    : h;
+  return (
+    groups
+      .slice(0, 4)
+      .map((g) => (parseInt(g, 16) || 0).toString(16))
+      .join(":") + "::/64"
+  );
+};
+
+/** Respuestas ya serializadas (cuerpo + ETag) por clave; sale la más antigua. */
+export class ReplyCache {
+  private readonly m = new Map<string, { text: string; etag: string }>();
+  constructor(private readonly max = 200) {}
+  get(key: string) {
+    const v = this.m.get(key);
+    if (v) {
+      this.m.delete(key);
+      this.m.set(key, v);
+    }
+    return v;
+  }
+  set(key: string, text: string) {
+    const v = { text, etag: etagOf(text) };
+    this.m.set(key, v);
+    if (this.m.size > this.max)
+      this.m.delete(this.m.keys().next().value as string);
+    return v;
+  }
+  get size() {
+    return this.m.size;
+  }
+}
+
 export const parseOrigins = (value: string | undefined) =>
   (value ?? "")
     .split(",")

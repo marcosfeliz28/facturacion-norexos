@@ -21,12 +21,13 @@ import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
 import { CACHE_CONTROL, CACHE_TTL_MS } from "./public-catalog-config";
 import {
   PUBLIC_PRODUCT_SELECT,
+  ReplyCache,
   cleanQuery,
   TtlCache,
   etagMatches,
-  etagOf,
   filterItems,
   isPublicArea,
+  limitKey,
   parseOrigins,
   toPublicItem,
   uniqueSlugs,
@@ -55,7 +56,7 @@ export class PublicRateLimitGuard implements CanActivate {
     if (
       this.store.exceeds(
         "public-catalog",
-        [clientIp(req)],
+        [limitKey(clientIp(req))],
         PUBLIC_CATALOG_RATE_LIMIT(),
       )
     )
@@ -69,9 +70,11 @@ export class PublicRateLimitGuard implements CanActivate {
 @Controller("public/catalog")
 @UseGuards(PublicRateLimitGuard)
 export class PublicCatalogController {
+  // `replies` vive con el snapshot: al renovarse el catálogo se descarta solo.
   private readonly cache = new TtlCache<{
     updatedAt: string;
     items: PublicItem[];
+    replies: ReplyCache;
   }>(CACHE_TTL_MS);
   constructor(@Inject(Database) private readonly db: Database) {}
 
@@ -93,6 +96,7 @@ export class PublicCatalogController {
       ) => Number(expiredQty(lots, category));
       return {
         updatedAt: new Date().toISOString(),
+        replies: new ReplyCache(200),
         items: uniqueSlugs(
           rows
             .map((r) => toPublicItem(r as any, unsellable))
@@ -102,9 +106,15 @@ export class PublicCatalogController {
     });
   }
 
-  private reply(req: Request, res: Response, body: unknown) {
-    const text = JSON.stringify(body);
-    const etag = etagOf(text);
+  private reply(
+    req: Request,
+    res: Response,
+    replies: ReplyCache,
+    key: string,
+    body: () => unknown,
+  ) {
+    const { text, etag } =
+      replies.get(key) ?? replies.set(key, JSON.stringify(body()));
     const origin = String(req.headers.origin ?? "").replace(/\/+$/, "");
     if (
       origin &&
@@ -144,11 +154,11 @@ export class PublicCatalogController {
       typeof query.q === "string"
         ? cleanQuery(query.q.slice(0, 100))
         : undefined;
-    const { updatedAt, items } = await this.data();
-    return this.reply(req, res, {
+    const { updatedAt, items, replies } = await this.data();
+    return this.reply(req, res, replies, `l|${area ?? ""}|${q ?? ""}`, () => ({
       updatedAt,
       items: filterItems(items, area, q),
-    });
+    }));
   }
 
   @Public()
@@ -158,9 +168,9 @@ export class PublicCatalogController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
-    const { items } = await this.data();
+    const { items, replies } = await this.data();
     const item = items.find((i) => i.slug === slug);
     if (!item) throw new NotFoundException("Producto no encontrado.");
-    return this.reply(req, res, item);
+    return this.reply(req, res, replies, `p|${slug}`, () => item);
   }
 }

@@ -1,5 +1,5 @@
 import { createRequire } from "node:module";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { matchesSearch } from "../packages/shared/src/index";
 import { createAppModule } from "../apps/api/src/app";
 import { AuthGuard } from "../apps/api/src/common";
@@ -13,7 +13,9 @@ import {
   TtlCache,
   availabilityOf,
   cleanQuery,
+  ReplyCache,
   etagMatches,
+  limitKey,
   etagOf,
   filterItems,
   parseOrigins,
@@ -591,5 +593,80 @@ describe("auditoría · 9 tope de tiempo y valor anterior", () => {
     await c2.get(async () => 1);
     await new Promise((r) => setTimeout(r, 5));
     await expect(c2.get(() => new Promise<number>(() => {}))).resolves.toBe(1);
+  });
+});
+
+describe("auditoría · 3 costo y límite por IP", () => {
+  it("limitKey agrupa IPv6 por /64 y deja IPv4", () => {
+    expect(limitKey("1.2.3.4")).toBe("1.2.3.4");
+    expect(limitKey("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe(
+      limitKey("2001:0db8:0001:0002::1"),
+    );
+    expect(limitKey("2001:db8:1:2::1")).toBe("2001:db8:1:2::/64");
+    expect(limitKey("2001:db8:1:3::1")).not.toBe(limitKey("2001:db8:1:2::1"));
+    expect(limitKey("::1")).toBe("0:0:0:0::/64");
+    expect(limitKey("desconocida")).toBe("desconocida");
+  });
+  it("el límite cuenta todo un /64 como un solo cliente", () => {
+    process.env.PUBLIC_CATALOG_RATE_LIMIT = "2";
+    const g = new PublicRateLimitGuard();
+    expect(g.canActivate(ctx("2001:db8:1:2::1"))).toBe(true);
+    expect(g.canActivate(ctx("2001:db8:1:2::2"))).toBe(true);
+    expect(() => g.canActivate(ctx("2001:db8:1:2:ffff::9"))).toThrow(
+      /Demasiadas/,
+    );
+    delete process.env.PUBLIC_CATALOG_RATE_LIMIT;
+  });
+  it("ReplyCache: máx. 200 claves, sale la menos usada, etag estable", () => {
+    const c = new ReplyCache(200);
+    for (let i = 0; i < 250; i++) c.set("k" + i, "x" + i);
+    expect(c.size).toBe(200);
+    expect(c.get("k0")).toBeUndefined();
+    expect(c.get("k249")!.etag).toBe(etagOf("x249"));
+    const small = new ReplyCache(2);
+    small.set("a", "1");
+    small.set("b", "2");
+    small.get("a"); // a queda reciente
+    small.set("c", "3");
+    expect(small.get("b")).toBeUndefined();
+    expect(small.get("a")).toBeDefined();
+  });
+  it("HTTP: el catálogo se serializa una sola vez por ventana", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database } = await import("../apps/api/src/common");
+    let loads = 0;
+    class M {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: { product: { findMany: async () => (loads++, [row()]) } },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(M);
+    const app = await NestFactory.create(M, { logger: false });
+    app.setGlobalPrefix("api");
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    const spy = vi.spyOn(JSON, "stringify");
+    const a = await fetch(base + "?q=whey");
+    const b = await fetch(base + "?q=whey");
+    const n = spy.mock.calls.filter(
+      (c) => typeof c[0] === "object" && (c[0] as any)?.items,
+    ).length;
+    spy.mockRestore();
+    expect(await a.text()).toBe(await b.text());
+    expect(a.headers.get("etag")).toBe(b.headers.get("etag"));
+    expect(n).toBe(1);
+    expect(loads).toBe(1);
+    await app.close();
   });
 });
