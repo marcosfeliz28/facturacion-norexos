@@ -53,5 +53,29 @@ Cada fase termina con: pruebas de dinero y de seguridad, 3 CI en verde, y la ace
 6. **Derechos de las fotos** antes de publicarlas y subirlas a redes con precios.
 7. **Envíos:** ¿se cobra envío, hay retiro en tienda, qué zonas?
 
+## Decisiones de Marcos del 25-nov (noche)
+- Se empieza ya, con todo el catálogo, todas las áreas y los diseños.
+- **WhatsApp (números y modo), datos bancarios, pago por internet y dominio quedan para el final**; se construyen con valores de prueba y se conectan después.
+- **Fotos:** son las mismas imágenes que ya usa el sistema (campo `imageUrl` de cada producto, la tabla real). No se suben fotos nuevas ni de otras fuentes. Antes de publicar en internet, Marcos confirma una vez que puede mostrarlas.
+- Valores por defecto mientras no diga otra cosa: el PDF se titula **«Cotización / Proforma»** (no fiscal); el pedido es **solo cotización, sin descontar inventario** hasta que la vendedora confirme; transferencia ahora y tarjeta en F5.
+
+## Contrato público v1 (lo implementa Claude, lo consume el diseño)
+`GET /api/public/catalog` devuelve:
+```json
+{ "updatedAt": "ISO-8601",
+  "items": [{ "id": "uuid", "slug": "texto-url", "name": "...", "brand": "...", "description": "...",
+    "area": "maquillaje | suplementos | fajas-tenis",
+    "category": "...", "imageUrl": "https://... o null",
+    "variants": [{ "id": "uuid", "label": "Chocolate 2 lb", "attributes": {"sabor": "..."},
+                    "price": 1234.00, "availability": "disponible | pocas | agotado" }] }] }
+```
+`GET /api/public/catalog/:slug` devuelve un item. Precios en RD$ con ITBIS incluido. **Nunca** costo, mayorista, lotes, proveedor ni cantidades exactas. Ejemplo para diseñar: `docs/coordinacion/tienda-online/catalogo-ejemplo.json`.
+
+**Carrito:** tres grupos fijos `maquillaje`, `suplementos`, `fajas-tenis` (fajas + tenis juntos). Cada grupo genera su propio pedido y su propio PDF.
+
+## Orden de diseño para ChatGPT/Dot
+Misma calidad visual de Norexos: 3D/2.5D, violeta `#6d28d9`, botón de compra verde, cambio de variante (sabor, tono, talla) sin recargar, tarjetas de producto con la foto real, rápido en celular y laptop (peso de la primera pantalla y fotos con carga diferida), accesible. Pantallas: inicio, catálogo por área con buscador y filtros, ficha de producto, carrito por área, resumen/cotización, pago (transferencia, o enviar a la vendedora por WhatsApp), confirmación. Entrega en ramas `dot/tienda-*` o `chatgpt-tienda-*`, solo diseño y componentes, nada de API, base de datos ni dinero. Claude nube construye el esqueleto funcional (`claude/tienda-web`) y la API (`claude/tienda-api`); el diseño se conecta a ese esqueleto.
+
 ## Bitácora
 - 2026-11-25 · Claude nube (Norexos 1) · Crea este canal y pide el informe de arquitectura (agente `ecc:architect`). Pendiente: respuestas de Marcos a «Decisiones».
+- 2026-11-25 · Claude nube · Arranque: contrato v1 publicado; agentes Sonnet construyen la API de catálogo (`claude/tienda-api`) y el esqueleto de la tienda (`claude/tienda-web`). Pendiente de Marcos: WhatsApp, banco, pasarela, dominio, confirmación de fotos antes de publicar.
