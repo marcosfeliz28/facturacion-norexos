@@ -15,6 +15,9 @@ description: Cómo reparte el trabajo Norexos 1 (orden de Marcos, 24-nov-2026). 
 
 El Coordinador no puede subirse de modelo a sí mismo: si Marcos quiere que la sesión misma piense con Opus, lo cambia él con `/model`. Mientras tanto el Cerebro es un agente `opus` que se llama solo cuando hace falta.
 
+## Regla de Marcos (25-nov-2026): el coordinador no ejecuta
+Todo trabajo que Marcos ponga se hace así: el Coordinador **conversa con él** (entiende, pregunta lo mínimo, resume, decide con él) y **delega la ejecución** a agentes: `sonnet` si hay que construir o cambiar código; `haiku` para leer logs, buscar, investigar fuentes, redactar y contar; `opus` solo para pensar o juzgar. El Coordinador hace por sí mismo únicamente lo que exige una llave o decisión propia: desplegar en Render, empujar a `nexora-cloud`/`producto-nexora`, leer la tienda real con `entrar.py` y hablar con Marcos. Si el Coordinador se pone a escribir código o a leer logs largos, se está saltando esta regla.
+
 ## Ciclo
 1. **Desglosar**: el Coordinador parte la meta en tareas de un solo dueño y un solo archivo o área.
 2. **¿Es difícil?** Si hay riesgo de dinero, seguridad, datos, licencias o no se sabe la causa: primero el Cerebro (Opus, lectura) con el brief; devuelve plan.
