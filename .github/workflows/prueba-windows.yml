@@ -117,6 +117,9 @@ jobs:
           New-Item -Path $pol -Force | Out-Null
           Set-ItemProperty -Path $pol -Name EnableTranscripting -Value 1 -Type DWord
           Set-ItemProperty -Path $pol -Name OutputDirectory -Value $trDir
+          # pwsh 7 del runner deja sus módulos en PSModulePath; el .exe lo hereda y Windows PowerShell 5.1
+          # falla al cargar Microsoft.PowerShell.Security (no existe la unidad Cert:). En un PC real no pasa.
+          $env:PSModulePath = [Environment]::GetEnvironmentVariable('PSModulePath', 'Machine')
           $sw = [Diagnostics.Stopwatch]::StartNew()
           $p = Start-Process -FilePath $env:SETUP_PATH -ArgumentList @('/S', "/ANSWER=$answer") -PassThru
           # Cada 30 s se vigila el instalador. Si Install-FitStore.ps1 ya no corre pero el .exe sigue
