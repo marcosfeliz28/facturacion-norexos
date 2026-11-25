@@ -28,6 +28,7 @@ async function main() {
     });
   const email = input.email.toLowerCase();
   await db.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('nexora:create-admin'))`;
     if (input.mode === "bootstrap")
       for (const [name, grants] of Object.entries(permissions))
         await tx.role.upsert({
@@ -130,6 +131,7 @@ async function main() {
         );
       const user = await tx.user.create({
         data: {
+          tenantId: TENANT_ID,
           name: input.name || "Administrador",
           email,
           passwordHash: await hash(input.password, 12),
@@ -157,6 +159,7 @@ async function main() {
       await tx.settings.upsert({
         where: { tenantId_id: { tenantId: TENANT_ID, id: "main" } },
         create: {
+          tenantId: TENANT_ID,
           id: "main",
           data: {
             name: "Norexos",
@@ -185,6 +188,7 @@ async function main() {
         await tx.category.upsert({
           where: { tenantId_name: { tenantId: TENANT_ID, name } },
           create: {
+            tenantId: TENANT_ID,
             name,
             requiresLot: index === 0 || index === 4,
             requiresExpiry: index === 0 || index === 4,
@@ -208,7 +212,7 @@ async function main() {
       ])
         await tx.expenseCategory.upsert({
           where: { tenantId_name: { tenantId: TENANT_ID, name } },
-          create: { name, monthlyBudget: 0 },
+          create: { tenantId: TENANT_ID, name, monthlyBudget: 0 },
           update: {},
         });
   });
@@ -227,7 +231,7 @@ async function main() {
 }
 main()
   .catch((error) => {
-    console.error(error.message);
+    console.error(error instanceof Error ? error.message : "Error desconocido");
     process.exitCode = 1;
   })
   .finally(() => db.$disconnect());
