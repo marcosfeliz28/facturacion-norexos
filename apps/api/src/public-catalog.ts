@@ -43,7 +43,13 @@ export const PUBLIC_CATALOG_RATE_LIMIT = () =>
 export class PublicRateLimitGuard implements CanActivate {
   private readonly store = new ValidatedRateLimitStore();
   canActivate(context: ExecutionContext) {
-    const req = context.switchToHttp().getRequest<Request>();
+    const http = context.switchToHttp();
+    const req = http.getRequest<Request>();
+    // enableCors global (main.ts) pone credentials:true y su origen; la ruta
+    // pública no usa cookies: se quitan y `reply` pone solo su propia lista.
+    const res = http.getResponse<Response>();
+    res.removeHeader("Access-Control-Allow-Credentials");
+    res.removeHeader("Access-Control-Allow-Origin");
     if (
       this.store.exceeds(
         "public-catalog",

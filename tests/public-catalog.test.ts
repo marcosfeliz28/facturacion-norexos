@@ -246,7 +246,12 @@ describe("catálogo público · contrato v1", () => {
 });
 
 const ctx = (ip: string) =>
-  ({ switchToHttp: () => ({ getRequest: () => ({ ip }) }) }) as any;
+  ({
+    switchToHttp: () => ({
+      getRequest: () => ({ ip }),
+      getResponse: () => ({ removeHeader() {} }),
+    }),
+  }) as any;
 describe("catálogo público · límite por IP", () => {
   it("429 al pasar el cupo, por IP independiente", () => {
     process.env.PUBLIC_CATALOG_RATE_LIMIT = "3";
@@ -441,5 +446,54 @@ describe("auditoría · 1 regex en ?q=", () => {
       200,
     );
     expect(() => filterItems(items, undefined, "1(")).not.toThrow();
+  });
+});
+
+describe("auditoría · 2 CORS con credenciales global", () => {
+  it("la ruta pública no filtra Allow-Credentials ni el origen global", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database } = await import("../apps/api/src/common");
+    process.env.PUBLIC_CATALOG_ORIGINS = "https://tienda.test";
+    class M {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: { product: { findMany: async () => [row()] } },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(M);
+    const app = await NestFactory.create(M, { logger: false });
+    app.setGlobalPrefix("api");
+    // Igual que main.ts: cors global con credentials.
+    app.enableCors({
+      origin: ["https://web.test", "https://tienda.test"],
+      credentials: true,
+    });
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    for (const [origin, acao] of [
+      ["https://tienda.test", "https://tienda.test"],
+      ["https://web.test", null],
+    ] as const) {
+      const r = await fetch(base, { headers: { origin } });
+      expect(r.status).toBe(200);
+      expect(r.headers.get("access-control-allow-credentials")).toBeNull();
+      expect(r.headers.get("access-control-allow-origin")).toBe(acao);
+    }
+    const nf = await fetch(base + "/no-existe", {
+      headers: { origin: "https://web.test" },
+    });
+    expect(nf.headers.get("access-control-allow-credentials")).toBeNull();
+    await app.close();
+    delete process.env.PUBLIC_CATALOG_ORIGINS;
   });
 });
