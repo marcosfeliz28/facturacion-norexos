@@ -162,6 +162,15 @@ jobs:
           Remove-Item -LiteralPath $answer -Force -ErrorAction SilentlyContinue
           Write-Host "Instalador terminó con código $code en $([int]$sw.Elapsed.TotalSeconds) s."
           if ($code -ne 0) {
+            $r = Join-Path $env:PRUEBA_DIR 'diag.ini'
+            $ver = (Get-Content -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'instalador/VERSION') -Raw).Trim()
+            [IO.File]::WriteAllText($r, $ini, [Text.UTF8Encoding]::new($false))
+            Write-Host "=== Repitiendo Install-FitStore.ps1 a mano para ver su error ==="
+            $ErrorActionPreference = 'Continue'
+            & "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$env:INSTALL_DIR\scripts\Install-FitStore.ps1" -InstallDir $env:INSTALL_DIR -RespuestaPath $r -Version $ver 2>&1 | ForEach-Object { Write-Host "  [ps] $_" }
+            Write-Host "=== Install-FitStore.ps1 manual terminó con código $LASTEXITCODE ==="
+            Remove-Item -LiteralPath $r -Force -ErrorAction SilentlyContinue
+            $ErrorActionPreference = 'Stop'
             Volcar-Logs
             throw "El instalador silencioso terminó con código $code."
           }
