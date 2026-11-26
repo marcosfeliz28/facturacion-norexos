@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { add, clearGroup, groupCount, groupTotal, setCarts, setQty, useCarts } from "./cart";
 import { formatRD } from "./format";
+import { FEATURES } from "./config";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { Link } from "./router";
 import { productJsonLd, useHead } from "./seo";
@@ -148,6 +149,7 @@ export function QuotePage({ group }: { group: Area }) {
   const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
+  const [pending, setPending] = useState(false);
   useHead(`Cotización ${AREA_LABEL[group]} | Tienda`, "Resumen de tu cotización.");
   const send = async (e: FormEvent, channel: Channel) => {
     e.preventDefault();
@@ -155,9 +157,12 @@ export function QuotePage({ group }: { group: Area }) {
     setErrors(er);
     if (Object.keys(er).length || !lines.length) return;
     const r = await submitQuote(group, lines, c, channel);
+    if (r.configPending) return setPending(true);
+    setPending(false);
+    if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");
     setDone(r.orderNumber);
   };
-  if (done) return <p role="status">Cotización {done} registrada. La vendedora te contactará. (Prueba: aún no se envía nada.)</p>;
+  if (done) return <p role="status">Cotización {done} registrada. Se abrió WhatsApp con tu resumen: envíalo a la vendedora para que te confirme.</p>;
   if (!lines.length) return <p>No hay productos en este carrito. <Link to="/carrito">Volver al carrito</Link></p>;
   return (
     <>
@@ -180,8 +185,9 @@ export function QuotePage({ group }: { group: Area }) {
           <textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} />
         </label>
         {errors.note && <p role="alert" className="error">{errors.note}</p>}
-        <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>
-        <button type="button" className="buy" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>
+        {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
+        {FEATURES.whatsapp && <button type="button" className="buy" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
+        {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
       </form>
     </>
   );

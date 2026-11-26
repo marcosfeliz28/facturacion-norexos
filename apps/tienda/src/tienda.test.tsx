@@ -53,9 +53,10 @@ describe("cotización", () => {
     expect(validateCustomer({ name: "", phone: "abc", note: "" })).toMatchObject({ name: expect.any(String), phone: expect.any(String) });
     expect(validateCustomer({ name: "Ana", phone: "809-555-0100", note: "" })).toEqual({});
   });
-  it("submitQuote es stub con número ficticio", async () => {
+  it("submitQuote con número de prueba queda en configuración pendiente", async () => {
     const r = await submitQuote("maquillaje", [], { name: "Ana", phone: "8095550100", note: "" }, "whatsapp");
-    expect(r.orderNumber).toBe("WEB-2026-0001");
+    expect(r.configPending).toBe(true);
+    expect(r.whatsappUrl).toBeUndefined();
   });
 });
 

@@ -1,16 +1,11 @@
 import type { Area } from "./types";
 import type { CartLine } from "./cart";
+import { whatsappFor } from "./whatsapp";
 
 export interface Customer { name: string; phone: string; note: string }
 export type Channel = "transferencia" | "whatsapp";
-export interface QuoteResult { orderNumber: string }
+export interface QuoteResult { orderNumber: string; whatsappUrl?: string; configPending?: boolean }
 
-// TODO(F3, decisiones de Marcos pendientes): valores de EJEMPLO, no son reales.
-export const WHATSAPP_VENDEDORA_EJEMPLO: Record<Area, string> = {
-  maquillaje: "+1-000-000-0001",
-  suplementos: "+1-000-000-0002",
-  "fajas-tenis": "+1-000-000-0003",
-};
 export const CUENTA_BANCO_EJEMPLO = "TODO: datos bancarios (Marcos los define al final)";
 
 export interface FieldErrors { name?: string; phone?: string; note?: string }
@@ -23,15 +18,25 @@ export function validateCustomer(c: Customer): FieldErrors {
   return e;
 }
 
+const orderNumber = () => {
+  const d = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  return `WEB-${d}-${Math.floor(Math.random() * 9000 + 1000)}`;
+};
+
 /**
- * STUB: no envía nada ni descuenta inventario. Una cotización no es una venta.
- * TODO(F3): conectar API de pedidos, PDF, WhatsApp y transferencia.
+ * Sin backend (hoy): el canal WhatsApp arma un enlace wa.me con el resumen y la
+ * página lo abre. No guarda nada ni descuenta inventario: una cotización no es
+ * una venta. Con número de prueba devuelve configPending.
+ * TODO(F3): API de pedidos, PDF y transferencia.
  */
 export async function submitQuote(
-  _group: Area,
-  _cart: CartLine[],
-  _customer: Customer,
-  _channel: Channel,
+  group: Area,
+  cart: CartLine[],
+  customer: Customer,
+  channel: Channel,
 ): Promise<QuoteResult> {
-  return { orderNumber: "WEB-2026-0001" };
+  const n = orderNumber();
+  if (channel !== "whatsapp") return { orderNumber: n, configPending: true };
+  const r = whatsappFor(group, cart, customer, n);
+  return "url" in r ? { orderNumber: n, whatsappUrl: r.url } : { orderNumber: n, configPending: true };
 }

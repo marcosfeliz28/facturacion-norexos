@@ -1,6 +1,0 @@
-# EJEMPLO: reemplazar el dominio cuando Marcos lo decida.
-User-agent: *
-Allow: /
-Disallow: /carrito
-Disallow: /cotizacion/
-Sitemap: https://tienda.example.com/sitemap.xml

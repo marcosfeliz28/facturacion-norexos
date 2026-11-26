@@ -1,7 +1,7 @@
 import { mockCatalog } from "./mock";
 import type { Catalog, Product } from "./types";
 
-const URL_BASE: string = import.meta.env.VITE_CATALOG_URL || "/api/public/catalog";
+const URL_BASE: string = import.meta.env.VITE_CATALOG_URL || "/catalog.json";
 // Mock en pruebas, en desarrollo sin VITE_CATALOG_URL, o con VITE_USE_MOCK=1.
 const USE_MOCK =
   import.meta.env.VITE_USE_MOCK === "1" || import.meta.env.MODE === "test" || (import.meta.env.DEV && !import.meta.env.VITE_CATALOG_URL);

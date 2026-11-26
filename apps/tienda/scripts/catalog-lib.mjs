@@ -1,0 +1,195 @@
+// Lógica pura del snapshot del catálogo (sin red, sin disco). Contrato v1 de
+// docs/coordinacion/TIENDA_ONLINE.md. Lista blanca estricta: solo se COPIAN los
+// campos públicos; nada se pasa "tal cual" desde el sistema.
+
+export const LOW_STOCK_MAX = 3; // igual que apps/api/src/public-catalog-config.ts
+
+// Categoría del sistema (plegada) -> área. Sin entrada = NO se publica
+// (GV Cursos, GV Servicios, GV Productos, etc.).
+export const AREA_BY_CATEGORY = {
+  maquillaje: "maquillaje",
+  suplementos: "suplementos",
+  fajas: "fajas-tenis",
+  tenis: "fajas-tenis",
+  calzado: "fajas-tenis",
+};
+
+export const fold = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase()
+    .trim();
+
+// Textos internos (sobre texto ya plegado: minúsculas y sin tildes).
+const INTERNAL = [
+  /\bpendientes?\b/,
+  /\bduen[oa]s?\b/,
+  /\bojo\b/,
+  /\bpor (confirmar|identificar)\b/,
+  /\bcostos?\b/,
+  /\bcbu\b/,
+  /\bproveedor(es|a|as)?\b/,
+  /\bbodegas?\b/,
+  /\bubic\w*/,
+  /\bno vender\b/,
+  /\brevisar\b/,
+  /\brevision\b/,
+  /[\w.+-]+@[\w-]+\.[\w.-]+/, // correo
+  /\b(?:809|829|849)[\s.-]?\d{3}[\s.-]?\d{4}\b/, // teléfono RD
+  /\b\d{3}-?\d{7}-?\d\b/, // cédula
+  /\b\d{10,}\b/, // cuenta / número largo
+  /\b\d{4}[\s-]\d{4}[\s-]\d{4}[\s-]?\d{0,4}\b/, // cuenta/tarjeta en grupos
+];
+export const isInternalText = (s) => {
+  const t = fold(s);
+  return t !== "" && INTERNAL.some((re) => re.test(t));
+};
+
+export const slugify = (s) =>
+  fold(s)
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/g, "");
+const idTail = (id, n = 6) =>
+  fold(id)
+    .replace(/[^a-z0-9]/g, "")
+    .slice(-n);
+// Estable: el sufijo del id va siempre (no depende de qué otros productos haya).
+// No usa el SKU (dato interno).
+export const slugOf = (name, id) =>
+  `${slugify(name) || "producto"}-${idTail(id)}`;
+
+export const areaOf = (categoryName) => AREA_BY_CATEGORY[fold(categoryName)] ?? null;
+
+export const availabilityOf = (sellable) =>
+  sellable <= 0 ? "agotado" : sellable <= LOW_STOCK_MAX ? "pocas" : "disponible";
+
+// En el listado del sistema `stock` ya es lo VENDIBLE (sin lotes vencidos).
+export const sellableOf = (v) => {
+  const n = Number(String(v.stock ?? "0"));
+  return Number.isFinite(n) ? n : 0;
+};
+
+const cleanText = (s, max) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+
+/** Atributos públicos; omite los que traen texto interno. */
+export const cleanAttributes = (raw, stats) => {
+  const out = {};
+  if (raw && typeof raw === "object" && !Array.isArray(raw))
+    for (const [k, v] of Object.entries(raw)) {
+      if ((typeof v !== "string" && typeof v !== "number") || !String(v).trim()) continue;
+      if (Object.keys(out).length >= 10) break;
+      if (isInternalText(k) || isInternalText(String(v))) {
+        if (stats) stats.attrsOmitted++;
+        continue;
+      }
+      out[cleanText(k, 40)] = cleanText(v, 60);
+    }
+  return out;
+};
+
+// Solo rutas propias /products/... (sin .. ni caracteres raros).
+const SAFE_IMG = /^\/products\/[A-Za-z0-9._\-/]{1,200}\.(webp|jpe?g|png|avif)$/i;
+export const safeImagePath = (url) =>
+  typeof url === "string" && SAFE_IMG.test(url) && !url.includes("..") && !url.includes("//")
+    ? url
+    : null;
+
+export const newStats = () => ({
+  read: 0,
+  published: 0,
+  excluded: {
+    inactive: 0,
+    kit: 0,
+    sinMapaDeArea: 0,
+    sinVariantesActivas: 0,
+    nombreOMarcaInterno: 0,
+  },
+  descriptionsHidden: 0,
+  attrsOmitted: 0,
+  byArea: { maquillaje: 0, suplementos: 0, "fajas-tenis": 0 },
+});
+
+/** Producto del sistema -> item público v1, o null (y cuenta el motivo). */
+export function toPublicItem(p, stats = newStats()) {
+  stats.read++;
+  if (p.active === false) return void stats.excluded.inactive++ ?? null;
+  if (p.isKit) return void stats.excluded.kit++ ?? null;
+  const area = areaOf(p.category?.name);
+  if (!area) return void stats.excluded.sinMapaDeArea++ ?? null;
+  if (isInternalText(p.name) || isInternalText(p.brand))
+    return void stats.excluded.nombreOMarcaInterno++ ?? null;
+  const variants = (p.variants ?? [])
+    .filter((v) => v.active !== false && Number(String(v.price)) > 0)
+    .map((v) => {
+      const attributes = cleanAttributes(v.attributes, stats);
+      return {
+        id: String(v.id),
+        label: Object.values(attributes).join(" · ") || "Único",
+        attributes,
+        price: Number(Number(String(v.price)).toFixed(2)),
+        availability: availabilityOf(sellableOf(v)),
+      };
+    })
+    .sort((a, b) => a.price - b.price);
+  if (!variants.length) return void stats.excluded.sinVariantesActivas++ ?? null;
+  const rawDesc = cleanText(p.description, 1000);
+  const hide = isInternalText(rawDesc);
+  if (hide) stats.descriptionsHidden++;
+  stats.published++;
+  stats.byArea[area]++;
+  return {
+    id: String(p.id),
+    slug: slugOf(p.name, p.id),
+    name: cleanText(p.name, 200),
+    brand: cleanText(p.brand, 100),
+    // El contrato v1 pide string: vacío cuando no se publica.
+    description: hide ? "" : rawDesc,
+    area,
+    category: cleanText(p.category.name, 80),
+    imageUrl: safeImagePath(p.imageUrl),
+    variants,
+  };
+}
+
+/** Lista del sistema -> catálogo v1 (ordenado y sin slugs repetidos). */
+export function buildCatalog(products, now = new Date()) {
+  const stats = newStats();
+  const items = products.map((p) => toPublicItem(p, stats)).filter(Boolean);
+  const seen = new Set();
+  for (const i of items) {
+    let s = i.slug;
+    for (let n = 8; seen.has(s); n += 2) s = `${slugify(i.name) || "producto"}-${idTail(i.id, n)}`;
+    i.slug = s;
+    seen.add(s);
+  }
+  items.sort((a, b) => a.area.localeCompare(b.area) || a.name.localeCompare(b.name, "es"));
+  return { catalog: { updatedAt: now.toISOString(), items }, stats };
+}
+
+// Claves permitidas en el JSON final: cualquier otra hace fallar la validación.
+const ITEM_KEYS = ["id", "slug", "name", "brand", "description", "area", "category", "imageUrl", "variants"];
+const VAR_KEYS = ["id", "label", "attributes", "price", "availability"];
+export function assertWhitelist(catalog) {
+  const bad = (m) => {
+    throw new Error("Lista blanca violada: " + m);
+  };
+  const eq = (o, keys, w) => {
+    const ks = Object.keys(o).sort().join();
+    if (ks !== [...keys].sort().join()) bad(`${w}: claves ${ks}`);
+  };
+  eq(catalog, ["updatedAt", "items"], "raíz");
+  for (const i of catalog.items) {
+    eq(i, ITEM_KEYS, "item");
+    for (const v of i.variants) eq(v, VAR_KEYS, "variante");
+  }
+  const text = JSON.stringify(catalog);
+  for (const k of [
+    "costAvg", "wholesalePrice", "supplierId", "minStock", "maxStock", "branchId",
+    "barcode", "sku", "lots", "physicalStock", "expiredStock", "stock",
+  ])
+    if (text.includes(`"${k}"`)) bad("clave prohibida " + k);
+  return true;
+}
