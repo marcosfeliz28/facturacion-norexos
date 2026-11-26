@@ -12,6 +12,8 @@ describe("validación del panel de plataforma", () => {
     expect(isValidPlatformToken("a".repeat(512))).toBe(true);
     expect(isValidPlatformToken("a".repeat(513))).toBe(false);
     expect(isValidPlatformToken("a".repeat(30) + " " + "a".repeat(40))).toBe(false);
+    expect(isValidPlatformToken("a".repeat(63) + "é")).toBe(false);
+    expect(isValidPlatformToken("a".repeat(30) + "\u00a0" + "a".repeat(40))).toBe(false);
   });
   it("la fecha del acuerdo debe existir", () => {
     expect(isRealDate("2026-11-20")).toBe(true);

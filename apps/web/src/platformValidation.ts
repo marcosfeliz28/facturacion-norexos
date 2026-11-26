@@ -1,7 +1,7 @@
 // Validaciones del panel de plataforma. El token sigue el formato de platform.ts;
 // la fecha va más allá del servidor (que solo exige AAAA-MM-DD, no que exista).
 export const isValidPlatformToken = (token: string) =>
-  /^\S{64,512}$/.test(token);
+  /^[\x21-\x7E]{64,512}$/.test(token);
 
 export function isRealDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
