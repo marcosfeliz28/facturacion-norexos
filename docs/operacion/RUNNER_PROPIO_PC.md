@@ -1,6 +1,6 @@
 # Correr el CI en la PC de Marcos (runner propio, gratis)
 
-Para qué: los minutos gratis de GitHub se acabaron. Esta PC (Windows, prendida 24/7) puede correr las pruebas sin costo. El código ya está listo: **no cambia nada hasta el paso 6.** Para volver a GitHub basta borrar las variables del paso 6.
+Para qué: los minutos gratis de GitHub se acabaron. Esta PC (Windows, prendida 24/7) puede correr las pruebas sin costo. El código ya está listo: **no cambia nada hasta el paso 4.** Para volver a GitHub basta borrar las variables del paso 4.
 
 Leyenda: **[SOLO MARCOS]** lo haces tú sin ayuda. **[CON CLAUDE]** requiere que la PC esté compartida con Claude por Remote Control.
 
