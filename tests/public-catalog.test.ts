@@ -585,12 +585,14 @@ describe("auditoría · 9 tope de tiempo y valor anterior", () => {
     expect(await c.get(load)).toBe("v3"); // reintento a los 10 s
   });
   it("sin valor anterior el error sube; una carga colgada se corta", async () => {
-    const c = new TtlCache<number>(45_000, Date.now, 30, 10_000);
+    const c = new TtlCache<number>(45_000, Date.now, 30, 10_000, 600_000, 50);
     const t0 = Date.now();
     await expect(c.get(() => new Promise<number>(() => {}))).rejects.toThrow(
       /tiempo/,
     );
     expect(Date.now() - t0).toBeLessThan(1_000);
+    // la consulta colgada sigue en vuelo: no se abre otra (ver auditoría 2 · 4)
+    await new Promise((r) => setTimeout(r, 70));
     await expect(c.get(async () => 7)).resolves.toBe(7);
     // ya con valor, una carga colgada devuelve el anterior
     const c2 = new TtlCache<number>(1, Date.now, 30, 10_000);
@@ -868,5 +870,48 @@ describe("auditoría 2 · 3 stale con edad máxima", () => {
     expect((await fetch(base)).status).toBe(503);
     now.mockRestore();
     await app.close();
+  });
+});
+
+describe("auditoría 2 · 4 un solo reintento en vuelo", () => {
+  it("una consulta lenta no se duplica con cada reintento; al terminar se renueva", async () => {
+    let t = 0,
+      calls = 0,
+      release!: (v: string) => void;
+    const c = new TtlCache<string>(45_000, () => t, 1_000, 10_000);
+    expect(await c.get(async () => "v0")).toBe("v0");
+    t = 46_000;
+    const slow = () => (
+      calls++,
+      new Promise<string>((r) => {
+        release = r;
+      })
+    );
+    // la consulta pasa el tope de 1 s (no se cancela) -> se sirve el anterior
+    const p1 = c.get(slow);
+    await new Promise((r) => setTimeout(r, 1_100));
+    expect(await p1).toBe("v0");
+    t = 57_000; // llegó el reintento a los 10 s: NO lanza otra consulta
+    const p2 = c.get(slow);
+    await new Promise((r) => setTimeout(r, 1_100));
+    expect(await p2).toBe("v0");
+    expect(calls).toBe(1);
+    release("v1"); // la consulta original termina tarde: el valor se renueva
+    await new Promise((r) => setTimeout(r, 5));
+    t = 58_000;
+    expect(await c.get(slow)).toBe("v1");
+    expect(calls).toBe(1);
+  });
+  it("una consulta perdida (más de 60 s) deja abrir otra", async () => {
+    let t = 0,
+      calls = 0;
+    const c = new TtlCache<string>(45_000, () => t, 20, 10_000);
+    await c.get(async () => "v0");
+    t = 46_000;
+    const hung = () => (calls++, new Promise<string>(() => {}));
+    await c.get(hung);
+    t = 120_000;
+    expect(await c.get(async () => "v2")).toBe("v2");
+    expect(calls).toBe(1);
   });
 });

@@ -266,12 +266,16 @@ export class TtlCache<T> {
   private value?: { at: number; loadedAt: number; data: T };
   private failing = false;
   private pending?: Promise<T>;
+  // La consulta real, hasta que termine de verdad (el tope de tiempo no la
+  // cancela): un reintento se une a ella en vez de abrir otra conexión.
+  private run?: { at: number; p: Promise<T> };
   constructor(
     private readonly ttlMs: number,
     private readonly now: () => number = Date.now,
     private readonly timeoutMs = 8_000,
     private readonly retryMs = 10_000,
     private readonly maxStaleMs = 600_000,
+    private readonly runCapMs = 60_000,
   ) {}
   /** El último valor sirve porque la última carga falló. */
   get stale() {
@@ -287,12 +291,7 @@ export class TtlCache<T> {
       return this.value.data;
     }
     // Una sola carga a la vez: un golpe de visitas no multiplica consultas.
-    this.pending ??= this.withTimeout(load())
-      .then((data) => {
-        this.value = { at: this.now(), loadedAt: this.now(), data };
-        this.failing = false;
-        return data;
-      })
+    this.pending ??= this.withTimeout(this.start(load))
       .catch((e) => {
         if (!this.value) throw e;
         this.failing = true;
@@ -305,6 +304,22 @@ export class TtlCache<T> {
         this.pending = undefined;
       });
     return this.pending;
+  }
+  private start(load: () => Promise<T>) {
+    // Pasado `runCapMs` se da por perdida y se permite otra.
+    if (this.run && this.now() - this.run.at < this.runCapMs) return this.run.p;
+    const r = { at: this.now(), p: undefined as unknown as Promise<T> };
+    r.p = load()
+      .then((data) => {
+        this.value = { at: this.now(), loadedAt: this.now(), data };
+        this.failing = false;
+        return data;
+      })
+      .finally(() => {
+        if (this.run === r) this.run = undefined;
+      });
+    this.run = r;
+    return r.p;
   }
   private withTimeout(p: Promise<T>) {
     let timer: ReturnType<typeof setTimeout>;
