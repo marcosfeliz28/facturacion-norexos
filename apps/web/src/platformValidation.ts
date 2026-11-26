@@ -1,4 +1,5 @@
-// Validaciones del panel de plataforma (iguales a las del servidor, platform.ts).
+// Validaciones del panel de plataforma. El token sigue el formato de platform.ts;
+// la fecha va más allá del servidor (que solo exige AAAA-MM-DD, no que exista).
 export const isValidPlatformToken = (token: string) =>
   /^\S{64,512}$/.test(token);
 
