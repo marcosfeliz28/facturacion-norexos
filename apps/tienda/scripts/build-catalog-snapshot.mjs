@@ -42,7 +42,7 @@ for (let page = 1; ; page++) {
 }
 
 const rd = (f) => (existsSync(join(here, f)) ? readFileSync(join(here, f), "utf8") : "");
-const overrides = mergePhotoOverrides(parsePhotoOverrides(rd("foto-overrides.csv")), parsePhotoOverrides(rd("foto-overrides-web.csv")));
+const overrides = mergePhotoOverrides(parsePhotoOverrides(rd("foto-overrides.csv")), parsePhotoOverrides(rd("foto-overrides-web.csv")), parsePhotoOverrides(rd("foto-overrides-real.csv")));
 const quitar = parseSkuList(rd("foto-quitar.csv"));
 const { catalog, stats } = buildCatalog(products, new Date(), overrides, quitar);
 

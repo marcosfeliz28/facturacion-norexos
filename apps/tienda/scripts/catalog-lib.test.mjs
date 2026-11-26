@@ -155,6 +155,15 @@ describe("foto web, prioridad y quitar", () => {
     expect(catalog.items.find((i) => i.id === "h1").imageUrl).toBe("/products/fotos/base.webp");
     expect(catalog.items.find((i) => i.id === "h2").imageUrl).toBe("/products/fotos/web-y.webp");
   });
+  it("tres tablas: base > web > real", () => {
+    const real = parsePhotoOverrides("sku,imageUrl\nINV-1,/products/fotos/real-1.webp\nINV-2,/products/fotos/real-2.webp\nINV-3,/products/fotos/real-3.webp");
+    const ov = mergePhotoOverrides(base, web, real);
+    const { catalog } = buildCatalog([product({ id: "h1", sku: "INV-1" }), product({ id: "h2", sku: "INV-2" }), product({ id: "h3", sku: "INV-3" })], new Date(), ov);
+    const f = (id) => catalog.items.find((i) => i.id === id).imageUrl;
+    expect(f("h1")).toBe("/products/fotos/base.webp");
+    expect(f("h2")).toBe("/products/fotos/web-y.webp");
+    expect(f("h3")).toBe("/products/fotos/real-3.webp");
+  });
   it("quitar: imageUrl null solo del SKU indicado, sin SKU en el JSON", () => {
     const q = parseSkuList("sku\nINV-1\nINV-5\nINV-6\n");
     const { catalog, stats } = buildCatalog([
