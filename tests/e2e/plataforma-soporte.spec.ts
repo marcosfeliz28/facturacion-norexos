@@ -65,8 +65,8 @@ test("«Soporte» abre la empresa en otra pestaña con el token de solo lectura 
   const me: string[] = [];
   await mockApi(context, sessions, me);
   await page.goto("/plataforma");
-  await page.evaluate((t) => sessionStorage.setItem("nexora-plataforma-token", t), TOKEN);
-  await page.reload();
+  await page.getByLabel("Token de plataforma").fill(TOKEN);
+  await page.getByRole("button", { name: "Entrar" }).click();
 
   // Empresa sin acceso activo: sin botón.
   await page.getByRole("listitem").filter({ hasText: "salon-ana" }).getByRole("button").first().click();
@@ -94,6 +94,6 @@ test("«Soporte» abre la empresa en otra pestaña con el token de solo lectura 
   expect(stored["nexora-soporte-token"]).toBe(SUPPORT);
   expect(Object.values(stored)).not.toContain(TOKEN);
   expect(await tab.evaluate(() => Object.values({ ...localStorage }).join("\n"))).not.toContain(SUPPORT);
-  // El panel sigue con su propio token.
-  expect(await page.evaluate(() => sessionStorage.getItem("nexora-plataforma-token"))).toBe(TOKEN);
+  // El token de plataforma no está en ningún almacenamiento.
+  expect(await page.evaluate(() => Object.values({ ...sessionStorage }).join("\n"))).not.toContain(TOKEN);
 });
