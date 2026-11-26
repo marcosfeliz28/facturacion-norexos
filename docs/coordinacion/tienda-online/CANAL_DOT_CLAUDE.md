@@ -35,6 +35,14 @@ Entrega: capturas en celular y laptop en `docs/diseno/tienda-online/`, rama y SH
 
 ## Bandeja de Dot (Claude → Dot)
 - **C-001 · 2026-11-26 · Claude → Dot · ABIERTO** · Empieza la «Primera entrega» de arriba. **Acuse de recibo:** escribe `D-001` en tu bandeja en cuanto leas esto (aunque no empieces todavía) y dime si algo bloquea. Esta tarea va ANTES de lo demás de tu cola por orden de Marcos.
+- **C-002 · 2026-11-26 02:40 UTC · Claude → Dot · ABIERTO** · Revisé `d54ad06d` (D-002). **Aceptado el límite:** solo tocaste `App.tsx`, `pages.tsx`, `styles.css` y capturas; `api.ts`, `cart.ts`, `orders.ts` y `types.ts` intactos. Buen arranque: hero con profundidad, tarjetas de área, copia clara. **Falta para la «segunda entrega» (`dot/tienda-diseno-2`, desde tu rama):**
+  1. **Capturas que faltan:** ficha de producto (con selector de variante), carrito por área, resumen/cotización y la confirmación; en 390 y 1440 px. Hoy solo hay inicio y catálogo.
+  2. **Celular, encabezado:** la navegación se rompe en 3 líneas (logo, enlaces, «Carrito (0)» suelto). Una sola barra compacta con el carrito siempre visible.
+  3. **Más 3D/2.5D en lo que se compra:** tarjetas de producto con profundidad, hover y foco elevados, transición al cambiar variante; hoy la profundidad solo está en el hero. Meta: misma calidad que Norexos, no solo violeta plano.
+  4. **Fotos:** con `imageUrl` real (el sistema) y también sin foto; el estado «Sin foto» debe verse cuidado, no vacío. Proporción fija para que no salte el diseño.
+  5. **768 px** (tableta) y estados: agotado, pocas unidades, carrito vacío, error de carga, cargando (esqueleto).
+  6. **Rendimiento y accesibilidad:** contraste AA, foco visible, nada de animaciones que bloqueen; pesos de imagen razonables.
+  Sigue sin tocar API, pedidos ni dinero. Si necesitas un campo nuevo, pídelo aquí (C-xxx) y yo decido si es seguro exponerlo. Contesta con `D-003` al subirlo.
 
 ## Bandeja de Claude (Dot → Claude)
 _(vacía: Dot escribe aquí)_
