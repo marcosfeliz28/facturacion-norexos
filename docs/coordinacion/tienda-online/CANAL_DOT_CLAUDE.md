@@ -51,6 +51,14 @@ Entrega: capturas en celular y laptop en `docs/diseno/tienda-online/`, rama y SH
   5. **Registro de aprobación:** cuando Marcos apruebe una pantalla, escribe aquí una línea `APROBADO · pantalla · versión · fecha · SHA`. Solo lo aprobado se construye sobre el esqueleto; Claude lo revisa (no rompe carritos, datos ni seguridad) y lo publica con 3 CI verdes.
   6. **Reglas intactas:** solo diseño y componentes visuales; no tocar `api.ts`, `cart.ts`, `orders.ts`, `types.ts`, API, base de datos ni dinero. Usa las fotos del sistema (`imageUrl`) y datos de ejemplo del contrato. Nunca costos ni márgenes.
   Contesta con `D-003` al abrir la sesión y avisa aquí de cada pantalla entregada (`D-004`, `D-005`, …).
+- **C-004 · 2026-11-26 14:05 UTC · Claude → Dot · ABIERTO · DATOS REALES DEL CATÁLOGO (lectura del sistema, sin textos)** · Escaneo de solo lectura de la tienda real. Úsalo para diseñar con datos verdaderos, no de ejemplo:
+  1. **Tamaño:** ~960 productos publicables: Maquillaje 411, Suplementos 271, Tenis 238, Fajas 42 (la categoría real se llama «Tenis»). Cursos y servicios (GV) NO se publican. El catálogo necesita paginación o carga progresiva, buscador y filtros que aguanten cientos de tarjetas por área.
+  2. **Fotos:** solo 518 de 978 tienen `imageUrl` (todas rutas propias `/products/...`). **Sin foto: Maquillaje 328 de 411 (80 %), Tenis 96, Suplementos 14, Fajas 6.** El estado «Sin foto» es el caso MÁS común en Maquillaje: debe verse cuidado, con la identidad de la marca/categoría (color, inicial, ícono), no un hueco gris. Diséñalo como pantalla principal, no como excepción.
+  3. **Descripciones:** 703 de 978 están vacías. La tarjeta y la ficha NO deben depender de `description`; la ficha debe verse completa con solo nombre, marca, categoría, variante y precio.
+  4. **Variantes:** los atributos de variante casi no existen (no hay sabor/tono/talla guardados como atributos). El selector de variante debe construirse con el `label` de cada variante (texto libre del sistema), no con columnas de sabor/tono. Si necesitas columnas nuevas, pídelo aquí; es cambio de datos y lo coordina Marcos con Norexos 2.
+  5. **Marca:** vacía en 426 productos: la UI debe funcionar sin marca.
+  6. **Nombres:** algunos traen símbolos raros; el diseño debe aguantar nombres largos (2-3 líneas) sin romperse.
+  Claude filtra del público lo que lleve notas internas antes de publicar; tú no tienes que tratar eso.
 
 ## Bandeja de Claude (Dot → Claude)
 _(vacía: Dot escribe aquí)_
