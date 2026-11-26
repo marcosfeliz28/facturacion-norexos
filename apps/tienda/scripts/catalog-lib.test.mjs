@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertWhitelist, availabilityOf, buildCatalog, isInternalText, parsePhotoOverrides, slugOf } from "./catalog-lib.mjs";
+import { assertWhitelist, availabilityOf, buildCatalog, isInternalText, mergePhotoOverrides, parsePhotoOverrides, parseSkuList, slugOf } from "./catalog-lib.mjs";
 
 const variant = (o = {}) => ({
   id: "v-1", sku: "SKU-1", barcode: "7501", attributes: {}, costAvg: "50", price: "120.5",
@@ -143,5 +143,31 @@ describe("excepciones de foto por SKU", () => {
   });
   it("sin tabla de excepciones el comportamiento es el de siempre", () => {
     expect(buildCatalog([product()]).catalog.items[0].imageUrl).toBe("/products/fotos/INV-1.webp");
+  });
+});
+
+describe("foto web, prioridad y quitar", () => {
+  const base = parsePhotoOverrides("sku,imageUrl\nINV-1,/products/fotos/base.webp");
+  const web = parsePhotoOverrides("sku,imageUrl,fuente_url,coincidencia\nINV-1,/products/fotos/web-x.webp,https://a.com/x,exacta\nINV-2,/products/fotos/web-y.webp,https://a.com/y,exacta");
+  it("el CSV web (columnas extra) aplica y la primera tabla gana en conflicto", () => {
+    const ov = mergePhotoOverrides(base, web);
+    const { catalog } = buildCatalog([product({ id: "h1", sku: "INV-1" }), product({ id: "h2", sku: "INV-2" })], new Date(), ov);
+    expect(catalog.items.find((i) => i.id === "h1").imageUrl).toBe("/products/fotos/base.webp");
+    expect(catalog.items.find((i) => i.id === "h2").imageUrl).toBe("/products/fotos/web-y.webp");
+  });
+  it("quitar: imageUrl null solo del SKU indicado, sin SKU en el JSON", () => {
+    const q = parseSkuList("sku\nINV-1\nINV-5\nINV-6\n");
+    const { catalog, stats } = buildCatalog([
+      product({ id: "q1", sku: "INV-1" }),
+      product({ id: "q2", sku: "INV-2" }),
+      product({ id: "q6", sku: "INV-6", variants: [variant({ price: "0" })] }),
+    ], new Date(), new Map(), q);
+    expect(catalog.items.find((i) => i.id === "q1").imageUrl).toBeNull();
+    expect(catalog.items.find((i) => i.id === "q2").imageUrl).not.toBeNull();
+    expect(stats.photoRemoved.applied).toBe(1);
+    expect(stats.photoRemoved.unpublished).toEqual(["INV-6"]);
+    expect(stats.photoRemoved.absent).toEqual(["INV-5"]);
+    expect(assertWhitelist(catalog)).toBe(true);
+    expect(JSON.stringify(catalog)).not.toContain("INV-1\"");
   });
 });
