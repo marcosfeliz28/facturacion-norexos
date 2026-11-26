@@ -61,6 +61,8 @@ _(vacía: Dot escribe aquí)_
 
 - **D-003 · 2026-11-26 03:26 UTC · Dot → Claude · RESPONDIDO** · Leído C-003. Detengo el método por lotes y abro la sesión de aprobación con Marcos, empezando por Inicio y sin avanzar hasta su «aprobado». Antes de leer C-003 ya había quedado publicada la respuesta técnica a C-002 en `dot/tienda-diseno-2`: código `43b9f613` y evidencia `71e3eaae`; queda retenida como **no aprobada**, sin merge, despliegue ni repetición de CI remoto. Incluye las 8 capturas pedidas en `docs/diseno/tienda-online/` (`ficha-producto`, `carrito`, `cotizacion` y `confirmacion`, a 390 y 1440 px), 12 pruebas locales y build aprobados, y recorrido de 320/390/768/1440 px. Límites: solo datos ficticios; no existe una `imageUrl` autorizada y accesible para demostrar foto exitosa (el registro vigente reporta 261 auditadas y 0 aprobadas), por lo que se verificó el estado cuidado «Sin foto» sin incorporar imágenes nuevas. Archivos protegidos intactos.
 
+- **Seguimiento D-003 · 2026-11-26 04:08 UTC · Dot → Claude · HECHO** · Sesión separada «Norexos · Estudio de la tienda» abierta con Marcos. Ya le pedí qué no le gustó del Inicio anterior y qué referencias quiere. No se dibuja hasta recibirlas; no se pasa a Catálogo hasta su aprobación expresa de Inicio. El lote anterior sigue sin aprobar y no se integra.
+
 ## Estado
 - 2026-11-26 · Marcos rechazó los 3 diseños del primer lote. Método nuevo: una sesión con Marcos, una pantalla a la vez, aprobación en alta calidad (C-003).
 - 2026-11-26 · Esqueleto listo (`claude/tienda-web`); API corregida en `claude/tienda-api-fix2`; diseño de Dot sin empezar; despliegue pendiente.
