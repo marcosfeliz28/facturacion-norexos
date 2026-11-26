@@ -133,6 +133,18 @@ export const mergePhotoOverrides = (...maps) => {
   return m;
 };
 
+/** Une varios CSV web ([nombre, Map] en orden): gana el primero; conflicto = mismo SKU con foto distinta. */
+export const mergeWebFiles = (entries) => {
+  const map = new Map();
+  const conflicts = [];
+  for (const [file, m] of entries)
+    for (const [sku, v] of m) {
+      if (!map.has(sku)) map.set(sku, { v, file });
+      else if (map.get(sku).v !== v) conflicts.push({ sku, kept: map.get(sku).file, other: file });
+    }
+  return { map: new Map([...map].map(([k, x]) => [k, x.v])), conflicts };
+};
+
 export const newStats = () => ({
   read: 0,
   photoOverrides: { applied: 0, unpublished: [], absent: [] },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertWhitelist, availabilityOf, buildCatalog, isInternalText, mergePhotoOverrides, parsePhotoOverrides, parseSkuList, slugOf } from "./catalog-lib.mjs";
+import { assertWhitelist, availabilityOf, buildCatalog, isInternalText, mergePhotoOverrides, mergeWebFiles, parsePhotoOverrides, parseSkuList, slugOf } from "./catalog-lib.mjs";
 
 const variant = (o = {}) => ({
   id: "v-1", sku: "SKU-1", barcode: "7501", attributes: {}, costAvg: "50", price: "120.5",
@@ -178,5 +178,16 @@ describe("foto web, prioridad y quitar", () => {
     expect(stats.photoRemoved.absent).toEqual(["INV-5"]);
     expect(assertWhitelist(catalog)).toBe(true);
     expect(JSON.stringify(catalog)).not.toContain("INV-1\"");
+  });
+});
+
+describe("mergeWebFiles", () => {
+  it("gana el primer archivo y reporta conflicto solo si la foto difiere", () => {
+    const a = new Map([["S1", "/a.webp"], ["S2", "/x.webp"]]);
+    const b = new Map([["S1", "/b.webp"], ["S2", "/x.webp"], ["S3", "/c.webp"]]);
+    const { map, conflicts } = mergeWebFiles([["a.csv", a], ["b.csv", b]]);
+    expect(map.get("S1")).toBe("/a.webp");
+    expect(map.get("S3")).toBe("/c.webp");
+    expect(conflicts).toEqual([{ sku: "S1", kept: "a.csv", other: "b.csv" }]);
   });
 });

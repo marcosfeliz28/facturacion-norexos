@@ -1,0 +1,6 @@
+sku,nombre,motivo
+INV-1974,L'Oréal Professionnel Curl Expression,"el nombre no dice qué producto (shampoo, crema, mascarilla, tamaño); no se puede igualar sin adivinar"
+INV-1618,LOréal fijador grande,nombre genérico sin línea ni tamaño
+INV-1619,LOréal fijador chiquindolo,nombre genérico sin línea ni tamaño
+INV-1525,LOréal Paris Infallible Full Wear Concealer 340,"la fuente (lorealparisusa.com, 340 Fawn) devuelve imagen vacía (0 bytes); sin otra fuente verificada"
+1680,LOréal Paris Infallible Full Wear More Than Concealer 455 Coffee,la línea More Than Concealer no figura en lorealparisusa.com ni sitemap; no se halló fuente que cargue

@@ -3,10 +3,10 @@
 //   node scripts/build-catalog-snapshot.mjs [--no-images] [--out DIR]
 // Env: NEXORA_TOK_FILE (def. /tmp/nexora_tok), NEXORA_API (def. https://nexora-pos-web.onrender.com/api),
 //      NEXORA_IMG_BASE (def. https://nexora-pos-web.onrender.com). Nunca imprime el token.
-import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync, readdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildCatalog, assertWhitelist, parsePhotoOverrides, parseSkuList, mergePhotoOverrides } from "./catalog-lib.mjs";
+import { buildCatalog, assertWhitelist, parsePhotoOverrides, parseSkuList, mergePhotoOverrides, mergeWebFiles } from "./catalog-lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -42,7 +42,10 @@ for (let page = 1; ; page++) {
 }
 
 const rd = (f) => (existsSync(join(here, f)) ? readFileSync(join(here, f), "utf8") : "");
-const overrides = mergePhotoOverrides(parsePhotoOverrides(rd("foto-overrides.csv")), parsePhotoOverrides(rd("foto-overrides-web.csv")), parsePhotoOverrides(rd("foto-overrides-real.csv")));
+const webFiles = ["foto-overrides-web.csv", ...readdirSync(here).filter((f) => /^foto-overrides-web-.+\.csv$/.test(f)).sort()].filter((f) => existsSync(join(here, f)));
+const web = mergeWebFiles(webFiles.map((f) => [f, parsePhotoOverrides(rd(f))]));
+for (const c of web.conflicts) console.warn(`CONFLICTO foto web ${c.sku}: ${c.kept} gana sobre ${c.other}`);
+const overrides = mergePhotoOverrides(parsePhotoOverrides(rd("foto-overrides.csv")), web.map, parsePhotoOverrides(rd("foto-overrides-real.csv")));
 const quitar = parseSkuList(rd("foto-quitar.csv"));
 const { catalog, stats } = buildCatalog(products, new Date(), overrides, quitar);
 
