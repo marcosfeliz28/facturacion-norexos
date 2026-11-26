@@ -19,6 +19,13 @@ Estado: **paso 1 (revisión) y paso 2 (lectura) hechos. No se instaló nada; fal
 | Usuario `runner` | **No existe** |
 | `gh` | Instalado, sin sesión: no verifiqué la visibilidad del repositorio ni los runners ya registrados |
 
+### Avance (Marcos dio el «sí» y confirmó que en esta PC no hay tienda)
+
+- Ubuntu 24.04 en WSL instalado: Docker 29.1.3, `pg_dump` 17.12, dependencias de Chromium, usuario `nexora` sin sudo, sin acceso a discos ni programas de Windows, runner 2.338.2 descomprimido (huella verificada), sin registrar.
+- Desviación: la distro vive en el perfil de Windows `marco`, no en `runner` (WSL es por usuario). `nexora` está en el grupo `docker`, que equivale a root dentro de la distro: el aislamiento no es absoluto.
+- Runner de Windows 2.338.2 descargado (huella verificada). Falta ejecutar como administrador `Downloads\nexora-runner-instalar\terminar-runner.ps1` (PowerShell 7, usuario `runner`, registro de ambos runners).
+- Interruptor `RUNNER_*`: **sin activar**.
+
 ### Aviso: esta PC tiene Nexora POS Local
 
 - `C:\Program Files\Nexora POS Local` y `C:\ProgramData\Nexora POS Local` (26-oct).
