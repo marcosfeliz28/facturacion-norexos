@@ -19,6 +19,7 @@ import {
   etagOf,
   filterItems,
   parseOrigins,
+  queryKey,
   slugOf,
   toPublicItem,
   uniqueSlugs,
@@ -667,6 +668,64 @@ describe("auditoría · 3 costo y límite por IP", () => {
     expect(a.headers.get("etag")).toBe(b.headers.get("etag"));
     expect(n).toBe(1);
     expect(loads).toBe(1);
+    await app.close();
+  });
+});
+
+describe("auditoría 2 · 1 caché: clave de ?q= normalizada y tope en bytes", () => {
+  it("queryKey: sin palabras = vacía; orden, espacios y repetidos no cambian la clave", () => {
+    for (const q of [",", ".", " ,", ",,", "   ", ". ,"])
+      expect(queryKey(q)).toBe("");
+    expect(queryKey("a  b")).toBe(queryKey("b a"));
+    expect(queryKey("a b a")).toBe(queryKey("A,B"));
+    expect(queryKey("vainilla")).toBe(queryKey("Vanilla"));
+    expect(queryKey("whey")).not.toBe(queryKey("iso"));
+  });
+  it("ReplyCache: tope de bytes saca lo más antiguo y no guarda lo que no cabe", () => {
+    const c = new ReplyCache(200, 100);
+    c.set("a", "x".repeat(40));
+    c.set("b", "y".repeat(40));
+    c.set("c", "z".repeat(40)); // 120 > 100: sale a
+    expect(c.get("a")).toBeUndefined();
+    expect(c.size).toBe(2);
+    const big = c.set("big", "w".repeat(500));
+    expect(big.text.length).toBe(500); // se sirve
+    expect(c.get("big")).toBeUndefined(); // pero no se guarda
+    expect(c.size).toBe(2);
+    c.set("b", "y".repeat(40)); // reemplazar no duplica bytes
+    c.set("d", "d".repeat(10));
+    expect(c.get("b")).toBeDefined();
+  });
+  it("HTTP: ?q=, y variantes dan lo mismo que sin q y no llenan la caché", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database } = await import("../apps/api/src/common");
+    class M {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: { product: { findMany: async () => [row()] } },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(M);
+    const app = await NestFactory.create(M, { logger: false });
+    app.setGlobalPrefix("api");
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    const sets = vi.spyOn(ReplyCache.prototype, "set");
+    const ref = await (await fetch(base)).text();
+    for (const q of [",", ".", "%20,", ",,", "%20%20"])
+      expect(await (await fetch(base + "?q=" + q)).text()).toBe(ref);
+    expect(sets).toHaveBeenCalledTimes(1);
+    sets.mockRestore();
     await app.close();
   });
 });

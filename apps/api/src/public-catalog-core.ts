@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { d, matchesSearch, quantity } from "@fitstore/shared";
+import { d, matchesSearch, quantity, searchTerms } from "@fitstore/shared";
 import {
   AREA_BY_CATEGORY,
   LOW_STOCK_MAX,
@@ -195,6 +195,21 @@ export const filterItems = (
 export const cleanQuery = (q: string) =>
   q.replace(/[^\p{L}\p{N}\s.,]/gu, "").trim();
 
+/**
+ * Clave de caché de `?q=`: palabras ya plegadas, sin repetir y en orden. Sin
+ * palabras con letra o número («,», «.», «  ») = sin búsqueda (clave vacía).
+ */
+export const queryKey = (q: string) =>
+  [
+    ...new Set(
+      searchTerms(q)
+        .map((alts) => alts.join("|"))
+        .filter((t) => /[\p{L}\p{N}]/u.test(t)),
+    ),
+  ]
+    .sort()
+    .join(",");
+
 export const isPublicArea = (v: string): v is PublicArea =>
   (PUBLIC_AREAS as readonly string[]).includes(v);
 
@@ -274,8 +289,17 @@ export const limitKey = (ip: string) => {
 
 /** Respuestas ya serializadas (cuerpo + ETag) por clave; sale la más antigua. */
 export class ReplyCache {
-  private readonly m = new Map<string, { text: string; etag: string }>();
-  constructor(private readonly max = 200) {}
+  private readonly m = new Map<
+    string,
+    { text: string; etag: string; bytes: number }
+  >();
+  private bytes = 0;
+  // Tope en claves Y en bytes: una respuesta grande (el catálogo entero) no
+  // debe multiplicarse por 200 en la memoria de la caja.
+  constructor(
+    private readonly max = 200,
+    private readonly maxBytes = 8 * 1024 * 1024,
+  ) {}
   get(key: string) {
     const v = this.m.get(key);
     if (v) {
@@ -285,11 +309,19 @@ export class ReplyCache {
     return v;
   }
   set(key: string, text: string) {
-    const v = { text, etag: etagOf(text) };
+    const v = { text, etag: etagOf(text), bytes: Buffer.byteLength(text) };
+    if (v.bytes > this.maxBytes) return v; // no cabe: se sirve sin guardar
+    this.drop(key);
     this.m.set(key, v);
-    if (this.m.size > this.max)
-      this.m.delete(this.m.keys().next().value as string);
+    this.bytes += v.bytes;
+    while (this.m.size > this.max || this.bytes > this.maxBytes)
+      this.drop(this.m.keys().next().value as string);
     return v;
+  }
+  private drop(key: string) {
+    const old = this.m.get(key);
+    if (old) this.bytes -= old.bytes;
+    this.m.delete(key);
   }
   get size() {
     return this.m.size;

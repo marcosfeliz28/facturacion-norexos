@@ -29,6 +29,7 @@ import {
   isPublicArea,
   limitKey,
   parseOrigins,
+  queryKey,
   toPublicItem,
   uniqueSlugs,
   type PublicItem,
@@ -154,10 +155,11 @@ export class PublicCatalogController {
       typeof query.q === "string"
         ? cleanQuery(query.q.slice(0, 100))
         : undefined;
+    const key = q ? queryKey(q) : "";
     const { updatedAt, items, replies } = await this.data();
-    return this.reply(req, res, replies, `l|${area ?? ""}|${q ?? ""}`, () => ({
+    return this.reply(req, res, replies, `l|${area ?? ""}|${key}`, () => ({
       updatedAt,
-      items: filterItems(items, area, q),
+      items: filterItems(items, area, key ? q : undefined),
     }));
   }
 
