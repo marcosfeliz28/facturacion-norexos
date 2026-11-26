@@ -35,6 +35,14 @@ const INTERNAL = [
   /\bno vender\b/,
   /\brevisar\b/,
   /\brevision\b/,
+  /\bcodigo anterior\b/,
+  /\bcargad[oa]s? (del|de|desde|por)\b/,
+  /\bexcel\b/,
+  /\bimportad[oa]s?\b/,
+  /\binventario\b/,
+  /\b(sku|stock)\b/,
+  /\b(creado|conteo|falta)\b/,
+  /\bcotizacion c\d+/,
   /[\w.+-]+@[\w-]+\.[\w.-]+/, // correo
   /\b(?:809|829|849)[\s.-]?\d{3}[\s.-]?\d{4}\b/, // teléfono RD
   /\b\d{3}-?\d{7}-?\d\b/, // cédula

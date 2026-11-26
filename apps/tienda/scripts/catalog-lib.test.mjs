@@ -18,6 +18,7 @@ describe("filtro de textos internos", () => {
     "PENDIENTE de contar", "Ojo: revisar con la dueña", "dueña dijo", "Por confirmar", "por identificar",
     "costo 50", "CBU 123", "proveedor Juan", "en bodega", "ubicación A3", "NO VENDER", "revisar precio",
     "llamar 809-555-0100", "cédula 001-1234567-8", "cuenta 1234567890", "a@b.com",
+    "Código anterior 2840 · cargado del Excel", "importado", "sku 12", "Creado 16-oct por cotización C001889. Falta precio de venta.", "Creado del conteo",
   ])("detecta %s", (t) => expect(isInternalText(t)).toBe(true));
   it.each(["Costa Rica", "Rojo intenso", "Ojos de gato", "Cobertura media", "Fajas postparto"])("no marca %s", (t) =>
     expect(isInternalText(t)).toBe(false));
