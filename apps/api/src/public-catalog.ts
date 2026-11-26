@@ -30,6 +30,7 @@ import {
   cleanQuery,
   TtlCache,
   type LoadFailure,
+  type TextFilterStats,
   etagMatches,
   filterItems,
   isPublicArea,
@@ -120,6 +121,7 @@ export class PublicCatalogController {
     undefined,
     (e, info) => this.noteFailure(e, info),
   );
+  private lastFilterLog = "0/0/0";
   private lastWarn = 0;
   private lastCapture = 0;
   private lastBugCapture = 0;
@@ -165,14 +167,29 @@ export class PublicCatalogController {
         lots: Parameters<typeof expiredQty>[0],
         category: { requiresExpiry: boolean },
       ) => Number(expiredQty(lots, category));
+      const stats: TextFilterStats = {
+        excluded: 0,
+        noDescription: 0,
+        noAttribute: 0,
+      };
+      const items = uniqueSlugs(
+        rows
+          .map((r) => toPublicItem(r as any, unsellable, stats))
+          .filter((i): i is PublicItem => !!i),
+      );
+      // Una línea, sin copiar textos; solo cuando el conteo cambia.
+      const sig = `${stats.excluded}/${stats.noDescription}/${stats.noAttribute}`;
+      if (sig !== this.lastFilterLog) {
+        this.lastFilterLog = sig;
+        if (sig !== "0/0/0")
+          console.info(
+            `[public-catalog] ${stats.excluded} productos excluidos por texto interno (${stats.noDescription} descripciones y ${stats.noAttribute} atributos omitidos)`,
+          );
+      }
       return {
         updatedAt: new Date().toISOString(),
         replies: new ReplyCache(200),
-        items: uniqueSlugs(
-          rows
-            .map((r) => toPublicItem(r as any, unsellable))
-            .filter((i): i is PublicItem => !!i),
-        ),
+        items,
       };
     });
   }

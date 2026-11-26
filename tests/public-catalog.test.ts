@@ -1181,3 +1181,135 @@ describe("auditoría 3 · A2 un bug no se disfraza de 503 mudo", () => {
     }
   });
 });
+
+describe("auditoría 3 · filtro de textos internos", () => {
+  const pub = (over: Partial<PublicProductRow>, stats?: any) =>
+    toPublicItem(row(over), unsellable, stats);
+  const withAttrs = (attributes: unknown) => {
+    const r = row();
+    r.variants[0].attributes = attributes;
+    return r;
+  };
+
+  it("descripción interna: se publica el producto sin descripción", () => {
+    for (const d of [
+      "Pendiente de revisar con la dueña",
+      "PENDIENTE",
+      "Preguntar a la DUEÑA",
+      "El costo es 500",
+      "Viene del proveedor X",
+      "Está en bodega 2",
+      "Ubicación: estante 3",
+      "no vender hasta nuevo aviso",
+      "ojo con el precio",
+      "por confirmar color",
+      "por identificar",
+      "revisar etiqueta",
+      "Depositar a CBU de la tienda",
+      "escribir a ana@correo.com",
+      "cédula 001-1234567-8",
+      "llamar al 809-555-1234",
+      "llamar al (829) 555 1234",
+      "cuenta de ahorros 1234567890",
+    ]) {
+      const st = { excluded: 0, noDescription: 0, noAttribute: 0 };
+      const i = pub({ description: d }, st);
+      expect(i, d).not.toBeNull();
+      expect(i!.description, d).toBe("");
+      expect(st.noDescription, d).toBe(1);
+    }
+  });
+  it("nombre o marca interna: el producto no se publica, se cuenta y no se busca", () => {
+    for (const over of [
+      { name: "Faja negra (pendiente precio)" },
+      { name: "Crema OJO revisar" },
+      { name: "Whey por confirmar" },
+      { name: "Colágeno por identificar" },
+      { name: "Faja CBU 2" },
+      { brand: "Proveedor viejo" },
+      { brand: "Marca pendiente" },
+    ]) {
+      const st = { excluded: 0, noDescription: 0, noAttribute: 0 };
+      expect(pub(over, st), JSON.stringify(over)).toBeNull();
+      expect(st.excluded).toBe(1);
+    }
+    const items = [row(), row({ name: "Cosa pendiente", sku: "Z-1" })]
+      .map((r) => toPublicItem(r, unsellable))
+      .filter((i): i is NonNullable<typeof i> => !!i);
+    expect(items.length).toBe(1);
+    expect(filterItems(items, undefined, queryTerms("pendiente")).length).toBe(
+      0,
+    );
+  });
+  it("atributo interno de variante: se omite (clave o valor)", () => {
+    const st = { excluded: 0, noDescription: 0, noAttribute: 0 };
+    const i = toPublicItem(
+      withAttrs({
+        sabor: "Chocolate",
+        nota: "costo 400",
+        ubicación: "A3",
+        tamaño: "2 lb",
+      }),
+      unsellable,
+      st,
+    )!;
+    expect(i.variants[0].attributes).toEqual({
+      sabor: "Chocolate",
+      tamaño: "2 lb",
+    });
+    expect(i.variants[0].label).toBe("Chocolate · 2 lb");
+    expect(st.noAttribute).toBe(2);
+  });
+  it("palabras parecidas legítimas no se excluyen (límite de palabra)", () => {
+    for (const over of [
+      { name: "Faja Costa Rica", brand: "Proveedora Natural" },
+      { name: "Sombra de ojos", description: "Para los ojos, tono costa." },
+      { name: "Revisado y aprobado", description: "Costa azul" },
+      { name: "Ubre Gel", description: "Subíc" },
+    ]) {
+      const i = pub(over);
+      expect(i, JSON.stringify(over)).not.toBeNull();
+    }
+    expect(
+      pub({ name: "Faja Costa Rica", brand: "Proveedora Natural" })!.name,
+    ).toBe("Faja Costa Rica");
+    expect(
+      pub({ description: "Para los ojos, tono costa." })!.description,
+    ).toBe("Para los ojos, tono costa.");
+    expect(pub({ description: "Código 7501031311309" })!.description).toBe(
+      "Código 7501031311309",
+    ); // un código de barras no es una cuenta
+  });
+  it("PUBLIC_CATALOG_TEXT_FILTER=off lo desactiva", () => {
+    process.env.PUBLIC_CATALOG_TEXT_FILTER = "off";
+    try {
+      expect(pub({ name: "Cosa pendiente" })).not.toBeNull();
+      expect(pub({ description: "costo 5" })!.description).toBe("costo 5");
+    } finally {
+      delete process.env.PUBLIC_CATALOG_TEXT_FILTER;
+    }
+  });
+  it("el snapshot lo cuenta en un log de una línea sin copiar textos y el contrato v1 sigue limpio", async () => {
+    const info = vi.spyOn(console, "info").mockImplementation(() => {});
+    const db = {
+      product: {
+        findMany: async () => [
+          dirty(row()),
+          dirty(row({ name: "SECRETO pendiente", sku: "S-2" })),
+          dirty(row({ description: "SECRETO costo 9", sku: "S-3" })),
+        ],
+      },
+    };
+    const ctrl = new PublicCatalogController(db as any);
+    const { items } = await (ctrl as any).data();
+    expect(items.length).toBe(2);
+    expect(items.find((i: any) => i.description === "")).toBeTruthy();
+    expect(info).toHaveBeenCalledTimes(1);
+    const line = String(info.mock.calls[0].join(" "));
+    expect(line).toMatch(/1 productos excluidos por texto interno/);
+    expect(line).not.toMatch(/SECRETO/);
+    const keys = keysDeep({ items });
+    for (const bad of FORBIDDEN) expect(keys.has(bad), bad).toBe(false);
+    info.mockRestore();
+  });
+});

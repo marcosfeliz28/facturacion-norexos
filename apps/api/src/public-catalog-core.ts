@@ -8,8 +8,10 @@ import {
 } from "@fitstore/shared";
 import {
   AREA_BY_CATEGORY,
+  INTERNAL_PATTERNS,
   LOW_STOCK_MAX,
   PUBLIC_AREAS,
+  textFilterOn,
   type PublicArea,
 } from "./public-catalog-config";
 
@@ -120,7 +122,24 @@ const safeImage = (url: string | null) =>
     ? url
     : null;
 
-const cleanAttributes = (raw: unknown): Record<string, string> => {
+/** ¿El texto trae notas internas, datos de cuenta, teléfonos, cédulas o correos? */
+export const hasInternalText = (s: string) => {
+  const f = fold(s);
+  return INTERNAL_PATTERNS.some((re) => re.test(f));
+};
+
+/** Conteos del filtro al construir el snapshot (sin copiar textos). */
+export type TextFilterStats = {
+  excluded: number;
+  noDescription: number;
+  noAttribute: number;
+};
+
+const cleanAttributes = (
+  raw: unknown,
+  filter = false,
+  stats?: TextFilterStats,
+): Record<string, string> => {
   const out: Record<string, string> = {};
   if (raw && typeof raw === "object" && !Array.isArray(raw))
     for (const [k, v] of Object.entries(raw as Record<string, unknown>))
@@ -128,8 +147,13 @@ const cleanAttributes = (raw: unknown): Record<string, string> => {
         (typeof v === "string" || typeof v === "number") &&
         String(v).trim() &&
         Object.keys(out).length < 10
-      )
+      ) {
+        if (filter && (hasInternalText(k) || hasInternalText(String(v)))) {
+          if (stats) stats.noAttribute++;
+          continue;
+        }
         out[k.slice(0, 40)] = String(v).trim().slice(0, 60);
+      }
   return out;
 };
 
@@ -137,11 +161,18 @@ const cleanAttributes = (raw: unknown): Record<string, string> => {
 export function toPublicItem(
   p: PublicProductRow,
   unsellable: Parameters<typeof sellableQty>[2],
+  stats?: TextFilterStats,
 ): PublicItem | null {
   const area = areaOf(p.category.name);
   if (!area) return null;
+  const filter = textFilterOn();
+  // Nombre o marca con notas internas: el producto no se publica.
+  if (filter && (hasInternalText(p.name) || hasInternalText(p.brand))) {
+    if (stats) stats.excluded++;
+    return null;
+  }
   const variants = p.variants.map((v): PublicVariant => {
-    const attributes = cleanAttributes(v.attributes);
+    const attributes = cleanAttributes(v.attributes, filter, stats);
     return {
       id: v.id,
       label: Object.values(attributes).join(" · ") || "Único",
@@ -151,12 +182,15 @@ export function toPublicItem(
     };
   });
   if (!variants.length) return null;
+  // Descripción con notas internas: se publica el producto sin descripción.
+  const internalDesc = filter && hasInternalText(p.description);
+  if (internalDesc && stats) stats.noDescription++;
   return {
     id: p.id,
     slug: slugOf(p.name, p.sku) || "producto",
     name: p.name,
     brand: p.brand,
-    description: p.description.slice(0, 1000),
+    description: internalDesc ? "" : p.description.slice(0, 1000),
     area,
     category: p.category.name,
     imageUrl: safeImage(p.imageUrl),
