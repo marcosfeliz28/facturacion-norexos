@@ -1,5 +1,6 @@
 // Validaciones del panel de plataforma. El token sigue el formato de platform.ts;
 // la fecha va más allá del servidor (que solo exige AAAA-MM-DD, no que exista).
+// ASCII imprimible: una cabecera HTTP no puede llevar otros caracteres (fetch lanzaría TypeError).
 export const isValidPlatformToken = (token: string) =>
   /^[\x21-\x7E]{64,512}$/.test(token);
 

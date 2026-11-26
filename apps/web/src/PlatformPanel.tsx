@@ -1239,6 +1239,7 @@ function CreateClient({
     companyCode: "",
     businessType: "retail",
     plan: "basico",
+    // Piloto de 60 días (acuerdo de Marcos); el servidor usa 7 si se omite, pero aquí siempre se envía.
     trialDays: "60",
     adminName: "",
     adminEmail: "",
@@ -1598,7 +1599,7 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
     const token = value.trim();
     if (!isValidPlatformToken(token)) {
       setBusy(false);
-      return setError("El token debe tener entre 64 y 512 caracteres, sin espacios.");
+      return setError("El token debe tener entre 64 y 512 caracteres, sin espacios ni acentos.");
     }
     try {
       await platformFetch(token, "/summary");

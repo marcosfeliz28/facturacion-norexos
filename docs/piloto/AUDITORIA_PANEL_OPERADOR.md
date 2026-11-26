@@ -29,3 +29,8 @@ Orden de Marcos: no se construyó `/operador`; el panel ya existe como `/platafo
 - Prueba «falla antes»: no se corrió contra el código viejo; las aserciones nuevas contradicen el comportamiento previo (token en `sessionStorage`).
 - La pestaña de soporte hereda `sessionStorage`; ya no lleva el token de plataforma.
 - El panel sigue sin 2FA ni límite de acceso por red (espec §2).
+
+## Decisiones tras la revisión de código (26-nov)
+- Token solo ASCII imprimible: más estricto que el servidor (`\S`) a propósito; una cabecera con otros caracteres haría fallar `fetch`. El mensaje ahora dice «sin espacios ni acentos».
+- Recargar la pestaña cierra la sesión del panel y pierde el formulario a medias: es la consecuencia buscada de «token solo en memoria» (orden de Marcos).
+- 60 días en el panel contra 7 del servidor: ver fila `trialDays`.
