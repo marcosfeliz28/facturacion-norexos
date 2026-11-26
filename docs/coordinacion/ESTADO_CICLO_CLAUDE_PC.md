@@ -2343,3 +2343,7 @@ Límite: no se escribió en ningún chat en este ciclo.
 ## Ciclo nube (15-nov, 1) — sin órdenes nuevas ejecutables en la nube; LISTA NO escrita
 - RESPUESTA cambió en nexora-cloud (95906492 → b16a6d18) solo con informes de Claude PC local de la orden 126 y la preparación de la orden 127 (Hyper-V, VM nueva, autorizaciones de Marcos); OBSIDIAN_LUMINA_PROGRESO sin cambios. No hay orden nueva de Nexora 1 que ejecutar aquí. claude-pc/instalacion-limpia-14nov sigue con verify en ROJO (windows-installer y render-images verdes); no es rama LISTA.
 - CI: pc23, a1, b01 y lumina verdes. Último hash visto de nexora-cloud: b16a6d18. No desplegar.
+
+## Ciclo nube (26-nov) — sin órdenes nuevas; LISTA NO escrita; CI rojo en 3 s en TODAS las ramas recientes (posible fallo de infraestructura/cuota de Actions)
+- RESPUESTA y OBSIDIAN_LUMINA_PROGRESO sin cambios desde b16a6d18 (nexora-cloud ahora en f1f70828). El repo se llama ahora facturacion-norexos (la ruta awesome-outbid redirige y el proxy bloquea la API pública; consulté con el MCP de GitHub). Los runs más recientes (verify, windows-installer y render-images) fallan en 2-3 s, incluso en nexora-cloud: no hay veredicto de CI fiable para pc23, a1, b01 ni lumina.
+- Último hash visto de nexora-cloud: f1f70828. No desplegar.
