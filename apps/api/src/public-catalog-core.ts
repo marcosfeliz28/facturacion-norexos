@@ -191,9 +191,16 @@ export const filterItems = (
         )),
   );
 
-/** `?q=` de la ruta pública: solo letras, números, espacios y . , (decimales). */
+/**
+ * `?q=` de la ruta pública: solo letras, números, espacios y . , (decimales).
+ * `-`, `/` y `_` separan palabras («omega-3» = «omega 3», como en el POS); el
+ * apóstrofo se borra y foldSearch ya lo pliega en el texto del producto.
+ */
 export const cleanQuery = (q: string) =>
-  q.replace(/[^\p{L}\p{N}\s.,]/gu, "").trim();
+  q
+    .replace(/[-/_]/g, " ")
+    .replace(/[^\p{L}\p{N}\s.,]/gu, "")
+    .trim();
 
 /**
  * Clave de caché de `?q=`: palabras ya plegadas, sin repetir y en orden. Sin

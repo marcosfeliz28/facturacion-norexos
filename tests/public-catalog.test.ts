@@ -729,3 +729,22 @@ describe("auditoría 2 · 1 caché: clave de ?q= normalizada y tope en bytes", (
     await app.close();
   });
 });
+
+describe("auditoría 2 · 7 guiones y barras en ?q=", () => {
+  it("omega-3, pre-entreno, L-carnitina y 2/3 encuentran su producto", () => {
+    expect(cleanQuery("omega-3")).toBe("omega 3");
+    expect(cleanQuery("L'Oreal")).toBe("LOreal");
+    const find = (name: string, q: string) =>
+      filterItems(
+        [toPublicItem(row({ name }), unsellable)!],
+        undefined,
+        cleanQuery(q),
+      ).length;
+    expect(find("Omega-3 Fish Oil", "omega-3")).toBe(1);
+    expect(find("Pre-Entreno Pump", "pre-entreno")).toBe(1);
+    expect(find("L-Carnitina 500", "L-carnitina")).toBe(1);
+    expect(find("Faja Tipo 3/4", "3/4")).toBe(1);
+    expect(find("L'Oreal Labial", "l'oreal")).toBe(1);
+    expect(find("Omega-6", "omega-3")).toBe(0);
+  });
+});
