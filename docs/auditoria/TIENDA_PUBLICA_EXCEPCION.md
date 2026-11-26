@@ -26,7 +26,10 @@ Las rutas públicas eran solo login, refresh, change-password, health y el retor
 
 ## Antes de publicar
 
-1. **Escanear `description` y los atributos de variante con datos reales** (son texto libre): buscar costo, proveedor, números sueltos, «ubic», «bodega», teléfonos o notas internas. Mostrarle una muestra a la dueña y que ella apruebe antes de abrir la ruta. Lo que aparezca se corrige en el sistema (con su orden), no en el código.
+1. **Escanear `description` y los atributos de variante con datos reales** (son texto libre): buscar costo, proveedor, números sueltos, «ubic», «bodega», teléfonos o notas internas.
+   - **[x] HECHO (26-nov):** el escaneo de la tienda real encontró 31 productos con «pendiente»/«dueña» en la descripción, 30 con «costo», 10 nombres con notas internas («pendiente», «ojo», «por confirmar», «por identificar») y 2 nombres con «CBU».
+   - **Lo cubre el filtro de textos internos** (`INTERNAL_WORDS` / `INTERNAL_PATTERNS` en `public-catalog-config.ts`, insensible a mayúsculas y tildes, con límite de palabra): descripción con patrón = se publica el producto **sin descripción**; nombre o marca con patrón = el producto **no se publica** (ni sale en la búsqueda); atributo de variante con patrón = se omite. Se cuenta en un log de una línea al construir el snapshot (sin copiar textos). `PUBLIC_CATALOG_TEXT_FILTER=off` lo desactiva solo en pruebas.
+   - **[ ] Falta:** que la dueña vea una muestra de lo que queda publicado (y de lo excluido) y la apruebe antes de abrir la ruta; y que **Norexos 2 limpie los textos reales** en el sistema (con orden de la dueña). El filtro es red de seguridad, no sustituye la limpieza: un producto con nota interna en el nombre desaparece de la tienda hasta que se corrija.
 2. **Umbral de «pocas»** (`LOW_STOCK_MAX`, 3): quien consulte seguido puede inferir movimiento de ventas viendo cuándo un producto pasa de «disponible» a «pocas» o «agotado». Riesgo aceptado.
 
 ## Controles antes de abrir la ruta (2.ª auditoría adversarial, 26-nov)
@@ -38,3 +41,9 @@ Requisitos y avisos que no se resuelven en código; marcar cada uno antes de pub
 - **[ ] No poner «Cache Everything» en `/api/public/` (hallazgo 11).** Cloudflare ignoraría `Vary: Origin` y `Cache-Control` y podría servir el CORS de un origen a otro o precios viejos. Dejar «Respect origin headers» / «Standard».
 - **Aceptado (hallazgo 12).** Riesgo ya aceptado en la auditoría; sin cambio en código.
 - **Riesgo conocido, sin cambio (hallazgo 10): slugs inestables.** El slug es `nombre-sku`; si la dueña renombra un producto o cambia su SKU, la URL cambia y los enlaces/SEO guardados dan 404. Mejora futura propuesta: slug por id corto (p. ej. `nombre-<6 del id>`, resolviendo por el sufijo del id) para que renombrar no rompa enlaces.
+
+## Tercera auditoría (26-nov)
+
+- **Señal de fallos:** la falla de la base en la ruta pública ya deja un `console.warn` de una línea por minuto (solo `name`/`code`, nunca `message`) y va a Sentry solo al empezar a servir el valor viejo y al quedarse sin él (503), a lo más una vez por minuto. Un error que no sea de Prisma/conexión (p. ej. `TypeError` por una fila rara) se captura en Sentry (máx. una vez por minuto) aunque haya valor viejo.
+- **Una consulta vieja** (más de 60 s) que termina tarde ya no pisa un valor más nuevo.
+- **`updatedAt` y el ETag (hallazgo A4).** El ETag se calcula sin `updatedAt` a propósito (para que el 304 sirva entre renovaciones del snapshot). Consecuencia: `updatedAt` puede cambiar sin que cambie el ETag, y un cliente que reciba 304 conserva el `updatedAt` viejo. **La tienda NO debe mostrar `updatedAt` como «actualizado a las…»**; no es la hora de la última verificación, solo la de construcción del snapshot que generó esa respuesta. Se decidió documentarlo y no volver a incluirlo, para no perder el 304.
