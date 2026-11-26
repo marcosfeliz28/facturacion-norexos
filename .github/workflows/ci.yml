@@ -16,9 +16,15 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+# Runner propio (opcional, ver docs/operacion/RUNNER_PROPIO_PC.md): sin las variables
+# de repositorio RUNNER_LINUX / RUNNER_WINDOWS todo corre en GitHub como siempre.
+# Con ellas (JSON, p. ej. ["self-hosted","linux","nexora"]) los jobs van a la PC
+# de Marcos, y un pull_request que NO viene de este mismo repositorio (fork) se
+# omite: nunca se ejecuta código de terceros en la PC.
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LINUX && fromJSON(vars.RUNNER_LINUX) || 'ubuntu-latest' }}
+    if: ${{ !vars.RUNNER_LINUX || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     services:
       postgres:
         image: postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
@@ -95,7 +101,8 @@ jobs:
   # en un despliegue: web antes que la API, migraciones con el preDeployCommand
   # de render.yaml y post-deploy-check.mjs a través de la web.
   render-images:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LINUX && fromJSON(vars.RUNNER_LINUX) || 'ubuntu-latest' }}
+    if: ${{ !vars.RUNNER_LINUX || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -111,7 +118,8 @@ jobs:
       - name: Arranque como en Render y comprobación posterior al despliegue
         run: bash deploy/render/ci-smoke.sh
   windows-installer:
-    runs-on: windows-latest
+    runs-on: ${{ vars.RUNNER_WINDOWS && fromJSON(vars.RUNNER_WINDOWS) || 'windows-latest' }}
+    if: ${{ !vars.RUNNER_WINDOWS || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
