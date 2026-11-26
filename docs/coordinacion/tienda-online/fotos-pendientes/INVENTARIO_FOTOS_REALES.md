@@ -29,7 +29,7 @@ Conclusión: casi todo lo que ya tenemos ya está en la tienda. Lo único aprove
 | ...línea (otro tono): INV-1659, 1305, 1401, 1402 | 4 |
 | ...dudosa por peso/sabor distinto: INV-1991, 1993, 1994, 1995, 1996, 1999 | 6 |
 | ...exacta pero descartada por resolución (<500 px lado corto; foto horizontal de 413-464 px, ya publicada en otras tallas): NB 530 azul y negro, Nike P6000 azul y gris-plateado, Ocloud negro-blanco | 13 |
-| Sin ninguna candidata | 334 (357 sin foto menos los 23 listados como dudosos o descartados, excepto 4 dudosos que cuentan aparte) |
+| Sin ninguna candidata | 334 |
 
 Calidad: lado corto ≥500 px, varianza del Laplaciano ≥40 (las 42 pasan con >190), sin texto de otro vendedor (revisadas las 9 de suplementos a ojo). Las 3 nuevas ya son 800x800 sobre blanco, ≤200 KB. Las genéricas por línea ya publicadas (misma foto para varios tonos): Amave liquid foundation (7), Huda FauxFilter (7), L'Oréal Fresh Wear (6), Maybelline Skin Tint (6), Amave compact (4), Melu lip oil (3), entre otras; conviene reemplazarlas por foto por tono.
 
