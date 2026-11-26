@@ -2,7 +2,8 @@ import { createRequire } from "node:module";
 import { describe, expect, it, vi } from "vitest";
 import { matchesSearch } from "../packages/shared/src/index";
 import { createAppModule } from "../apps/api/src/app";
-import { AuthGuard } from "../apps/api/src/common";
+import { AuthGuard, ApiExceptionFilter as _AEF } from "../apps/api/src/common";
+const commonMod = { ApiExceptionFilter: _AEF };
 import { expiredQty } from "../apps/api/src/inventory";
 import {
   PublicCatalogController,
@@ -26,6 +27,13 @@ import {
   uniqueSlugs,
   type PublicProductRow,
 } from "../apps/api/src/public-catalog-core";
+
+// Lo que llegaría a Sentry (el SDK real solo existe con un DSN).
+const captured = vi.hoisted(() => [] as { area: string }[]);
+vi.mock("../apps/api/src/monitoring", () => ({
+  captureApiException: (_e: unknown, area: string) => captured.push({ area }),
+  initializeApiMonitoring: () => false,
+}));
 
 const unsellable = (l: any, c: any) => Number(expiredQty(l, c));
 const FORBIDDEN = [
@@ -256,8 +264,8 @@ describe("catálogo público · contrato v1", () => {
 const ctx = (ip: string) =>
   ({
     switchToHttp: () => ({
-      getRequest: () => ({ ip }),
-      getResponse: () => ({ removeHeader() {} }),
+      getRequest: () => ({ ip, headers: {} }),
+      getResponse: () => ({ removeHeader() {}, setHeader() {} }),
     }),
   }) as any;
 describe("catálogo público · límite por IP", () => {
@@ -913,5 +921,94 @@ describe("auditoría 2 · 4 un solo reintento en vuelo", () => {
     t = 120_000;
     expect(await c.get(async () => "v2")).toBe("v2");
     expect(calls).toBe(1);
+  });
+});
+
+describe("auditoría 2 · 8 CORS en errores y Sentry", () => {
+  it("400/404/429/503 llevan el origen permitido; el 503 público no va a Sentry", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database, ApiExceptionFilter } =
+      await import("../apps/api/src/common");
+    process.env.PUBLIC_CATALOG_ORIGINS = "https://tienda.test";
+    process.env.PUBLIC_CATALOG_RATE_LIMIT = "6";
+    class M {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: {
+            product: {
+              findMany: async () => {
+                throw new Error("caída");
+              },
+            },
+          },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(M);
+    const app = await NestFactory.create(M, { logger: false });
+    app.setGlobalPrefix("api");
+    app.useGlobalFilters(new ApiExceptionFilter());
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    const headers = { origin: "https://tienda.test" };
+    const seen: number[] = [];
+    for (const url of [
+      base + "?area=x", // 400
+      base, // 503 (base caída y sin valor anterior)
+      base + "/no-existe", // 503 también: sin catálogo no hay 404
+    ]) {
+      const r = await fetch(url, { headers });
+      seen.push(r.status);
+      expect(r.headers.get("access-control-allow-origin")).toBe(
+        "https://tienda.test",
+      );
+      expect(r.headers.get("access-control-allow-credentials")).toBeNull();
+    }
+    expect(seen).toEqual([400, 503, 503]);
+    expect(captured).toEqual([]);
+    let last = 0;
+    for (let i = 0; i < 4; i++)
+      last = (await fetch(base + "?area=x", { headers })).status;
+    expect(last).toBe(429);
+    const r429 = await fetch(base, { headers });
+    expect(r429.status).toBe(429);
+    expect(r429.headers.get("access-control-allow-origin")).toBe(
+      "https://tienda.test",
+    );
+    await app.close();
+    delete process.env.PUBLIC_CATALOG_ORIGINS;
+    delete process.env.PUBLIC_CATALOG_RATE_LIMIT;
+  });
+  it("un 503 fuera de /public/ y un 500 público sí van a Sentry", () => {
+    const { ApiExceptionFilter } = commonMod;
+    const call = (path: string, err: any) => {
+      const res: any = { setHeader() {}, status: () => res, json() {} };
+      new ApiExceptionFilter().catch(err, {
+        switchToHttp: () => ({
+          getResponse: () => res,
+          getRequest: () => ({ path, method: "GET" }),
+        }),
+      } as any);
+    };
+    const { ServiceUnavailableException } = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    )("@nestjs/common");
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    captured.length = 0;
+    call("/api/public/catalog", new ServiceUnavailableException("x"));
+    expect(captured.length).toBe(0);
+    call("/api/products", new ServiceUnavailableException("x"));
+    call("/api/public/catalog", new Error("bug"));
+    expect(captured.length).toBe(2);
+    log.mockRestore();
   });
 });

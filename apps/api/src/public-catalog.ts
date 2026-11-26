@@ -47,6 +47,26 @@ const positive = (v: string | undefined, fallback: number) => {
 export const PUBLIC_CATALOG_RATE_LIMIT = () =>
   positive(process.env.PUBLIC_CATALOG_RATE_LIMIT, 120);
 
+/**
+ * CORS de la ruta pública: solo la lista `PUBLIC_CATALOG_ORIGINS`. Va en el
+ * guard (antes de cualquier error) para que 400/404/429/503 también lo lleven
+ * y la tienda vea el error real, no «Failed to fetch».
+ */
+export const applyPublicCors = (req: Request, res: Response) => {
+  // enableCors global (main.ts) pone credentials:true y su origen; la ruta
+  // pública no usa cookies: se quitan y aquí se pone solo la lista propia.
+  res.removeHeader("Access-Control-Allow-Credentials");
+  res.removeHeader("Access-Control-Allow-Origin");
+  const origin = String(req.headers.origin ?? "").replace(/\/+$/, "");
+  if (
+    origin &&
+    parseOrigins(process.env.PUBLIC_CATALOG_ORIGINS).includes(origin)
+  )
+    res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+};
+
 /** Límite por IP (X-Forwarded-For solo de `trustedProxies`, ver main.ts). */
 @Injectable()
 export class PublicRateLimitGuard implements CanActivate {
@@ -54,11 +74,7 @@ export class PublicRateLimitGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
     const http = context.switchToHttp();
     const req = http.getRequest<Request>();
-    // enableCors global (main.ts) pone credentials:true y su origen; la ruta
-    // pública no usa cookies: se quitan y `reply` pone solo su propia lista.
-    const res = http.getResponse<Response>();
-    res.removeHeader("Access-Control-Allow-Credentials");
-    res.removeHeader("Access-Control-Allow-Origin");
+    applyPublicCors(req, http.getResponse<Response>());
     if (
       this.store.exceeds(
         "public-catalog",
@@ -121,14 +137,6 @@ export class PublicCatalogController {
   ) {
     const { text, etag } =
       replies.get(key) ?? replies.set(key, JSON.stringify(body()));
-    const origin = String(req.headers.origin ?? "").replace(/\/+$/, "");
-    if (
-      origin &&
-      parseOrigins(process.env.PUBLIC_CATALOG_ORIGINS).includes(origin)
-    )
-      res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Vary", "Origin");
-    res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
     res.setHeader(
       "Cache-Control",
       this.cache.stale ? STALE_CACHE_CONTROL : CACHE_CONTROL,
