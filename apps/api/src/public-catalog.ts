@@ -18,7 +18,11 @@ import type { Request, Response } from "express";
 import { Database, Public } from "./common";
 import { expiredQty } from "./inventory";
 import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
-import { CACHE_CONTROL, CACHE_TTL_MS } from "./public-catalog-config";
+import {
+  CACHE_CONTROL,
+  CACHE_TTL_MS,
+  STALE_CACHE_CONTROL,
+} from "./public-catalog-config";
 import {
   PUBLIC_PRODUCT_SELECT,
   ReplyCache,
@@ -125,7 +129,10 @@ export class PublicCatalogController {
       res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
-    res.setHeader("Cache-Control", CACHE_CONTROL);
+    res.setHeader(
+      "Cache-Control",
+      this.cache.stale ? STALE_CACHE_CONTROL : CACHE_CONTROL,
+    );
     res.setHeader("ETag", etag);
     if (etagMatches(req.headers["if-none-match"], etag))
       return res.status(304).end();

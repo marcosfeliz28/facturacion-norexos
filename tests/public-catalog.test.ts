@@ -793,3 +793,80 @@ describe("auditoría 2 · 2 costo de ?q= en el event loop", () => {
       );
   });
 });
+
+describe("auditoría 2 · 3 stale con edad máxima", () => {
+  it("TtlCache: stale hasta 10 min; luego error; se recupera al cargar bien", async () => {
+    let t = 0,
+      fail = false;
+    const c = new TtlCache<string>(45_000, () => t, 1_000, 10_000, 600_000);
+    const load = async () => {
+      if (fail) throw new Error("base caída");
+      return "ok@" + t;
+    };
+    expect(await c.get(load)).toBe("ok@0");
+    expect(c.stale).toBe(false);
+    fail = true;
+    t = 46_000;
+    expect(await c.get(load)).toBe("ok@0");
+    expect(c.stale).toBe(true);
+    t = 300_000;
+    expect(await c.get(load)).toBe("ok@0"); // 5 min: aún sirve
+    t = 601_000;
+    await expect(c.get(load)).rejects.toThrow(); // > 10 min: error
+    t = 605_000; // dentro de la espera de reintento: sigue fallando sin consultar
+    await expect(c.get(load)).rejects.toThrow(/vencido/);
+    fail = false;
+    t = 620_000;
+    expect(await c.get(load)).toBe("ok@620000");
+    expect(c.stale).toBe(false);
+  });
+  it("HTTP: stale baja el Cache-Control; pasados 10 min responde 503", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database, ApiExceptionFilter } =
+      await import("../apps/api/src/common");
+    let fail = false;
+    class M {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: {
+            product: {
+              findMany: async () => {
+                if (fail) throw new Error("x");
+                return [row()];
+              },
+            },
+          },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(M);
+    const now = vi.spyOn(Date, "now"); // antes de crear el controlador (TtlCache guarda Date.now)
+    const app = await NestFactory.create(M, { logger: false });
+    app.setGlobalPrefix("api");
+    app.useGlobalFilters(new ApiExceptionFilter());
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    const t0 = Date.now();
+    expect((await fetch(base)).headers.get("cache-control")).toMatch(
+      /max-age=30/,
+    );
+    fail = true;
+    now.mockReturnValue(t0 + 60_000);
+    const r = await fetch(base);
+    expect(r.status).toBe(200);
+    expect(r.headers.get("cache-control")).toBe("public, max-age=5");
+    now.mockReturnValue(t0 + 11 * 60_000);
+    expect((await fetch(base)).status).toBe(503);
+    now.mockRestore();
+    await app.close();
+  });
+});

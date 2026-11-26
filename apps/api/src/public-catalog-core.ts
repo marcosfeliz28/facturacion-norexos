@@ -258,30 +258,47 @@ export const etagMatches = (header: string | undefined, etag: string) =>
 /**
  * Caché en memoria de un solo valor con vencimiento. La carga tiene tope de
  * tiempo; si falla o se pasa, se sirve el valor anterior (stale) y se reintenta
- * en `retryMs`. Sin valor anterior, el error sube.
+ * en `retryMs`, pero solo hasta `maxStaleMs` desde la última carga buena: más
+ * viejo que eso el error sube (precios y existencias ya no son de fiar).
+ * Sin valor anterior, el error sube.
  */
 export class TtlCache<T> {
-  private value?: { at: number; data: T };
+  private value?: { at: number; loadedAt: number; data: T };
+  private failing = false;
   private pending?: Promise<T>;
   constructor(
     private readonly ttlMs: number,
     private readonly now: () => number = Date.now,
     private readonly timeoutMs = 8_000,
     private readonly retryMs = 10_000,
+    private readonly maxStaleMs = 600_000,
   ) {}
+  /** El último valor sirve porque la última carga falló. */
+  get stale() {
+    return this.failing;
+  }
+  private tooOld() {
+    return !this.value || this.now() - this.value.loadedAt > this.maxStaleMs;
+  }
   async get(load: () => Promise<T>): Promise<T> {
-    if (this.value && this.now() - this.value.at < this.ttlMs)
+    if (this.value && this.now() - this.value.at < this.ttlMs) {
+      if (this.failing && this.tooOld())
+        throw new Error("catálogo vencido sin poder renovarse");
       return this.value.data;
+    }
     // Una sola carga a la vez: un golpe de visitas no multiplica consultas.
     this.pending ??= this.withTimeout(load())
       .then((data) => {
-        this.value = { at: this.now(), data };
+        this.value = { at: this.now(), loadedAt: this.now(), data };
+        this.failing = false;
         return data;
       })
       .catch((e) => {
         if (!this.value) throw e;
+        this.failing = true;
         this.value.at =
           this.now() - this.ttlMs + Math.min(this.retryMs, this.ttlMs);
+        if (this.tooOld()) throw e;
         return this.value.data;
       })
       .finally(() => {

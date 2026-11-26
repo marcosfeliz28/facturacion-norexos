@@ -22,3 +22,5 @@ export const AREA_BY_CATEGORY: Record<string, PublicArea> = {
 export const LOW_STOCK_MAX = 3;
 export const CACHE_TTL_MS = 45_000;
 export const CACHE_CONTROL = "public, max-age=30, stale-while-revalidate=60";
+// Mientras se sirve el valor anterior (la base falló) el borde no debe guardarlo.
+export const STALE_CACHE_CONTROL = "public, max-age=5";
