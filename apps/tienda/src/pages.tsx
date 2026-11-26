@@ -8,6 +8,7 @@ import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Pr
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
 const allSoldOut = (p: Product) => p.variants.every((v) => v.availability === "agotado");
+const productAvailability = (p: Product) => allSoldOut(p) ? "agotado" : p.variants.some((v) => v.availability === "pocas") ? "pocas" : "disponible";
 
 const areaDescription: Record<Area, string> = {
   maquillaje: "Colores, acabados y básicos para tu rutina.",
@@ -24,22 +25,23 @@ export function Photo({ product }: { product: Product }) {
       onError={() => setFailedUrl(url)} />
   ) : (
     <div className="photo photo-empty" data-area={product.area} role="img" aria-label={`${product.name}, sin foto`}>
-      <span>Sin foto</span>
+      <span className="photo-placeholder" aria-hidden="true"><b>◇</b><small>Sin foto</small></span>
     </div>
   );
 }
 
 export function ProductCard({ p }: { p: Product }) {
   const from = fromPrice(p);
+  const availability = productAvailability(p);
   return (
-    <li className="card">
+    <li className="card" data-area={p.area} data-availability={availability}>
       <Link to={`/p/${p.slug}`}>
         <Photo product={p} />
         <div className="card-copy">
           <p className="muted card-category">{[p.brand, p.category].filter(Boolean).join(" · ")}</p>
           <h3>{p.name}</h3>
           <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
-          {allSoldOut(p) && <span className="badge badge-agotado">Agotado</span>}
+          <span className={`badge badge-${availability}`}>{AVAILABILITY_LABEL[availability]}</span>
         </div>
       </Link>
     </li>
@@ -137,7 +139,13 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
           </label>
         ))}
       </fieldset>
-      {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
+      {variant && (
+        <div className="variant-selection" key={variant.id} aria-live="polite">
+          <p className="muted">Opción seleccionada</p>
+          <p><strong>{variant.label}</strong> <span className={`badge badge-${variant.availability}`}>{AVAILABILITY_LABEL[variant.availability]}</span></p>
+          <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>
+        </div>
+      )}
       <button className="buy" type="button" disabled={soldOut} onClick={onAdd}>
         {soldOut ? "Agotado" : "Añadir al carrito"}
       </button>
@@ -154,7 +162,12 @@ export function CartPage() {
   return (
     <>
       <h1>Carrito</h1>
-      {!any && <p>Tu carrito está vacío.</p>}
+      {!any && (
+        <section className="state-panel empty-cart" aria-labelledby="empty-cart-title">
+          <span className="state-icon" aria-hidden="true">◇</span>
+          <div><h2 id="empty-cart-title">Tu carrito está vacío</h2><p>Explora un área para elegir tu primera opción.</p><Link to="/">Ver el catálogo</Link></div>
+        </section>
+      )}
       {AREAS.filter((a) => carts[a].length).map((a) => (
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group">
           <h2 id={`h-${a}`}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
@@ -190,7 +203,12 @@ export function QuotePage({ group }: { group: Area }) {
     const r = await submitQuote(group, lines, c, channel);
     setDone(r.orderNumber);
   };
-  if (done) return <p role="status">Cotización {done} registrada. La vendedora te contactará. (Prueba: aún no se envía nada.)</p>;
+  if (done) return (
+    <section className="state-panel confirmation" role="status" aria-labelledby="confirmation-title">
+      <span className="state-icon" aria-hidden="true">✓</span>
+      <div><p className="eyebrow">Demostración completada</p><h1 id="confirmation-title">Cotización registrada</h1><p>Número {done}. La vendedora te contactará.</p><p className="muted">Esta demostración no envía información.</p><Link to="/">Volver al catálogo</Link></div>
+    </section>
+  );
   if (!lines.length) return <p>No hay productos en este carrito. <Link to="/carrito">Volver al carrito</Link></p>;
   return (
     <section className="quote-page">
@@ -202,17 +220,17 @@ export function QuotePage({ group }: { group: Area }) {
       <p className="price">Total: {formatRD(groupTotal(lines))}</p>
       <form noValidate onSubmit={(e) => e.preventDefault()}>
         <label>Nombre
-          <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required />
+          <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? "quote-name-error" : undefined} autoComplete="name" required />
         </label>
-        {errors.name && <p role="alert" className="error">{errors.name}</p>}
+        {errors.name && <p id="quote-name-error" role="alert" className="error">{errors.name}</p>}
         <label>Teléfono
-          <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required />
+          <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "quote-phone-error" : undefined} autoComplete="tel" required />
         </label>
-        {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
+        {errors.phone && <p id="quote-phone-error" role="alert" className="error">{errors.phone}</p>}
         <label>Nota (opcional)
-          <textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} />
+          <textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} aria-invalid={!!errors.note} aria-describedby={errors.note ? "quote-note-error" : undefined} />
         </label>
-        {errors.note && <p role="alert" className="error">{errors.note}</p>}
+        {errors.note && <p id="quote-note-error" role="alert" className="error">{errors.note}</p>}
         <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>
         <button type="button" className="buy" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>
       </form>

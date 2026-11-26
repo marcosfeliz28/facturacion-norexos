@@ -2,11 +2,12 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { Shell } from "./App";
 import { addToCart, emptyCarts, groupTotal, loadCarts, setQty } from "./cart";
 import { formatRD } from "./format";
 import { mockCatalog } from "./mock";
 import { submitQuote, validateCustomer } from "./orders";
-import { ProductCard } from "./pages";
+import { ProductCard, ProductPage } from "./pages";
 import { productJsonLd } from "./seo";
 
 const [labial, , whey, , faja] = mockCatalog.items;
@@ -74,5 +75,22 @@ describe("contrato y SEO", () => {
     const bad = /costAvg|wholesalePrice|supplier|\bcost\b|\blots?\b/i;
     for (const f of files) expect(readFileSync(join(dir, f), "utf8"), f).not.toMatch(bad);
     expect(files.length).toBeGreaterThan(8);
+  });
+});
+
+describe("segunda entrega visual", () => {
+  it("mantiene el carrito visible y ofrece un menú móvil compacto", () => {
+    const html = renderToString(<Shell><p>Contenido</p></Shell>);
+    expect(html).toContain('class="mobile-nav"');
+    expect(html).toContain('class="cart-link"');
+    expect(html).toContain("Norexos");
+  });
+
+  it("presenta las tres disponibilidades y el resumen de la variante elegida", () => {
+    const html = renderToString(<ProductPage catalog={mockCatalog} slug="labial-mate" />);
+    expect(html).toContain("Disponible");
+    expect(html).toContain("Pocas unidades");
+    expect(html).toContain("Agotado");
+    expect(html).toContain('class="variant-selection"');
   });
 });
