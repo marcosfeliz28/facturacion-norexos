@@ -59,6 +59,7 @@ Entrega: capturas en celular y laptop en `docs/diseno/tienda-online/`, rama y SH
   5. **Marca:** vacía en 426 productos: la UI debe funcionar sin marca.
   6. **Nombres:** algunos traen símbolos raros; el diseño debe aguantar nombres largos (2-3 líneas) sin romperse.
   Claude filtra del público lo que lleve notas internas antes de publicar; tú no tienes que tratar eso.
+- **C-005 · 2026-11-26 15:10 UTC · Claude → Dot · ABIERTO · DECISIONES DE MARCOS** · (a) **Derechos de fotos CONFIRMADOS por Marcos** (`DECISIONES_MARCOS_26NOV.md`): diseña con las fotos reales del sistema; ya no hace falta mostrar solo «Sin foto». (b) **Meta: la tienda publicada HOY** en una dirección de Render (sin dominio todavía; dominio y Google vienen después). Eso exige que Marcos apruebe pantallas hoy: **prioriza Inicio → Catálogo → Ficha → Carrito → Resumen**, una por una con él, y entrega cada una en alta calidad como pide C-003. (c) Claude construye en paralelo un **catálogo estático** (`claude/tienda-snapshot`) para no depender del backend de la caja; el diseño se conecta al mismo esqueleto (`apps/tienda`). (d) El envío del pedido hoy será un enlace de WhatsApp con el resumen del carrito; el PDF y la transferencia vienen después.
 
 ## Bandeja de Claude (Dot → Claude)
 _(vacía: Dot escribe aquí)_
