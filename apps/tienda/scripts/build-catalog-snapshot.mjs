@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { buildCatalog, assertWhitelist } from "./catalog-lib.mjs";
+import { buildCatalog, assertWhitelist, parsePhotoOverrides } from "./catalog-lib.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -41,7 +41,8 @@ for (let page = 1; ; page++) {
   await sleep(200);
 }
 
-const { catalog, stats } = buildCatalog(products);
+const overrides = parsePhotoOverrides(readFileSync(join(here, "foto-overrides.csv"), "utf8"));
+const { catalog, stats } = buildCatalog(products, new Date(), overrides);
 
 // Imágenes: públicas (sin sesión). Solo de productos publicados, secuencial.
 let imgOk = 0, imgFail = 0, imgBytes = 0;
@@ -84,6 +85,7 @@ console.log(
     publicados: stats.published,
     porArea: stats.byArea,
     excluidos: stats.excluded,
+    fotosForzadas: stats.photoOverrides,
     descripcionesOcultas: stats.descriptionsHidden,
     atributosOmitidos: stats.attrsOmitted,
     catalogoBytes: Buffer.byteLength(json),

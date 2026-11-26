@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { assertWhitelist, availabilityOf, buildCatalog, isInternalText, slugOf } from "./catalog-lib.mjs";
+import { assertWhitelist, availabilityOf, buildCatalog, isInternalText, parsePhotoOverrides, slugOf } from "./catalog-lib.mjs";
 
 const variant = (o = {}) => ({
   id: "v-1", sku: "SKU-1", barcode: "7501", attributes: {}, costAvg: "50", price: "120.5",
@@ -112,5 +112,36 @@ describe("lista blanca", () => {
     const c2 = buildCatalog([product()]).catalog;
     c2.items[0].sku = "X";
     expect(() => assertWhitelist(c2)).toThrow(/Lista blanca/);
+  });
+});
+
+describe("excepciones de foto por SKU", () => {
+  const ov = parsePhotoOverrides("sku,imageUrl\nINV-1,/products/fotos/INV-2001.webp\nINV-9,/products/fotos/x.webp\nINV-8,https://malo.com/x.jpg\nINV-7,/products/fotos/INV-7.webp");
+  it("aplica la foto local solo al SKU indicado y el SKU no sale", () => {
+    const { catalog, stats } = buildCatalog([
+      product({ id: "e1", sku: "INV-1" }),
+      product({ id: "e2", sku: "INV-2", imageUrl: "/products/fotos/otra.webp" }),
+    ], new Date(), ov);
+    expect(catalog.items.find((i) => i.id === "e1").imageUrl).toBe("/products/fotos/INV-2001.webp");
+    expect(catalog.items.find((i) => i.id === "e2").imageUrl).toBe("/products/fotos/otra.webp");
+    expect(stats.photoOverrides.applied).toBe(1);
+    expect(assertWhitelist(catalog)).toBe(true);
+    expect(JSON.stringify(catalog)).not.toContain("INV-1\"");
+  });
+  it("SKU de producto no publicado: no se fuerza y se reporta", () => {
+    const { catalog, stats } = buildCatalog([product({ id: "f1", sku: "INV-9", variants: [variant({ price: "0" })] })], new Date(), ov);
+    expect(catalog.items).toHaveLength(0);
+    expect(stats.photoOverrides.unpublished).toEqual(["INV-9"]);
+    expect(stats.photoOverrides.absent).toEqual(["INV-1", "INV-7"]);
+  });
+  it("SKU ausente del sistema: se reporta y nada cambia; rutas inseguras se ignoran", () => {
+    const { catalog, stats } = buildCatalog([product({ id: "g1", sku: "OTRO" })], new Date(), ov);
+    expect(catalog.items[0].imageUrl).toBe("/products/fotos/INV-1.webp");
+    expect(stats.photoOverrides.applied).toBe(0);
+    expect(stats.photoOverrides.absent).toEqual(["INV-1", "INV-9", "INV-7"]);
+    expect(ov.has("INV-8")).toBe(false);
+  });
+  it("sin tabla de excepciones el comportamiento es el de siempre", () => {
+    expect(buildCatalog([product()]).catalog.items[0].imageUrl).toBe("/products/fotos/INV-1.webp");
   });
 });

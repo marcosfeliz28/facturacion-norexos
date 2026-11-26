@@ -105,8 +105,20 @@ export const safeImagePath = (url) =>
     ? url
     : null;
 
+/** CSV "sku,imageUrl" -> Map(sku -> ruta segura). Líneas inválidas se ignoran. El SKU solo sirve para el cruce. */
+export const parsePhotoOverrides = (text) => {
+  const m = new Map();
+  for (const line of String(text ?? "").split(/\r?\n/).slice(1)) {
+    const [sku, url] = line.split(",").map((x) => x.trim());
+    const safe = safeImagePath(url);
+    if (sku && safe) m.set(sku, safe);
+  }
+  return m;
+};
+
 export const newStats = () => ({
   read: 0,
+  photoOverrides: { applied: 0, unpublished: [], absent: [] },
   published: 0,
   excluded: {
     inactive: 0,
@@ -121,7 +133,7 @@ export const newStats = () => ({
 });
 
 /** Producto del sistema -> item público v1, o null (y cuenta el motivo). */
-export function toPublicItem(p, stats = newStats()) {
+export function toPublicItem(p, stats = newStats(), overrides = new Map()) {
   stats.read++;
   if (p.active === false) return void stats.excluded.inactive++ ?? null;
   if (p.isKit) return void stats.excluded.kit++ ?? null;
@@ -148,6 +160,11 @@ export function toPublicItem(p, stats = newStats()) {
   if (hide) stats.descriptionsHidden++;
   stats.published++;
   stats.byArea[area]++;
+  // Excepción de foto: cruce por SKU (producto o variante); el SKU no sale en el item.
+  const skus = [p.sku, ...(p.variants ?? []).map((v) => v.sku)].map((x) => String(x ?? "").trim());
+  const ovSku = skus.find((k) => k && overrides.has(k));
+  const override = ovSku ? overrides.get(ovSku) : null;
+  if (override) stats.photoOverrides.applied++;
   return {
     id: String(p.id),
     slug: slugOf(p.name, p.id),
@@ -157,15 +174,23 @@ export function toPublicItem(p, stats = newStats()) {
     description: hide ? "" : rawDesc,
     area,
     category: cleanText(p.category.name, 80),
-    imageUrl: safeImagePath(p.imageUrl),
+    imageUrl: override ?? safeImagePath(p.imageUrl),
     variants,
   };
 }
 
 /** Lista del sistema -> catálogo v1 (ordenado y sin slugs repetidos). */
-export function buildCatalog(products, now = new Date()) {
+export function buildCatalog(products, now = new Date(), overrides = new Map()) {
   const stats = newStats();
-  const items = products.map((p) => toPublicItem(p, stats)).filter(Boolean);
+  const items = products.map((p) => toPublicItem(p, stats, overrides)).filter(Boolean);
+  // SKU de la tabla sin producto publicado: se reporta (no se fuerza).
+  const bySku = (p) => [p.sku, ...(p.variants ?? []).map((v) => v.sku)].map((x) => String(x ?? "").trim());
+  const publishedIds = new Set(items.map((i) => i.id));
+  for (const k of overrides.keys()) {
+    const prods = products.filter((p) => bySku(p).includes(k));
+    if (!prods.length) stats.photoOverrides.absent.push(k);
+    else if (!prods.some((p) => publishedIds.has(String(p.id)))) stats.photoOverrides.unpublished.push(k);
+  }
   const seen = new Set();
   for (const i of items) {
     let s = i.slug;
