@@ -42,6 +42,18 @@ import {
   type PublicItem,
 } from "./public-catalog-core";
 
+// Falla de la base o de la conexión (o de la propia caché): se espera y se
+// sirve el valor viejo. Cualquier otro error (TypeError por una fila rara,
+// etc.) es un bug y no puede quedar disfrazado de 503 mudo.
+const isInfraError = (e: unknown) => {
+  const x = e as { name?: unknown; code?: unknown } | null;
+  return (
+    String(x?.name ?? "").startsWith("Prisma") ||
+    x?.name === "CatalogCacheError" ||
+    /^(P\d{4}|E[A-Z]{3,})$/.test(String(x?.code ?? ""))
+  );
+};
+
 const positive = (v: string | undefined, fallback: number) => {
   const n = Number(v);
   return Number.isSafeInteger(n) && n > 0 ? n : fallback;
@@ -110,6 +122,7 @@ export class PublicCatalogController {
   );
   private lastWarn = 0;
   private lastCapture = 0;
+  private lastBugCapture = 0;
   constructor(@Inject(Database) private readonly db: Database) {}
 
   // Señal de la falla de la base (antes se tragaba): una línea de log por
@@ -125,7 +138,12 @@ export class PublicCatalogController {
         `[public-catalog] carga fallida name=${String(err?.name ?? "?").slice(0, 60)} code=${String(err?.code ?? "-").slice(0, 30)}${tooOld ? " sin-valor-servible" : ""}`,
       );
     }
-    if ((first || tooOld) && now - this.lastCapture >= 60_000) {
+    if (!isInfraError(e)) {
+      if (now - this.lastBugCapture >= 60_000) {
+        this.lastBugCapture = now;
+        captureApiException(e, "api");
+      }
+    } else if ((first || tooOld) && now - this.lastCapture >= 60_000) {
       this.lastCapture = now;
       captureApiException(e, "api");
     }

@@ -1104,7 +1104,11 @@ describe("auditoría 3 · A1 la falla de la base deja señal", () => {
     const db = {
       product: {
         findMany: async () => {
-          if (fail) throw new Error("SECRETO prisma: cédula 001-0000000-1");
+          if (fail)
+            throw Object.assign(
+              new Error("SECRETO prisma: cédula 001-0000000-1"),
+              { name: "PrismaClientKnownRequestError", code: "P1001" },
+            );
           return [row()];
         },
       },
@@ -1123,7 +1127,7 @@ describe("auditoría 3 · A1 la falla de la base deja señal", () => {
       expect(captured.length - base0).toBe(1);
       expect(warn).toHaveBeenCalledTimes(1);
       const line = String(warn.mock.calls[0].join(" "));
-      expect(line).toMatch(/name=Error/);
+      expect(line).toMatch(/name=PrismaClientKnownRequestError code=P1001/);
       expect(line).not.toMatch(/SECRETO|cédula/);
       expect(line).not.toContain("\n");
       now.mockReturnValue(t0 + 75_000); // otro reintento fallido: nada nuevo
@@ -1134,6 +1138,43 @@ describe("auditoría 3 · A1 la falla de la base deja señal", () => {
       await expect((ctrl as any).data()).rejects.toThrow(/no disponible/);
       expect(captured.length - base0).toBe(2);
       expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      now.mockRestore();
+      warn.mockRestore();
+    }
+  });
+});
+
+describe("auditoría 3 · A2 un bug no se disfraza de 503 mudo", () => {
+  it("TypeError por una fila rara: va a Sentry (una vez por minuto) aunque haya valor viejo", async () => {
+    let bad = false;
+    const db = {
+      product: {
+        findMany: async () => [
+          row(),
+          // fila rara: description null -> TypeError en toPublicItem
+          ...(bad ? [row({ description: null as any, sku: "X-2" })] : []),
+        ],
+      },
+    };
+    const now = vi.spyOn(Date, "now");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const base0 = captured.length;
+    try {
+      const t0 = 2_000_000_000_000;
+      now.mockReturnValue(t0);
+      const ctrl = new PublicCatalogController(db as any);
+      await (ctrl as any).data();
+      bad = true;
+      now.mockReturnValue(t0 + 60_000);
+      await (ctrl as any).data(); // stale
+      expect(captured.length - base0).toBe(1);
+      now.mockReturnValue(t0 + 75_000); // reintento fallido: <1 min, nada nuevo
+      await (ctrl as any).data();
+      expect(captured.length - base0).toBe(1);
+      now.mockReturnValue(t0 + 130_000); // otro minuto: el bug sigue y se avisa
+      await (ctrl as any).data();
+      expect(captured.length - base0).toBe(2);
     } finally {
       now.mockRestore();
       warn.mockRestore();
