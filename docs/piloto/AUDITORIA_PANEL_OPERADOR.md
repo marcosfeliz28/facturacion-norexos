@@ -5,10 +5,10 @@ Orden de Marcos: no se construyó `/operador`; el panel ya existe como `/platafo
 | Espec | Estado | Detalle / SHA |
 |---|---|---|
 | Token solo en memoria | Brecha → arreglada | Estaba en `sessionStorage`. Ahora estado del componente; recargar lo pide otra vez. 3e4037ad |
-| Token 64–512 sin espacios | Brecha → arreglada | `isValidPlatformToken`. b713154a |
+| Token 64–512, ASCII imprimible | Brecha → arreglada | `isValidPlatformToken`; acentos y NBSP dan el mensaje de formato. b713154a, b3867dc8 |
 | Mensajes 401/404/429 en español | Brecha (429) → arreglada | `platformErrorMessage`. b713154a |
-| Fecha real del acuerdo | Brecha → arreglada | `isRealDate` rechaza 2026-02-31. b713154a |
-| `trialDays` 60 | Brecha → arreglada | Valor inicial 60 (era 7). b713154a |
+| Fecha real del acuerdo | Brecha → arreglada | `isRealDate` rechaza 2026-02-31. El servidor solo valida el formato AAAA-MM-DD, no que exista (el cliente es más estricto; comentario corregido en e1ea63af). b713154a |
+| `trialDays` 60 | Brecha → arreglada | Valor inicial 60 (era 7), con prueba e2e (5e76acc1). El default del servidor (`registration.ts`, `TRIAL_DAYS=7`) es distinto a propósito (registro público); el panel siempre envía el valor. b713154a |
 | Enlace de invitación una sola vez + aviso 7 días | Cumple | `InviteLink` (7 días / 24 h). Leído, no probado en esta pasada |
 | Confirmación al revocar / reinvitar / restablecer | Cumple | `confirmRevoke`, `confirmInvite`, `confirmReset`. Leído |
 | `fetch` propio, sin `refreshSession` | Cumple | `platformFetch`. Sin `credentials: "include"` |
@@ -23,7 +23,7 @@ Orden de Marcos: no se construyó `/operador`; el panel ya existe como `/platafo
 `apps/web/src/PlatformPanel.tsx`, `apps/web/src/platformValidation.ts` (nuevo), `tests/platform-validacion-web.test.ts` (nuevo), `vitest.config.ts` (lista de pruebas), `tests/e2e/plataforma-panel.spec.ts`, `plataforma-soporte.spec.ts`, `inventario-plataforma.spec.ts`.
 
 ## Pruebas corridas (local)
-`pnpm lint` limpio; `tsc --noEmit` de apps/web limpio; vitest nuevo + `product-platform-presentation` verdes; Playwright de los 3 specs de plataforma: 9/9. NO corrió: CI de GitHub (sin minutos), suite completa de vitest, pruebas con Postgres.
+`pnpm lint` limpio; `tsc --noEmit` de apps/web limpio; vitest nuevo + `product-platform-presentation` verdes; Playwright de los 3 specs de plataforma: 10/10 (incluye «Salir» restituido y 60 días por defecto, 5e76acc1). NO corrió: CI de GitHub (sin minutos), suite completa de vitest, pruebas con Postgres.
 
 ## Riesgos
 - Prueba «falla antes»: no se corrió contra el código viejo; las aserciones nuevas contradicen el comportamiento previo (token en `sessionStorage`).
