@@ -1,0 +1,36 @@
+# Resultados de Claude PC
+
+## 26-nov · Runners propios de CI (ORDEN_CLAUDE_PC_RUNNER_26NOV)
+
+Estado: **paso 1 (revisión) y paso 2 (lectura) hechos. No se instaló nada; falta el «sí» de Marcos.**
+
+### Inventario de la PC (solo lectura)
+
+| Cosa | Estado |
+|---|---|
+| Windows | 11 Pro 10.0.26300 |
+| CPU / RAM | Ryzen 7 8840U, 16 hilos / 31,3 GB (5,5 GB libres al medir) |
+| Disco C: libre | 1 297 GB |
+| PowerShell 7 (`pwsh`) | **Falta** |
+| Node / pnpm / Git | 24.21.0 / 11.19.0 / instalado |
+| PostgreSQL de Windows | Solo 18. **No hay 17** (la guía lo pide; el workflow toma la versión más alta instalada) |
+| NSIS | Instalado (`C:\Program Files (x86)\NSIS`) |
+| WSL2 / Docker Desktop | WSL2 solo con la distro `docker-desktop` (**no hay Ubuntu**). Docker Desktop instalado por usuario (`marco`), apagado |
+| Usuario `runner` | **No existe** |
+| `gh` | Instalado, sin sesión: no verifiqué la visibilidad del repositorio ni los runners ya registrados |
+
+### Aviso: esta PC tiene Nexora POS Local
+
+- `C:\Program Files\Nexora POS Local` y `C:\ProgramData\Nexora POS Local` (26-oct).
+- Servicio `NexoraLocalPostgreSQL` activo (127.0.0.1:5544, deducido del proceso).
+- La guía `RUNNER_PROPIO_PC.md` dice que no se use la PC de la tienda. Marcos debe confirmar si esa instalación tiene datos reales de la tienda.
+- Los puertos 3001, 4173, 5434 y 18080 estaban libres al medir.
+
+### Rama leída
+
+`origin/claude/ci-runner-propio` (678d6b5a): `ci.yml` con `RUNNER_LINUX`/`RUNNER_WINDOWS`, omite pull requests de forks, `permissions: contents: read`.
+
+### Riesgos a vigilar
+
+- La corrida de prueba puede fallar por motivos ya vistos en esta PC (22-nov): `product-registration-postgres.test.ts:159` y 503 `DB_UNAVAILABLE` en el tablero (`docs/qa/` de `claude-pc/qa-regresion`). No se sabe si en WSL2 se repiten.
+- Docker Desktop está instalado para `marco`: un usuario `runner` aparte no lo ve. Para Linux conviene Docker Engine dentro de Ubuntu.
