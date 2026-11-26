@@ -7,6 +7,14 @@ Copia y pega todo lo que sigue, igual, en las tres IA. Si pueden abrir enlaces, 
 Eres un director de diseño de e-commerce de lujo (belleza, suplementos y moda deportiva) con experiencia en UX móvil, accesibilidad y conversión. Haz un LEVANTAMIENTO crítico y honesto de esta tienda online en español de República Dominicana.
 
 Sitio: https://norexos-tienda-95ou.onrender.com
+
+CÓMO ENTRAR Y VERIFICAR TODO (no tienes acceso a nuestro sistema interno ni a la base de datos; solo a lo público). Todo lo siguiente es público y de solo lectura:
+- Sitio en vivo: https://norexos-tienda-95ou.onrender.com (rutas: /maquillaje, /suplementos, /fajas-tenis, /carrito; si una ruta no carga, entra por el inicio y navega con los enlaces).
+- Datos completos del catálogo, en JSON público: https://norexos-tienda-95ou.onrender.com/catalog.json (campos: updatedAt e items[] con id, slug, name, brand, category, area, description, imageUrl y variants[] con label, price y availability). Es la misma fuente que alimenta el sitio.
+- Fotos: cada imageUrl se abre como https://norexos-tienda-95ou.onrender.com + la ruta (por ejemplo /products/fotos/INV-2001.webp).
+- Velocidad y calidad técnica: ejecuta o simula https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fnorexos-tienda-95ou.onrender.com (móvil y escritorio).
+Verifica tú mismo, antes de opinar, estas cifras: 956 productos publicados; 727 con foto y 229 sin foto (por área: maquillaje 170, fajas y tenis 49, suplementos 10); 270 aprox. agotados; descripciones vacías; marca vacía en muchos productos. Si NO puedes abrir el sitio, el JSON o las fotos, dilo claramente al inicio y limita tu análisis a lo que sí viste (capturas que te adjunte el dueño); no inventes lo que no puedas comprobar y marca cada hallazgo como VERIFICADO (lo viste/contaste) o SUPUESTO.
+Capturas de apoyo (si las adjunta el dueño): móvil 390 px y escritorio 1440 px de inicio, cada área, ficha y carrito.
 Contexto: tienda de catálogo con 3 áreas (Maquillaje, Suplementos, Fajas y tenis), 3 carritos separados, cotización por WhatsApp. Hoy se ve demasiado sencilla: tarjetas muy grandes, sin buscador destacado arriba, sin portada, poco detalle, fotos cortadas, mucha lista sin jerarquía. La meta es que se vea y se sienta LUJOSA, ordenada, simétrica y fácil de usar desde el celular, sin perder velocidad.
 
 Evalúa cada eje con puntuación de 1 a 10, evidencia concreta (qué ves, dónde) y la mejora exacta:
