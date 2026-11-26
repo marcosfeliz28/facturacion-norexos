@@ -1012,3 +1012,65 @@ describe("auditoría 2 · 8 CORS en errores y Sentry", () => {
     log.mockRestore();
   });
 });
+
+describe("auditoría 2 · 9 ETag sin updatedAt", () => {
+  it("ReplyCache: mismos items y otro updatedAt = mismo ETag; otros items = otro", () => {
+    const c = new ReplyCache();
+    const a = c.set(
+      "a",
+      '{"updatedAt":"2026-01-01T00:00:00.000Z","items":[1]}',
+    );
+    const b = c.set(
+      "b",
+      '{"updatedAt":"2026-01-01T00:00:45.000Z","items":[1]}',
+    );
+    const d = c.set(
+      "d",
+      '{"updatedAt":"2026-01-01T00:00:45.000Z","items":[2]}',
+    );
+    expect(a.etag).toBe(b.etag);
+    expect(a.etag).not.toBe(d.etag);
+    // el cuerpo conserva updatedAt (contrato v1)
+    expect(b.text).toContain("updatedAt");
+  });
+  it("HTTP: tras renovarse el snapshot (otro updatedAt) el If-None-Match sigue dando 304", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database } = await import("../apps/api/src/common");
+    let loads = 0;
+    class M {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: { product: { findMany: async () => (loads++, [row()]) } },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(M);
+    const now = vi.spyOn(Date, "now");
+    const app = await NestFactory.create(M, { logger: false });
+    app.setGlobalPrefix("api");
+    await app.listen(0, "127.0.0.1");
+    const base =
+      (await app.getUrl()).replace("[::1]", "127.0.0.1") +
+      "/api/public/catalog";
+    const t0 = Date.now();
+    const r1 = await fetch(base);
+    const body1 = await r1.text();
+    now.mockReturnValue(t0 + 60_000); // vence la caché de 45 s: snapshot nuevo
+    await new Promise((r) => setTimeout(r, 5)); // otro milisegundo en updatedAt
+    const r2 = await fetch(base, {
+      headers: { "if-none-match": r1.headers.get("etag")! },
+    });
+    expect(loads).toBe(2);
+    expect(r2.status).toBe(304);
+    expect(body1).toContain('"updatedAt"');
+    now.mockRestore();
+    await app.close();
+  });
+});

@@ -374,7 +374,13 @@ export class ReplyCache {
     return v;
   }
   set(key: string, text: string) {
-    const v = { text, etag: etagOf(text), bytes: Buffer.byteLength(text) };
+    // El ETag no cuenta `updatedAt` (cambia con cada renovación del snapshot):
+    // mientras los items no cambien, el 304 sigue sirviendo.
+    const v = {
+      text,
+      etag: etagOf(text.replace(/^\{"updatedAt":"[^"]*",/, "{")),
+      bytes: Buffer.byteLength(text),
+    };
     if (v.bytes > this.maxBytes) return v; // no cabe: se sirve sin guardar
     this.drop(key);
     this.m.set(key, v);
