@@ -1,10 +1,10 @@
-sku,archivo,origen,exactitud
-2001,INV-2001.webp,kateminimalist.com (385x500 baja resolucion),sí
-2002,INV-2002.webp,vitacost,sí
-2003,INV-2003.webp,vitacost,sí
-2004,INV-2004.webp,iherb,sí
-2005,INV-2005.webp,iherb,sí
-2006,INV-2006.webp,iherb,sí
-2007,INV-2007.webp,vitacost,sí
-2008,INV-2008.webp,vitacost,sí
-2009,INV-2009.webp,nutrex.com fabricante,sí
+sku,archivo,origen_url,resolucion_origen,exactitud_sabor_tamano,derechos,revision
+2001,INV-2001.webp,mutantnation.com (tienda oficial del fabricante),800x800,sí (Triple Chocolate 6 lb; empaque actual),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2002,INV-2002.webp,vitacost,1600x1600,sí (Apple Pear 30 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2003,INV-2003.webp,vitacost,1600x1600,sí (Blueberry Lemonade 30 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2004,INV-2004.webp,iherb,2500x2500,sí (Orange Mango 30 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2005,INV-2005.webp,iherb,2500x2500,sí (Cherry Limeade 30 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2006,INV-2006.webp,iherb,1600x1600,sí (Green Apple 32 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2007,INV-2007.webp,vitacost,1600x1600,sí (Blue Raspberry 32 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2008,INV-2008.webp,vitacost,1600x1600,sí (Mixed Berry 32 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
+2009,INV-2009.webp,nutrex.com (fabricante),1200x1200,sí (Glutamine Pure 60 serv),Marcos confirmó 26-nov que tiene los derechos,vista 26-nov
