@@ -262,6 +262,18 @@ export const etagMatches = (header: string | undefined, etag: string) =>
  * viejo que eso el error sube (precios y existencias ya no son de fiar).
  * Sin valor anterior, el error sube.
  */
+export class CatalogCacheError extends Error {
+  override name = "CatalogCacheError";
+}
+
+/** Qué pasó en una carga fallida (para registrar sin inundar). */
+export type LoadFailure = {
+  /** Primera falla seguida: la caché pasa a servir el valor viejo. */
+  first: boolean;
+  /** Ya no hay valor servible: la petición termina en 503. */
+  tooOld: boolean;
+};
+
 export class TtlCache<T> {
   private value?: { at: number; loadedAt: number; data: T };
   private failing = false;
@@ -276,7 +288,15 @@ export class TtlCache<T> {
     private readonly retryMs = 10_000,
     private readonly maxStaleMs = 600_000,
     private readonly runCapMs = 60_000,
+    private readonly onFail?: (e: unknown, info: LoadFailure) => void,
   ) {}
+  private fail(e: unknown, info: LoadFailure) {
+    try {
+      this.onFail?.(e, info);
+    } catch {
+      // registrar nunca debe tumbar la respuesta
+    }
+  }
   /** El último valor sirve porque la última carga falló. */
   get stale() {
     return this.failing;
@@ -286,18 +306,27 @@ export class TtlCache<T> {
   }
   async get(load: () => Promise<T>): Promise<T> {
     if (this.value && this.now() - this.value.at < this.ttlMs) {
-      if (this.failing && this.tooOld())
-        throw new Error("catálogo vencido sin poder renovarse");
+      if (this.failing && this.tooOld()) {
+        const e = new CatalogCacheError("catálogo vencido sin poder renovarse");
+        this.fail(e, { first: false, tooOld: true });
+        throw e;
+      }
       return this.value.data;
     }
     // Una sola carga a la vez: un golpe de visitas no multiplica consultas.
     this.pending ??= this.withTimeout(this.start(load))
       .catch((e) => {
-        if (!this.value) throw e;
+        if (!this.value) {
+          this.fail(e, { first: true, tooOld: true });
+          throw e;
+        }
+        const first = !this.failing;
         this.failing = true;
         this.value.at =
           this.now() - this.ttlMs + Math.min(this.retryMs, this.ttlMs);
-        if (this.tooOld()) throw e;
+        const tooOld = this.tooOld();
+        this.fail(e, { first, tooOld });
+        if (tooOld) throw e;
         return this.value.data;
       })
       .finally(() => {
@@ -330,7 +359,7 @@ export class TtlCache<T> {
       p,
       new Promise<never>((_, rej) => {
         timer = setTimeout(
-          () => rej(new Error("tiempo de carga agotado")),
+          () => rej(new CatalogCacheError("tiempo de carga agotado")),
           this.timeoutMs,
         );
       }),

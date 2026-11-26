@@ -926,6 +926,7 @@ describe("auditoría 2 · 4 un solo reintento en vuelo", () => {
 
 describe("auditoría 2 · 8 CORS en errores y Sentry", () => {
   it("400/404/429/503 llevan el origen permitido; el 503 público no va a Sentry", async () => {
+    captured.length = 0;
     const requireApi = createRequire(
       new URL("../apps/api/package.json", import.meta.url),
     );
@@ -974,7 +975,8 @@ describe("auditoría 2 · 8 CORS en errores y Sentry", () => {
       expect(r.headers.get("access-control-allow-credentials")).toBeNull();
     }
     expect(seen).toEqual([400, 503, 503]);
-    expect(captured).toEqual([]);
+    // el filtro no captura el 503 público; lo hace la caché una vez por minuto
+    expect(captured.length).toBe(1);
     let last = 0;
     for (let i = 0; i < 4; i++)
       last = (await fetch(base + "?area=x", { headers })).status;
@@ -1093,5 +1095,48 @@ describe("auditoría 3 · A3 consulta vieja no pisa un valor más nuevo", () => 
     await new Promise((r) => setTimeout(r, 5));
     t = 121_000;
     expect(await c.get(async () => "no-debe-cargar")).toBe("v2");
+  });
+});
+
+describe("auditoría 3 · A1 la falla de la base deja señal", () => {
+  it("log de una línea sin message, Sentry solo al pasar a stale y al vencer", async () => {
+    let fail = false;
+    const db = {
+      product: {
+        findMany: async () => {
+          if (fail) throw new Error("SECRETO prisma: cédula 001-0000000-1");
+          return [row()];
+        },
+      },
+    };
+    const now = vi.spyOn(Date, "now");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const base0 = captured.length;
+    try {
+      const t0 = 1_000_000_000_000;
+      now.mockReturnValue(t0);
+      const ctrl = new PublicCatalogController(db as any);
+      await (ctrl as any).data();
+      fail = true;
+      now.mockReturnValue(t0 + 60_000);
+      await (ctrl as any).data(); // stale, sin lanzar
+      expect(captured.length - base0).toBe(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+      const line = String(warn.mock.calls[0].join(" "));
+      expect(line).toMatch(/name=Error/);
+      expect(line).not.toMatch(/SECRETO|cédula/);
+      expect(line).not.toContain("\n");
+      now.mockReturnValue(t0 + 75_000); // otro reintento fallido: nada nuevo
+      await (ctrl as any).data();
+      expect(captured.length - base0).toBe(1);
+      expect(warn).toHaveBeenCalledTimes(1);
+      now.mockReturnValue(t0 + 11 * 60_000); // vencido: 503 y Sentry
+      await expect((ctrl as any).data()).rejects.toThrow(/no disponible/);
+      expect(captured.length - base0).toBe(2);
+      expect(warn).toHaveBeenCalledTimes(2);
+    } finally {
+      now.mockRestore();
+      warn.mockRestore();
+    }
   });
 });

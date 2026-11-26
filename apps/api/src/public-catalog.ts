@@ -16,6 +16,7 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { Database, Public } from "./common";
+import { captureApiException } from "./monitoring";
 import { expiredQty } from "./inventory";
 import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
 import {
@@ -28,6 +29,7 @@ import {
   ReplyCache,
   cleanQuery,
   TtlCache,
+  type LoadFailure,
   etagMatches,
   filterItems,
   isPublicArea,
@@ -97,8 +99,37 @@ export class PublicCatalogController {
     updatedAt: string;
     items: PublicItem[];
     replies: ReplyCache;
-  }>(CACHE_TTL_MS);
+  }>(
+    CACHE_TTL_MS,
+    Date.now,
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    (e, info) => this.noteFailure(e, info),
+  );
+  private lastWarn = 0;
+  private lastCapture = 0;
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  // Señal de la falla de la base (antes se tragaba): una línea de log por
+  // minuto, solo `name`/`code` (el `message` de Prisma copia datos de la
+  // consulta), y a Sentry solo al empezar a servir el valor viejo o al
+  // quedarse sin él, también a lo más una vez por minuto.
+  private noteFailure(e: unknown, { first, tooOld }: LoadFailure) {
+    const now = Date.now();
+    const err = e as { name?: unknown; code?: unknown } | null;
+    if (now - this.lastWarn >= 60_000) {
+      this.lastWarn = now;
+      console.warn(
+        `[public-catalog] carga fallida name=${String(err?.name ?? "?").slice(0, 60)} code=${String(err?.code ?? "-").slice(0, 30)}${tooOld ? " sin-valor-servible" : ""}`,
+      );
+    }
+    if ((first || tooOld) && now - this.lastCapture >= 60_000) {
+      this.lastCapture = now;
+      captureApiException(e, "api");
+    }
+  }
 
   private load() {
     return this.cache.get(async () => {
