@@ -9,12 +9,23 @@ import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Pr
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
 const allSoldOut = (p: Product) => p.variants.every((v) => v.availability === "agotado");
 
+const areaDescription: Record<Area, string> = {
+  maquillaje: "Colores, acabados y básicos para tu rutina.",
+  suplementos: "Encuentra tu fórmula, sabor y presentación.",
+  "fajas-tenis": "Compara estilos y encuentra tu talla.",
+};
+
 export function Photo({ product }: { product: Product }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
   // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
-  return product.imageUrl ? (
-    <img className="photo" src={product.imageUrl} alt={product.name} width={320} height={320} loading="lazy" decoding="async" />
+  const url = product.imageUrl;
+  return url && failedUrl !== url ? (
+    <img className="photo" src={url} alt={product.name} width={320} height={320} loading="lazy" decoding="async"
+      onError={() => setFailedUrl(url)} />
   ) : (
-    <div className="photo photo-empty" role="img" aria-label={`${product.name}, sin foto`}>Sin foto</div>
+    <div className="photo photo-empty" data-area={product.area} role="img" aria-label={`${product.name}, sin foto`}>
+      <span>Sin foto</span>
+    </div>
   );
 }
 
@@ -24,11 +35,13 @@ export function ProductCard({ p }: { p: Product }) {
     <li className="card">
       <Link to={`/p/${p.slug}`}>
         <Photo product={p} />
-        <h3>{p.name}</h3>
+        <div className="card-copy">
+          <p className="muted card-category">{[p.brand, p.category].filter(Boolean).join(" · ")}</p>
+          <h3>{p.name}</h3>
+          <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
+          {allSoldOut(p) && <span className="badge badge-agotado">Agotado</span>}
+        </div>
       </Link>
-      <p className="muted">{p.brand} · {p.category}</p>
-      <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
-      {allSoldOut(p) && <p className="badge badge-agotado">Agotado</p>}
     </li>
   );
 }
@@ -37,13 +50,25 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
   useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
   return (
     <>
-      <h1>Tienda</h1>
-      <section aria-label="Áreas" className="areas">
-        {AREAS.map((a) => (
-          <Link key={a} to={`/${a}`} className="area-tile">{AREA_LABEL[a]}</Link>
-        ))}
+      <div className="store-hero">
+        <p className="eyebrow">Tienda online</p>
+        <h1>Encuentra lo que buscas</h1>
+        <p>Explora maquillaje, suplementos, fajas y tenis. Elige tus productos y solicita una cotización por área.</p>
+        <a className="hero-link" href="#areas">Explorar categorías <span aria-hidden="true">↓</span></a>
+        <div className="hero-art" aria-hidden="true"><span /><span /><span /></div>
+      </div>
+      <section id="areas" aria-labelledby="areas-title" className="store-section">
+        <h2 id="areas-title">Compra por área</h2>
+        <div className="areas">
+          {AREAS.map((a) => (
+            <Link key={a} to={`/${a}`} className="area-tile" data-area={a}>
+              <span className="area-name">{AREA_LABEL[a]} <span aria-hidden="true">↗</span></span>
+              <span className="area-description">{areaDescription[a]}</span>
+            </Link>
+          ))}
+        </div>
       </section>
-      <h2>Novedades</h2>
+      <h2>Explora el catálogo</h2>
       <ul className="grid">{catalog.items.slice(0, 8).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
     </>
   );
@@ -60,10 +85,14 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   );
   return (
     <>
-      <h1>{AREA_LABEL[area]}</h1>
+      <header className="catalog-intro" data-area={area}>
+        <Link to="/">Inicio</Link>
+        <h1>{AREA_LABEL[area]}</h1>
+        <p>{areaDescription[area]}</p>
+      </header>
       <div className="filters">
         <label>Buscar
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" placeholder="Nombre o marca" value={q} onChange={(e) => setQ(e.target.value)} />
         </label>
         <label>Categoría
           <select value={cat} onChange={(e) => setCat(e.target.value)}>
@@ -72,7 +101,8 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
           </select>
         </label>
       </div>
-      {shown.length === 0 ? <p>No hay productos con ese filtro.</p> : <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul>}
+      <p className="muted" role="status">{shown.length === 1 ? "1 producto" : `${shown.length} productos`}</p>
+      {shown.length === 0 ? <p className="empty-results">No hay productos con ese filtro.</p> : <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul>}
     </>
   );
 }
@@ -91,8 +121,10 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     setMsg(r.ok ? "Añadido al carrito." : r.reason === "agotado" ? "Agotado: no se puede añadir." : "No se pudo añadir.");
   };
   return (
-    <article>
+    <article className="product-detail" data-area={p.area}>
       <Photo product={p} />
+      <div className="product-copy">
+      <Link to={`/${p.area}`}>{AREA_LABEL[p.area]}</Link>
       <h1>{p.name}</h1>
       <p className="muted">{p.brand} · {p.category}</p>
       <p>{p.description}</p>
@@ -110,6 +142,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
         {soldOut ? "Agotado" : "Añadir al carrito"}
       </button>
       <p role="status">{msg}</p>
+      </div>
     </article>
   );
 }
@@ -125,7 +158,7 @@ export function CartPage() {
       {AREAS.filter((a) => carts[a].length).map((a) => (
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group">
           <h2 id={`h-${a}`}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
-          <ul>
+          <ul className="order-lines">
             {carts[a].map((l) => (
               <li key={l.variantId}>
                 <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
@@ -160,10 +193,10 @@ export function QuotePage({ group }: { group: Area }) {
   if (done) return <p role="status">Cotización {done} registrada. La vendedora te contactará. (Prueba: aún no se envía nada.)</p>;
   if (!lines.length) return <p>No hay productos en este carrito. <Link to="/carrito">Volver al carrito</Link></p>;
   return (
-    <>
+    <section className="quote-page">
       <h1>Cotización · {AREA_LABEL[group]}</h1>
-      <p className="notice" role="note">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
-      <ul>
+      <p className="notice" role="note">Cotización / Proforma, no fiscal. Sujeta a disponibilidad. ITBIS incluido.</p>
+      <ul className="order-lines">
         {lines.map((l) => <li key={l.variantId}>{l.name} · {l.label} × {l.qty} = {formatRD(l.price * l.qty)}</li>)}
       </ul>
       <p className="price">Total: {formatRD(groupTotal(lines))}</p>
@@ -183,6 +216,6 @@ export function QuotePage({ group }: { group: Area }) {
         <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>
         <button type="button" className="buy" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>
       </form>
-    </>
+    </section>
   );
 }
