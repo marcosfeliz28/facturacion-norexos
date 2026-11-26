@@ -311,6 +311,9 @@ export class TtlCache<T> {
     const r = { at: this.now(), p: undefined as unknown as Promise<T> };
     r.p = load()
       .then((data) => {
+        // Una consulta perdida (más de runCapMs) que termina tarde no pisa
+        // el valor de la que la reemplazó.
+        if (this.run !== r) return data;
         this.value = { at: this.now(), loadedAt: this.now(), data };
         this.failing = false;
         return data;

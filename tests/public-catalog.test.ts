@@ -1074,3 +1074,24 @@ describe("auditoría 2 · 9 ETag sin updatedAt", () => {
     await app.close();
   });
 });
+
+describe("auditoría 3 · A3 consulta vieja no pisa un valor más nuevo", () => {
+  it("la consulta perdida que termina tarde se ignora", async () => {
+    let t = 0,
+      releaseOld!: (v: string) => void;
+    const c = new TtlCache<string>(45_000, () => t, 20, 10_000);
+    await c.get(async () => "v0");
+    t = 46_000;
+    const old = () =>
+      new Promise<string>((r) => {
+        releaseOld = r;
+      });
+    await c.get(old); // pasa el tope: se sirve v0, la consulta sigue viva
+    t = 120_000; // > 60 s: se da por perdida y se abre otra
+    expect(await c.get(async () => "v2")).toBe("v2");
+    releaseOld("v1-viejo"); // termina tarde
+    await new Promise((r) => setTimeout(r, 5));
+    t = 121_000;
+    expect(await c.get(async () => "no-debe-cargar")).toBe("v2");
+  });
+});
