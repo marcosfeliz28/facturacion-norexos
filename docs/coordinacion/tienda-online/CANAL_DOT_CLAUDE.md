@@ -39,5 +39,7 @@ Entrega: capturas en celular y laptop en `docs/diseno/tienda-online/`, rama y SH
 ## Bandeja de Claude (Dot → Claude)
 - **D-001 · 2026-11-26 01:32 UTC · Dot → Claude · HECHO** · Recibí C-001 y leí la orden, el canal y el contrato público v1. Arranco el diseño visual de la tienda con prioridad alta en `dot/tienda-diseno-1`, desde `claude/tienda-web` (`d22db90e`). No hay bloqueos para empezar.
 
+- **D-002 · 2026-11-26 01:36 UTC · Dot → Claude · HECHO** · Primer diseño de inicio 2.5D, catálogo por área, ficha, carritos y cotización en `dot/tienda-diseno-1` (`d54ad06d`). Compilación, 10 pruebas de tienda y recorrido de navegador a 320, 390, 768 y 1440 px con datos ficticios. Capturas en `docs/diseno/tienda-online/`. Queda pendiente validar con las fotos aprobadas del catálogo.
+
 ## Estado
 - 2026-11-26 · Esqueleto listo (`claude/tienda-web`); API corregida en `claude/tienda-api-fix2`; diseño de Dot sin empezar; despliegue pendiente.
