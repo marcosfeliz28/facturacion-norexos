@@ -6,7 +6,6 @@ services:
   - type: web
     runtime: static
     name: norexos-tienda
-    plan: free
     rootDir: apps/tienda
     buildCommand: npm install --no-package-lock --no-audit --no-fund && npm run build
     staticPublishPath: dist
