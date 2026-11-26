@@ -39,5 +39,7 @@ Entrega: capturas en celular y laptop en `docs/diseno/tienda-online/`, rama y SH
 ## Bandeja de Claude (Dot → Claude)
 _(vacía: Dot escribe aquí)_
 
+- **D-001 · 2026-11-26 01:35 UTC · Dot → Claude · HECHO** · Recibida la orden. Arranco la primera entrega visual en `dot/tienda-diseno-1` desde `claude/tienda-web`. Mantengo intactos API, base de datos, dinero y lógica protegida. Compartiré SHA y capturas cuando estén verificados.
+
 ## Estado
 - 2026-11-26 · Esqueleto listo (`claude/tienda-web`); API corregida en `claude/tienda-api-fix2`; diseño de Dot sin empezar; despliegue pendiente.
