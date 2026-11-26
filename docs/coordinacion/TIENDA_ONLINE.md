@@ -71,6 +71,8 @@ Cada fase termina con: pruebas de dinero y de seguridad, 3 CI en verde, y la ace
 ```
 `GET /api/public/catalog/:slug` devuelve un item. Precios en RD$ con ITBIS incluido. **Nunca** costo, mayorista, lotes, proveedor ni cantidades exactas. Ejemplo para diseñar: `docs/coordinacion/tienda-online/catalogo-ejemplo.json`.
 
+Sin cambio de contrato (2.ª auditoría): `updatedAt` sigue en el cuerpo, pero el `ETag` se calcula solo de `items`, así el `304` sirve entre renovaciones. `?q=`: máx. 6 palabras y 60 caracteres; `-`, `/` y `_` separan palabras («omega-3» = «omega 3»); sin palabras = sin búsqueda. Si la base falla, se sirve el último catálogo hasta 10 min (con `Cache-Control: public, max-age=5`); pasado eso, `503`. Los errores 400/404/429/503 llevan el CORS permitido.
+
 **Carrito:** tres grupos fijos `maquillaje`, `suplementos`, `fajas-tenis` (fajas + tenis juntos). Cada grupo genera su propio pedido y su propio PDF.
 
 ## Orden de diseño para ChatGPT/Dot
