@@ -1,5 +1,11 @@
 import { createHash } from "node:crypto";
-import { d, matchesSearch, quantity, searchTerms } from "@fitstore/shared";
+import {
+  compileSearch,
+  d,
+  quantity,
+  searchHaystack,
+  searchTerms,
+} from "@fitstore/shared";
 import {
   AREA_BY_CATEGORY,
   LOW_STOCK_MAX,
@@ -174,22 +180,31 @@ export const uniqueSlugs = (items: PublicItem[]): PublicItem[] => {
   );
 };
 
+// Texto de búsqueda ya plegado, una vez por item (vive lo que viva el snapshot).
+const haystacks = new WeakMap<PublicItem, string>();
+const hayOf = (i: PublicItem) => {
+  let h = haystacks.get(i);
+  if (h === undefined) {
+    h = searchHaystack(
+      [i.name, i.brand, i.category, ...i.variants.map((v) => v.label)].join(
+        " ",
+      ),
+    );
+    haystacks.set(i, h);
+  }
+  return h;
+};
+
 export const filterItems = (
   items: PublicItem[],
   area?: string,
-  q?: string,
-): PublicItem[] =>
-  items.filter(
-    (i) =>
-      (!area || i.area === area) &&
-      (!q ||
-        matchesSearch(
-          [i.name, i.brand, i.category, ...i.variants.map((v) => v.label)].join(
-            " ",
-          ),
-          q,
-        )),
+  terms: string[][] = [],
+): PublicItem[] => {
+  const test = compileSearch(terms);
+  return items.filter(
+    (i) => (!area || i.area === area) && (!terms.length || test(hayOf(i))),
   );
+};
 
 /**
  * `?q=` de la ruta pública: solo letras, números, espacios y . , (decimales).
@@ -202,20 +217,31 @@ export const cleanQuery = (q: string) =>
     .replace(/[^\p{L}\p{N}\s.,]/gu, "")
     .trim();
 
+export const MAX_QUERY_CHARS = 60;
+export const MAX_QUERY_TERMS = 6;
 /**
- * Clave de caché de `?q=`: palabras ya plegadas, sin repetir y en orden. Sin
- * palabras con letra o número («,», «.», «  ») = sin búsqueda (clave vacía).
+ * Palabras de `?q=` (plegadas, sin repetir, máx. 6; la `q` se corta a 60
+ * caracteres). Sin letra ni número («,», «.», «  ») no cuentan: sin palabras
+ * = sin búsqueda. Se calcula una vez por petición.
  */
-export const queryKey = (q: string) =>
-  [
-    ...new Set(
-      searchTerms(q)
-        .map((alts) => alts.join("|"))
-        .filter((t) => /[\p{L}\p{N}]/u.test(t)),
-    ),
-  ]
+export const queryTerms = (q: string): string[][] => {
+  const seen = new Set<string>();
+  return searchTerms(q.slice(0, MAX_QUERY_CHARS))
+    .filter((alts) => {
+      const k = alts.join("|");
+      if (seen.has(k) || !/[\p{L}\p{N}]/u.test(k)) return false;
+      seen.add(k);
+      return true;
+    })
+    .slice(0, MAX_QUERY_TERMS);
+};
+/** Clave de caché: las mismas palabras en cualquier orden o espaciado dan la misma. */
+export const termsKey = (terms: string[][]) =>
+  terms
+    .map((alts) => alts.join("|"))
     .sort()
     .join(",");
+export const queryKey = (q: string) => termsKey(queryTerms(q));
 
 export const isPublicArea = (v: string): v is PublicArea =>
   (PUBLIC_AREAS as readonly string[]).includes(v);

@@ -20,6 +20,7 @@ import {
   filterItems,
   parseOrigins,
   queryKey,
+  queryTerms,
   slugOf,
   toPublicItem,
   uniqueSlugs,
@@ -222,8 +223,10 @@ describe("catálogo público · contrato v1", () => {
     expect(filterItems(list, "fajas-tenis").map((i) => i.name)).toEqual([
       "Faja Pro",
     ]);
-    expect(filterItems(list, undefined, "chocolate 2 libras").length).toBe(1);
-    expect(filterItems(list, undefined, "zzz").length).toBe(0);
+    expect(
+      filterItems(list, undefined, queryTerms("chocolate 2 libras")).length,
+    ).toBe(1);
+    expect(filterItems(list, undefined, queryTerms("zzz")).length).toBe(0);
     expect(slugOf("A B", "x-1")).toBe(slugOf("A B", "x-1"));
     expect(etagOf("a")).toBe(etagOf("a"));
     expect(etagOf("a")).not.toBe(etagOf("b"));
@@ -450,10 +453,10 @@ describe("auditoría · 1 regex en ?q=", () => {
   });
   it("filterItems (ruta pública) no cuelga ni lanza", () => {
     const items = [toPublicItem(row({ name: hay }), unsellable)!];
-    expect(timed(() => filterItems(items, undefined, "1(1+)+!"))).toBeLessThan(
-      200,
-    );
-    expect(() => filterItems(items, undefined, "1(")).not.toThrow();
+    expect(
+      timed(() => filterItems(items, undefined, queryTerms("1(1+)+!"))),
+    ).toBeLessThan(200);
+    expect(() => filterItems(items, undefined, queryTerms("1("))).not.toThrow();
   });
 });
 
@@ -738,7 +741,7 @@ describe("auditoría 2 · 7 guiones y barras en ?q=", () => {
       filterItems(
         [toPublicItem(row({ name }), unsellable)!],
         undefined,
-        cleanQuery(q),
+        queryTerms(cleanQuery(q)),
       ).length;
     expect(find("Omega-3 Fish Oil", "omega-3")).toBe(1);
     expect(find("Pre-Entreno Pump", "pre-entreno")).toBe(1);
@@ -746,5 +749,47 @@ describe("auditoría 2 · 7 guiones y barras en ?q=", () => {
     expect(find("Faja Tipo 3/4", "3/4")).toBe(1);
     expect(find("L'Oreal Labial", "l'oreal")).toBe(1);
     expect(find("Omega-6", "omega-3")).toBe(0);
+  });
+});
+
+describe("auditoría 2 · 2 costo de ?q= en el event loop", () => {
+  const many = Array.from({ length: 5000 }, (_, i) =>
+    toPublicItem(
+      row({ id: "p" + i, name: `Whey ${i} 2lb talla M sabor vainilla` }),
+      unsellable,
+    )!,
+  );
+  it("máx. 6 palabras y 60 caracteres", () => {
+    expect(queryTerms("a b c d e f g h i").length).toBe(6);
+    expect(queryTerms("a ".repeat(100)).length).toBe(1);
+    expect(queryTerms("x".repeat(100) + " zzz")).toEqual([["x".repeat(60)]]);
+  });
+  it("5.000 items con q de 100 caracteres de números y tallas: rápido", () => {
+    const q = Array.from({ length: 33 }, (_, i) =>
+      i % 2 ? "m" : "2." + i,
+    ).join(" ");
+    expect(
+      timed(() => filterItems(many, undefined, queryTerms(q.slice(0, 100)))),
+    ).toBeLessThan(40);
+    expect(
+      timed(() => filterItems(many, undefined, queryTerms("whey 2lb m"))),
+    ).toBeLessThan(40);
+  });
+  it("filtra igual que matchesSearch", () => {
+    const few = many.slice(0, 50);
+    for (const q of ["whey vainilla", "vanilla 2 lb", "m", "talla xl", "99"])
+      expect(filterItems(few, undefined, queryTerms(q)).length).toBe(
+        few.filter((i) =>
+          matchesSearch(
+            [
+              i.name,
+              i.brand,
+              i.category,
+              ...i.variants.map((v) => v.label),
+            ].join(" "),
+            q,
+          ),
+        ).length,
+      );
   });
 });
