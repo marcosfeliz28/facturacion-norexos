@@ -4,6 +4,11 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fitstore/ui";
 import { SUPPORT_TOKEN_KEY } from "./api";
+import {
+  isRealDate,
+  isValidPlatformToken,
+  platformErrorMessage,
+} from "./platformValidation";
 
 const DAY = 86400000;
 
@@ -82,12 +87,7 @@ async function platformFetch<T>(
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    const fallback =
-      response.status === 401
-        ? "Token incorrecto."
-        : response.status === 404
-          ? "El panel no está activado en este servidor."
-          : "No se pudo completar la operación.";
+    const fallback = platformErrorMessage(response.status);
     throw new PlatformError(
       typeof result.message === "string" ? result.message : fallback,
       response.status,
@@ -1239,7 +1239,7 @@ function CreateClient({
     companyCode: "",
     businessType: "retail",
     plan: "basico",
-    trialDays: "7",
+    trialDays: "60",
     adminName: "",
     adminEmail: "",
     operadora: "",
@@ -1257,6 +1257,8 @@ function CreateClient({
     setForm({ ...form, [key]: e.target.value });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!isRealDate(form.acuerdoFecha))
+      return setError("La fecha de la firma del acuerdo no existe.");
     setBusy(true);
     setError("");
     try {
@@ -1594,6 +1596,10 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
     setBusy(true);
     setError("");
     const token = value.trim();
+    if (!isValidPlatformToken(token)) {
+      setBusy(false);
+      return setError("El token debe tener entre 64 y 512 caracteres, sin espacios.");
+    }
     try {
       await platformFetch(token, "/summary");
       onEnter(token);
