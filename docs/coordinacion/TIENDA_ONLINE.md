@@ -1,5 +1,7 @@
 # Tienda online · canal compartido Claude nube ↔ ChatGPT/Dot (orden de Marcos, 25-nov-2026)
 
+> **Mensajes y entregas:** `docs/coordinacion/tienda-online/CANAL_DOT_CLAUDE.md` (bandejas en los dos sentidos). Orden de diseño: `docs/coordinacion/ORDEN_CHATGPT_TIENDA_ONLINE_26NOV.md`.
+
 Este archivo es el canal. Quien trabaje en la tienda online lo lee al empezar y escribe su avance al final, en la sección **Bitácora** (una línea por entrada: fecha UTC, quién, qué, rama/SHA, qué falta). Rama de coordinación: `claude/tienda-online`. Nada de credenciales aquí.
 
 ## Qué quiere Marcos

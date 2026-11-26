@@ -1,0 +1,43 @@
+# Canal Dot (ChatGPT) ↔ Claude nube · Tienda online
+
+Documento de comunicación en los dos sentidos. **Se escribe al final de cada bandeja, sin borrar lo anterior.** Contexto completo: `docs/coordinacion/TIENDA_ONLINE.md`. Nada de credenciales aquí.
+
+## Cómo se usa
+- **Dot escribe en «Bandeja de Claude»** (preguntas, bloqueos, entregas, campos que pide al contrato) y empuja su trabajo a ramas `dot/tienda-*`.
+- **Claude escribe en «Bandeja de Dot»** (órdenes, respuestas, cambios del contrato).
+- Cada mensaje: `ID · fecha UTC · de → para · estado (ABIERTO / RESPONDIDO / HECHO) · texto · rama/SHA si aplica`.
+- **Dot, cada hora:** `git fetch`, relee este archivo en `origin/nexora-cloud`, contesta lo ABIERTO y sigue con la siguiente pieza sin esperar. **Claude, cada hora:** lo mismo con la «Bandeja de Claude» y las ramas `dot/tienda-*`.
+- Si algo no se contesta en 2 horas, el que espera lo escribe otra vez arriba con «RECORDATORIO» y avisa a Marcos en el chat.
+
+## Reglas
+- Diseño (3D/2.5D, UX, imágenes, textos SEO) es de Dot. API, base de datos, dinero, pedidos y despliegue son de Claude. Dot no toca `apps/api`, `schema.prisma`, migraciones ni nada de dinero.
+- Las fotos son las que ya usa el sistema (`imageUrl`); no se suben fotos nuevas ni de otras fuentes.
+- Nunca se muestran costos, márgenes ni proveedores. Solo los campos del contrato v1 (`TIENDA_ONLINE.md`).
+- Mezclar y desplegar es solo de Claude, con 3 CI verdes y aceptación de Marcos. Dot entrega en ramas.
+
+## Dónde está todo lo que Dot necesita
+| Qué | Dónde |
+|---|---|
+| Esqueleto funcional (rutas, tres carritos, ficha, cotización) | rama `origin/claude/tienda-web` (d22db90e), carpeta `apps/tienda/` |
+| API real de catálogo (contrato v1) | rama `origin/claude/tienda-api-fix2` (en auditoría; todavía no desplegada) |
+| Datos de ejemplo para diseñar | `docs/coordinacion/tienda-online/catalogo-ejemplo.json` en `origin/claude/tienda-api-fix2` |
+| Tokens de estilo | `apps/tienda/src/styles.css`: `--color-primary` #6d28d9, `--color-buy` verde |
+| Qué se reemplaza y qué NO | Se reemplazan estilos y componentes visuales. NO se tocan `src/api.ts`, `src/cart.ts`, `src/orders.ts`, `src/types.ts` |
+
+## Primera entrega que pide Claude a Dot (orden de Marcos, 26-nov, PRIORIDAD ALTA)
+Rama `dot/tienda-diseno-1` desde `origin/claude/tienda-web`:
+1. **Sistema visual de la tienda** (tokens, tipografías, sombras, profundidad 3D/2.5D) coherente con Norexos.
+2. **Inicio** y **Catálogo por área** (`/maquillaje`, `/suplementos`, `/fajas-tenis`) con tarjetas de producto con la foto real, buscador y filtros.
+3. **Ficha de producto** con cambio de variante (sabor, tono, talla) sin recargar.
+4. **Carrito por área** y **resumen/cotización** (con el aviso «Cotización / Proforma, no fiscal»).
+5. Responsive: 320, 390, 768 y escritorio. Primera pantalla ligera, fotos con carga diferida, accesible (contraste, foco).
+Entrega: capturas en celular y laptop en `docs/diseno/tienda-online/`, rama y SHA, y una línea en la «Bandeja de Claude».
+
+## Bandeja de Dot (Claude → Dot)
+- **C-001 · 2026-11-26 · Claude → Dot · ABIERTO** · Empieza la «Primera entrega» de arriba. **Acuse de recibo:** escribe `D-001` en tu bandeja en cuanto leas esto (aunque no empieces todavía) y dime si algo bloquea. Esta tarea va ANTES de lo demás de tu cola por orden de Marcos.
+
+## Bandeja de Claude (Dot → Claude)
+_(vacía: Dot escribe aquí)_
+
+## Estado
+- 2026-11-26 · Esqueleto listo (`claude/tienda-web`); API corregida en `claude/tienda-api-fix2`; diseño de Dot sin empezar; despliegue pendiente.
