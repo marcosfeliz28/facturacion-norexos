@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { addToCart, emptyCarts, groupTotal, loadCarts, setQty } from "./cart";
+import { addToCart, emptyCarts, groupTotal, loadCarts, selectionCount, setQty, MAX_SELECTION } from "./cart";
 import { formatRD } from "./format";
 import { mockCatalog } from "./mock";
 import { submitQuote, validateCustomer } from "./orders";
@@ -41,6 +41,22 @@ describe("carrito por área", () => {
     const l = { variantId: "x", productId: "x", slug: "x", name: "x", label: "x", price: 0.1, qty: 3 };
     expect(groupTotal([l])).toBe(0.3);
     expect(formatRD(1200.5)).toBe("RD$ 1,200.50");
+  });
+  it("la plataforma admite 20 selecciones distintas, permite quitar y reinsertar, y rechaza la 21", () => {
+    let carts = emptyCarts();
+    for (let index = 0; index < MAX_SELECTION; index += 1) {
+      const product = { ...labial!, id: `producto-${index}`, slug: `producto-${index}`, variants: [{ ...labial!.variants[0]!, id: `variante-${index}` }] };
+      const result = addToCart(carts, "maquillaje", product, `variante-${index}`);
+      expect(result.ok).toBe(true);
+      if (result.ok) carts = result.carts;
+    }
+    expect(selectionCount(carts)).toBe(20);
+    const extra = { ...labial!, id: "producto-21", slug: "producto-21", variants: [{ ...labial!.variants[0]!, id: "variante-21" }] };
+    expect(addToCart(carts, "maquillaje", extra, "variante-21")).toEqual({ ok: false, reason: "limite" });
+    expect(addToCart(carts, "maquillaje", { ...labial!, id: "producto-0", variants: [{ ...labial!.variants[0]!, id: "variante-0" }] }, "variante-0").ok).toBe(true);
+    carts = setQty(carts, "maquillaje", "variante-0", 0);
+    expect(selectionCount(carts)).toBe(19);
+    expect(addToCart(carts, "maquillaje", extra, "variante-21").ok).toBe(true);
   });
   it("carga segura si el almacenamiento está corrupto o falla", () => {
     expect(loadCarts({ getItem: () => "{no json" })).toEqual(emptyCarts());

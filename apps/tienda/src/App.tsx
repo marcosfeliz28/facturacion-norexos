@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { fetchCatalog } from "./api";
-import { groupCount, useCarts } from "./cart";
+import { selectionCount, useCarts } from "./cart";
 import { Link, usePath } from "./router";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage } from "./pages";
@@ -17,15 +17,15 @@ function useCatalog() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const carts = useCarts();
-  const total = AREAS.reduce((s, a) => s + groupCount(carts[a]), 0);
+  const total = selectionCount(carts);
   return (
     <>
       <a className="skip" href="#main">Saltar al contenido</a>
       <header className="top">
-        <Link to="/" className="brand">Tienda</Link>
+        <Link to="/" className="brand">MACGEN</Link>
         <nav aria-label="Áreas">
           {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
-          <Link to="/carrito">Carrito ({total})</Link>
+          <Link to="/carrito">Revisar compra ({total})</Link>
         </nav>
       </header>
       <main id="main">{children}</main>

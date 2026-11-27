@@ -12,10 +12,13 @@ export interface CartLine {
   qty: number;
 }
 export type Carts = Record<Area, CartLine[]>;
-export type AddResult = { ok: true; carts: Carts } | { ok: false; reason: "agotado" | "area" | "variante" | "cantidad" };
+export type AddResult = { ok: true; carts: Carts } | { ok: false; reason: "agotado" | "area" | "variante" | "cantidad" | "limite" };
 
 export const MAX_QTY = 99;
+export const MAX_SELECTION = 20;
 export const emptyCarts = (): Carts => ({ maquillaje: [], suplementos: [], "fajas-tenis": [] });
+export const selectedLines = (carts: Carts): CartLine[] => AREAS.flatMap((area) => carts[area]);
+export const selectionCount = (carts: Carts): number => selectedLines(carts).length;
 
 /** Regla: un producto solo entra al carrito de su área; agotado no se añade. */
 export function addToCart(carts: Carts, group: Area, product: Product, variantId: string, qty = 1): AddResult {
@@ -26,6 +29,7 @@ export function addToCart(carts: Carts, group: Area, product: Product, variantId
   if (!Number.isInteger(qty) || qty < 1) return { ok: false, reason: "cantidad" };
   const lines = carts[group];
   const found = lines.find((l) => l.variantId === variant.id);
+  if (!found && selectionCount(carts) >= MAX_SELECTION) return { ok: false, reason: "limite" };
   const next = found
     ? lines.map((l) => (l === found ? { ...l, qty: Math.min(MAX_QTY, l.qty + qty) } : l))
     : [...lines, { variantId: variant.id, productId: product.id, slug: product.slug, name: product.name, label: variant.label, price: variant.price, qty: Math.min(MAX_QTY, qty) }];
