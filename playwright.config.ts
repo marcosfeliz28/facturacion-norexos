@@ -11,11 +11,14 @@ if (!Number.isInteger(port) || port < 1 || port > 65535)
     "FITSTORE_WEB_PORT debe ser un puerto (1 a 65535): " + ownPort,
   );
 const preview = "http://127.0.0.1:" + port;
+// Runner propio de la PC (más lento que GitHub): más espera, mismas comprobaciones.
+const selfHosted = process.env.RUNNER_ENVIRONMENT === "self-hosted";
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: false,
   workers: 1,
   timeout: 45000,
+  expect: { timeout: selfHosted ? 10000 : 5000 },
   retries: 0,
   reporter: [["list"], ["html", { open: "never" }]],
   webServer: process.env.FITSTORE_WEB_URL

@@ -12,6 +12,8 @@ import { randomUUID } from "node:crypto";
 import EmbeddedPostgres from "embedded-postgres";
 import type { Page } from "@playwright/test";
 import { test, expect } from "./apoyo";
+// Runner propio de la PC: más tiempo; mismas comprobaciones.
+const ONBOARDING_TIMEOUT_MS = process.env.RUNNER_ENVIRONMENT === "self-hosted" ? 480000 : 240000;
 
 const root = resolve(process.cwd());
 const apiRequire = createRequire(join(root, "apps/api/package.json"));
@@ -46,7 +48,7 @@ async function healthy(url: string, label: string, child?: ReturnType<typeof spa
 }
 
 test.describe("PC-02: asistente de una empresa nueva", () => {
-  test.describe.configure({ timeout: 240000 });
+  test.describe.configure({ timeout: ONBOARDING_TIMEOUT_MS });
   const previous = Object.fromEntries(["DATABASE_URL", "PRODUCT_TENANCY", "PRODUCT_PUBLIC_REGISTRATION", "PRODUCT_LEGAL_APPROVED", "PRODUCT_TERMS_VERSION", "PRODUCT_PRIVACY_VERSION", "RESEND_API_KEY", "NOTIFY_EMAIL_FROM", "APP_PUBLIC_URL", "RESEND_API_BASE", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "VITE_PRODUCT_TENANCY", "VITE_PRODUCT_PUBLIC_REGISTRATION", "VITE_PRODUCT_TERMS_URL", "VITE_PRODUCT_PRIVACY_URL", "VITE_PRODUCT_TERMS_VERSION", "VITE_PRODUCT_PRIVACY_VERSION", "FITSTORE_API_PROXY", "PORT", "NODE_ENV", "JWT_SECRET"].map(key => [key, process.env[key]]));
   let dir = "";
   let pg: EmbeddedPostgres;
@@ -63,7 +65,7 @@ test.describe("PC-02: asistente de una empresa nueva", () => {
   let webLog = "";
 
   test.beforeAll(async () => {
-    test.setTimeout(240000);
+    test.setTimeout(ONBOARDING_TIMEOUT_MS);
     dir = await mkdtemp(join(tmpdir(), "nexora-onboarding-browser-"));
     [pgPort, apiPort, webPort, mailPort] = await freePorts(4);
     pg = new EmbeddedPostgres({ databaseDir: dir, user: "onboarding_e2e", password: "only_local_test", port: pgPort,
