@@ -191,8 +191,19 @@ jobs:
           "$hash *$name" | Set-Content -LiteralPath "instalador/dist/$name.sha256.txt" -Encoding ascii
           "SHA-256 de ${name}: $hash"
           "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Guardar instalador en la PC (runner propio)
+        if: steps.exe.outcome == 'success' && vars.RUNNER_WINDOWS
+        shell: pwsh
+        run: |
+          $dest = Join-Path 'C:\nexora-instaladores' '${{ github.sha }}'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item "instalador/dist/Nexora-POS-Setup-${{ steps.exe.outputs.version }}.exe*" $dest
+          "Instalador copiado a $dest"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.exe.outcome == 'success'
+        # En runner propio el .exe queda en C:\nexora-instaladores; si la cuota de
+        # artefactos de GitHub está llena, la subida no debe tumbar el CI.
+        continue-on-error: ${{ vars.RUNNER_WINDOWS != '' }}
         with:
           name: Nexora-POS-Setup-${{ steps.exe.outputs.version }}
           path: |
