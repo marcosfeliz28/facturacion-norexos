@@ -16,6 +16,18 @@ Estado: **runners instalados y en línea. Corrida de prueba: Linux en verde, Win
 - Para Norexos 1: el `Sort-Object { [version]$_.Name }` de `ci.yml` falla en cualquier runner propio sin `PGBIN` cuyo PostgreSQL esté en una carpeta de un solo número. La guía debería pedir `PGBIN` o el CI ordenar con `[int]`.
 - La PC tiene PostgreSQL 18, no 17: falta comprobar si el job de Windows pasa con 18.
 
+### Segunda corrida (c9e5b0c3, con el orden de versiones corregido en `ci.yml`)
+
+| Job | Resultado |
+|---|---|
+| `verify` | **Verde**, 31 min |
+| `render-images` | **Verde**, 1 min |
+| `windows-installer` | PostgreSQL y `portabilidad.test.ts` pasan. **Falla** `pnpm instalador:validar` en `instalador/tests/Uninstall-Backup-Preservation.ps1:16`: `B10: CI debe ejecutar copia positiva con administrador real.` |
+
+- Causa: la prueba exige administrador cuando `CI` está definido. El runner corre como `runner` sin administrador (como pide la guía); GitHub corre como administrador. No es PostgreSQL 18 (las pruebas con SQL real previas pasan con 18). `Backup-Privacy.ps1` y `Preflight-Backup-Fallback.ps1` también miran si hay administrador; las pruebas posteriores no se probaron.
+- Decisión pendiente de Marcos: (1) solo `RUNNER_LINUX` y Windows sigue en GitHub; (2) `runner` administrador (no recomendado); (3) Norexos 1 adapta esas pruebas al runner propio.
+- El arreglo del orden de versiones (`[version]("$($_.Name).0")`) está solo en `claude-pc/runner-prueba`; Norexos 1 debe pasarlo a `claude/ci-runner-propio`.
+
 ### Instalado (26-nov)
 
 - Runner Windows `pc-nexora-windows` 2.338.2: servicio con la cuenta local `runner` (sin administrador), arranque automático diferido. PowerShell 7.6.10 (MSI; la 7.7 de winget solo es MSIX y falló con acceso denegado).
