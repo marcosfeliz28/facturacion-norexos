@@ -23,6 +23,7 @@ export function ProductCard({ p }: { p: Product }) {
   const from = fromPrice(p);
   const [message, setMessage] = useState("");
   const firstAvailable = p.variants.find((variant) => variant.availability !== "agotado");
+  const requiresChoice = p.variants.length > 1;
   const select = () => {
     if (!firstAvailable) return;
     const result = add(p.area, p, firstAvailable.id);
@@ -37,7 +38,9 @@ export function ProductCard({ p }: { p: Product }) {
       <p className="muted">{p.brand} · {p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
       {allSoldOut(p) && <p className="badge badge-agotado">Agotado</p>}
-      {firstAvailable && <button className="card-select" type="button" onClick={select}>Añadir a plataforma</button>}
+      {firstAvailable && (requiresChoice
+        ? <Link to={`/p/${p.slug}`} className="card-select">Elegir opción</Link>
+        : <button className="card-select" type="button" onClick={select}>Añadir a plataforma</button>)}
       <p className="card-message" role="status">{message}</p>
     </li>
   );
@@ -110,13 +113,14 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
 
 export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
   const p = catalog.items.find((x) => x.slug === slug);
-  const [variantId, setVariantId] = useState<string>(() => (p?.variants.find((v) => v.availability !== "agotado") ?? p?.variants[0])?.id ?? "");
+  const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
   const [msg, setMsg] = useState("");
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
   if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
   const variant = p.variants.find((v) => v.id === variantId);
-  const soldOut = !variant || variant.availability === "agotado";
+  const needsChoice = p.variants.length > 1 && !variant;
+  const soldOut = p.variants.length === 0 || (variant?.availability === "agotado");
   const onAdd = () => {
     const r = add(p.area, p, variantId);
     setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
@@ -137,8 +141,8 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
         ))}
       </fieldset>
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
-      <button className="buy" type="button" disabled={soldOut} onClick={onAdd}>
-        {soldOut ? "Agotado" : "Añadir a plataforma"}
+      <button className="buy" type="button" disabled={soldOut || needsChoice} onClick={onAdd}>
+        {needsChoice ? "Elige una opción" : soldOut ? "Agotado" : "Añadir a plataforma"}
       </button>
       <p role="status">{msg}</p>
     </article>

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { setCarts, setQty, selectedLines, useCarts, MAX_SELECTION } from "./cart";
+import { removeProduct, setCarts, selectedLines, useCarts, MAX_SELECTION } from "./cart";
 import { Link } from "./router";
 import type { Catalog } from "./types";
 
@@ -7,8 +7,10 @@ import type { Catalog } from "./types";
 export function SelectionStage({ catalog }: { catalog: Catalog }) {
   const carts = useCarts();
   const lines = selectedLines(carts);
+  const products = [...new Map(lines.map((line) => [line.productId, line])).values()];
+  const quantities = new Map(products.map((product) => [product.productId, lines.filter((line) => line.productId === product.productId).reduce((sum, line) => sum + line.qty, 0)]));
   const photos = new Map(catalog.items.map((product) => [product.id, product.imageUrl]));
-  const density = lines.length <= 3 ? "few" : lines.length <= 10 ? "medium" : "many";
+  const density = products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
 
   return (
     <section className="macgen-hero" aria-labelledby="macgen-title">
@@ -20,26 +22,24 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
       </div>
       <div className={`selection-scene selection-scene--${density}`}>
         <div className="selection-scene-head">
-          <p>SELECCIÓN EN PLATAFORMA <strong aria-live="polite">{lines.length} de {MAX_SELECTION}</strong></p>
+          <p>SELECCIÓN EN PLATAFORMA <strong aria-live="polite">{products.length} de {MAX_SELECTION}</strong></p>
           <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>
         </div>
         <div className="selection-platform" aria-hidden="true" />
-        {lines.length === 0 ? (
+        {products.length === 0 ? (
           <p className="selection-empty">Tus productos aparecerán aquí. Puedes elegir hasta {MAX_SELECTION}.</p>
         ) : (
-          <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(lines.length, 10), "--cols-mobile": Math.min(lines.length, 5) } as CSSProperties}>
-            {lines.map((line, index) => (
-              <li className="selection-product" key={`${line.productId}:${line.variantId}`}>
+          <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
+            {products.map((line, index) => (
+              <li className="selection-product" key={line.productId}>
                 <div className="selection-product-photo">
                   {photos.get(line.productId) ? (
                     <img src={photos.get(line.productId)!} alt="" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
                   ) : <span aria-hidden="true">MACGEN</span>}
                 </div>
                 <span className="selection-product-name" title={line.name}>{line.name}</span>
-                <button type="button" className="selection-remove" aria-label={`Quitar ${line.name}, ${line.label}`} onClick={() => {
-                  const area = (Object.keys(carts) as (keyof typeof carts)[]).find((key) => carts[key].includes(line));
-                  if (area) setCarts(setQty(carts, area, line.variantId, 0));
-                }}>×</button>
+                {quantities.get(line.productId)! > 1 && <span className="selection-qty" aria-label={`${quantities.get(line.productId)} unidades`}>×{quantities.get(line.productId)}</span>}
+                <button type="button" className="selection-remove" aria-label={`Quitar ${line.name} de la plataforma`} onClick={() => setCarts(removeProduct(carts, line.productId))}>×</button>
               </li>
             ))}
           </ul>
