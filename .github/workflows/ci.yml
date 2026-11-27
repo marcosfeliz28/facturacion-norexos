@@ -152,7 +152,7 @@ jobs:
         run: |
           $pgBin = $env:PGBIN
           if (-not $pgBin) {
-            $version = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+            $version = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Sort-Object { [version]("$($_.Name).0") } -Descending | Select-Object -First 1
             if (-not $version) { throw 'No hay PostgreSQL instalado en el runner Windows.' }
             $pgBin = Join-Path $version.FullName 'bin'
           }
