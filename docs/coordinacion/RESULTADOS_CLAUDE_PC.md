@@ -25,6 +25,7 @@ Estado: **runners instalados y en línea. Linux en verde 2 veces. Marcos eligió
 | `windows-installer` | PostgreSQL y `portabilidad.test.ts` pasan. **Falla** `pnpm instalador:validar` en `instalador/tests/Uninstall-Backup-Preservation.ps1:16`: `B10: CI debe ejecutar copia positiva con administrador real.` |
 
 - Causa: la prueba exige administrador cuando `CI` está definido. El runner corre como `runner` sin administrador (como pide la guía); GitHub corre como administrador. No es PostgreSQL 18 (las pruebas con SQL real previas pasan con 18). `Backup-Privacy.ps1` y `Preflight-Backup-Fallback.ps1` también miran si hay administrador; las pruebas posteriores no se probaron.
+- 27-nov: `RUNNER_LINUX` creada. Corrida #3452 (`claude/ci-runner-propio`, ee84ec1c): `verify` en la PC; `windows-installer` no arrancó en GitHub por facturación (pago o límite de gasto). Marcos: el límite se reinicia el 30-nov; hasta entonces no hay Windows en verde.
 - Decisión de Marcos (27-nov): opción 1, solo `RUNNER_LINUX` (`["self-hosted","linux","nexora"]`); Windows sigue en GitHub. Descartadas: `runner` administrador; adaptar las pruebas (queda para Norexos 1 si algún día se quiere Windows en la PC).
 - El arreglo del orden de versiones (`[version]("$($_.Name).0")`) está solo en `claude-pc/runner-prueba`; Norexos 1 debe pasarlo a `claude/ci-runner-propio`.
 
