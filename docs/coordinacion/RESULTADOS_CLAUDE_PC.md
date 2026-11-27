@@ -2,9 +2,9 @@
 
 ## 26-nov · Runners propios de CI (ORDEN_CLAUDE_PC_RUNNER_26NOV)
 
-Estado: **paso 1 (revisión) y paso 2 (lectura) hechos. No se instaló nada; falta el «sí» de Marcos.**
+Estado: **instalación a medias (ver «Avance»). Faltan el paso de administrador, el token y la corrida de prueba.**
 
-### Inventario de la PC (solo lectura)
+### Inventario de la PC (antes de instalar)
 
 | Cosa | Estado |
 |---|---|
@@ -30,7 +30,7 @@ Estado: **paso 1 (revisión) y paso 2 (lectura) hechos. No se instaló nada; fal
 
 - `C:\Program Files\Nexora POS Local` y `C:\ProgramData\Nexora POS Local` (26-oct).
 - Servicio `NexoraLocalPostgreSQL` activo (127.0.0.1:5544, deducido del proceso).
-- La guía `RUNNER_PROPIO_PC.md` dice que no se use la PC de la tienda. Marcos debe confirmar si esa instalación tiene datos reales de la tienda.
+- La guía `RUNNER_PROPIO_PC.md` dice que no se use la PC de la tienda. Marcos confirmó el 26-nov que en esta PC no hay tienda; la instalación no se tocó.
 - Los puertos 3001, 4173, 5434 y 18080 estaban libres al medir.
 
 ### Rama leída
