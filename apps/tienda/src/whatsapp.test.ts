@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { buildSummary, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
-import { robotsMeta, robotsTxt } from "../scripts/robots";
 import { FEATURES, WHATSAPP_BY_AREA } from "./config";
 
 const line = (n: number, name = "Base Mate") => ({
@@ -41,15 +40,5 @@ describe("WhatsApp", () => {
   it("transferencia y pago por internet ocultos por defecto", () => {
     expect(FEATURES.transferencia).toBe(false);
     expect(FEATURES.pagoInternet).toBe(false);
-  });
-});
-
-describe("robots", () => {
-  it("cerrado por defecto y abierto con VITE_INDEXABLE", () => {
-    expect(robotsTxt(false)).toBe("User-agent: *\nDisallow: /\n");
-    expect(robotsMeta(false)).toContain("noindex");
-    expect(robotsTxt(true, "https://x.com/")).toContain("Sitemap: https://x.com/sitemap.xml");
-    expect(robotsTxt(true)).not.toContain("Sitemap");
-    expect(robotsMeta(true)).toContain("index,follow");
   });
 });

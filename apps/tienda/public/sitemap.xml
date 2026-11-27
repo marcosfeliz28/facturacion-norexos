@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!-- EJEMPLO estático: en F4 se genera desde el catálogo. Dominio de ejemplo. -->
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://tienda.example.com/</loc></url>
-  <url><loc>https://tienda.example.com/maquillaje</loc></url>
-  <url><loc>https://tienda.example.com/suplementos</loc></url>
-  <url><loc>https://tienda.example.com/fajas-tenis</loc></url>
-</urlset>

@@ -4,7 +4,7 @@ import { formatRD } from "./format";
 import { FEATURES } from "./config";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { Link } from "./router";
-import { productJsonLd, useHead } from "./seo";
+import { areaHead, homeHead, productHead, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
@@ -35,7 +35,7 @@ export function ProductCard({ p }: { p: Product }) {
 }
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
-  useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
+  useHead(homeHead());
   return (
     <>
       <h1>Tienda</h1>
@@ -53,7 +53,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
-  useHead(`${AREA_LABEL[area]} | Tienda`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
+  useHead(areaHead(area));
   const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
   const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
   const shown = inArea.filter(
@@ -82,8 +82,8 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const p = catalog.items.find((x) => x.slug === slug);
   const [variantId, setVariantId] = useState<string>(() => (p?.variants.find((v) => v.availability !== "agotado") ?? p?.variants[0])?.id ?? "");
   const [msg, setMsg] = useState("");
-  const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
-  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
+  const head = useMemo(() => (p ? productHead(p) : { title: "Producto no encontrado", description: "" }), [p]);
+  useHead(head);
   if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
   const variant = p.variants.find((v) => v.id === variantId);
   const soldOut = !variant || variant.availability === "agotado";
@@ -118,7 +118,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
 export function CartPage() {
   const carts = useCarts();
   const any = AREAS.some((a) => carts[a].length);
-  useHead("Carrito | Tienda", "Tus carritos por área.");
+  useHead({ title: "Carrito | Tienda", description: "Tus carritos por área." });
   return (
     <>
       <h1>Carrito</h1>
@@ -150,7 +150,7 @@ export function QuotePage({ group }: { group: Area }) {
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
   const [pending, setPending] = useState(false);
-  useHead(`Cotización ${AREA_LABEL[group]} | Tienda`, "Resumen de tu cotización.");
+  useHead({ title: `Cotización ${AREA_LABEL[group]} | Tienda`, description: "Resumen de tu cotización." });
   const send = async (e: FormEvent, channel: Channel) => {
     e.preventDefault();
     const er = validateCustomer(c);

@@ -1,17 +1,15 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import { isIndexable, robotsMeta, robotsTxt } from "./scripts/robots";
+import { isIndexable, robotsMeta } from "./scripts/seo-lib.mjs";
 
-// Cerrada a buscadores hasta el lanzamiento: VITE_INDEXABLE=1 invierte robots.txt y <meta robots>.
+// Cerrada a buscadores hasta el lanzamiento: VITE_INDEXABLE=1 + VITE_SITE_URL abren <meta robots>.
+// robots.txt y sitemap.xml los escribe scripts/generate-seo.mjs al final del build.
 function robots(mode: string): Plugin {
   const env = { ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env };
-  const indexable = isIndexable(env.VITE_INDEXABLE);
+  const indexable = isIndexable(env.VITE_INDEXABLE, env.VITE_SITE_URL);
   return {
     name: "tienda-robots",
     transformIndexHtml: (html) => html.replace("<!--ROBOTS-->", robotsMeta(indexable)),
-    generateBundle() {
-      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(indexable, env.VITE_SITE_URL) });
-    },
   };
 }
 
