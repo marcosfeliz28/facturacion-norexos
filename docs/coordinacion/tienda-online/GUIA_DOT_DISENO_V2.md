@@ -140,3 +140,6 @@ Faltan:
 - Estilo: entregar las 3 direcciones como propuestas para elegir (A premium oscuro y dorado; B claro, limpio y violeta #6d28d9; C colorido y juvenil por área). Marcos escoge una.
 - Fotos: no se muestran fotos equivocadas; Claude y N2 buscan las correctas (ver CANAL_DOT_CLAUDE.md).
 - Sitio vivo (cerrado a Google): https://norexos-tienda-95ou.onrender.com
+
+## ORDEN DE MARCOS (27-nov): diseño principal
+El diseño principal de la tienda debe parecerse a `referencia/MACGEN_DISENO_PRINCIPAL.jpg` (hero 3D violeta con productos en podios, cabecera de vidrio con buscador, barra de categorías, tarjetas horizontales con «Comprar ahora» verde, franja de confianza). Detalle completo en `DIRECCION_DISENO_MACGEN.md`. Esta referencia manda sobre las 3 direcciones anteriores.
