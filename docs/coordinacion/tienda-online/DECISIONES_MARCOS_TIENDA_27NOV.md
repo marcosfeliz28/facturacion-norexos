@@ -9,8 +9,11 @@ Sirven para que el cliente ponga la pantalla al color que le guste (más cómodo
 - La elección se guarda en el navegador del cliente (localStorage con try/catch) y se respeta al volver; sin cuenta ni servidor.
 - Botón accesible: etiqueta «Cambiar color de la pantalla», cada círculo con nombre del color, toque ≥ 44 px.
 
-## 2. Icono de usuario: SE QUEDA
-La tienda no tiene cuentas (cotiza por WhatsApp), así que el icono debe tener una función real sin login: abre «Mi espacio» con lo guardado en este navegador — mis cotizaciones enviadas (resumen), mis carritos por área y el color elegido — y un acceso para hablar por WhatsApp. Nada de formulario de contraseña ni datos personales en el servidor.
+## 2. Icono de usuario: SE QUEDA y habrá cuentas de cliente (decisión ampliada, 27-nov)
+- El cliente puede comprar **como anónimo** (como hoy) o **crear su usuario**.
+- Si crea usuario con su correo, completa sus datos y **autoriza recibir publicidad**, gana **puntos** que se acumulan. La forma de canjearlos la decide Marcos después.
+- Mientras no exista el servidor de cuentas, el icono abre «Mi espacio» local (cotizaciones, carritos, color) y el botón «Crear mi cuenta» queda visible pero marcado «Próximamente».
+- Diseño de las pantallas (registro, entrar, mi cuenta, mis puntos): lo hace ChatGPT/Dot. La parte de servidor, base de datos y seguridad: Claude nube (ver `PLAN_CUENTAS_Y_PUNTOS.md`).
 
 ## 3. Textos de confianza: decididos por Claude nube con DeepSeek y Gemini
 Marcos delegó la decisión. Criterio común de las tres revisiones: publicar solo lo que es verdad hoy y se puede comprobar; nada de promesas legales o de servicio no confirmadas.
