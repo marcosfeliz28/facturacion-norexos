@@ -15,6 +15,27 @@ function useCatalog() {
   return state;
 }
 
+const themes = [
+  { id: "violeta", label: "Violeta", color: "#6d28d9" },
+  { id: "esmeralda", label: "Esmeralda", color: "#0c8564" },
+  { id: "cobalto", label: "Cobalto", color: "#1767c5" },
+  { id: "ambar", label: "Ámbar", color: "#a76608" },
+] as const;
+
+function ThemePicker() {
+  const [theme, setTheme] = useState<string>(() => {
+    try { return localStorage.getItem("macgen-accent") || "violeta"; } catch { return "violeta"; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.accent = themes.some((item) => item.id === theme) ? theme : "violeta";
+    try { localStorage.setItem("macgen-accent", theme); } catch { /* preferencia solo en memoria */ }
+  }, [theme]);
+  return <div className="theme-picker" role="group" aria-label="Color de MACGEN">
+    <span>Color: {themes.find((item) => item.id === theme)?.label ?? "Violeta"}</span>
+    {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)} />)}
+  </div>;
+}
+
 export function Shell({ children }: { children: ReactNode }) {
   const carts = useCarts();
   const total = selectionCount(carts);
@@ -27,6 +48,7 @@ export function Shell({ children }: { children: ReactNode }) {
           {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
           <Link to="/carrito">Revisar compra ({total})</Link>
         </nav>
+        <ThemePicker />
       </header>
       <main id="main">{children}</main>
       <footer className="foot">Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</footer>
