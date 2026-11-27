@@ -1,5 +1,11 @@
 name: FitStore checks
-on: [push, pull_request]
+# Subidas que solo cambian documentos no corren el CI (decisión de Marcos, 27-nov):
+# se publica con los 3 CI en verde en el último commit con código.
+on:
+  push:
+    paths-ignore: ["docs/**"]
+  pull_request:
+    paths-ignore: ["docs/**"]
 # M10: el GITHUB_TOKEN de este workflow sólo puede leer el repositorio. Las
 # acciones se fijan por SHA (comentario con la versión); Dependabot las
 # actualiza (.github/dependabot.yml). N7 (auditoría 04 v2): cada SHA se
