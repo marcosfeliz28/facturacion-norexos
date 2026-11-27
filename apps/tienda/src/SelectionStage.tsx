@@ -32,9 +32,9 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   return (
     <section className="macgen-hero" aria-labelledby="macgen-title">
       <div className="macgen-copy">
-        <p className="macgen-eyebrow">MACGEN · CATÁLOGO ORIGINAL</p>
+        <p className="macgen-eyebrow">MACGEN · CATÁLOGO</p>
         <h1 id="macgen-title">Potencia tu <span>mejor versión.</span></h1>
-        <p>Explora el catálogo y coloca tus productos en la plataforma.</p>
+        <p>Maquillaje, suplementos, fajas y tenis en un solo lugar.</p>
         <a ref={explore} className="macgen-explore" href="#productos">Explorar productos <span aria-hidden="true">→</span></a>
       </div>
       <div className={`selection-scene selection-scene--${density}`}>
@@ -44,7 +44,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
         </div>
         <div className="selection-platform" aria-hidden="true" />
         {products.length === 0 ? (
-          <p className="selection-empty">Tus productos aparecerán aquí. Puedes elegir hasta {MAX_SELECTION}.</p>
+          <p className="selection-empty">Tus productos aparecerán aquí. Puedes elegir hasta {MAX_SELECTION} y colocarlos en la plataforma.</p>
         ) : (
           <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
             {products.map((line, index) => (

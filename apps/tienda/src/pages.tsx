@@ -92,6 +92,17 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
   );
 }
 
+export function SearchPage({ catalog, query }: { catalog: Catalog; query: string }) {
+  const term = query.trim().toLocaleLowerCase("es");
+  const shown = term ? catalog.items.filter((p) => `${p.name} ${p.brand} ${p.category}`.toLocaleLowerCase("es").includes(term)) : [];
+  useHead(term ? `Buscar ${query} | MACGEN` : "Buscar | MACGEN", "Busca productos del catálogo MACGEN.");
+  return <>
+    <h1>Resultados de búsqueda</h1>
+    <p className="muted">{term ? `${shown.length} productos para «${query}»` : "Escribe un producto, marca o categoría en el buscador."}</p>
+    {term && (shown.length ? <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul> : <p>No hay productos con ese nombre.</p>)}
+  </>;
+}
+
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
