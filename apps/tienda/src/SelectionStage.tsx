@@ -1,16 +1,33 @@
-import type { CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { removeProduct, setCarts, selectedLines, useCarts, MAX_SELECTION } from "./cart";
 import { Link } from "./router";
 import type { Catalog } from "./types";
 
+function SelectionPhoto({ url, eager }: { url: string | null | undefined; eager: boolean }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  return <div className="selection-product-photo">
+    {url && url !== failedUrl
+      ? <img key={url} src={url} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailedUrl(url)} />
+      : <span>Sin foto</span>}
+  </div>;
+}
+
 /** Escenario visual del Inicio; muestra exactamente las selecciones del carrito local. */
 export function SelectionStage({ catalog }: { catalog: Catalog }) {
+  const explore = useRef<HTMLAnchorElement>(null);
   const carts = useCarts();
   const lines = selectedLines(carts);
   const products = [...new Map(lines.map((line) => [line.productId, line])).values()];
   const quantities = new Map(products.map((product) => [product.productId, lines.filter((line) => line.productId === product.productId).reduce((sum, line) => sum + line.qty, 0)]));
   const photos = new Map(catalog.items.map((product) => [product.id, product.imageUrl]));
   const density = products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
+  function removeFromSelection(event: MouseEvent<HTMLButtonElement>, productId: string) {
+    const item = event.currentTarget.closest("li");
+    const next = item?.nextElementSibling?.querySelector("button");
+    const previous = item?.previousElementSibling?.querySelector("button");
+    setCarts(removeProduct(carts, productId));
+    (next ?? previous ?? explore.current)?.focus();
+  }
 
   return (
     <section className="macgen-hero" aria-labelledby="macgen-title">
@@ -18,7 +35,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
         <p className="macgen-eyebrow">MACGEN · CATÁLOGO ORIGINAL</p>
         <h1 id="macgen-title">Potencia tu <span>mejor versión.</span></h1>
         <p>Explora el catálogo y coloca tus productos en la plataforma.</p>
-        <a className="macgen-explore" href="#productos">Explorar productos <span aria-hidden="true">→</span></a>
+        <a ref={explore} className="macgen-explore" href="#productos">Explorar productos <span aria-hidden="true">→</span></a>
       </div>
       <div className={`selection-scene selection-scene--${density}`}>
         <div className="selection-scene-head">
@@ -32,14 +49,10 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
           <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
             {products.map((line, index) => (
               <li className="selection-product" key={line.productId}>
-                <div className="selection-product-photo">
-                  {photos.get(line.productId) ? (
-                    <img src={photos.get(line.productId)!} alt="" loading={index < 3 ? "eager" : "lazy"} decoding="async" />
-                  ) : <span aria-hidden="true">MACGEN</span>}
-                </div>
+                <SelectionPhoto url={photos.get(line.productId)} eager={index < 3} />
                 <span className="selection-product-name" title={line.name}>{line.name}</span>
                 {quantities.get(line.productId)! > 1 && <span className="selection-qty" aria-label={`${quantities.get(line.productId)} unidades`}>×{quantities.get(line.productId)}</span>}
-                <button type="button" className="selection-remove" aria-label={`Quitar ${line.name} de la plataforma`} onClick={() => setCarts(removeProduct(carts, line.productId))}>×</button>
+                <button type="button" className="selection-remove" aria-label={`Quitar todas las opciones de ${line.name} de la plataforma`} onClick={(event) => removeFromSelection(event, line.productId)}>×</button>
               </li>
             ))}
           </ul>
@@ -50,7 +63,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
         <ul>
           {products.map((line) => <li key={line.productId}>
             <span>{line.name} <strong>×{quantities.get(line.productId)}</strong></span>
-            <button type="button" onClick={() => setCarts(removeProduct(carts, line.productId))}>Quitar</button>
+            <button type="button" aria-label={`Quitar todas las opciones de ${line.name} de la lista`} onClick={(event) => removeFromSelection(event, line.productId)}>Quitar</button>
           </li>)}
         </ul>
         {products.length > 5 && <p className="selection-list-hint">Desliza la lista para ver los {products.length} productos.</p>}
