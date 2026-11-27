@@ -53,6 +53,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
             <button type="button" onClick={() => setCarts(removeProduct(carts, line.productId))}>Quitar</button>
           </li>)}
         </ul>
+        {products.length > 5 && <p className="selection-list-hint">Desliza la lista para ver los {products.length} productos.</p>}
       </details>}
     </section>
   );

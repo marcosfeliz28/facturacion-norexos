@@ -93,6 +93,7 @@ main:has(.macgen-hero) > .grid { padding: 0 16px 28px; grid-template-columns: re
 .selection-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; padding: 6px 8px; border: 1px solid #845baa; border-radius: 8px; background: #30204a; }
 .selection-list li span { overflow-wrap: anywhere; }
 .selection-list li button { flex: none; min-height: 44px; margin: 0; color: #fff; background: #5b248b; border-color: #d2a8ff; }
+.selection-list-hint { margin: 0; padding: 8px 16px; border-top: 1px solid #845baa; color: #f3e6ff; font-size: .82rem; }
 .card { display: flex; flex-direction: column; border-color: #d7c8e7; border-radius: 17px; box-shadow: 0 7px 18px #51357a22; }
 .card .photo { max-width: none; height: auto; object-fit: contain; padding: 10%; }
 .card .photo-empty { min-height: 180px; }
