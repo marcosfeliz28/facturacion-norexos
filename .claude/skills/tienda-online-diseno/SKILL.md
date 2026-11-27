@@ -19,7 +19,9 @@ description: Dirección de diseño aprobada por Marcos para la tienda online MAC
 ## Reglas que no cambian
 - Cada área (maquillaje, suplementos, fajas y tenis) usa este mismo lenguaje; el hero y las categorías cambian según el área.
 - Fotos: solo reales y del producto exacto; sin foto → tarjeta con marca y nombre, nunca una foto ajena.
-- Textos de confianza: **no** prometer «envío seguro», «compra segura», «pago seguro» ni «garantía» hasta que Marcos confirme cada uno; mientras tanto, solo «Cotización directa por WhatsApp» y «Productos originales» si él lo confirma.
+- Textos de confianza aprobados (27-nov): hero «Maquillaje, suplementos, fajas y tenis en un solo lugar»; franja: «Cotización directa por WhatsApp», «Precios en RD$ con ITBIS incluido», «Disponibilidad al día», «Tienda física en Plaza Lope de Vega», «Atención personalizada». Prohibidos: «originales», «criterio científico», «envío seguro», «compra segura».
+- Círculos de colores = selector de tema (violeta por defecto, verde, azul, amarillo), AA en cada uno, guardado en el navegador. Icono de usuario se queda: abre «Mi espacio» local (cotizaciones, carritos, color) sin login.
+- Decisiones completas: `docs/coordinacion/tienda-online/DECISIONES_MARCOS_TIENDA_27NOV.md` (rama `nexora-cloud`).
 - Rendimiento: el 3D y el vidrio no pueden matar la velocidad (Lighthouse móvil ≥ 90, CLS 0; imágenes del hero optimizadas, sin librerías 3D pesadas salvo aprobación).
 - Quién hace qué: el diseño lo construye **Dot/ChatGPT** en ramas `dot/*`; Claude nube escribe la guía, revisa que no rompa carrito, pedidos, precios ni seguridad, y publica lo que Marcos apruebe pantalla por pantalla.
 - Si una IA (Gemini, DeepSeek u otra) propone otra dirección, esta referencia manda; se toman solo sus mejoras técnicas (paginación, buscador, accesibilidad).
