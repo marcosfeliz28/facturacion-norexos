@@ -9,8 +9,9 @@ Leer con: `git fetch origin claude-pc/runner-prueba && git show origin/claude-pc
 
 | Cosa | Estado |
 |---|---|
-| Runner Linux `pc-nexora-linux` (WSL2, Ubuntu 24.04) | En línea. Corriendo `verify` de la corrida #3452 (`claude/ci-runner-propio`, ee84ec1c) |
-| Runner Windows `pc-nexora-windows` | En línea. Cuenta `runner` **administradora** desde el 27-nov (decisión de Marcos). `PGBIN` = PostgreSQL 18. Corriendo `windows-installer` relanzado en la corrida #3455 (`claude-pc/runner-prueba`, c9e5b0c3) |
+| Runner Linux `pc-nexora-linux` (WSL2, Ubuntu 24.04) | En línea. #3452 (`claude/ci-runner-propio`, ee84ec1c): `render-images` **verde**; `verify` falló 1 prueba de 160 (`tests/e2e/impacto.spec.ts:95`, una tarea larga de 62 ms; corría a la vez que Windows). Relanzado solo, con la PC libre (09:2x UTC) |
+| Runner Windows `pc-nexora-windows` | En línea. Cuenta `runner` **administradora** desde el 27-nov (decisión de Marcos). `PGBIN` = PostgreSQL 18. #3455 (c9e5b0c3): **pasan** PostgreSQL, `portabilidad.test.ts`, `instalador:validar` (con administrador) y la compilación del instalador (16 min). Falla solo `upload-artifact`: «Artifact storage quota has been hit» |
+| Cuota de artefactos de GitHub | **Llena.** Bloquea el job de Windows (su `upload-artifact` es obligatorio). GitHub la recalcula cada 6-12 h. Liberarla borrando artefactos viejos es permanente: solo con el «sí» de Marcos |
 | Variable `RUNNER_LINUX` | Creada: `["self-hosted","linux","nexora"]` |
 | Variable `RUNNER_WINDOWS` | Creada: `["self-hosted","windows","nexora"]` |
 | Runners de GitHub | Bloqueados por facturación hasta el 30-nov |
@@ -26,9 +27,10 @@ Leer con: `git fetch origin claude-pc/runner-prueba && git show origin/claude-pc
 
 | Paso | Quién |
 |---|---|
-| Ver si `windows-installer` pasa en la PC con administrador y PostgreSQL 18 | Claude PC |
-| Si falla por la PC: arreglar en la PC. Si falla por el código: avisar a Norexos 1 con la evidencia | Claude PC |
-| Anotar `verify` y `render-images` de #3452 | Claude PC |
+| Resultado del `verify` relanzado de #3452 | Claude PC |
+| Cuota de artefactos: esperar el recálculo, o que Marcos apruebe borrar artefactos viejos | Marcos |
+| Opcional: `impacto.spec.ts:95` es sensible a la carga en un runner propio; `upload-artifact` de Windows podría no ser obligatorio en runner propio | Norexos 1 decide |
+| Relanzar `windows-installer` de #3452 cuando haya cuota | Claude PC |
 | Con los 3 CI en verde: decidir y mezclar `claude/ci-runner-propio` | Norexos 1 |
 
 ## Reglas
