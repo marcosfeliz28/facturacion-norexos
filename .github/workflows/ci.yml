@@ -21,6 +21,10 @@ concurrency:
 # Con ellas (JSON, p. ej. ["self-hosted","linux","nexora"]) los jobs van a la PC
 # de Marcos, y un pull_request que NO viene de este mismo repositorio (fork) se
 # omite: nunca se ejecuta código de terceros en la PC.
+# Runner propio en RD (UTC-4): las pruebas asumen UTC como en GitHub.
+env:
+  TZ: UTC
+
 jobs:
   verify:
     runs-on: ${{ vars.RUNNER_LINUX && fromJSON(vars.RUNNER_LINUX) || 'ubuntu-latest' }}
