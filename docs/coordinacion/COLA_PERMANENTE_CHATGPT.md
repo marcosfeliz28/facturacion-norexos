@@ -10,6 +10,7 @@ La dueña se ausenta. **Nunca te quedes sin trabajo ni esperando una respuesta m
 5. **Reposición:** si te quedan menos de 3 piezas, añade al final de tu lista las siguientes que veas necesarias (deuda del rediseño, accesibilidad a 320/390 px, rendimiento, pruebas que faltan) y avisa en `RESULTADOS_CHATGPT.md`.
 
 ## ChatGPT nube — lista en orden
+0. **PRIORIDAD ALTA (orden de Marcos, 26-nov): tienda online.** Lee `ORDEN_CHATGPT_TIENDA_ONLINE_26NOV.md` y el canal `tienda-online/CANAL_DOT_CLAUDE.md`; escribe `D-001` como acuse de recibo y entrega el diseño en `dot/tienda-diseno-1`. Va antes de lo demás.
 1. Segunda opinión del CI (`chatgpt-nube/ci-fecha-1nov`): la causa quedó acotada a que el informe del año y el desglose restan devoluciones con fechas distintas; la dueña aprobó unificarlas por fecha de la venta (opción A) y otra sesión lo implementa en `claude-pc/fix-ci-mes`. Tu parte: revisar ese diff cuando exista y reportar hallazgos (archivo:línea); no empujes a esa rama.
 2. `qa-medios-1nov` (terminar y 3 CI verdes). 3. CI de `lumina-adentro-b`. 4. `f1-01-bundle`.
 5. Auditoría de los últimos 7 días de Norexos 1 (solo lectura): `docs/auditoria/AUDITORIA_CHATGPT_A_N1_<fecha>.md`.
