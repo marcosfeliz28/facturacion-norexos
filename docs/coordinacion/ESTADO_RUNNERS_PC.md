@@ -5,7 +5,13 @@ Leer con: `git fetch origin claude-pc/runner-prueba && git show origin/claude-pc
 
 Última actualización: 27-nov-2026.
 
-## Estado ahora
+## Resultado (27-nov, 09:45 UTC)
+
+**Los 3 CI en verde en la PC** en `claude/ci-runner-propio` **24bd8f42** (corrida #3473, «ci(windows): en runner propio guardar el .exe en la PC y no fallar por cuota»): `verify` 30m33s, `render-images` 38s, `windows-installer` 8m45s. Comprobado en GitHub y en los registros de ambos runners (Windows ejecutó el SHA 24bd8f42). La corrida #3452 (ee84ec1c) quedó cancelada por ese empuje nuevo.
+
+Siguiente paso: **Norexos 1** decide y mezcla. Claude PC no mezcla.
+
+## Estado anterior (histórico)
 
 | Cosa | Estado |
 |---|---|
@@ -27,11 +33,9 @@ Leer con: `git fetch origin claude-pc/runner-prueba && git show origin/claude-pc
 
 | Paso | Quién |
 |---|---|
-| Resultado del `verify` relanzado de #3452 | Claude PC |
-| Cuota de artefactos: esperar el recálculo, o que Marcos apruebe borrar artefactos viejos | Marcos |
-| Opcional: `impacto.spec.ts:95` es sensible a la carga en un runner propio; `upload-artifact` de Windows podría no ser obligatorio en runner propio | Norexos 1 decide |
-| Relanzar `windows-installer` de #3452 cuando haya cuota | Claude PC |
-| Con los 3 CI en verde: decidir y mezclar `claude/ci-runner-propio` | Norexos 1 |
+| Decidir y mezclar `claude/ci-runner-propio` (24bd8f42, 3 CI verdes) | Norexos 1 |
+| Opcional: `impacto.spec.ts:95` es sensible a la carga cuando los dos runners corren a la vez | Norexos 1 decide |
+| Seguir vigilando las corridas en la PC | Claude PC |
 
 ## Reglas
 
