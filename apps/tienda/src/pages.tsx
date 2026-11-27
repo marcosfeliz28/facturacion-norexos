@@ -11,9 +11,11 @@ export const fromPrice = (p: Product): number | null => (p.variants.length ? Mat
 const allSoldOut = (p: Product) => p.variants.every((v) => v.availability === "agotado");
 
 export function Photo({ product }: { product: Product }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const url = product.imageUrl;
   // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
-  return product.imageUrl ? (
-    <img className="photo" src={product.imageUrl} alt={product.name} width={320} height={320} loading="lazy" decoding="async" />
+  return url && url !== failedUrl ? (
+    <img key={url} className="photo" src={url} alt={product.name} width={320} height={320} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
   ) : (
     <div className="photo photo-empty" role="img" aria-label={`${product.name}, sin foto`}>Sin foto</div>
   );
@@ -64,7 +66,14 @@ function featuredProducts(catalog: Catalog): Product[] {
   take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 2);
   take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 2);
   take(() => true, 8 - chosen.length);
-  return chosen.length ? chosen : catalog.items.slice(0, 8);
+  if (chosen.length === 8) return chosen;
+  const chosenIds = new Set(chosen.map((product) => product.id));
+  const remaining = catalog.items.filter((product) => !chosenIds.has(product.id));
+  return [
+    ...chosen,
+    ...remaining.filter((product) => !allSoldOut(product)),
+    ...remaining.filter(allSoldOut),
+  ].slice(0, 8);
 }
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
@@ -120,7 +129,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
   const variant = p.variants.find((v) => v.id === variantId);
   const needsChoice = p.variants.length > 1 && !variant;
-  const soldOut = p.variants.length === 0 || (variant?.availability === "agotado");
+  const soldOut = allSoldOut(p) || variant?.availability === "agotado";
   const onAdd = () => {
     const r = add(p.area, p, variantId);
     setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
@@ -135,14 +144,14 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
         <legend>Opción</legend>
         {p.variants.map((v) => (
           <label key={v.id} className="variant">
-            <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => setVariantId(v.id)} />
+            <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => { setVariantId(v.id); setMsg(""); }} />
             {v.label} · {formatRD(v.price)} · <span className={`badge badge-${v.availability}`}>{AVAILABILITY_LABEL[v.availability]}</span>
           </label>
         ))}
       </fieldset>
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
       <button className="buy" type="button" disabled={soldOut || needsChoice} onClick={onAdd}>
-        {needsChoice ? "Elige una opción" : soldOut ? "Agotado" : "Añadir a plataforma"}
+        {soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
       </button>
       <p role="status">{msg}</p>
     </article>

@@ -6,7 +6,7 @@ import { addToCart, emptyCarts, groupTotal, loadCarts, removeProduct, selectionC
 import { formatRD } from "./format";
 import { mockCatalog } from "./mock";
 import { submitQuote, validateCustomer } from "./orders";
-import { ProductCard, ProductPage } from "./pages";
+import { HomePage, ProductCard, ProductPage } from "./pages";
 import { productJsonLd } from "./seo";
 
 const [labial, , whey, , faja] = mockCatalog.items;
@@ -96,6 +96,17 @@ describe("cotización", () => {
 });
 
 describe("contrato y SEO", () => {
+  it("completa los destacados de Inicio con productos sin foto", () => {
+    const html = renderToString(<HomePage catalog={mockCatalog} />);
+    for (const product of mockCatalog.items) expect(html).toContain(`href="/p/${product.slug}"`);
+  });
+
+  it("muestra Agotado en la acción cuando ninguna variante está disponible", () => {
+    const item = { ...labial!, variants: labial!.variants.map((variant) => ({ ...variant, availability: "agotado" as const })) };
+    const html = renderToString(<ProductPage catalog={{ ...mockCatalog, items: [item] }} slug={item.slug} />);
+    expect(html).toMatch(/<button\b[^>]*disabled[^>]*>Agotado<\/button>/);
+  });
+
   it("el JSON-LD y la tarjeta usan solo campos del contrato", () => {
     const ld = JSON.stringify(productJsonLd(whey!));
     expect(ld).toContain('"@type":"Product"');
