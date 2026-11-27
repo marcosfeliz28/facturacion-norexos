@@ -12,7 +12,7 @@ Origen: propuesta de DeepSeek/Gemini (27-nov) tras revisar la rúbrica de Claude
 - [ ] Áreas táctiles ≥ 44×44 px a 390 px (botones, iconos de cabecera, chips, buscador).
 - [ ] Cero desbordamiento horizontal a 390 px (medido).
 - [ ] Foco visible con teclado (`:focus-visible`, contorno 2 px; nunca `outline: none`).
-- [ ] Ningún texto de «originales», «criterio científico», «envío seguro» o «compra segura» sin aprobación explícita de Marcos.
+- [ ] Solo los textos de confianza aprobados en `DECISIONES_MARCOS_TIENDA_27NOV.md`; nada de «originales», «criterio científico», «envío seguro» ni «compra segura».
 - [ ] LCP < 2.5 s: imagen del hero con `fetchpriority="high"` en WebP/AVIF.
 
 ## 2. Negocio real
@@ -20,7 +20,7 @@ Origen: propuesta de DeepSeek/Gemini (27-nov) tras revisar la rúbrica de Claude
 - [ ] Los 3 carritos separados con su contador o acceso claro; no hay carrito global.
 - [ ] Tarjetas con precio RD$ y estado (Disponible, Pocas unidades, Agotado).
 - [ ] Botones de compra llevan al flujo de cotización por WhatsApp (sin pasarela ficticia).
-- [ ] Icono de usuario y 4 círculos de colores con función real decidida por Marcos, o eliminados (sin cuentas no hay icono de usuario).
+- [ ] Icono de usuario («Mi espacio» local, sin login) y 4 círculos como selector de tema con AA en cada color, según `DECISIONES_MARCOS_TIENDA_27NOV.md`.
 
 ## 3. Fidelidad visual (1440 px)
 - [ ] Espaciado en múltiplos de 8 px.

@@ -29,7 +29,7 @@ Para: Dot/ChatGPT (quien diseña y construye) y Claude nube (quien revisa). Refe
 - Datos solo de `/catalog.json`; 3 carritos y cotización por WhatsApp intactos; no tocar api.ts, cart.ts, orders.ts, types.ts.
 - Fotos reales del producto exacto; sin foto → tarjeta con marca y nombre.
 
-## Pendiente de decisión de Marcos (no programar hasta que decida)
+## Decisiones de Marcos (27-nov): ver `DECISIONES_MARCOS_TIENDA_27NOV.md` (círculos = selector de tema; icono de usuario se queda como «Mi espacio» local; textos de confianza aprobados). Lista original:
 - Función de los **4 círculos de colores** de la cabecera (¿selector de área?).
 - **Icono de usuario**: la tienda no tiene cuentas (cotiza por WhatsApp); ¿se quita?
 - Textos del hero y de la franja de confianza: «Suplementos originales, seleccionados con criterio», «Productos originales y de marcas líderes», «Selección experta con criterio científico», «Envío seguro y confiable», «Atención especializada para tu objetivo», «Compra segura y protección de datos». Hasta que apruebe, usar solo «Cotización directa por WhatsApp».
