@@ -2,7 +2,26 @@
 
 ## 26-nov · Runners propios de CI (ORDEN_CLAUDE_PC_RUNNER_26NOV)
 
-Estado: **instalación a medias (ver «Avance»). Faltan el paso de administrador, el token y la corrida de prueba.**
+Estado: **runners instalados y en línea. Corrida de prueba: Linux en verde, Windows pendiente. `RUNNER_*` sin activar.**
+
+### Corrida de prueba (rama `claude-pc/runner-prueba`, 374fd1fc, labels fijos)
+
+| Job | Runner | Resultado |
+|---|---|---|
+| `verify` | `pc-nexora-linux` (WSL2) | **Verde**, 37 min |
+| `render-images` | `pc-nexora-linux` | **Verde**, 6 min |
+| `windows-installer` | `pc-nexora-windows` | **Falló** en «Exigir PostgreSQL real»: `[version]'18'` no se puede convertir (falta el `.minor`). En GitHub no ocurre porque sus imágenes traen `PGBIN`. |
+
+- Arreglo en la PC: `PGBIN=C:\Program Files\PostgreSQL\18\bin` en `C:\actions-runner\.env`. Requiere reiniciar el servicio del runner (administrador).
+- Para Norexos 1: el `Sort-Object { [version]$_.Name }` de `ci.yml` falla en cualquier runner propio sin `PGBIN` cuyo PostgreSQL esté en una carpeta de un solo número. La guía debería pedir `PGBIN` o el CI ordenar con `[int]`.
+- La PC tiene PostgreSQL 18, no 17: falta comprobar si el job de Windows pasa con 18.
+
+### Instalado (26-nov)
+
+- Runner Windows `pc-nexora-windows` 2.338.2: servicio con la cuenta local `runner` (sin administrador), arranque automático diferido. PowerShell 7.6.10 (MSI; la 7.7 de winget solo es MSIX y falló con acceso denegado).
+- Runner Linux `pc-nexora-linux` 2.338.2: servicio systemd como `nexora` en Ubuntu 24.04 (WSL2). Tarea programada «Nexora CI - mantener WSL» al iniciar sesión de `marco`.
+- Ambos sobreviven al reinicio (comprobado 22:21).
+- El remoto `awesome-outbid` y `facturacion-norexos` son el mismo repositorio privado (mismos commits).
 
 ### Inventario de la PC (antes de instalar)
 
