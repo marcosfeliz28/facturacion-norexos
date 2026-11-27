@@ -45,6 +45,15 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
           </ul>
         )}
       </div>
+      {products.length > 0 && <details className="selection-list">
+        <summary>Ver selección completa ({products.length})</summary>
+        <ul>
+          {products.map((line) => <li key={line.productId}>
+            <span>{line.name} <strong>×{quantities.get(line.productId)}</strong></span>
+            <button type="button" onClick={() => setCarts(removeProduct(carts, line.productId))}>Quitar</button>
+          </li>)}
+        </ul>
+      </details>}
     </section>
   );
 }
