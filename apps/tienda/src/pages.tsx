@@ -3,6 +3,7 @@ import { add, clearGroup, groupCount, groupTotal, setCarts, setQty, useCarts } f
 import { formatRD } from "./format";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { Link } from "./router";
+import { SelectionStage } from "./SelectionStage";
 import { productJsonLd, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
@@ -10,9 +11,11 @@ export const fromPrice = (p: Product): number | null => (p.variants.length ? Mat
 const allSoldOut = (p: Product) => p.variants.every((v) => v.availability === "agotado");
 
 export function Photo({ product }: { product: Product }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const url = product.imageUrl;
   // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
-  return product.imageUrl ? (
-    <img className="photo" src={product.imageUrl} alt={product.name} width={320} height={320} loading="lazy" decoding="async" />
+  return url && url !== failedUrl ? (
+    <img key={url} className="photo" src={url} alt={product.name} width={320} height={320} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
   ) : (
     <div className="photo photo-empty" role="img" aria-label={`${product.name}, sin foto`}>Sin foto</div>
   );
@@ -20,6 +23,14 @@ export function Photo({ product }: { product: Product }) {
 
 export function ProductCard({ p }: { p: Product }) {
   const from = fromPrice(p);
+  const [message, setMessage] = useState("");
+  const firstAvailable = p.variants.find((variant) => variant.availability !== "agotado");
+  const requiresChoice = p.variants.length > 1;
+  const select = () => {
+    if (!firstAvailable) return;
+    const result = add(p.area, p, firstAvailable.id);
+    setMessage(result.ok ? "Añadido a la plataforma." : result.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
+  };
   return (
     <li className="card">
       <Link to={`/p/${p.slug}`}>
@@ -29,24 +40,67 @@ export function ProductCard({ p }: { p: Product }) {
       <p className="muted">{p.brand} · {p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
       {allSoldOut(p) && <p className="badge badge-agotado">Agotado</p>}
+      {firstAvailable && (requiresChoice
+        ? <Link to={`/p/${p.slug}`} className="card-select">Elegir opción</Link>
+        : <button className="card-select" type="button" onClick={select}>Añadir a plataforma</button>)}
+      <p className="card-message" role="status">{message}</p>
     </li>
   );
+}
+
+function featuredProducts(catalog: Catalog): Product[] {
+  const chosen: Product[] = [];
+  const images = new Set<string>();
+  const take = (matches: (product: Product) => boolean, count: number) => {
+    let added = 0;
+    for (const product of catalog.items) {
+      if (added >= count) break;
+      if (!product.imageUrl || images.has(product.imageUrl) || allSoldOut(product) || !matches(product)) continue;
+      chosen.push(product);
+      images.add(product.imageUrl);
+      added += 1;
+    }
+  };
+  take((product) => product.area === "maquillaje", 2);
+  take((product) => product.area === "suplementos", 2);
+  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 2);
+  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 2);
+  take(() => true, 8 - chosen.length);
+  if (chosen.length === 8) return chosen;
+  const chosenIds = new Set(chosen.map((product) => product.id));
+  const remaining = catalog.items.filter((product) => !chosenIds.has(product.id));
+  return [
+    ...chosen,
+    ...remaining.filter((product) => !allSoldOut(product)),
+    ...remaining.filter(allSoldOut),
+  ].slice(0, 8);
 }
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
   useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
   return (
     <>
-      <h1>Tienda</h1>
+      <SelectionStage catalog={catalog} />
       <section aria-label="Áreas" className="areas">
         {AREAS.map((a) => (
           <Link key={a} to={`/${a}`} className="area-tile">{AREA_LABEL[a]}</Link>
         ))}
       </section>
-      <h2>Novedades</h2>
-      <ul className="grid">{catalog.items.slice(0, 8).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+      <h2 id="productos">Explora los productos</h2>
+      <ul className="grid">{featuredProducts(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
     </>
   );
+}
+
+export function SearchPage({ catalog, query }: { catalog: Catalog; query: string }) {
+  const term = query.trim().toLocaleLowerCase("es");
+  const shown = term ? catalog.items.filter((p) => `${p.name} ${p.brand} ${p.category}`.toLocaleLowerCase("es").includes(term)) : [];
+  useHead(term ? `Buscar ${query} | MACGEN` : "Buscar | MACGEN", "Busca productos del catálogo MACGEN.");
+  return <>
+    <h1>Resultados de búsqueda</h1>
+    <p className="muted">{term ? `${shown.length} productos para «${query}»` : "Escribe un producto, marca o categoría en el buscador."}</p>
+    {term && (shown.length ? <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul> : <p>No hay productos con ese nombre.</p>)}
+  </>;
 }
 
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
@@ -79,16 +133,17 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
 
 export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
   const p = catalog.items.find((x) => x.slug === slug);
-  const [variantId, setVariantId] = useState<string>(() => (p?.variants.find((v) => v.availability !== "agotado") ?? p?.variants[0])?.id ?? "");
+  const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
   const [msg, setMsg] = useState("");
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
   if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
   const variant = p.variants.find((v) => v.id === variantId);
-  const soldOut = !variant || variant.availability === "agotado";
+  const needsChoice = p.variants.length > 1 && !variant;
+  const soldOut = allSoldOut(p) || variant?.availability === "agotado";
   const onAdd = () => {
     const r = add(p.area, p, variantId);
-    setMsg(r.ok ? "Añadido al carrito." : r.reason === "agotado" ? "Agotado: no se puede añadir." : "No se pudo añadir.");
+    setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
   };
   return (
     <article>
@@ -100,14 +155,14 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
         <legend>Opción</legend>
         {p.variants.map((v) => (
           <label key={v.id} className="variant">
-            <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => setVariantId(v.id)} />
+            <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => { setVariantId(v.id); setMsg(""); }} />
             {v.label} · {formatRD(v.price)} · <span className={`badge badge-${v.availability}`}>{AVAILABILITY_LABEL[v.availability]}</span>
           </label>
         ))}
       </fieldset>
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
-      <button className="buy" type="button" disabled={soldOut} onClick={onAdd}>
-        {soldOut ? "Agotado" : "Añadir al carrito"}
+      <button className="buy" type="button" disabled={soldOut || needsChoice} onClick={onAdd}>
+        {soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
       </button>
       <p role="status">{msg}</p>
     </article>
