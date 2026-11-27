@@ -144,3 +144,4 @@ Faltan:
 ## ORDEN DE MARCOS (27-nov): diseño principal
 El diseño principal de la tienda debe parecerse a `referencia/MACGEN_DISENO_PRINCIPAL.jpg` (hero 3D violeta con productos en podios, cabecera de vidrio con buscador, barra de categorías, tarjetas horizontales con «Comprar ahora» verde, franja de confianza). Detalle completo en `DIRECCION_DISENO_MACGEN.md`. Esta referencia manda sobre las 3 direcciones anteriores.
 - Rúbrica de revisión (27-nov): `RUBRICA_REVISION_MACGEN.md`. Cada entrega se puntúa con ella y se aprueba con ≥8 en los 8 ejes.
+- Checklist maestro (27-nov): `checklist_aprobacion_chatgpt.md`; la sección 1 es de rechazo automático.
