@@ -16,3 +16,7 @@ Solo Claude nube despliega, con las llaves de Render. Detalle de la noche y exce
 6. **Web:** srv-db3feel9fdbs73diarn0 con el mismo commitId.
 7. **Verificar en vivo:** `/api/health` ok, web 200 con el bundle nuevo, el endpoint clave del cambio, `/api/gv/cash/current`, logs sin errores.
 8. **Anotar** en `docs/coordinacion/PENDIENTES_NOCHE_30OCT.md` (fecha, SHA, condiciones, verificaciones) y avisar a la dueña en una línea. Nunca imprimir credenciales.
+
+
+## Cambio de regla (Marcos, 27-nov-2026)
+Las subidas que solo cambian `docs/**` no corren el CI (`paths-ignore` en ci.yml). Para desplegar se exigen los 3 CI en verde en el **último commit con código** de la rama; los commits de solo documentos encima de él no necesitan CI. Comprobar con `git diff --name-only <sha-verde>..HEAD` que todo lo posterior esté bajo `docs/`. El CI corre en los runners propios de la PC (RUNNER_LINUX / RUNNER_WINDOWS).
