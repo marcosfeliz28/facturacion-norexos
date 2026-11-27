@@ -11,6 +11,14 @@ Leer con: `git fetch origin claude-pc/runner-prueba && git show origin/claude-pc
 
 Siguiente paso: **Norexos 1** decide y mezcla. Claude PC no mezcla.
 
+**Actualización 27-nov (tarde):** #3474 (`39f6af0b`, merge de `nexora-cloud`) también en verde: `verify` 31m36s, `render-images` 44s, `windows-installer` 8m53s. Avisos de Windows que no fallan, para Norexos 1 (están en `.github/`, Claude PC no los toca):
+- «Failed to save: "C:\Program… tar.exe failed with exit code 2»: la caché no se guarda (probable ruta con espacios); Windows no aprovecha caché.
+- «Unable to clean or reset the repository»: el checkout recrea la carpeta de trabajo en cada corrida (más lento).
+- Acciones con Node 20 obsoleto (`checkout`, `setup-node`, `pnpm/action-setup`).
+
+Ramas `claude-pc/pc23-anulacion-fix`, `a1-formula-utilidad` y `b01-ventas-caja-ciega`: ya están dentro de `producto-nexora` (0 commits propios); no necesitan CI aparte.
+El runner Linux arranca solo al iniciar sesión Marcos (tarea `Nexora CI - mantener WSL`). Si la PC se reinicia y nadie inicia sesión, el runner Linux queda apagado; el de Windows no.
+
 ## Estado anterior (histórico)
 
 | Cosa | Estado |
