@@ -310,11 +310,19 @@ function Invoke-FitStoreProcess {
   param(
     [Parameter(Mandatory = $true)][string]$FilePath,
     [string[]]$Arguments = @(),
-    [string]$FailureMessage = "Falló un proceso requerido."
+    [string]$FailureMessage = "Falló un proceso requerido.",
+    [string]$NodeDir
   )
   if (-not (Test-Path -LiteralPath $FilePath)) { throw "No se encontró el ejecutable requerido: $FilePath" }
-  & $FilePath @Arguments
-  if ($LASTEXITCODE -ne 0) { throw "$FailureMessage Código: $LASTEXITCODE." }
+  # Los atajos node_modules\.bin\*.cmd llaman a "node" por el PATH. Una PC limpia no lo tiene:
+  # se antepone el Node incluido en runtime\node solo mientras corre este proceso.
+  $previousPath = $env:PATH
+  try {
+    if ($NodeDir) { $env:PATH = "$NodeDir;$env:PATH" }
+    & $FilePath @Arguments
+    $code = $LASTEXITCODE
+  } finally { $env:PATH = $previousPath }
+  if ($code -ne 0) { throw "$FailureMessage Código: $code." }
 }
 
 function Invoke-FitStorePg {
@@ -513,7 +521,7 @@ function Invoke-FitStoreMigrations {
     $env:NODE_ENV = "production"
     Push-Location $Paths.Api
     try {
-      Invoke-FitStoreProcess -FilePath $prisma -Arguments @("migrate", "deploy", "--schema", "prisma\schema.prisma") -FailureMessage "No se pudieron aplicar las migraciones"
+      Invoke-FitStoreProcess -FilePath $prisma -Arguments @("migrate", "deploy", "--schema", "prisma\schema.prisma") -FailureMessage "No se pudieron aplicar las migraciones" -NodeDir (Split-Path -Parent $Paths.Node)
     } finally { Pop-Location }
   } finally {
     if ($null -eq $previousUrl) { Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue } else { $env:DATABASE_URL = $previousUrl }

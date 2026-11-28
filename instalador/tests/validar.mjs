@@ -315,6 +315,14 @@ assert.match(createAdmin, /input\.mode === "repair"/);
 assert.match(createAdmin, /tx\.user\.count\(\{ where: \{ tenantId: TENANT_ID \} \}\)/);
 assert.match(createAdmin, /system:recovery/);
 
+// PC limpia sin Node en el PATH: los atajos .bin\\*.cmd deben correr con el Node incluido (PC-22, 28-nov).
+const commonPs1 = await readFile(path.join(installerDir, "scripts", "FitStore.Common.ps1"), "utf8");
+assert.match(commonPs1, /\[string\]\$NodeDir/);
+assert.match(commonPs1, /\$env:PATH = "\$NodeDir;\$env:PATH"/);
+assert.match(commonPs1, /migraciones"\s+-NodeDir \(Split-Path -Parent \$Paths\.Node\)/);
+const installPs1 = await readFile(path.join(installerDir, "scripts", "Install-FitStore.ps1"), "utf8");
+assert.match(installPs1, /usuario dueño"\s+-NodeDir \(Split-Path -Parent \$Paths\.Node\)/);
+
 const repairLogin = await readFile(
   path.join(installerDir, "scripts", "Repair-FitStoreLogin.ps1"),
   "utf8",
