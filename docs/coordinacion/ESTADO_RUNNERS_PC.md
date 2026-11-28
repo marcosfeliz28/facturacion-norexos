@@ -29,7 +29,12 @@ Pedido de N1: `pc-nexora-linux` no tomaba trabajos desde el 27-nov 18:33 UTC.
   - Energía con corriente: suspensión 0, hibernación 0, tapa «no hacer nada».
   - La distro sigue viva con la tarea al iniciar sesión (`sleep infinity`).
 - **Carga:** mientras corre `verify`, Claude PC no lanza nada pesado: ni tareas del modelo local (Ollama queda sin consultas), ni compilaciones, ni Docker.
-- **Pendiente sin hacer:** un vigilante que detecte si WSL se cuelga y lo reinicie solo. Hoy lo detecta Claude PC a mano.
+- **Vigilante (28-nov):** tarea `Nexora CI - vigilante WSL`, cada 10 min, que ejecuta `C:\Users\marco\nexora-ci\vigilante-wsl.ps1`:
+  - Si WSL no responde en 90 s dos veces seguidas: `wsl --shutdown` y arranque de nuevo.
+  - Si WSL responde pero el servicio no está `active`: `systemctl start`.
+  - Si todo está sano, no hace nada.
+  - Los incidentes quedan en `vigilante-wsl.log` en la misma carpeta.
+  - Probado con WSL sano: no hizo nada y el contador de fallos quedó en 0. Las ramas de reinicio no se probaron, para no cortar trabajos.
 
 ## Estado anterior (histórico)
 
