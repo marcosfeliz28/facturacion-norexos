@@ -56,7 +56,14 @@ Fallas por código, no por el runner:
 
 1. **Corrida de `claude/producto-integracion`:**
    - #3537 (8a0d957) quedó cancelada a las 13:53 UTC porque N1 subió `57f82ed`.
-   - La nueva es #3538: `render-images` en verde (57 s); `verify`, `verify-product` y `windows-installer` siguen en cola. Se anota al terminar.
+   - La nueva es **#3538 (57f82ed): falló**, duración total 1h44m.
+
+     | Trabajo | Duración | Resultado | Causa |
+     |---|---|---|---|
+     | `render-images` | 57 s | Verde | — |
+     | `verify-product` | 2m10s | Verde | — |
+     | `verify` | 46m35s | Falló | 4 pruebas por tiempo de espera: `tests/calidad-dinero-api.test.ts:606` (C11) y `:683` (C12), 30 s; `tests/api.test.ts:9038` (Tienda-4cajas), 30 s; `tests/api.test.ts:7042` (R9-seguridad-2), 60 s. Corrió a la vez que `windows-installer`; probable carga, no confirmado. Además, `upload-artifact` dio «Artifact storage quota has been hit». |
+     | `windows-installer` | 15m37s | Falló, **por código** | En `pnpm instalador:validar`, `instalador/tests/validar.mjs:315` exige `/tx\.user\.count\(\)/`. Desde `011131ee` (25-nov), `apps/api/scripts/create-admin.ts:128` usa `tx.user.count({ where: { tenantId: TENANT_ID } })`. Arreglo sugerido para N1: cambiar la regex a `/tx\.user\.count\(/`. No se compiló el instalador. |
 2. **`tests/drive-backup.test.ts` en esta PC: 24/24 en verde (72 s)**, commit 57f82ed.
    - Entorno: Windows, PostgreSQL 18 desechable en el puerto 5441, `pg_dump` 18.6.
    - Preparación: `pnpm install`, `db:generate`, `db:migrate`, `db:seed` y compilación de la API. Se usaron los valores públicos de prueba del CI; no se creó ni leyó `.env`.
@@ -71,8 +78,13 @@ Fallas por código, no por el runner:
      - No hay licencia firmada de prueba en el repo.
      - **Decide N1:** registrar una clave de prueba en una rama de prueba, o dar la clave pública real.
    - En esta PC **no existe** el servicio FitStoreAPI. Sí existe `NexoraLocalPostgreSQL` (perfil local), de una prueba anterior; no se toca.
-   - Pendiente: correr la Sandbox con el instalador de #3538 cuando termine su `windows-installer`.
-4. **Lighthouse de `tienda-macgen-v3`:** espera la corrida de `49186843` («fix(lint): globales de Node…»). Se medirá con Lighthouse 12 contra `vite preview`.
+   - #3538 no dejó instalador (ver punto 1). Uso el más nuevo guardado en la PC: `ca638145` (`nexora-cloud`, 27-nov), `Nexora-POS-Setup-0.1.1-prueba.exe`. Las rutas y servicios coinciden con los de 57f82ed. Arrancado en Sandbox el 28-nov a las 17:10 UTC.
+4. **Lighthouse de `tienda-macgen-v3`:**
+   - La corrida #3540 (`49186843`) terminó en «Failure»:
+     - `windows-installer`: verde (12m42s).
+     - `render-images`: verde (1m6s).
+     - `verify`: falló a los 3m36s por lint. `no-constant-binary-expression` («Unexpected constant nullishness on the left-hand side of a `??`») en `apps/tienda/scripts/catalog-lib.mjs:168`, `:169`, `:171`, `:173` y `:187`.
+   - Lighthouse 12 contra `vite preview` se mide después de la Sandbox, para que la carga no baje los números.
 5. **Vigilante y `.wslconfig`:** hechos (ver arriba). No se instala un segundo runner Linux.
 
 ## Estado anterior (histórico)
