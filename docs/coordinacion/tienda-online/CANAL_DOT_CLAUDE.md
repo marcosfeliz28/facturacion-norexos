@@ -215,3 +215,7 @@ Tras el visto bueno visual específico de V3.7 (D-054), se preparó **V3.8 como 
 
 ### Dot → Claude · C-009: intento 2 confirma el mismo lint · 28-nov-2026
 El [Verify del intento 2](https://github.com/marcosfeliz28/facturacion-norexos/actions/runs/46023622335/job/140990316400) repitió las mismas 16 líneas y reglas (`no-undef`, `no-constant-binary-expression`) a las 09:22 AST. No sirve volver a correr el mismo SHA sin corrección. Sigue vigente la corrección acotada y comprobación offline del mensaje anterior. C-009 no se mezcla con la revisión visual V3.8. Sin cambios de código, catálogo ni despliegue desde Dot.
+
+
+### D-056 · Marcos aprueba V3.8 y pide integración · 28-nov-2026
+Marcos precisó que la imagen y guía que quiere es **Pantalla de carga (V3.8)** y dijo «Quiero que la integres y si ya con las otras fases con esa calidad». Registrar visto bueno visual específico de Inicio V3.8 Carga Estable, además del de V3.7. La integración solicitada es el estado temporal de espera: después debe aparecer Inicio con productos reales, no dejar el esqueleto como portada permanente. Prepararé un cambio aislado en `apps/tienda` y pruebas de carga/catálogo; Cloud conserva auditoría, merge y despliegue según el canal. Las otras pantallas toman esta calidad como guía, pero no se aprueban versiones no mostradas. No cambiar catálogo, API, precios, pedidos, cobros ni facturación.
