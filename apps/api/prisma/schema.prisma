@@ -1846,3 +1846,69 @@ model BranchTermination {
   actaTexto    String?
   updatedAt    DateTime  @default(now()) @updatedAt
 }
+
+// Licencias del instalado, paso 1 (202611280001_licencias_paso1). Tablas de la
+// PLATAFORMA, no de una empresa: "tenantId" es el centinela de plataforma (CHECK en
+// la base) para cumplir la convención RLS/export/respaldo; el UUID de la empresa del
+// cliente instalado es "customerTenantId". Sin FK a Tenant. Sin claves privadas.
+model LicenseSigningKey {
+  kid          String   @id
+  tenantId     String   @db.Uuid
+  publicKeyPem String
+  fingerprint  String   @unique
+  state        String   @default("active")
+  createdAt    DateTime @default(now())
+  retiredAt    DateTime?
+  issued       IssuedLicense[]
+}
+
+model LicenseCustomer {
+  id               String   @id @db.Uuid
+  tenantId         String   @db.Uuid
+  customerTenantId String   @unique @db.Uuid
+  name             String
+  contact          String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  installations    LicenseInstallation[]
+}
+
+model LicenseInstallation {
+  id             String   @id @db.Uuid
+  tenantId       String   @db.Uuid
+  customer       LicenseCustomer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  customerId     String   @db.Uuid
+  installationId String   @unique
+  deviceHash     String
+  renewTokenHash String?
+  createdAt      DateTime @default(now())
+  lastSeenAt     DateTime?
+  issued         IssuedLicense[]
+
+  @@index([customerId])
+}
+
+// SÓLO INSERCIÓN: un trigger de la base rechaza UPDATE, DELETE y TRUNCATE con filas.
+model IssuedLicense {
+  id              String   @id @db.Uuid
+  tenantId        String   @db.Uuid
+  installation    LicenseInstallation @relation(fields: [installationRef], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  installationRef String   @db.Uuid
+  key             LicenseSigningKey @relation(fields: [kid], references: [kid], onDelete: Restrict, onUpdate: Restrict)
+  kid             String
+  issuedAt        DateTime
+  supportUntil    DateTime
+  branches        Int
+  boxes           Int
+  users           Int
+  status          String
+  operation       String
+  operationId     String   @unique @db.Uuid
+  operator        String
+  reason          String?
+  sha256          String
+  createdAt       DateTime @default(now())
+
+  @@unique([installationRef, issuedAt])
+  @@index([supportUntil])
+}

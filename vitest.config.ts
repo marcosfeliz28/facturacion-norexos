@@ -39,6 +39,8 @@ export default defineConfig({
       "tests/mcp-readonly-postgres.test.ts",
       "tests/product-object-store.test.ts",
       "tests/product-local-license.test.ts",
+      "tests/license-trust-keys.test.ts",
+      "tests/licencias-paso1-postgres.test.ts",
       "tests/product-local-license-perpetual.test.ts",
       "tests/product-license-limits.test.ts",
       "tests/product-licencia-emisor.test.ts",

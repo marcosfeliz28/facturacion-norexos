@@ -45,6 +45,11 @@ export const GLOBALES = [
   "TenantLifecycleNotice",
   "TenantObjectDeletion",
   "NcfSequence",
+  // Licencias del instalado (plataforma, tenantId centinela): no son de una sucursal.
+  "LicenseSigningKey",
+  "LicenseCustomer",
+  "LicenseInstallation",
+  "IssuedLicense",
 ] as const;
 
 const enSucursal = (tabla: string, b: string, col = "id") =>

@@ -3,7 +3,7 @@
 // Exige empresa suspendida hace 30 días o más y una exportación JSON previa
 // que coincida fila por fila con lo que se va a borrar. Borra en una sola
 // transacción, hijos antes que padres, y después los archivos del bucket.
-// Conserva lo fiscal e inmutable: PlatformPayment y AiPackCredit (y la fila
+// Conserva lo fiscal e inmutable: PlatformPayment y AiPackCredit, más las 4 tablas de licencias (y la fila
 // Tenant, a la que apuntan).
 import { readFile } from "node:fs/promises";
 import { Prisma, type PrismaClient } from "@prisma/client";
@@ -18,6 +18,11 @@ export const PURGE_KEEP = [
   "Tenant",
   "PlatformPayment",
   "AiPackCredit",
+  // Licencias del instalado: de la plataforma, nunca de una empresa de la nube; IssuedLicense es inmutable.
+  "LicenseSigningKey",
+  "LicenseCustomer",
+  "LicenseInstallation",
+  "IssuedLicense",
 ] as const;
 const LEDGER = "TenantObjectDeletion";
 
