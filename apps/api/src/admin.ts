@@ -72,7 +72,7 @@ import {
   safeAfterCommit,
   type ExpenseAlertInput,
 } from "./antirrobo";
-import { promotionCostFloor } from "./inventory";
+import { promotionCostFloor, kitCostOf } from "./inventory";
 
 const customerSchema = z.object({
   creditLimit: amount.optional(),
@@ -1625,11 +1625,11 @@ export class AdminController {
     if (data.scope.variantId) {
       const variant = await this.db.variant.findFirst({
         where: { id: data.scope.variantId, branchId: actor.branchId, active: true },
-        include: { product: { include: { category: true } }, lots: { where: { qty: { gt: 0 } } } },
+        include: { product: { include: { category: true } }, lots: { where: { qty: { gt: 0 } } }, kitComponents: { include: { componentVariant: true } } },
       });
       if (!variant) bad("Variante no encontrada en esta tienda.");
       const settings = await this.db.settings.findUnique({ where: tenantUnique("id", actor.branchId) });
-      const limit = clearanceDiscountLimit(Number(variant.price), promotionCostFloor(variant), Number(variant.product.taxRate), (settings?.data as any)?.taxIncluded !== false);
+      const limit = clearanceDiscountLimit(Number(variant.price), Math.max(promotionCostFloor(variant), kitCostOf((variant.kitComponents ?? []).map((c: any) => ({ qty: c.qty, costAvg: c.componentVariant.costAvg })))), Number(variant.product.taxRate), (settings?.data as any)?.taxIncluded !== false);
       const requested = data.type === "percent" ? data.value
         : data.type === "amount" ? Math.min(100, data.value / Number(variant.price) * 100)
         : data.type === "special_price" ? Math.max(0, (1 - data.value / Number(variant.price)) * 100)
