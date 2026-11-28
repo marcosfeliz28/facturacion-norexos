@@ -1,0 +1,678 @@
+{
+  "branch": "dot/macgen-v3-8-integration",
+  "commit": "685e6a3d423c848ae008639045345812a94edfaf",
+  "rows": [
+    {
+      "count": 0,
+      "scrollWidth": 320,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": null,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 320,
+        "h": 70,
+        "right": 320,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 81.5,
+          "bottom": 891
+        },
+        {
+          "x": 83.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 159,
+          "bottom": 891
+        },
+        {
+          "x": 161,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 236.5,
+          "bottom": 891
+        },
+        {
+          "x": 238.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 314,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 2529.625,
+        "w": 320,
+        "h": 152,
+        "right": 320,
+        "bottom": 2681.625
+      },
+      "reduced": "none",
+      "images": 8,
+      "decoded": 8,
+      "selectionMissing": 0,
+      "width": 320,
+      "n": 0,
+      "errors": [],
+      "loadMs": 1357.5999999940395,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1782
+      }
+    },
+    {
+      "count": 3,
+      "scrollWidth": 320,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": 44,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 320,
+        "h": 70,
+        "right": 320,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 81.5,
+          "bottom": 891
+        },
+        {
+          "x": 83.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 159,
+          "bottom": 891
+        },
+        {
+          "x": 161,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 236.5,
+          "bottom": 891
+        },
+        {
+          "x": 238.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 314,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 2583.625,
+        "w": 320,
+        "h": 152,
+        "right": 320,
+        "bottom": 2735.625
+      },
+      "reduced": "none",
+      "images": 11,
+      "decoded": 11,
+      "selectionMissing": 0,
+      "width": 320,
+      "n": 3,
+      "errors": [],
+      "loadMs": 1907.0999999940395,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1836
+      },
+      "focusBefore": {
+        "focused": true,
+        "visible": true,
+        "outline": "3px"
+      },
+      "afterRemove": "2 de 20",
+      "focusAfter": {
+        "tag": "BUTTON",
+        "label": "Quitar todas las opciones de Amave Compact Powder 01 de la plataforma",
+        "text": "×"
+      },
+      "ariaLive": "polite",
+      "reinsert": {
+        "ok": true,
+        "reason": null,
+        "count": 3
+      }
+    },
+    {
+      "count": 10,
+      "scrollWidth": 320,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": 44,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 320,
+        "h": 70,
+        "right": 320,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 81.5,
+          "bottom": 891
+        },
+        {
+          "x": 83.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 159,
+          "bottom": 891
+        },
+        {
+          "x": 161,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 236.5,
+          "bottom": 891
+        },
+        {
+          "x": 238.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 314,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 2877.625,
+        "w": 320,
+        "h": 152,
+        "right": 320,
+        "bottom": 3029.625
+      },
+      "reduced": "none",
+      "images": 18,
+      "decoded": 18,
+      "selectionMissing": 0,
+      "width": 320,
+      "n": 10,
+      "errors": [],
+      "loadMs": 1520.699999988079,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2130
+      },
+      "focusBefore": {
+        "focused": true,
+        "visible": true,
+        "outline": "3px"
+      },
+      "afterRemove": "9 de 20",
+      "focusAfter": {
+        "tag": "BUTTON",
+        "label": "Quitar todas las opciones de Amave Compact Powder 01 de la plataforma",
+        "text": "×"
+      },
+      "ariaLive": "polite",
+      "reinsert": {
+        "ok": true,
+        "reason": null,
+        "count": 10
+      }
+    },
+    {
+      "count": 20,
+      "scrollWidth": 320,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": 44,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 320,
+        "h": 70,
+        "right": 320,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 81.5,
+          "bottom": 891
+        },
+        {
+          "x": 83.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 159,
+          "bottom": 891
+        },
+        {
+          "x": 161,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 236.5,
+          "bottom": 891
+        },
+        {
+          "x": 238.5,
+          "y": 837,
+          "w": 75.5,
+          "h": 54,
+          "right": 314,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 3221.625,
+        "w": 320,
+        "h": 152,
+        "right": 320,
+        "bottom": 3373.625
+      },
+      "reduced": "none",
+      "images": 28,
+      "decoded": 28,
+      "selectionMissing": 0,
+      "width": 320,
+      "n": 20,
+      "errors": [],
+      "loadMs": 1673.7999999970198,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2474
+      },
+      "focusBefore": {
+        "focused": true,
+        "visible": true,
+        "outline": "3px"
+      },
+      "afterRemove": "19 de 20",
+      "focusAfter": {
+        "tag": "BUTTON",
+        "label": "Quitar todas las opciones de Amave Compact Powder 01 de la plataforma",
+        "text": "×"
+      },
+      "ariaLive": "polite",
+      "reinsert": {
+        "ok": true,
+        "reason": null,
+        "count": 20
+      },
+      "twentyFirst": {
+        "ok": false,
+        "reason": "limite"
+      },
+      "afterTouch": "19 de 20"
+    },
+    {
+      "count": 0,
+      "scrollWidth": 390,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": null,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 390,
+        "h": 70,
+        "right": 390,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 99,
+          "bottom": 891
+        },
+        {
+          "x": 101,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 194,
+          "bottom": 891
+        },
+        {
+          "x": 196,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 289,
+          "bottom": 891
+        },
+        {
+          "x": 291,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 384,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 2648.625,
+        "w": 390,
+        "h": 152,
+        "right": 390,
+        "bottom": 2800.625
+      },
+      "reduced": "none",
+      "images": 8,
+      "decoded": 8,
+      "selectionMissing": 0,
+      "width": 390,
+      "n": 0,
+      "errors": [],
+      "loadMs": 1262.5,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1901
+      }
+    },
+    {
+      "count": 3,
+      "scrollWidth": 390,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": 44,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 390,
+        "h": 70,
+        "right": 390,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 99,
+          "bottom": 891
+        },
+        {
+          "x": 101,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 194,
+          "bottom": 891
+        },
+        {
+          "x": 196,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 289,
+          "bottom": 891
+        },
+        {
+          "x": 291,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 384,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 2702.625,
+        "w": 390,
+        "h": 152,
+        "right": 390,
+        "bottom": 2854.625
+      },
+      "reduced": "none",
+      "images": 11,
+      "decoded": 11,
+      "selectionMissing": 0,
+      "width": 390,
+      "n": 3,
+      "errors": [],
+      "loadMs": 1254.0999999940395,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1955
+      },
+      "focusBefore": {
+        "focused": true,
+        "visible": true,
+        "outline": "3px"
+      },
+      "afterRemove": "2 de 20",
+      "focusAfter": {
+        "tag": "BUTTON",
+        "label": "Quitar todas las opciones de Amave Compact Powder 01 de la plataforma",
+        "text": "×"
+      },
+      "ariaLive": "polite",
+      "reinsert": {
+        "ok": true,
+        "reason": null,
+        "count": 3
+      }
+    },
+    {
+      "count": 10,
+      "scrollWidth": 390,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": 44,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 390,
+        "h": 70,
+        "right": 390,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 99,
+          "bottom": 891
+        },
+        {
+          "x": 101,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 194,
+          "bottom": 891
+        },
+        {
+          "x": 196,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 289,
+          "bottom": 891
+        },
+        {
+          "x": 291,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 384,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 2996.625,
+        "w": 390,
+        "h": 152,
+        "right": 390,
+        "bottom": 3148.625
+      },
+      "reduced": "none",
+      "images": 18,
+      "decoded": 18,
+      "selectionMissing": 0,
+      "width": 390,
+      "n": 10,
+      "errors": [],
+      "loadMs": 1353.6000000089407,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2249
+      },
+      "focusBefore": {
+        "focused": true,
+        "visible": true,
+        "outline": "3px"
+      },
+      "afterRemove": "9 de 20",
+      "focusAfter": {
+        "tag": "BUTTON",
+        "label": "Quitar todas las opciones de Amave Compact Powder 01 de la plataforma",
+        "text": "×"
+      },
+      "ariaLive": "polite",
+      "reinsert": {
+        "ok": true,
+        "reason": null,
+        "count": 10
+      }
+    },
+    {
+      "count": 20,
+      "scrollWidth": 390,
+      "photoOverlap": 0,
+      "controlOverlap": 0,
+      "minControl": 44,
+      "nav": {
+        "x": 0,
+        "y": 830,
+        "w": 390,
+        "h": 70,
+        "right": 390,
+        "bottom": 900
+      },
+      "navLinks": [
+        {
+          "x": 6,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 99,
+          "bottom": 891
+        },
+        {
+          "x": 101,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 194,
+          "bottom": 891
+        },
+        {
+          "x": 196,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 289,
+          "bottom": 891
+        },
+        {
+          "x": 291,
+          "y": 837,
+          "w": 93,
+          "h": 54,
+          "right": 384,
+          "bottom": 891
+        }
+      ],
+      "footer": {
+        "x": 0,
+        "y": 3340.625,
+        "w": 390,
+        "h": 152,
+        "right": 390,
+        "bottom": 3492.625
+      },
+      "reduced": "none",
+      "images": 28,
+      "decoded": 28,
+      "selectionMissing": 0,
+      "width": 390,
+      "n": 20,
+      "errors": [],
+      "loadMs": 1698.199999988079,
+      "bottom": {
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2593
+      },
+      "focusBefore": {
+        "focused": true,
+        "visible": true,
+        "outline": "3px"
+      },
+      "afterRemove": "19 de 20",
+      "focusAfter": {
+        "tag": "BUTTON",
+        "label": "Quitar todas las opciones de Amave Compact Powder 01 de la plataforma",
+        "text": "×"
+      },
+      "ariaLive": "polite",
+      "reinsert": {
+        "ok": true,
+        "reason": null,
+        "count": 20
+      },
+      "twentyFirst": {
+        "ok": false,
+        "reason": "limite"
+      },
+      "afterTouch": "19 de 20"
+    }
+  ]
+}
