@@ -1,0 +1,52 @@
+﻿{
+    "fase":  "instalar",
+    "inicio":  "2026-11-28T15:42:21.8368970-04:00",
+    "windows":  "Microsoft Windows 11 Pro 10.0.26300.0",
+    "servicioFitStoreAPI_antes":  false,
+    "smartAppControl":  "Eval",
+    "instalador":  "Norexos-Setup-0.1.1-prueba.exe",
+    "sha256":  "65A5FC55E33DF344E9451F75676D061A68C9998D3104E45A627243CC96717A96",
+    "instalacion":  {
+                        "segundos":  153,
+                        "exitCode":  1
+                    },
+    "servicios":  [
+                      {
+                          "inicio":  "Automatic",
+                          "nombre":  "FitStorePostgreSQL",
+                          "estado":  "Running"
+                      }
+                  ],
+    "apiHealth":  {
+                      "error":  "No es posible conectar con el servidor remoto",
+                      "status":  0
+                  },
+    "webHealth":  {
+                      "error":  "No es posible conectar con el servidor remoto",
+                      "status":  0
+                  },
+    "webInicio":  {
+                      "error":  "No es posible conectar con el servidor remoto",
+                      "status":  0
+                  },
+    "licenciaStatus":  {
+                           "error":  "No es posible conectar con el servidor remoto",
+                           "status":  0
+                       },
+    "verify":  [
+                   "                       \"detail\":  \"Puerto 3001\"\r",
+                   "                   },\r",
+                   "                   {\r",
+                   "                       \"name\":  \"Perfil de red para las cajas\",\r",
+                   "                       \"ok\":  false,\r",
+                   "                       \"required\":  false,\r",
+                   "                       \"detail\":  \"No hay una red Privada/Dominio activa\"\r",
+                   "                   }\r",
+                   "               ]\r",
+                   "}"
+               ],
+    "eventosBloqueo":  [
+
+                       ],
+    "fin":  "2026-11-28T15:49:03.4852623-04:00"
+}

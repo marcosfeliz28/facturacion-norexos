@@ -1,0 +1,62 @@
+﻿{
+    "fase":  "instalar",
+    "inicio":  "2026-11-28T15:50:05.7030050-04:00",
+    "windows":  "Microsoft Windows 11 Pro 10.0.26300.0",
+    "servicioFitStoreAPI_antes":  false,
+    "smartAppControl":  "Eval",
+    "instalador":  "Norexos-Setup-0.1.1-prueba.exe",
+    "sha256":  "65A5FC55E33DF344E9451F75676D061A68C9998D3104E45A627243CC96717A96",
+    "instalacion":  {
+                        "segundos":  288,
+                        "exitCode":  0
+                    },
+    "servicios":  [
+                      {
+                          "inicio":  "Automatic",
+                          "nombre":  "FitStoreAPI",
+                          "estado":  "Running"
+                      },
+                      {
+                          "inicio":  "Automatic",
+                          "nombre":  "FitStorePostgreSQL",
+                          "estado":  "Running"
+                      },
+                      {
+                          "inicio":  "Automatic",
+                          "nombre":  "FitStoreWeb",
+                          "estado":  "Running"
+                      }
+                  ],
+    "apiHealth":  {
+                      "body":  "{\"status\":\"ok\"}",
+                      "status":  200
+                  },
+    "webHealth":  {
+                      "error":  "Se ha terminado la conexión: Error inesperado de envío.",
+                      "status":  0
+                  },
+    "webInicio":  {
+                      "error":  "Se ha terminado la conexión: Error inesperado de envío.",
+                      "status":  0
+                  },
+    "licenciaStatus":  {
+                           "error":  "Error en el servidor remoto: (404) No se encontró.",
+                           "status":  404
+                       },
+    "verify":  [
+                   "                       \"detail\":  \"No hay una red Privada/Dominio activa\"\r",
+                   "                   },\r",
+                   "                   {\r",
+                   "                       \"name\":  \"CA local confiable\",\r",
+                   "                       \"ok\":  true,\r",
+                   "                       \"required\":  true,\r",
+                   "                       \"detail\":  \"Vence 2036-11-28\"\r",
+                   "                   }\r",
+                   "               ]\r",
+                   "}"
+               ],
+    "eventosBloqueo":  [
+
+                       ],
+    "fin":  "2026-11-28T15:55:33.2146256-04:00"
+}

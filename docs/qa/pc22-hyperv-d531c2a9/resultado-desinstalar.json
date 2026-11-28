@@ -1,0 +1,28 @@
+﻿{
+    "fase":  "desinstalar",
+    "inicio":  "2026-11-28T15:56:09.5574666-04:00",
+    "windows":  "Microsoft Windows 11 Pro 10.0.26300.0",
+    "servicioFitStoreAPI_antes":  true,
+    "smartAppControl":  "Eval",
+    "exitCode":  0,
+    "desinstalacion":  {
+                           "segundos":  33,
+                           "serviciosRestantes":  [
+
+                                                  ],
+                           "tareasRestantes":  [
+
+                                               ],
+                           "puertosEscuchando":  [
+
+                                                 ],
+                           "carpetaProgramaExiste":  true,
+                           "registroExiste":  false,
+                           "datosConservados":  true,
+                           "leeme":  true,
+                           "pgVersion":  true,
+                           "respaldos":  3
+                       },
+    "servicioFitStoreAPI_despues":  false,
+    "fin":  "2026-11-28T15:56:48.5058053-04:00"
+}

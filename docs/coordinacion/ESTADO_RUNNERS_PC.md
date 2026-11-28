@@ -106,6 +106,28 @@ Fallas por código, no por el runner:
      - Informes JSON en `docs/qa/lighthouse-tienda-4918684/`.
 5. **Vigilante y `.wslconfig`:** hechos (ver arriba). No se instala un segundo runner Linux.
 
+## PC-22 en VM Hyper-V desechable (28-nov, órdenes de N1 con autorización de Marcos)
+
+- **Instalador:** `Norexos-Setup-0.1.1-prueba.exe` de **d531c2a9**, sha256 `65A5FC55…7A96`, tomado de `C:\nexora-instaladores\d531c2a9…`.
+- **VM:** Windows 11 Pro 26300 sin activar, con TPM virtual, **sin red** e instalación desatendida.
+  - **No se descargó nada:** se reutilizó el ISO oficial que ya estaba en la PC (`C:\Hyper-V\FitStore-INST2\media`).
+  - **La VM se borró al terminar.**
+- **`FitStoreAPI` en la PC anfitriona:** no existe, ni antes ni después.
+
+| Paso | Resultado |
+|---|---|
+| ¿Corre el instalador sin firma? | **Sí.** Smart App Control está en `Eval` y no lo bloqueó (sin eventos 3033/3077). Solo Windows Sandbox lo bloquea. |
+| Instalación en Windows limpio, tal cual (corrida A) | **Falla, exit 1.** PostgreSQL queda instalado y la API no. `Install-FitStore.ps1` se corta en las migraciones con «"node" no se reconoce como un comando interno o externo». |
+| Causa | `Invoke-FitStoreMigrations` (`instalador/scripts/FitStore.Common.ps1:508`) ejecuta `app\api\node_modules\.bin\prisma.cmd`. Ese atajo de pnpm usa `%~dp0\node.exe` si existe; si no, usa `node` del PATH. La PC limpia no tiene Node; el Node incluido está en `runtime\node\node.exe`. En el CI y en las PCs de desarrollo no se ve porque tienen Node instalado. |
+| Arreglo sugerido (N1) | En `Invoke-FitStoreMigrations` (y en cualquier otro uso de `.bin\*.cmd`), poner `Join-Path $Paths.Install 'runtime\node'` al inicio de `$env:PATH`, o llamar `runtime\node\node.exe node_modules\prisma\build\index.js` directamente. Añadir una prueba que corra el paso sin Node en el PATH. |
+| Con ese arreglo simulado, Node incluido en el PATH (corrida B) | **Bien.** exit 0 en 288 s; `FitStoreAPI`, `FitStorePostgreSQL` y `FitStoreWeb` en `Running`/`Automatic`. `/api/health` 200, `https://localhost:4173/__fitstore/health` 200 y la página de inicio de sesión de Norexos abre (`01-app-abierta.png`). `/api/local-license/status` da 404: el instalador de la tienda no tiene licencia. |
+| Desinstalar (`Uninstall.exe /S`) | **Limpio.** exit 0 en 33 s. No quedan servicios, tareas, puertos 3001/4173/5434 ni registro; `Program Files` se borra solo a los pocos segundos. Conserva los datos, `DESINSTALADO_LEEME.txt`, `PG_VERSION` y 3 respaldos. |
+
+- **Detalle menor:** el instalador en `/S` sin un `/ANSWER` válido sigue adelante y falla después, con exit 1 y «El nombre del usuario dueño no es válido». Sería mejor abortar al inicio con un mensaje claro.
+  - Lo vi porque mi primer intento pasó el argumento entre comillas, `"/ANSWER=…"`, y el instalador no lo reconoció.
+- **Pendiente** (paso 4 de licencias, en nube): prueba de 7 días y pegar licencia.
+- **Evidencia:** `docs/qa/pc22-hyperv-d531c2a9/` (corridas A y B, desinstalación, captura y scripts; sin contraseñas).
+
 ## Estado anterior (histórico)
 
 | Cosa | Estado |
