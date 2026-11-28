@@ -78,13 +78,32 @@ Fallas por código, no por el runner:
      - No hay licencia firmada de prueba en el repo.
      - **Decide N1:** registrar una clave de prueba en una rama de prueba, o dar la clave pública real.
    - En esta PC **no existe** el servicio FitStoreAPI. Sí existe `NexoraLocalPostgreSQL` (perfil local), de una prueba anterior; no se toca.
-   - #3538 no dejó instalador (ver punto 1). Uso el más nuevo guardado en la PC: `ca638145` (`nexora-cloud`, 27-nov), `Nexora-POS-Setup-0.1.1-prueba.exe`. Las rutas y servicios coinciden con los de 57f82ed. Arrancado en Sandbox el 28-nov a las 17:10 UTC.
+   - #3538 no dejó instalador (ver punto 1). Uso el más nuevo guardado en la PC: `ca638145` (`nexora-cloud`, 27-nov), `Nexora-POS-Setup-0.1.1-prueba.exe`, sha256 `8C441777…22CA`. Las rutas y servicios coinciden con los de 57f82ed.
+   - **Resultado (28-nov, 3 intentos): bloqueado. Windows Sandbox no deja ejecutar el instalador porque no está firmado.**
+     - `Process.Start`: «An Application Control policy has blocked this file».
+     - CodeIntegrity 3033/3077: el `.exe` «did not meet the Enterprise signing level requirement».
+     - En la PC anfitriona, Smart App Control está en `Off`. La política es propia de la Sandbox de este Windows (build 26300).
+     - No se instaló nada. Tampoco se pudo probar abrir, licencia ni desinstalar.
+   - **Para N1:** una PC de tienda con Smart App Control o App Control encendido tampoco podrá ejecutar el instalador sin firma. Conviene firmar el `.exe` (decisión y certificado: Marcos y N1).
+   - Para completar PC-22 hace falta una de dos:
+     - una VM Hyper-V desechable: descargar una imagen de Windows de unos 20 GB, que requiere el «sí» de Marcos;
+     - un instalador firmado.
+   - Evidencia en `docs/qa/pc22-sandbox-28nov/`: `resultado.json`, `pasos.log`, el script y la captura.
 4. **Lighthouse de `tienda-macgen-v3`:**
    - La corrida #3540 (`49186843`) terminó en «Failure»:
      - `windows-installer`: verde (12m42s).
      - `render-images`: verde (1m6s).
      - `verify`: falló a los 3m36s por lint. `no-constant-binary-expression` («Unexpected constant nullishness on the left-hand side of a `??`») en `apps/tienda/scripts/catalog-lib.mjs:168`, `:169`, `:171`, `:173` y `:187`.
-   - Lighthouse 12 contra `vite preview` se mide después de la Sandbox, para que la carga no baje los números.
+   - **Lighthouse 12 contra `vite preview` (`apps/tienda`, 49186843), 2 corridas: no cumple la meta (≥90, CLS ≤0,05).**
+
+     | Modo | Rendimiento | LCP | CLS | TBT |
+     |---|---|---|---|---|
+     | Móvil | 61 / 71 | 3,4 s / 3,3 s | 0,083 / 0 | 2150 / 920 ms |
+     | Escritorio | 72 / 69 | 0,7 s / 0,7 s | **0,949 / 0,949** | 150 / 200 ms |
+
+     - **CLS de escritorio 0,949, estable en las 2 corridas:** se desplaza `body > div#root > main#main`. No es por carga de la PC; probablemente el contenido aparece tarde y empuja `main`. Sugerencia: reservar la altura o pintar el contenido inicial en el HTML.
+     - **Móvil:** LCP de 3,3 a 3,4 s. El TBT varía mucho (un trabajo del runner Linux corría al medir). El JS principal (`index-CVSRY-P4.js`, 77 kB gzip) gasta unos 180 ms.
+     - Informes JSON en `docs/qa/lighthouse-tienda-4918684/`.
 5. **Vigilante y `.wslconfig`:** hechos (ver arriba). No se instala un segundo runner Linux.
 
 ## Estado anterior (histórico)

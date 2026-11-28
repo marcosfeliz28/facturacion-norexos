@@ -1,0 +1,73 @@
+﻿{
+    "inicio":  "2026-11-28T13:43:33.3859126-04:00",
+    "windows":  "Microsoft Windows 11 Enterprise",
+    "instalador":  "Nexora-POS-Setup-0.1.1-prueba.exe",
+    "sha256":  "8C44177743273CEA23EC69CFCD234B687A9443B5B41B619134A5C04CEE0622CA",
+    "servicioFitStoreAPI_antes":  false,
+    "elevado":  true,
+    "errorArranque":  "Exception calling \"Start\" with \"1\" argument(s): \"An Application Control policy has blocked this file\"",
+    "eventos":  [
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1E74\r\nFaulting application st",
+                    "Microsoft-Windows-CodeIntegrity/Operational 3077: Code Integrity determined that a process (\\Device\\HarddiskVolume2\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe) attempted to load \\Device\\HarddiskVolume2\\Users\\WDAGUtilityAccount\\AppData\\Local\\Temp\\Nexora-POS-Setup-0.1.1-prueba.exe that did not meet the Enterprise signing level requirement",
+                    "Application 24: Repair of state locations for operation InitializeDataChangedSignaler against package Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy with error -2147024894 returned Error Code: 0",
+                    "Application 23: Triggered repair of state locations because operation InitializeDataChangedSignaler against package Microsoft.Windows.ShellExperienceHost_cw5n1h2txyewy hit error -2147024894.",
+                    "Microsoft-Windows-CodeIntegrity/Operational 3033: Code Integrity determined that a process (\\Device\\HarddiskVolume2\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe) attempted to load \\Device\\HarddiskVolume2\\Users\\WDAGUtilityAccount\\AppData\\Local\\Temp\\Nexora-POS-Setup-0.1.1-prueba.exe that did not meet the Enterprise signing level requirement",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1F08\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1DC0\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1560\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1F20\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1E14\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x1B44\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x16D4\r\nFaulting application st",
+                    "Application 1000: Faulting application name: svchost.exe_Dnscache, version: 10.0.26100.8737, time stamp: 0x8dd923d6\r\nFaulting module name: dnsrslvr.dll, version: 10.0.26100.10068, time stamp: 0x1f54501a\r\nException code: 0xc0000005\r\nFault offset: 0x0000000000019d0a\r\nFaulting process id: 0x854\r\nFaulting application sta"
+                ],
+    "instalacion":  {
+                        "segundos":  323,
+                        "exitCode":  null
+                    },
+    "logsInstalacion":  [
+
+                        ],
+    "servicios":  [
+
+                  ],
+    "apiHealth":  {
+                      "error":  "Unable to connect to the remote server",
+                      "status":  0
+                  },
+    "webHealth":  {
+                      "error":  "Unable to connect to the remote server",
+                      "status":  0
+                  },
+    "licenciaStatus":  {
+                           "error":  "Unable to connect to the remote server",
+                           "status":  0
+                       },
+    "verify":  [
+                   "+ ... r.verify = (\u0026 powershell.exe -NoProfile -ExecutionPolicy Bypass -File ...\r",
+                   "+                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\r",
+                   "    + CategoryInfo          : NotSpecified: (The argument \u0027C...File parameter. \r",
+                   "   :String) [], RemoteException\r",
+                   "    + FullyQualifiedErrorId : NativeCommandError\r",
+                   " \r",
+                   "Windows PowerShell 5.1\r",
+                   "Copyright (C) Microsoft Corporation. All rights reserved."
+               ],
+    "desinstalacion":  {
+                           "exitCode":  null,
+                           "segundos":  10,
+                           "serviciosRestantes":  [
+
+                                                  ],
+                           "tareasRestantes":  [
+
+                                               ],
+                           "carpetaProgramaExiste":  false,
+                           "registroExiste":  false,
+                           "datosConservados":  false,
+                           "leeme":  false,
+                           "pgVersion":  false,
+                           "respaldos":  0
+                       },
+    "fin":  "2026-11-28T13:49:52.9699804-04:00"
+}
