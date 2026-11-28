@@ -19,6 +19,18 @@ Siguiente paso: **Norexos 1** decide y mezcla. Claude PC no mezcla.
 Ramas `claude-pc/pc23-anulacion-fix`, `a1-formula-utilidad` y `b01-ventas-caja-ciega`: ya están dentro de `producto-nexora` (0 commits propios); no necesitan CI aparte.
 El runner Linux arranca solo al iniciar sesión Marcos (tarea `Nexora CI - mantener WSL`). Si la PC se reinicia y nadie inicia sesión, el runner Linux queda apagado; el de Windows no.
 
+## Incidente runner Linux (27/28-nov)
+
+Pedido de N1: `pc-nexora-linux` no tomaba trabajos desde el 27-nov 18:33 UTC.
+- **Causa probable:** WSL2 se colgó. La VM no respondía (`Wsl/Service/WSAETIMEDOUT`) aunque `wsl -l` la mostraba «Running». El último registro del runner es del 27-nov 15:44 UTC: «Retrieving an AAD auth token took … 137 s». Antes, el journal registró «Under memory pressure». WSL tenía solo 4 GB, la PC tiene 31 GB y `verify` corre a la vez que Windows. No hubo suspensión de Windows: no aparecen eventos Kernel-Power; suspensión e hibernación ya estaban en «nunca».
+- **28-nov 12:28 UTC:** `wsl --shutdown` y arranque de nuevo con la tarea `Nexora CI - mantener WSL`. El servicio quedó `active`, «Connected to GitHub» y «Listening for Jobs», y a las 12:29 tomó `render-images`, luego `verify-product` y `verify`.
+- **Para que no se repita:**
+  - `.wslconfig`: `memory=8GB`, `swap=8GB`, `vmIdleTimeout=-1` (la VM no se apaga por inactividad). Se aplica en el próximo reinicio de WSL; Claude PC lo reinicia cuando el runner esté libre, sin cortar trabajos.
+  - Energía con corriente: suspensión 0, hibernación 0, tapa «no hacer nada».
+  - La distro sigue viva con la tarea al iniciar sesión (`sleep infinity`).
+- **Carga:** mientras corre `verify`, Claude PC no lanza nada pesado: ni tareas del modelo local (Ollama queda sin consultas), ni compilaciones, ni Docker.
+- **Pendiente sin hacer:** un vigilante que detecte si WSL se cuelga y lo reinicie solo. Hoy lo detecta Claude PC a mano.
+
 ## Estado anterior (histórico)
 
 | Cosa | Estado |
