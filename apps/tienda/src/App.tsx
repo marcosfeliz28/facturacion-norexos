@@ -124,7 +124,7 @@ export function App() {
   else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage catalog={catalog} area={seg[0] as Area} />;
   else if (seg[0] === "p" && seg[1]) page = <ProductPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
   else if (seg[0] === "carrito") page = <CartPage />;
-  else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} />;
+  else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
   else page = <p>Página no encontrada. <Link to="/">Ir al inicio</Link></p>;
   return <Shell hideFooter={!catalog && !error && path === "/"}>{page}</Shell>;
 }
