@@ -9,6 +9,7 @@ import {
   identityCopyText,
   limitText,
   licenseView,
+  usageNotices,
 } from "./licenseScreen";
 
 export function LicenseSettings() {
@@ -22,6 +23,12 @@ export function LicenseSettings() {
     queryKey: ["local-license", "identity"],
     queryFn: () => api("/local-license/identity"),
   });
+  const usage = useQuery({
+    queryKey: ["local-license", "usage"],
+    queryFn: () => api("/local-license/usage"),
+    refetchInterval: 60000,
+  });
+  const notices = usageNotices(usage.isError ? undefined : usage.data);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ ok: boolean; message: string } | null>(
@@ -87,6 +94,12 @@ export function LicenseSettings() {
           {view.supportNotice && <p>{view.supportNotice}</p>}
         </div>
       )}
+
+      {notices.map((notice) => (
+        <p key={notice} role="alert" className="form-error">
+          {notice}
+        </p>
+      ))}
 
       <h3>Límites de la licencia</h3>
       <ul aria-label="Límites de la licencia">

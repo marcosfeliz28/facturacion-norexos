@@ -147,9 +147,9 @@ function Initialize-FitStoreDatabase {
 DO `$fitstore`$
 BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'fitstore') THEN
-    CREATE ROLE fitstore LOGIN PASSWORD '$password';
+    CREATE ROLE fitstore LOGIN CREATEROLE PASSWORD '$password';
   ELSE
-    ALTER ROLE fitstore WITH LOGIN PASSWORD '$password';
+    ALTER ROLE fitstore WITH LOGIN CREATEROLE PASSWORD '$password';
   END IF;
 END
 `$fitstore`$;

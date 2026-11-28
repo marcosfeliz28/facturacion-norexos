@@ -134,14 +134,14 @@ $lastBackup = ""
 $preservedBackups = ''
 if ($PurgeData) { Assert-UninstallDataBoundary -Data $paths.Data -ProgramDataRoot $env:ProgramData | Out-Null }
 if (Test-Path -LiteralPath $paths.State) { $state = Read-FitStoreJson -Path $paths.State }
-$postgresService = Get-Service -Name $script:PostgresService -ErrorAction SilentlyContinue
+$pgServiceObj = Get-Service -Name $script:PostgresService -ErrorAction SilentlyContinue
 $backupTool = Join-Path $paths.Scripts "Backup-FitStore.ps1"
 $databaseExists = Test-Path -LiteralPath (Join-Path $paths.Database "PG_VERSION") -PathType Leaf
-if ($PurgeData -and $databaseExists -and ($null -eq $postgresService -or -not (Test-Path -LiteralPath $backupTool -PathType Leaf))) {
+if ($PurgeData -and $databaseExists -and ($null -eq $pgServiceObj -or -not (Test-Path -LiteralPath $backupTool -PathType Leaf))) {
   throw "No se puede borrar la base porque falta el servicio PostgreSQL o la herramienta de respaldo. Los datos se conservaron."
 }
 
-if ($postgresService -and (Test-Path -LiteralPath $backupTool -PathType Leaf)) {
+if ($pgServiceObj -and (Test-Path -LiteralPath $backupTool -PathType Leaf)) {
   # Se cierra primero la entrada web y luego la API para que el respaldo final
   # no compita con ventas que todavía estén entrando.
   Stop-FitStoreApplication
