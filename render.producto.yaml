@@ -1,0 +1,101 @@
+# Producto Nexora, infraestructura independiente. NO sincronizar sin revisión
+# de Claude. El preDeployCommand de la API crea el rol RLS de la base nueva
+# (scripts/producto-bootstrap.sql, idempotente, falla si no queda bien) y
+# después migra. No ejecutar el script ni este blueprint contra la tienda.
+services:
+  - type: web
+    name: nexora-saas-web
+    runtime: docker
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    dockerContext: .
+    dockerfilePath: ./deploy/render/Dockerfile.web
+    healthCheckPath: /healthz
+    autoDeployTrigger: off
+    envVars:
+      - key: PORT
+        value: "10000"
+      - key: VITE_PRODUCT_TENANCY
+        value: required
+      - key: API_UPSTREAM
+        fromService:
+          type: pserv
+          name: nexora-saas-api
+          property: hostport
+
+  - type: pserv
+    name: nexora-saas-api
+    runtime: docker
+    region: virginia
+    plan: 1c-2g
+    numInstances: 1
+    dockerContext: .
+    dockerfilePath: ./deploy/render/Dockerfile.api
+    autoDeployTrigger: off
+    preDeployCommand: node deploy/render/producto-predeploy.mjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      - key: ENABLE_SWAGGER
+        value: "false"
+      - key: PRODUCT_TENANCY
+        value: required
+      # Piloto: registro público cerrado (solo "enabled" lo abre).
+      - key: PRODUCT_PUBLIC_REGISTRATION
+        value: disabled
+      - key: RENDER_DATABASE_URL
+        fromDatabase:
+          name: nexora-saas-db
+          property: connectionString
+      - key: WEB_ORIGIN
+        fromService:
+          type: web
+          name: nexora-saas-web
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: JWT_SECRET
+        generateValue: true
+      # Operador de plataforma: sha256 (hex) del token que guarda el operador.
+      # Sin valor, /api/platform/* responde 404.
+      - key: PLATFORM_ADMIN_TOKEN_SHA256
+        sync: false
+      # Botón «Ayuda» de cada empresa (GET /api/support-info). WhatsApp con
+      # código de país, solo números (ej.: 18095551234).
+      - key: SUPPORT_EMAIL
+        value: soporte@nexorapos.net
+      - key: SUPPORT_WHATSAPP
+        sync: false
+      - key: SUPPORT_HOURS
+        sync: false
+      # «Habla con nosotros» en el aviso de negocio suspendido (texto libre:
+      # teléfono, WhatsApp o correo). Sin valor, solo se ofrece pagar en la app.
+      - key: NEXORA_SUPPORT_CONTACT
+        sync: false
+      # Avisos al operador (alta, vencimientos, límite de IA, pagos). Sin
+      # valor, no se envían y nada falla. Correo vía Resend; Telegram con el
+      # bot y el chat del operador. No poner TELEGRAM_CHAT_ID en el producto:
+      # mandaría las facturas de todas las empresas a un solo chat.
+      - key: PLATFORM_OWNER_EMAIL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFY_EMAIL_FROM
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: PLATFORM_TELEGRAM_CHAT_ID
+        sync: false
+
+databases:
+  - name: nexora-saas-db
+    region: virginia
+    plan: 0.5c-1g
+    postgresMajorVersion: "17"
+    databaseName: nexora_saas
+    user: nexora_saas_migrator
+    diskSizeGB: 5
+    storageAutoscalingEnabled: false
+    connectionPool: none
+    ipAllowList: []

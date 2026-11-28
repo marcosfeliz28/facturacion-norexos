@@ -1,0 +1,15 @@
+{
+  "source_commit": "8ef351e6e178922e85f7e73a40713a4e60224618",
+  "base_sha256": "511bac0314d39ece9a64c6640e6bf5fd9b8ae28ad9cc3613c48e4ba03cceca18",
+  "changes": [
+    {
+      "before": "import \"./passwordChange.css\";",
+      "after": "import \"./passwordChange.css\";\nimport \"./fusion-caja-turnos.css\";"
+    },
+    {
+      "before": "<div className=\"cash-page\">",
+      "after": "<div className=\"cash-page fusion-cash-turnos\">"
+    }
+  ],
+  "integration_note": "Base del producto: Management.tsx de source_commit sin la importación CSS y la clase raíz de Caja y Turnos. Se preserva cada byte restante, incluidas las diferencias de producto y la caja ciega. El registro de tienda se conserva aparte."
+}

@@ -1,0 +1,66 @@
+{
+  "source_commit": "8ef351e6e178922e85f7e73a40713a4e60224618",
+  "base_sha256": "4f9a27496c95776a405cc273e2643b892e3f3127295b85df6787ca1d407df0b4",
+  "changes": [
+    {
+      "before": "import { ReportEmblem } from \"./ReportVisuals\";\nimport { reportLabel } from \"./reportPresentationCopy\";\nimport { PremiumWorkspace } from \"./PremiumWorkspace\";\nimport { operacionesText } from \"./operacionesLanguage\";\nimport { OperationsPresentation } from \"./OperationsPresentation\";\nimport { useOperationsText } from \"./operationsLanguage\";\nimport \"./premiumOperations.css\";\n",
+      "after": "import { ReportEmblem } from \"./ReportVisuals\";\nimport { reportLabel } from \"./reportPresentationCopy\";\nimport { PremiumWorkspace } from \"./PremiumWorkspace\";\nimport { customerAnonymizationText, operacionesText } from \"./operacionesLanguage\";\nimport { OperationsPresentation } from \"./OperationsPresentation\";\nimport { useOperationsText } from \"./operationsLanguage\";\nimport \"./premiumOperations.css\";\n"
+    },
+    {
+      "before": "              },\n              { label: ot(\"Monto\"), className: \"operations-money\", render: (e) => formatMoney(e.amount) },\n              {\n                label: \"Comprobante\",\n                render: (e) =>\n                  e.ncf ? (\n                    <span>\n",
+      "after": "              },\n              { label: ot(\"Monto\"), className: \"operations-money\", render: (e) => formatMoney(e.amount) },\n              {\n                label: ot(\"Comprobante\"),\n                render: (e) =>\n                  e.ncf ? (\n                    <span>\n"
+    },
+    {
+      "before": "                      <small>ITBIS: {formatMoney(e.itbis ?? 0)}</small>\n                    </span>\n                  ) : e.receiptUrl ? (\n                    \"Comprobante anterior sin datos fiscales\"\n                  ) : (\n                    \"Sin comprobante\"\n                  ),\n              },\n              {\n                label: \"Acción\",\n                render: (e) => (\n                  <button\n                    className=\"text-link danger-text\"\n",
+      "after": "                      <small>ITBIS: {formatMoney(e.itbis ?? 0)}</small>\n                    </span>\n                  ) : e.receiptUrl ? (\n                    ot(\"Comprobante anterior sin datos fiscales\")\n                  ) : (\n                    ot(\"Sin comprobante\")\n                  ),\n              },\n              {\n                label: ot(\"Acción\"),\n                render: (e) => (\n                  <button\n                    className=\"text-link danger-text\"\n"
+    },
+    {
+      "before": "        </QueryState>\n      </div>\n      {create && (\n        <FormModal\n          title=\"Registrar un gasto\"\n          fields={(values) => {\n            const withDocument = Boolean(\n              values.receiptUrl?.trim() ||\n",
+      "after": "        </QueryState>\n      </div>\n      {create && (\n        <FormModal english={en}\n          title={ot(\"Registrar un gasto\")}\n          fields={(values) => {\n            const withDocument = Boolean(\n              values.receiptUrl?.trim() ||\n"
+    },
+    {
+      "before": "              (values.itbis ?? \"\") !== \"\",\n            );\n            return [\n              { key: \"description\", label: \"Descripción\", required: true },\n              {\n                key: \"categoryId\",\n                label: \"Categoría\",\n                type: \"select\",\n                required: true,\n                options: cats.data?.map((c: any) => ({\n",
+      "after": "              (values.itbis ?? \"\") !== \"\",\n            );\n            return [\n              { key: \"description\", label: ot(\"Descripción\"), required: true },\n              {\n                key: \"categoryId\",\n                label: ot(\"Categoría\"),\n                type: \"select\",\n                required: true,\n                options: cats.data?.map((c: any) => ({\n"
+    },
+    {
+      "before": "                  value: c.id,\n                })),\n              },\n              { ...requiredNumber(\"amount\", \"Monto\"), min: 0.01 },\n              {\n                key: \"date\",\n                label: \"Fecha\",\n                type: \"date\",\n                initial: today(),\n                required: true,\n              },\n              {\n                key: \"method\",\n                label: \"Método\",\n                type: \"select\",\n                initial: \"transfer\",\n                options: paymentOptions,\n                required: true,\n              },\n              { key: \"receiptUrl\", label: \"URL del comprobante (opcional)\" },\n              {\n                key: \"ncf\",\n                label: \"NCF del comprobante\",\n                required: withDocument,\n                help: \"Si registras un comprobante, indica también el ITBIS facturado.\",\n              },\n              {\n                key: \"itbis\",\n                label: \"ITBIS del comprobante\",\n                inputMode: \"decimal\",\n                pattern: \"[0-9]+([.][0-9]{1,2})?\",\n                required: withDocument,\n                help: \"Escribe 0 cuando el comprobante no facture ITBIS.\",\n              },\n              {\n                key: \"recurring\",\n                label: \"Marcar como recurrente mensual\",\n                type: \"checkbox\",\n              },\n            ];\n",
+      "after": "                  value: c.id,\n                })),\n              },\n              { ...requiredNumber(\"amount\", ot(\"Monto\")), min: 0.01 },\n              {\n                key: \"date\",\n                label: ot(\"Fecha\"),\n                type: \"date\",\n                initial: today(),\n                required: true,\n              },\n              {\n                key: \"method\",\n                label: ot(\"Método\"),\n                type: \"select\",\n                initial: \"transfer\",\n                options: paymentOptions.map((option) => ({\n                  ...option,\n                  label: ot(option.label),\n                })),\n                required: true,\n              },\n              { key: \"receiptUrl\", label: ot(\"URL del comprobante (opcional)\") },\n              {\n                key: \"ncf\",\n                label: ot(\"NCF del comprobante\"),\n                required: withDocument,\n                help: ot(\"Si registras un comprobante, indica también el ITBIS facturado.\"),\n              },\n              {\n                key: \"itbis\",\n                label: ot(\"ITBIS del comprobante\"),\n                inputMode: \"decimal\",\n                pattern: \"[0-9]+([.][0-9]{1,2})?\",\n                required: withDocument,\n                help: ot(\"Escribe 0 cuando el comprobante no facture ITBIS.\"),\n              },\n              {\n                key: \"recurring\",\n                label: ot(\"Marcar como recurrente mensual\"),\n                type: \"checkbox\",\n              },\n            ];\n"
+    },
+    {
+      "before": "          onConfirm={async (reason) => {\n            await post(\"/expenses/\" + voiding.id + \"/void\", { reason });\n            await client.invalidateQueries();\n            toast(\"Gasto anulado.\");\n          }}\n        />\n      )}\n",
+      "after": "          onConfirm={async (reason) => {\n            await post(\"/expenses/\" + voiding.id + \"/void\", { reason });\n            await client.invalidateQueries();\n            toast(ot(\"Gasto anulado.\"));\n          }}\n        />\n      )}\n"
+    },
+    {
+      "before": "  return (\n    <div className=\"catalog-screen\">\n      <Heading\n        title=\"Clientes\"\n        caption=\"Consulta contactos, compras y datos de crédito desde un solo directorio.\"\n      >\n        <Button onClick={() => setCreate(true)}>\n          <Plus size={17} />\n",
+      "after": "  return (\n    <div className=\"catalog-screen\">\n      <Heading\n        title={ot(\"Clientes\")}\n        caption={ot(\"Consulta contactos, compras y datos de crédito desde un solo directorio.\")}\n      >\n        <Button onClick={() => setCreate(true)}>\n          <Plus size={17} />\n"
+    },
+    {
+      "before": "      >\n        <div className=\"panel-heading catalog-panel-heading\">\n          <div>\n            <h2 id=\"customers-list-title\">Directorio de clientes</h2>\n            <p>Busca por nombre o teléfono y revisa su historial comercial.</p>\n          </div>\n          <Badge tone=\"violet\">{rows.length} clientes</Badge>\n        </div>\n        <div className=\"table-toolbar catalog-toolbar\">\n          <Filter\n",
+      "after": "      >\n        <div className=\"panel-heading catalog-panel-heading\">\n          <div>\n            <h2 id=\"customers-list-title\">{ot(\"Directorio de clientes\")}</h2>\n            <p>{ot(\"Busca por nombre o teléfono y revisa su historial comercial.\")}</p>\n          </div>\n          <Badge tone=\"violet\">{rows.length} {ot(\"clientes\")}</Badge>\n        </div>\n        <div className=\"table-toolbar catalog-toolbar\">\n          <Filter\n"
+    },
+    {
+      "before": "        />\n      )}\n      {anonymizing && (\n        <ConfirmModal\n          title=\"Anonimizar cliente\"\n          description={`${anonymizing.debt > 0 ? `${anonymizing.name} todavía debe ${formatMoney(anonymizing.debt)} (crédito o contraentrega): no se puede anonimizar hasta que salde la deuda. ` : \"\"}Se eliminarán los datos personales de ${anonymizing.name}: nombre, teléfono, correo, cédula/RNC, notas, fotos de comprobantes y su nombre en motivos, referencias, bitácora y avisos pendientes. Las ventas y sus montos se conservarán. Los avisos que ya llegaron a Telegram y las copias de seguridad se eliminan al vencer su plazo. Esta acción no se puede deshacer.`}\n          confirmLabel=\"Anonimizar\"\n          onClose={() => setAnonymizing(null)}\n          onConfirm={async (reason) => {\n            await post(`/customers/${anonymizing.id}/anonymize`, {\n",
+      "after": "        />\n      )}\n      {anonymizing && (\n        <ConfirmModal english={en}\n          title={ot(\"Anonimizar cliente\")}\n          description={\n            (anonymizing.debt > 0\n              ? `${anonymizing.name}${ot(\" todavía debe \")}${formatMoney(anonymizing.debt)}${ot(\" (crédito o contraentrega): no se puede anonimizar hasta que salde la deuda. \")}`\n              : \"\") + customerAnonymizationText(en, anonymizing.name)\n          }\n          confirmLabel={ot(\"Anonimizar\")}\n          onClose={() => setAnonymizing(null)}\n          onConfirm={async (reason) => {\n            await post(`/customers/${anonymizing.id}/anonymize`, {\n"
+    },
+    {
+      "before": "              requestRef: `APP-${new Date().toISOString()}`,\n            });\n            await client.invalidateQueries({ queryKey: [\"customers\"] });\n            toast(\"Cliente anonimizado.\");\n          }}\n        />\n      )}\n",
+      "after": "              requestRef: `APP-${new Date().toISOString()}`,\n            });\n            await client.invalidateQueries({ queryKey: [\"customers\"] });\n            toast(ot(\"Cliente anonimizado.\"));\n          }}\n        />\n      )}\n"
+    },
+    {
+      "before": "import { formatReportCell, isReportMoneyColumn } from \"./report-format\";",
+      "after": "import {\n  formatReportCell,\n  isReportMoneyColumn,\n  reportDisplayRows,\n} from \"./report-format\";"
+    },
+    {
+      "before": "  const rows = query.data?.rows || [];\n  const total: number = query.data?.total ?? rows.length;",
+      "after": "  const rows = query.data?.rows || [];\n  const displayRows = reportDisplayRows(report, rows);\n  const total: number = query.data?.total ?? rows.length;"
+    },
+    {
+      "before": "Object.keys(rows[0] || {})",
+      "after": "Object.keys(displayRows[0] || {})"
+    },
+    {
+      "before": "                  rows={rows}\n                  columns={columns}",
+      "after": "                  rows={displayRows}\n                  columns={columns}"
+    }
+  ]
+}
