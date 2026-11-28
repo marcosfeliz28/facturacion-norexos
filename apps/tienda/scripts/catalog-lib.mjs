@@ -165,12 +165,23 @@ export const newStats = () => ({
 /** Producto del sistema -> item público v1, o null (y cuenta el motivo). */
 export function toPublicItem(p, stats = newStats(), overrides = new Map(), quitar = new Set()) {
   stats.read++;
-  if (p.active === false) return void stats.excluded.inactive++ ?? null;
-  if (p.isKit) return void stats.excluded.kit++ ?? null;
+  if (p.active === false) {
+    stats.excluded.inactive++;
+    return null;
+  }
+  if (p.isKit) {
+    stats.excluded.kit++;
+    return null;
+  }
   const area = areaOf(p.category?.name);
-  if (!area) return void stats.excluded.sinMapaDeArea++ ?? null;
-  if (isInternalText(p.name) || isInternalText(p.brand))
-    return void stats.excluded.nombreOMarcaInterno++ ?? null;
+  if (!area) {
+    stats.excluded.sinMapaDeArea++;
+    return null;
+  }
+  if (isInternalText(p.name) || isInternalText(p.brand)) {
+    stats.excluded.nombreOMarcaInterno++;
+    return null;
+  }
   const variants = (p.variants ?? [])
     .filter((v) => v.active !== false && Number(String(v.price)) > 0)
     .map((v) => {
@@ -184,7 +195,10 @@ export function toPublicItem(p, stats = newStats(), overrides = new Map(), quita
       };
     })
     .sort((a, b) => a.price - b.price);
-  if (!variants.length) return void stats.excluded.sinVariantesActivas++ ?? null;
+  if (!variants.length) {
+    stats.excluded.sinVariantesActivas++;
+    return null;
+  }
   const rawDesc = cleanText(p.description, 1000);
   const hide = isInternalText(rawDesc);
   if (hide) stats.descriptionsHidden++;
