@@ -25,7 +25,7 @@ Pedido de N1: `pc-nexora-linux` no tomaba trabajos desde el 27-nov 18:33 UTC.
 - **Causa probable:** WSL2 se colgó. La VM no respondía (`Wsl/Service/WSAETIMEDOUT`) aunque `wsl -l` la mostraba «Running». El último registro del runner es del 27-nov 15:44 UTC: «Retrieving an AAD auth token took … 137 s». Antes, el journal registró «Under memory pressure». WSL tenía solo 4 GB, la PC tiene 31 GB y `verify` corre a la vez que Windows. No hubo suspensión de Windows: no aparecen eventos Kernel-Power; suspensión e hibernación ya estaban en «nunca».
 - **28-nov 12:28 UTC:** `wsl --shutdown` y arranque de nuevo con la tarea `Nexora CI - mantener WSL`. El servicio quedó `active`, «Connected to GitHub» y «Listening for Jobs», y a las 12:29 tomó `render-images`, luego `verify-product` y `verify`.
 - **Para que no se repita:**
-  - `.wslconfig`: `memory=8GB`, `swap=8GB`, `vmIdleTimeout=-1` (la VM no se apaga por inactividad). Se aplica en el próximo reinicio de WSL; Claude PC lo reinicia cuando el runner esté libre, sin cortar trabajos.
+  - `.wslconfig`: `memory=8GB`, `swap=8GB`, `vmIdleTimeout=-1` (la VM no se apaga por inactividad). **Aplicado el 28-nov a las 13:49 UTC:** `free -m` muestra 7944 MB de memoria y 8192 MB de swap. El servicio volvió `active` y tomó `render-images` enseguida. Como siempre había trabajos en cola, el reinicio cortó `verify` de #3537 (`producto-integracion`, 8a0d957); relancé sus trabajos fallidos a las 13:52 UTC.
   - Energía con corriente: suspensión 0, hibernación 0, tapa «no hacer nada».
   - La distro sigue viva con la tarea al iniciar sesión (`sleep infinity`).
 - **Carga:** mientras corre `verify`, Claude PC no lanza nada pesado: ni tareas del modelo local (Ollama queda sin consultas), ni compilaciones, ni Docker.
@@ -35,6 +35,22 @@ Pedido de N1: `pc-nexora-linux` no tomaba trabajos desde el 27-nov 18:33 UTC.
   - Si todo está sano, no hace nada.
   - Los incidentes quedan en `vigilante-wsl.log` en la misma carpeta.
   - Probado con WSL sano: no hizo nada y el contador de fallos quedó en 0. Las ramas de reinicio no se probaron, para no cortar trabajos.
+
+### Corridas en el runner Linux, 28-nov (desde el registro del runner)
+
+| Hora UTC | Trabajo | Rama | Resultado |
+|---|---|---|---|
+| 12:39 | verify, verify-product | `claude/tienda-macgen-v3`, `claude/producto-integracion` | Fallido por código (abajo) |
+| 12:40–13:15 | verify | — | **Verde** (34 min) |
+| 13:15 | render-images | — | Verde |
+| 13:17 / 13:20 | verify | `producto-integracion` / `tienda-macgen-v3` | Fallido por código |
+| 13:20, 13:23 | render-images | — | Verde |
+| 13:38–13:43 | verify-product | — | Verde |
+| 13:43 | verify | `producto-integracion` #3537 | Cortado por el reinicio de WSL; relanzado |
+
+Fallas por código, no por el runner:
+- `tienda-macgen-v3` (#3507, e0c1128): ESLint marca «'process' / 'console' / 'fetch' / 'Buffer' / 'AbortSignal' / 'setTimeout' is not defined» en `apps/tienda/scripts/build-catalog-snapshot.mjs`; falta declarar los globales de Node para ese script.
+- `producto-integracion`: N1 ya subió arreglos de lint. En #3537 el `windows-installer` también falló con «Process completed with exit code 1», independiente del reinicio.
 
 ## Estado anterior (histórico)
 
