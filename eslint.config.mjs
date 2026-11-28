@@ -43,6 +43,7 @@ export default tseslint.config(
   {
     files: [
       "scripts/*.mjs",
+      "apps/tienda/scripts/*.mjs",
       "scripts/cola-local/*.mjs",
       "scripts/ollama-local/*.mjs",
       "deploy/render/**/*.mjs",
