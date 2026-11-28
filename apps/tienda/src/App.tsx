@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchCatalog } from "./api";
 import { selectionCount, useCarts } from "./cart";
 import { Link, usePath } from "./router";
@@ -7,12 +7,23 @@ import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage, SearchPage } f
 
 function useCatalog() {
   const [state, set] = useState<{ catalog?: Catalog; error?: string }>({});
+  const [attempt, setAttempt] = useState(0);
+  const retrying = useRef(false);
   useEffect(() => {
     let live = true;
-    fetchCatalog().then((catalog) => live && set({ catalog }), (e: Error) => live && set({ error: e.message }));
+    fetchCatalog().then(
+      (catalog) => { if (live) { retrying.current = false; set({ catalog }); } },
+      () => { if (live) { retrying.current = false; set({ error: "No se pudo cargar el catálogo." }); } },
+    );
     return () => { live = false; };
-  }, []);
-  return state;
+  }, [attempt]);
+  const retry = () => {
+    if (!state.error || retrying.current) return;
+    retrying.current = true;
+    set({});
+    setAttempt((current) => current + 1);
+  };
+  return { ...state, retry, hasRetried: attempt > 0 };
 }
 
 const themes = [
@@ -112,13 +123,38 @@ function HomeLoading() {
   </div>;
 }
 
+function CatalogLoading() {
+  return <section className="catalog-loading" role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">Cargando catálogo</span>
+    <div className="catalog-loading-heading" aria-hidden="true"><div /><div /></div>
+    <div className="catalog-loading-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, i) =>
+      <div className="catalog-loading-card" key={i}><div /><span /><span /></div>
+    )}</div>
+  </section>;
+}
+
+function CatalogError({ onRetry, focusRetry }: { onRetry: () => void; focusRetry: boolean }) {
+  const retryButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (focusRetry) retryButton.current?.focus(); }, [focusRetry]);
+  return <section className="catalog-error" role="alert">
+    <div className="catalog-error-panel">
+      <p className="catalog-error-kicker">MACGEN · Catálogo</p>
+      <h1>No pudimos mostrar los productos</h1>
+      <p>El catálogo no terminó de cargar. Reintentar no borra los productos que ya seleccionaste.</p>
+      <button ref={retryButton} type="button" className="catalog-error-retry" onClick={onRetry}>Intentar de nuevo</button>
+      <p className="catalog-error-note">Puedes volver a intentarlo. Las áreas se mostrarán cuando cargue el catálogo.</p>
+    </div>
+    <div className="catalog-error-visual" aria-hidden="true"><div className="catalog-error-disc"><span>MACGEN</span></div></div>
+  </section>;
+}
+
 export function App() {
   const path = usePath();
-  const { catalog, error } = useCatalog();
+  const { catalog, error, retry, hasRetried } = useCatalog();
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
-  if (error) page = <p role="alert">No se pudo cargar el catálogo. Intenta de nuevo más tarde.</p>;
-  else if (!catalog) page = path === "/" ? <HomeLoading /> : <p aria-busy="true">Cargando…</p>;
+  if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
+  else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
   else if (seg[0] === "buscar") page = <SearchPage catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
   else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage catalog={catalog} area={seg[0] as Area} />;
@@ -126,5 +162,5 @@ export function App() {
   else if (seg[0] === "carrito") page = <CartPage />;
   else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} />;
   else page = <p>Página no encontrada. <Link to="/">Ir al inicio</Link></p>;
-  return <Shell hideFooter={!catalog && !error && path === "/"}>{page}</Shell>;
+  return <Shell hideFooter={!catalog && path === "/"}>{page}</Shell>;
 }
