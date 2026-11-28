@@ -1,0 +1,47 @@
+name: release-license-guard
+# Paso 5 de DISENO_SERVIDOR_LICENCIAS.md §3.3. Guardia de la clave de licencia de
+# la edicion local. NO corre en cada empuje (la fila de CI de la PC es limitada):
+# solo con etiqueta de release (v*, local-v*) o a mano (workflow_dispatch).
+# Esta en su propio archivo para no tocar los disparadores ni los jobs de ci.yml
+# (anadir workflow_dispatch/tags alli haria correr tambien verify, verify-product,
+# render-images y windows-installer). No consulta la variable CI.
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*", "local-v*"]
+permissions:
+  contents: read
+concurrency:
+  group: release-license-guard-${{ github.ref }}
+  cancel-in-progress: false
+env:
+  TZ: UTC
+
+jobs:
+  release-license-guard:
+    # Runner propio igual que windows-installer (variable de repositorio RUNNER_WINDOWS).
+    runs-on: ${{ vars.RUNNER_WINDOWS && fromJSON(vars.RUNNER_WINDOWS) || 'windows-latest' }}
+    timeout-minutes: 60
+    # Entorno protegido: aqui vive la CLAVE PUBLICA de produccion (no es secreta,
+    # pero asi solo una rama/etiqueta autorizada puede construir con ella).
+    environment: release
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Pruebas del guardia (incluye el caso negativo de la clave de pruebas)
+        run: node --test instalador/tests/license-key-guard.test.mjs
+      - name: Construir la edicion local (solo preparar el contenido)
+        shell: pwsh
+        env:
+          NEXORA_LICENSE_PUBLIC_KEY: ${{ secrets.NEXORA_LICENSE_PUBLIC_KEY }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File instalador/build.ps1 -ProductoLocal -SoloPreparar -SinInstalarNSIS
+          if ($LASTEXITCODE -ne 0) { throw "La construccion de la edicion local fallo ($LASTEXITCODE)." }
+      - name: Verificar las claves embebidas en la salida
+        run: node instalador/tools/verify-license-artifact.mjs instalador/build/payload

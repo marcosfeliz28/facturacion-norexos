@@ -81,6 +81,7 @@ export function runValidation({ spawn = spawnSync, env = process.env } = {}) {
     [process.execPath, ["--test", "instalador/tests/product-local-profile.test.mjs"]],
     [process.execPath, ["--test", "instalador/tests/web-server.test.mjs"]],
     [process.execPath, ["--test", "instalador/tests/deploy-lock.test.mjs"]],
+    [process.execPath, ["--test", "instalador/tests/license-key-guard.test.mjs"]],
     [process.execPath, ["--test", "instalador/tests/recovery-error-contract.test.mjs"]],
     [process.execPath, ["--test", "instalador/tests/recovery-documentation.test.mjs"]],
     [

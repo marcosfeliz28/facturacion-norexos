@@ -1,0 +1,10 @@
+{
+  "_comentario": "Lista blanca de huellas (SHA-256 del SPKI DER de la clave publica Ed25519, hex minuscula). Estados: active, retired (gracia 90 dias), compromised, test. La huella test NUNCA puede ir en un release. Procedimiento: docs/producto/ROTACION_CLAVES_LICENCIA.md. Aun no hay clave de produccion registrada: hasta agregarla, todo build -ProductoLocal falla (cierra por defecto).",
+  "keys": [
+    {
+      "kid": "ci-test",
+      "fingerprint": "991d29f175e807822adaa3ebcc230071f5991722a547883a4a189f2e90b6e4ff",
+      "status": "test"
+    }
+  ]
+}

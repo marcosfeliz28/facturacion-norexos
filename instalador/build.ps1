@@ -220,7 +220,7 @@ if ($ProductoLocal) {
   $licenseKeyPath = Join-Path $payload "runtime\license-public-key.pem"
   [IO.File]::WriteAllText($licenseKeyPath, $publicKey, [Text.UTF8Encoding]::new($false))
   Invoke-Checked -File "node" -Arguments @("-e", "const {createPublicKey}=require('node:crypto');const {readFileSync}=require('node:fs');if(createPublicKey(readFileSync(process.argv[1])).asymmetricKeyType!=='ed25519')process.exit(1)", $licenseKeyPath) -Message "La clave pública local no es Ed25519 válida"
-  Invoke-Checked -File "node" -Arguments @((Join-Path $installerRoot "tools\license-key-guard.mjs"), $licenseKeyPath) -Message "La clave pública es la de pruebas del CI; no se puede usar en un instalador final"
+  Invoke-Checked -File "node" -Arguments @((Join-Path $installerRoot "tools\license-key-guard.mjs"), $licenseKeyPath) -Message "La clave pública no está en la lista blanca de instalador/tools/license-trusted-keys.json (o es la de pruebas); no se puede usar en un instalador final"
 }
 
 $apiPayload = Join-Path $payload "app\api"
@@ -365,6 +365,11 @@ if ($ProductoLocal) {
     [System.Management.Automation.Language.Parser]::ParseFile($scriptFile.FullName, [ref]$tokens, [ref]$parseErrors) | Out-Null
     if ($parseErrors.Count) { throw "El perfil local generó PowerShell inválido en $($scriptFile.Name): $($parseErrors[0].Message)" }
   }
+}
+
+if ($ProductoLocal) {
+  # Paso 5 (DISENO_SERVIDOR_LICENCIAS §3.3): se revisa la salida ya armada, sin mirar CI.
+  Invoke-Checked -File "node" -Arguments @((Join-Path $installerRoot "tools\verify-license-artifact.mjs"), $payload) -Message "El contenido del instalador embebe una clave pública que no es de producción"
 }
 
 $manifestLines = Get-ChildItem -LiteralPath $payload -Recurse -File |
