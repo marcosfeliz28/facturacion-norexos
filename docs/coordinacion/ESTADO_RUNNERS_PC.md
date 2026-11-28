@@ -52,6 +52,29 @@ Fallas por código, no por el runner:
 - `tienda-macgen-v3` (#3507, e0c1128): ESLint marca «'process' / 'console' / 'fetch' / 'Buffer' / 'AbortSignal' / 'setTimeout' is not defined» en `apps/tienda/scripts/build-catalog-snapshot.mjs`; falta declarar los globales de Node para ese script.
 - `producto-integracion`: N1 ya subió arreglos de lint. En #3537 el `windows-installer` también falló con «Process completed with exit code 1», independiente del reinicio.
 
+## Órdenes de N1 del 28-nov (pruebas en la PC mientras Actions siga bloqueado)
+
+1. **Corrida de `claude/producto-integracion`:**
+   - #3537 (8a0d957) quedó cancelada a las 13:53 UTC porque N1 subió `57f82ed`.
+   - La nueva es #3538: `render-images` en verde (57 s); `verify`, `verify-product` y `windows-installer` siguen en cola. Se anota al terminar.
+2. **`tests/drive-backup.test.ts` en esta PC: 24/24 en verde (72 s)**, commit 57f82ed.
+   - Entorno: Windows, PostgreSQL 18 desechable en el puerto 5441, `pg_dump` 18.6.
+   - Preparación: `pnpm install`, `db:generate`, `db:migrate`, `db:seed` y compilación de la API. Se usaron los valores públicos de prueba del CI; no se creó ni leyó `.env`.
+   - Comando: `vitest run --config vitest.integration.config.ts tests/drive-backup.test.ts` con `NEXORA_TEST_SKIP_API_CHECK=1`. La suite arranca su propia API; sin esa variable, el setup global exige una API en 3001.
+   - Incluye la ruta feliz: cifra, sube por partes con un corte, verifica y restaura en una base nueva con `pg_dump`/`pg_restore` 18.
+3. **Windows limpio (PC-22):** preparado en Windows Sandbox (`C:\Users\marco\nexora-ci\sandbox\`). Hallazgos previos (lectura del código en 57f82ed):
+   - El instalador del job `windows-installer` es el de la **tienda** y **no usa licencia** (`PRODUCT_LOCAL_LICENSE` solo lo escribe el perfil local, `instalador/tools/product-local-profile.mjs:36`).
+   - **No existe** la prueba de 7 días con aviso desde el día 5 en el producto local. `TRIAL_DAYS = 7` es la prueba del SaaS (`apps/api/src/registration.ts:99`). El producto local sin licencia queda en solo lectura: `{"mode":"read-only","reason":"missing"}` y HTTP 423 al escribir (`apps/api/src/local-license.ts:299`, `:568-577`).
+   - «Pegar licencia de prueba» **no se puede probar hoy**:
+     - `build.ps1 -ProductoLocal` exige `NEXORA_LICENSE_PUBLIC_KEY`, y `license-key-guard.mjs` rechaza la clave de prueba.
+     - `license-trusted-keys.json` no trae ninguna clave real.
+     - No hay licencia firmada de prueba en el repo.
+     - **Decide N1:** registrar una clave de prueba en una rama de prueba, o dar la clave pública real.
+   - En esta PC **no existe** el servicio FitStoreAPI. Sí existe `NexoraLocalPostgreSQL` (perfil local), de una prueba anterior; no se toca.
+   - Pendiente: correr la Sandbox con el instalador de #3538 cuando termine su `windows-installer`.
+4. **Lighthouse de `tienda-macgen-v3`:** espera la corrida de `49186843` («fix(lint): globales de Node…»). Se medirá con Lighthouse 12 contra `vite preview`.
+5. **Vigilante y `.wslconfig`:** hechos (ver arriba). No se instala un segundo runner Linux.
+
 ## Estado anterior (histórico)
 
 | Cosa | Estado |
