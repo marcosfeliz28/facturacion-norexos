@@ -2347,3 +2347,7 @@ Límite: no se escribió en ningún chat en este ciclo.
 ## Ciclo nube (26-nov) — sin órdenes nuevas; LISTA NO escrita; CI rojo en 3 s en TODAS las ramas recientes (posible fallo de infraestructura/cuota de Actions)
 - RESPUESTA y OBSIDIAN_LUMINA_PROGRESO sin cambios desde b16a6d18 (nexora-cloud ahora en f1f70828). El repo se llama ahora facturacion-norexos (la ruta awesome-outbid redirige y el proxy bloquea la API pública; consulté con el MCP de GitHub). Los runs más recientes (verify, windows-installer y render-images) fallan en 2-3 s, incluso en nexora-cloud: no hay veredicto de CI fiable para pc23, a1, b01 ni lumina.
 - Último hash visto de nexora-cloud: f1f70828. No desplegar.
+
+## Ciclo nube (28-nov) — sin órdenes nuevas; LISTA NO escrita; CI ya con veredicto fiable
+- RESPUESTA y OBSIDIAN_LUMINA_PROGRESO sin cambios desde b16a6d18 (nexora-cloud ahora en 593a6682). Consulté CI con el MCP de GitHub: los runs de FitStore checks están funcionando de nuevo (no era un fallo permanente de Actions).
+- CI: pc23 c1fe8c0c, a1 498df5ee, b01 0500b03a y lumina 287db57e en verde (conclusion success). Ninguna rama nueva LISTA. Último hash visto de nexora-cloud: 593a6682. No desplegar.
