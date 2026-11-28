@@ -43,6 +43,9 @@ export default tseslint.config(
   {
     files: [
       "scripts/*.mjs",
+      "scripts/lib/*.mjs",
+      "instalador/tools/*.mjs",
+      "instalador/tests/*.mjs",
       "scripts/cola-local/*.mjs",
       "scripts/ollama-local/*.mjs",
       "deploy/render/**/*.mjs",
@@ -59,6 +62,7 @@ export default tseslint.config(
         fetch: "readonly",
         AbortSignal: "readonly",
         setTimeout: "readonly",
+        performance: "readonly",
       },
     },
   },

@@ -1362,7 +1362,7 @@ describe("CI · cadena de suministro y despliegue protegido", () => {
     const job = ci.slice(ci.indexOf("  windows-installer:"));
     expect(job).toContain("instalador/build.ps1 -SinInstalarNSIS");
     expect(job).toContain(
-      "github.event_name == 'push' && (github.ref == 'refs/heads/nexora-cloud' || startsWith(github.ref, 'refs/heads/claude-pc/') || startsWith(github.ref, 'refs/heads/chatgpt-'))",
+      "github.event_name == 'push' && (github.ref == 'refs/heads/nexora-cloud' || github.ref == 'refs/heads/producto-nexora' || startsWith(github.ref, 'refs/heads/claude-pc/') || startsWith(github.ref, 'refs/heads/chatgpt-'))",
     );
     expect(job).toContain("retention-days: 7");
     expect(job).toContain(".exe.sha256.txt");

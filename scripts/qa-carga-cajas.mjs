@@ -28,7 +28,6 @@ if (!ADMIN.password) throw new Error("Falta SEED_DEMO_PASSWORD");
 // Cajeras: la clave del rol cajero son 6 números (política del rol seller).
 const tempCaja = (i) => `4${String(i).padStart(3, "0")}57`;
 const nuevaCaja = (i) => `8${String(i).padStart(3, "0")}29`;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const lat = [];
 const errores = [];
 
