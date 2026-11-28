@@ -468,3 +468,74 @@ main:has(.home-loading) { min-height: 100vh; }
 }
 @media (min-width: 768px) { .detail-photo-stage { min-height: 510px; } }
 @media (max-width: 359px) { .detail-photo-top { font-size: .62rem; } }
+
+/* Disponibilidad V1.2: estado textual y control por variante, sin filtrar la foto. */
+.card .availability-badge,
+.product-detail .availability-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 4px 0;
+  padding: 5px 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: .82rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.card .availability-badge--low,
+.product-detail .availability-badge--low { color: #794800; background: #fff4df; }
+.card .availability-badge--sold,
+.product-detail .availability-badge--sold { color: #424b5a; background: #eef0f3; }
+.product-detail .availability-badge--disponible { color: #17603b; background: #eaf7ef; }
+.card .availability-badge [aria-hidden],
+.product-detail .availability-badge [aria-hidden] {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-weight: 800;
+}
+.card .availability-action,
+.product-detail .availability-action {
+  min-height: 44px;
+  justify-content: center;
+  border-color: var(--color-buy);
+  background: var(--color-buy);
+  color: #fff;
+  font-weight: 700;
+  box-shadow: 0 5px 12px #11182722;
+}
+.card .availability-action:disabled,
+.product-detail .availability-action:disabled {
+  border-color: #b7bec8;
+  background: #eef0f3;
+  color: #424b5a;
+  box-shadow: none;
+}
+.product-detail .variant-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  margin: 7px 0;
+  box-shadow: 0 4px 10px #1118270d;
+  cursor: pointer;
+}
+.product-detail .variant-option:has(input:checked) {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 2px var(--accent-soft), 0 5px 12px #1118271a;
+}
+.product-detail .variant-option:has(input:focus-visible) {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+.product-detail .variant-option input { width: 20px; height: 20px; margin: 0; flex: 0 0 20px; }
