@@ -339,6 +339,7 @@ export default defineConfig({
       "tests/auditoria-lote-a.test.ts",
       "tests/respaldo-externo.test.ts",
       "tests/hallazgos-qa-22nov.test.ts",
+      "tests/qa-candado-base.test.ts",
     ],
   },
 });

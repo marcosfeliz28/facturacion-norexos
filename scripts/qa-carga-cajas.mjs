@@ -1,8 +1,10 @@
 // QA 22-nov (Q7): carga de N cajas vendiendo a la vez durante D segundos, contra
 // una API LOCAL y una base de PRUEBA desechable. Se niega a correr si la URL no
-// es 127.0.0.1/localhost o si la base no se llama fitstore (no toca producción).
+// es 127.0.0.1/localhost, o si la base de DATABASE_URL no es local (localhost,
+// 127.0.0.1, ::1) Y llamada fitstore (candado en scripts/lib/candado-base.mjs) (no toca producción).
 // Uso: node scripts/qa-carga-cajas.mjs [cajas=50] [segundos=300]
 import { randomUUID } from "node:crypto";
+import { enmascararUrl, validarUrlBase } from "./lib/candado-base.mjs";
 
 const CAJAS = Number(process.argv[2] ?? 50);
 const SEGUNDOS = Number(process.argv[3] ?? 300);
@@ -13,8 +15,14 @@ const SELLER_ROLE = "6a593abb-eb6e-463f-8304-ebddb1717112"; // rol «seller» de
 
 if (!/^https?:\/\/(127\.0\.0\.1|localhost)[:/]/.test(API))
   throw new Error("Solo contra API local: " + API);
-if (!/\/fitstore(\?|$)/.test(DB_URL))
-  throw new Error("La base debe ser la de prueba (fitstore): " + DB_URL.replace(/:[^:@]*@/, ":***@"));
+{
+  // Candado: host local Y base «fitstore». Si no, sale sin conectar a nada.
+  const candado = validarUrlBase(DB_URL);
+  if (!candado.ok) {
+    console.error(`ABORTADO (candado de base): ${candado.motivo}. URL: ${enmascararUrl(DB_URL) || "(vacía)"}`);
+    process.exit(2);
+  }
+}
 if (!ADMIN.password) throw new Error("Falta SEED_DEMO_PASSWORD");
 
 // Cajeras: la clave del rol cajero son 6 números (política del rol seller).
