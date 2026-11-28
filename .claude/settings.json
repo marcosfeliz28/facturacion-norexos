@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__Claude_Code_Remote__send_later",
+      "Bash(git *)",
+      "Bash(npx *)",
+      "Bash(node *)",
+      "Bash(npm *)",
+      "Bash(python3 *)",
+      "Bash(ls *)",
+      "Bash(cd *)"
+    ]
+  }
+}
