@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { add, clearGroup, groupCount, groupTotal, setCarts, setQty, useCarts } from "./cart";
+import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION } from "./cart";
 import { formatRD } from "./format";
 import { FEATURES } from "./config";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
@@ -173,11 +173,29 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
 export function CartPage() {
   const carts = useCarts();
   const any = AREAS.some((a) => carts[a].length);
+  const distinct = selectionCount(carts);
   useHead("Carrito | Tienda", "Tus carritos por área.");
   return (
     <>
       <h1>Carrito</h1>
-      {!any && <p>Tu carrito está vacío.</p>}
+      {!any && <div className="cart-empty-layout">
+        <section className="cart-empty-panel" aria-labelledby="cart-empty-title">
+          <div className="cart-empty-kicker"><span>PLATAFORMA VACÍA</span><strong>{distinct} / {MAX_SELECTION}</strong></div>
+          <div className="cart-empty-art" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>
+          <h2 id="cart-empty-title">Tu selección empieza aquí.</h2>
+          <p>Aún no has añadido productos. Explora una de las tres áreas y elige lo que te interese.</p>
+          <Link to="/" className="cart-empty-explore">Explorar productos <span aria-hidden="true">→</span></Link>
+        </section>
+        <aside className="cart-empty-summary" aria-label="Resumen de selección vacía">
+          <p className="cart-empty-overline">SELECCIÓN ACTUAL</p>
+          <h2>Todo en orden.</h2>
+          <p>Aún no has añadido productos.</p>
+          <div className="cart-empty-meter"><span>Productos distintos</span><strong>{distinct} / {MAX_SELECTION}</strong><div aria-hidden="true" /></div>
+          <ul>{AREAS.map((a) => <li key={a}><span>{AREA_LABEL[a]}</span><strong>{new Set(carts[a].map((line) => line.productId)).size}</strong></li>)}</ul>
+          <button type="button" className="cart-empty-checkout" disabled>Ir a Caja</button>
+          <p>Selecciona al menos un producto para continuar. Entrar a Caja no borra tu selección.</p>
+        </aside>
+      </div>}
       {AREAS.filter((a) => carts[a].length).map((a) => (
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group">
           <h2 id={`h-${a}`}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
