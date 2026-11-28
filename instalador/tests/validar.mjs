@@ -312,7 +312,7 @@ assert.match(createAdmin, /authVersion: \{ increment: 1 \}/);
 assert.match(createAdmin, /compare\(input\.password, verified\.passwordHash\)/);
 assert.match(createAdmin, /compare\(input\.pin, verified\.pinHash\)/);
 assert.match(createAdmin, /input\.mode === "repair"/);
-assert.match(createAdmin, /tx\.user\.count\(\)/);
+assert.match(createAdmin, /tx\.user\.count\(\{ where: \{ tenantId: TENANT_ID \} \}\)/);
 assert.match(createAdmin, /system:recovery/);
 
 const repairLogin = await readFile(
