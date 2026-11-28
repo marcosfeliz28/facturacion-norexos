@@ -4,6 +4,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { CI_LICENSE_KEY, CI_LICENSE_FINGERPRINT, fingerprintOf, parseTrustedList, checkKeys, rejectsTestKey } from "../tools/license-key-guard.mjs";
 import { verifyArtifact } from "../tools/verify-license-artifact.mjs";
@@ -118,7 +119,7 @@ test("CLI: sale con 1 sin CI y con CI=true ante la clave de pruebas; 0 con produ
   const keys = join(dir, "keys.json");
   writeFileSync(keys, list(entry(prod, "active"), entry(TEST_PEM, "test")));
   payload(dir, TEST_PEM);
-  const tool = new URL("../tools/verify-license-artifact.mjs", import.meta.url).pathname;
+  const tool = fileURLToPath(new URL("../tools/verify-license-artifact.mjs", import.meta.url));
   for (const CI of ["true", ""]) {
     const env = { ...process.env, CI }; if (!CI) delete env.CI;
     assert.equal(spawnSync(process.execPath, [tool, dir, "--keys", keys], { env }).status, 1);
