@@ -46,6 +46,8 @@ export const GLOBALES = [
   "TenantObjectDeletion",
   "NcfSequence",
   // Licencias del instalado (plataforma, tenantId centinela): no son de una sucursal.
+  "LicenseTrialRegistry",
+  "LocalTrialStart",
   "LicenseSigningKey",
   "LicenseCustomer",
   "LicenseInstallation",

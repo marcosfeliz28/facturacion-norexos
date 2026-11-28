@@ -105,6 +105,27 @@ export function licenseView(raw: unknown): LicenseView {
   const writable = raw.mode === "write";
   const dateText = date ?? "fecha sin dato";
 
+  // Prueba de 7 días (instalación nueva sin licencia): se vende y, desde el día 5, avisa cuántos días quedan.
+  if (writable && reason === "trial") {
+    const trial = isRecord(raw.trial) ? raw.trial : {};
+    const left = wholeNumber(trial.daysLeft, 0, 7) ?? 0;
+    const days = `${left} ${left === 1 ? "día" : "días"}`;
+    const warn = trial.warn === true;
+    return {
+      tone: warn ? "warning" : "ok",
+      title: warn ? `Prueba gratis: quedan ${days}` : "Prueba gratis de 7 días",
+      message: warn
+        ? `Puedes vender normalmente, pero la prueba termina en ${days}. Pide tu licencia a Norexos y pégala aquí para seguir vendiendo sin interrupción.`
+        : "Puedes vender normalmente durante 7 días. Después necesitarás tu licencia.",
+      canSell: true,
+      supportLine: null,
+      supportNotice: warn
+        ? "Envía a Norexos los códigos de abajo para recibir tu licencia."
+        : null,
+      limits,
+    };
+  }
+
   if (writable && reason !== "revoked") {
     const common = { canSell: true, limits };
     if (support === "expired")
@@ -159,6 +180,12 @@ export function licenseView(raw: unknown): LicenseView {
       return blocked(
         "Sin licencia activada",
         "Este equipo todavía no tiene licencia. Envía a Norexos los códigos de abajo y pega aquí la licencia que te entreguen. Mientras tanto solo puedes consultar.",
+      );
+    case "trial-expired":
+      return blocked(
+        "La prueba gratis terminó",
+        "Pasaron los 7 días de prueba. Solo puedes consultar la información. Envía a Norexos los códigos de abajo y pega aquí la licencia que te entreguen para volver a vender.",
+        "warning",
       );
     case "revoked":
       return blocked(

@@ -63,6 +63,10 @@ it("cifra sólo una empresa y la restaura completa en otra base desechable, sin 
     await source.variant.create({ data: { tenantId: alpha, productId: product.id, sku: "VAR-A", barcode: "CODE-A", costAvg: "0.01", price: "99999999.99", stock: "1.125" } });
     const event = await source.realtimeEvent.create({ data: { tenantId: alpha, branchId: "main", type: "stock", data: { name: "antes" } } });
     await source.settings.create({ data: { tenantId: alpha, id: "main", data: { nested: ["á", { phone: "809" }] } } });
+    await source.localTrialStart.createMany({ data: [
+      { tenantId: alpha, installationId: "inst-alpha", startedAt: new Date("2026-12-01T00:00:00Z") },
+      { tenantId: beta, installationId: "inst-beta", startedAt: new Date("2026-12-02T00:00:00Z") },
+    ] });
     const invoiceKey = "invoice/20000000-0000-4000-8000-000000000011";
     const billingKey = "billing/20000000-0000-4000-8000-000000000012";
     const invoiceBytes = Buffer.from("factura del proveedor original");
@@ -83,6 +87,7 @@ it("cifra sólo una empresa y la restaura completa en otra base desechable, sin 
     expect(counts.Variant).toBe(1);
     expect(counts.InvoiceAttachment).toBe(1);
     expect(counts.BillingRequest).toBe(1);
+    expect(counts.LocalTrialStart).toBe(1);
     await tenantObjectStore().delete(alpha, invoiceKey);
     await expect(createTenantBackup({ prisma: source, tenantId: alpha, target: join(directory, "missing-object.nxtb"), passphrase }))
       .rejects.toThrow();
@@ -122,6 +127,7 @@ it("cifra sólo una empresa y la restaura completa en otra base desechable, sin 
     const restored = await restoreTenantBackup({ prisma: target, source: path, passphrase, disposableConfirmation: "RESTORE_TO_DISPOSABLE_TEST_DATABASE" });
     expect(restored.counts).toEqual(counts);
     expect((await target.tenant.findMany()).map((row: any) => row.id)).toEqual([alpha]);
+    expect((await target.localTrialStart.findMany()).map((row: any) => row.installationId)).toEqual(["inst-alpha"]);
     expect((await target.variant.findFirst({ where: { tenantId: alpha } })).price.toString()).toBe("99999999.99");
     expect((await target.variant.findFirst({ where: { tenantId: alpha } })).stock.toString()).toBe("1.125");
     expect((await target.settings.findFirst({ where: { tenantId: alpha } })).data).toEqual({ nested: ["á", { phone: "809" }] });

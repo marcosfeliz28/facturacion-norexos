@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fitstore/ui";
 import { SUPPORT_TOKEN_KEY } from "./api";
+import { PlatformLicenses, type PlatformCall } from "./PlatformLicenses";
 import {
   isRealDate,
   isValidPlatformToken,
@@ -1700,6 +1701,12 @@ export function PlatformPanel() {
             onOpen={(slug) => setView({ name: "detail", slug })}
             onCreate={() => setView({ name: "create" })}
             onAuthError={onAuthError}
+          />
+        )}
+        {token && view.name === "list" && (
+          <PlatformLicenses
+            call={(<T,>(path: string, body?: object) =>
+              platformFetch<T>(token, path, body).catch(onAuthError)) as PlatformCall}
           />
         )}
         {token && (

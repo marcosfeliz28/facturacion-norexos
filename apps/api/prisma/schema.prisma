@@ -1912,3 +1912,24 @@ model IssuedLicense {
   @@unique([installationRef, issuedAt])
   @@index([supportUntil])
 }
+
+// Licencias, pasos 2 a 4 (202611280002_licencias_pasos2_a_4): plazo de prueba de 7 días.
+// Registro CENTRAL por equipo; "tenantId" es el centinela de plataforma (CHECK en la base).
+model LicenseTrialRegistry {
+  id             String   @id @db.Uuid
+  tenantId       String   @db.Uuid
+  deviceHash     String   @unique
+  installationId String
+  firstSeenAt    DateTime
+  lastSeenAt     DateTime
+  contacts       Int      @default(1)
+}
+
+// Copia en la base del inicio de la prueba de la instalación local (la otra copia es un archivo
+// fuera de la base). El rol de empresa sólo la lee.
+model LocalTrialStart {
+  tenantId       String   @id @db.Uuid
+  installationId String
+  startedAt      DateTime
+  createdAt      DateTime @default(now())
+}

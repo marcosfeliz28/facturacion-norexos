@@ -87,6 +87,8 @@ it("exporta todas las tablas de su empresa, nunca secretos ni datos ajenos, incl
       await sql.query(`INSERT INTO "Settings" (id,"tenantId",data,"updatedAt") VALUES ('main',$1,$2,now())`, [id, JSON.stringify({ shop: `Shop ${tag}`, apiKey: "secret-api-key", nested: { refreshToken: "secret-refresh-token" } })]);
     }
     await sql.query(`INSERT INTO "DriveBackup" (id,"tenantId","refreshTokenEnc") VALUES ('main',$1,'secret-oauth-token')`, [a]);
+    // Copia local de la prueba de 7 días: tabla de empresa de sólo lectura para el rol de empresa.
+    await sql.query(`INSERT INTO "LocalTrialStart" ("tenantId","installationId","startedAt") VALUES ($1,'inst-a','2026-12-01T00:00:00Z'),($2,'inst-b','2026-12-02T00:00:00Z')`, [a, b]);
     const mcpUser = (await sql.query(`SELECT id FROM "User" WHERE "tenantId"=$1`, [a])).rows[0].id;
     const mcpSession = (await sql.query(`SELECT id FROM "AuthSession" WHERE "tenantId"=$1`, [a])).rows[0].id;
     await sql.query(`INSERT INTO "McpAuthorizationCode" (id,"tenantId","branchId","userId","sessionId","authVersion","clientId","redirectUri",challenge,"codeHash","expiresAt")
@@ -110,6 +112,8 @@ it("exporta todas las tablas de su empresa, nunca secretos ni datos ajenos, incl
       expect(snapshot.tables.Tenant).toHaveLength(1);
       expect(snapshot.tables.Brand).toHaveLength(1);
       expect(snapshot.tables.Brand[0].name).toBe("Marca A");
+      expect(snapshot.tables.LocalTrialStart).toHaveLength(1);
+      expect(snapshot.tables.LocalTrialStart[0]).toMatchObject({ tenantId: a, installationId: "inst-a" });
       const portable = JSON.stringify(snapshot);
       for (const secret of ["secret-password-hash","secret-pin-hash","secret-api-key","secret-refresh-token","secret-oauth-token","secret-pkce-challenge","secret-mcp-code-hash","Marca B","Empresa B"])
         expect(portable).not.toContain(secret);

@@ -41,6 +41,8 @@ test("perfil local separa identidad, datos y puertos de la tienda", () => {
     assert.match(install, /PRODUCT_LOCAL_LICENSE=required/);
     assert.match(install, /installationId.*NewGuid/);
     assert.match(install, /PRODUCT_LOCAL_LICENSE_DIR=/);
+    // El código de empresa del cliente (decisión 5 del 28-nov) se conserva entre actualizaciones.
+    assert.match(install, /PRODUCT_LOCAL_TENANT_ID=\$\(Get-ExistingEnvValue/);
     assert.match(install, /-TemplateName "NexoraLocalAPI"/);
     assert.match(install, /-TemplateName "NexoraLocalWeb"/);
     assert.doesNotMatch(install, /FitStoreAPI|FitStoreWeb/);

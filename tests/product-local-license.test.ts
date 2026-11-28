@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { generateKeyPairSync, sign } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -182,7 +182,8 @@ describe("PC-19 licencia local", () => {
   it("no acepta token ausente, vencido ni periodo mayor de siete días", () => {
     const f = fixture();
     try {
-      expect(f.license.state().mode).toBe("read-only");
+      // Sin licencia empieza la prueba de 7 días (decisión 2 del 28-nov); la semanal vencida no entra.
+      expect(f.license.state()).toMatchObject({ mode: "write", reason: "trial" });
       expect(() =>
         f.license.install(
           token(
@@ -383,6 +384,8 @@ describe("PC-19 licencia local", () => {
       PRODUCT_LOCAL_LICENSE_PUBLIC_KEY: publicKey,
       PRODUCT_LOCAL_INSTALLATION_ID: "test-installation",
     });
+    // Prueba vencida: el inicio quedó guardado hace 8 días, así que no hay licencia ni plazo.
+    writeFileSync(join(dir, "trial.json"), JSON.stringify({ startedAt: Date.now() - 8 * 86400000, lastSeen: Date.now() - 60000 }));
     try {
       const { RetentionWorker } = await import("../apps/api/src/retention");
       const touched = vi.fn();
