@@ -399,7 +399,7 @@ describe("PC-19 licencia local", () => {
     const { rejectsTestKey, CI_LICENSE_KEY } = await import("../instalador/tools/license-key-guard.mjs");
     const pem = `-----BEGIN PUBLIC KEY-----\n${CI_LICENSE_KEY}\n-----END PUBLIC KEY-----\n`;
     expect(rejectsTestKey(pem, {})).toBe(true);
-    expect(rejectsTestKey(pem, { CI: "true" })).toBe(false);
+    expect(rejectsTestKey(pem, { CI: "true" })).toBe(true); // ya no depende de CI
     expect(rejectsTestKey(publicKey, {})).toBe(false);
     expect(readFileSync("instalador/build.ps1", "utf8")).toContain("license-key-guard.mjs");
   });
