@@ -53,7 +53,8 @@ describe("QA 22-nov · hallazgos de la ronda 1 y 2", () => {
   });
 
   // 5 (Media): la etiqueta del estado de resultados no cuadra con el monto.
-  it.fails(
+  // Corregido en producto (commit 1acc77ba): ahora es prueba de regresión.
+  it(
     "5 · estado de resultados: etiqueta de ganancia coherente con ventas con ITBIS (contrato de código)",
     () => {
       expect(src("apps/api/src/reports.ts")).not.toMatch(
