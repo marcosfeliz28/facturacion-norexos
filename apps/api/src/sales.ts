@@ -79,7 +79,7 @@ import {
   assertWholeUnits,
   canViewCashExpected,
 } from "./common";
-import { lockVariant, takeStock, stockChange, promotionCostFloor } from "./inventory";
+import { lockVariant, takeStock, stockChange, promotionCostFloor, kitCostOf } from "./inventory";
 import { takeNcf } from "./ncf-sequences";
 import { captureApiException } from "./monitoring";
 import {
@@ -622,10 +622,10 @@ function promotionDiscount(promo: any, variant: any, qty: number) {
   return 0;
 }
 
-export function cappedPromotionDiscount(promo: any, variant: any, qty: number, taxIncluded: boolean) {
+export function cappedPromotionDiscount(promo: any, variant: any, qty: number, taxIncluded: boolean, kitCost?: number) {
   const requested = promotionDiscount(promo, variant, qty);
   return Math.min(requested, clearanceDiscountLimit(
-    Number(variant.price), promotionCostFloor(variant),
+    Number(variant.price), Math.max(promotionCostFloor(variant), kitCost ?? 0),
     Number(variant.product.taxRate), taxIncluded, qty,
   ));
 }
@@ -1019,10 +1019,16 @@ export class SalesController {
             100 - ((100 - lineDiscount) * (100 - input.globalDiscount)) / 100;
           let promo = 0,
             promotionName: string | null = null;
+          // G1: el costo real de un combo es la suma de sus componentes.
+          const kitCost = kitCostOf(
+            components
+              .filter((c) => c.kitVariantId === variant.id)
+              .map((c) => ({ qty: c.qty, costAvg: variants.get(c.componentVariantId)!.costAvg })),
+          );
           for (const p of promos) {
             // El cliente no decide el piso con isClearance: todas las
             // promociones quedan limitadas, incluso las creadas antes de N-12.
-            const off = cappedPromotionDiscount(p, variant, item.qty, config?.taxIncluded !== false);
+            const off = cappedPromotionDiscount(p, variant, item.qty, config?.taxIncluded !== false, kitCost);
             if (off > promo) [promo, promotionName] = [off, p.name];
           }
           // G15: se nombra sólo si la promoción es lo que se aplicó (supera

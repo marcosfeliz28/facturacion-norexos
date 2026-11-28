@@ -74,6 +74,9 @@ export const promotionCostFloor = (variant: {
     .filter((lot) => Number(lot.qty) > 0 && !unsellableLot(lot, variant.product.category))
     .map((lot) => Number(lot.cost)),
 );
+// Costo real de un combo por unidad: suma de costAvg × cantidad de componentes.
+export const kitCostOf = (parts: { qty: unknown; costAvg: unknown }[]) =>
+  Number(parts.reduce((a, p) => a.plus(d(String(p.costAvg ?? 0)).times(String(p.qty))), d(0)));
 export const expiredQty = (
   lots: { qty: unknown; expiryDate: Date | string | null }[],
   category: { requiresExpiry: boolean },

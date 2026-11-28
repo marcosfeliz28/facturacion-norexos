@@ -595,7 +595,7 @@ export const safeDiscount = (price: number, cost: number, minMargin = 15) =>
       );
 // Precio base inalterado; solo se calcula el máximo descuento de una oferta.
 // Regla de la dueña (CLAUDE.md 3): margen = (cobrado − costo)/cobrado, sin
-// restar ITBIS, mínimo 15 %. Se comprueba el total redondeado de la línea,
+// restar ITBIS, mínimo 15 %. Costo 0 o nulo = dato faltante: límite 0. Se comprueba el total redondeado de la línea,
 // que es lo que se cobra.
 export function clearanceDiscountLimit(
   price: number,
@@ -604,7 +604,7 @@ export function clearanceDiscountLimit(
   taxIncluded = true,
   qty = 1,
 ): number {
-  if (![price, cost, taxRate, qty].every(Number.isFinite) || price <= 0 || cost < 0 || taxRate < 0 || qty <= 0) return 0;
+  if (![price, cost, taxRate, qty].every(Number.isFinite) || price <= 0 || cost <= 0 || taxRate < 0 || qty <= 0) return 0;
   const charged = taxIncluded ? price : price * (1 + taxRate / 100);
   let percent = Math.floor(Math.max(0, Math.min(50, (1 - cost / 0.85 / charged) * 100)) * 100 + 1e-8) / 100;
   while (percent > 0) {
