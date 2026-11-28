@@ -4,26 +4,13 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@fitstore/ui";
 import { SUPPORT_TOKEN_KEY } from "./api";
+import {
+  isRealDate,
+  isValidPlatformToken,
+  platformErrorMessage,
+} from "./platformValidation";
 
-const TOKEN_KEY = "nexora-plataforma-token";
 const DAY = 86400000;
-
-// Solo sessionStorage: el token muere al cerrar la pestaña. Nunca localStorage.
-export function readPlatformToken() {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY) ?? "";
-  } catch {
-    return "";
-  }
-}
-function savePlatformToken(token: string) {
-  try {
-    if (token) sessionStorage.setItem(TOKEN_KEY, token);
-    else sessionStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* sin almacenamiento: el token vive solo en memoria */
-  }
-}
 
 type Status = "trial" | "active" | "past_due" | "suspended";
 type Tenant = {
@@ -100,12 +87,7 @@ async function platformFetch<T>(
   });
   if (!response.ok) {
     const result = await response.json().catch(() => ({}));
-    const fallback =
-      response.status === 401
-        ? "Token incorrecto."
-        : response.status === 404
-          ? "El panel no está activado en este servidor."
-          : "No se pudo completar la operación.";
+    const fallback = platformErrorMessage(response.status);
     throw new PlatformError(
       typeof result.message === "string" ? result.message : fallback,
       response.status,
@@ -803,9 +785,7 @@ function SupportSection({
         `/tenants/${slug}/support-session`,
         { operadora: operadora.trim(), motivo: motivo.trim() },
       );
-      // La pestaña nueva hereda el sessionStorage del panel: se quita el token
-      // de plataforma y queda solo el de soporte.
-      tab.sessionStorage.removeItem(TOKEN_KEY);
+      // El token de plataforma no está en sessionStorage: la pestaña hereda solo el de soporte.
       tab.sessionStorage.setItem(SUPPORT_TOKEN_KEY, session.accessToken);
       tab.opener = null;
       tab.location.href = "/";
@@ -1259,7 +1239,8 @@ function CreateClient({
     companyCode: "",
     businessType: "retail",
     plan: "basico",
-    trialDays: "7",
+    // Piloto de 60 días (acuerdo de Marcos); el servidor usa 7 si se omite, pero aquí siempre se envía.
+    trialDays: "60",
     adminName: "",
     adminEmail: "",
     operadora: "",
@@ -1277,6 +1258,8 @@ function CreateClient({
     setForm({ ...form, [key]: e.target.value });
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!isRealDate(form.acuerdoFecha))
+      return setError("La fecha de la firma del acuerdo no existe.");
     setBusy(true);
     setError("");
     try {
@@ -1614,6 +1597,10 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
     setBusy(true);
     setError("");
     const token = value.trim();
+    if (!isValidPlatformToken(token)) {
+      setBusy(false);
+      return setError("El token debe tener entre 64 y 512 caracteres, sin espacios ni acentos.");
+    }
     try {
       await platformFetch(token, "/summary");
       onEnter(token);
@@ -1635,8 +1622,8 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
     >
       <h2 className="text-lg">Entrar al panel</h2>
       <div className="text-base text-slate-700">
-        Pega el token de plataforma. Se guarda solo en esta pestaña y se borra
-        al cerrarla o al pulsar «Salir».
+        Pega el token de plataforma. Se guarda solo en la memoria de esta pestaña:
+        recargar la página lo pide de nuevo.
       </div>
       <Field label="Token de plataforma">
         <input
@@ -1655,7 +1642,7 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
 
 export function PlatformPanel() {
   const client = useQueryClient();
-  const [token, setToken] = useState(readPlatformToken);
+  const [token, setToken] = useState("");
   const [view, setView] = useState<
     { name: "list" } | { name: "create" } | { name: "detail"; slug: string }
   >({ name: "list" });
@@ -1665,7 +1652,6 @@ export function PlatformPanel() {
     window.scrollTo(0, 0);
   }, [view]);
   const exit = () => {
-    savePlatformToken("");
     setToken("");
     setView({ name: "list" });
     client.removeQueries({ queryKey: ["platform"] });
@@ -1692,7 +1678,6 @@ export function PlatformPanel() {
         {!token ? (
           <Login
             onEnter={(t) => {
-              savePlatformToken(t);
               setToken(t);
             }}
           />

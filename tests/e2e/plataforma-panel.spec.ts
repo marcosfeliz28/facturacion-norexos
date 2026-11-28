@@ -1,4 +1,4 @@
-// Panel de la operadora (/plataforma): el token vive solo en sessionStorage y
+// Panel de la operadora (/plataforma): el token vive solo en memoria y
 // la lista de clientes cabe en un celular. La API se simula en el navegador.
 import type { Page } from "@playwright/test";
 import { test, expect } from "./apoyo";
@@ -93,7 +93,7 @@ async function fitsPhone(page: Page) {
   }
 }
 
-test("el token de plataforma queda en sessionStorage, nunca en localStorage, y «Salir» lo borra", async ({
+test("el token de plataforma vive solo en memoria: ni sessionStorage ni localStorage, y recargar lo pide de nuevo", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -119,17 +119,34 @@ test("el token de plataforma queda en sessionStorage, nunca en localStorage, y �
     session: Object.values({ ...sessionStorage }),
     local: Object.values({ ...localStorage }).join("\n"),
   }));
-  expect(stored.session).toContain(TOKEN);
+  expect(stored.session.join("\n")).not.toContain(TOKEN);
   expect(stored.local).not.toContain(TOKEN);
 
-  // Sigue dentro al recargar la pestaña.
-  await page.reload();
-  await expect(list.getByRole("listitem")).toHaveCount(3);
+  // «Salir» vuelve a la entrada y no deja el token en ningún almacenamiento.
   await page.getByRole("button", { name: "Salir" }).click();
   await expect(page.getByLabel("Token de plataforma")).toBeVisible();
-  expect(
-    await page.evaluate(() => Object.values({ ...sessionStorage })),
-  ).not.toContain(TOKEN);
+  const after = await page.evaluate(() =>
+    [...Object.values({ ...sessionStorage }), ...Object.values({ ...localStorage })].join("\n"),
+  );
+  expect(after).not.toContain(TOKEN);
+
+  // Al recargar la pestaña también vuelve a pedir el token.
+  await page.getByLabel("Token de plataforma").fill(TOKEN);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await page.reload();
+  await expect(page.getByLabel("Token de plataforma")).toBeVisible();
+});
+
+test("«Crear empresa piloto» ofrece 60 días de prueba por defecto", async ({
+  page,
+}) => {
+  await mockApi(page);
+  await page.goto("/plataforma");
+  await page.getByLabel("Token de plataforma").fill(TOKEN);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByRole("button", { name: "+ Crear empresa piloto" }).click();
+  await expect(page.getByLabel("Días de prueba")).toHaveValue("60");
 });
 
 for (const width of [390, 320]) {
@@ -139,11 +156,8 @@ for (const width of [390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     await mockApi(page);
     await page.goto("/plataforma");
-    await page.evaluate(
-      (token) => sessionStorage.setItem("nexora-plataforma-token", token),
-      TOKEN,
-    );
-    await page.reload();
+    await page.getByLabel("Token de plataforma").fill(TOKEN);
+    await page.getByRole("button", { name: "Entrar" }).click();
     const list = page.getByRole("list", { name: "Mis clientes" });
     await expect(list.getByRole("listitem")).toHaveCount(3);
     await expect(page.getByLabel("Resumen")).toContainText("Ingreso del mes");

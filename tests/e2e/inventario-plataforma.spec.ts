@@ -349,11 +349,8 @@ test("plataforma: «Anular pago» pide motivo y la invitación dice con qué cor
     return route.fulfill({ status: 404, json: { message: "No disponible." } });
   });
   await page.goto("/plataforma");
-  await page.evaluate(
-    (t) => sessionStorage.setItem("nexora-plataforma-token", t),
-    TOKEN,
-  );
-  await page.reload();
+  await page.getByLabel("Token de plataforma").fill(TOKEN);
+  await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByLabel("Resumen")).toContainText(
     "Paquetes IA RD$399.00",
   );
