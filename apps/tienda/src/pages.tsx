@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent } from "react";
-import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION } from "./cart";
+import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
@@ -191,7 +191,10 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
 }
 
 export function CartPage() {
-  const carts = useCarts();
+  return <CartView carts={useCarts()} />;
+}
+
+export function CartView({ carts }: { carts: Carts }) {
   const any = AREAS.some((a) => carts[a].length);
   const distinct = selectionCount(carts);
   useHead("Carrito | Tienda", "Tus carritos por área.");
@@ -216,21 +219,23 @@ export function CartPage() {
           <p>Selecciona al menos un producto para continuar. Entrar a Caja no borra tu selección.</p>
         </aside>
       </div>}
-      {AREAS.filter((a) => carts[a].length).map((a) => (
-        <section key={a} aria-labelledby={`h-${a}`} className="cart-group">
-          <h2 id={`h-${a}`}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
-          <ul>
-            {carts[a].map((l) => (
-              <li key={l.variantId}>
-                <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
-                <input aria-label={`Cantidad de ${l.name} ${l.label}`} type="number" min={0} max={99} value={l.qty}
-                  onChange={(e) => setCarts(setQty(carts, a, l.variantId, Number(e.target.value) || 0))} />
-              </li>
-            ))}
-          </ul>
-          <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(carts[a]))} <span className="muted">ITBIS incluido</span></p>
-          <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
-          <button type="button" onClick={() => setCarts(clearGroup(carts, a))}>Vaciar</button>
+      {AREAS.map((a) => (
+        <section key={a} aria-labelledby={`h-${a}`} className="cart-group" data-area={a}>
+          <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
+          {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
+            <ul>
+              {carts[a].map((l) => (
+                <li key={l.variantId}>
+                  <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
+                  <input aria-label={`Cantidad de ${l.name} ${l.label}`} type="number" min={0} max={99} value={l.qty}
+                    onChange={(e) => setCarts(setQty(carts, a, l.variantId, Number(e.target.value) || 0))} />
+                </li>
+              ))}
+            </ul>
+            <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(carts[a]))} <span className="muted">ITBIS incluido</span></p>
+            <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
+            <button type="button" onClick={() => setCarts(clearGroup(carts, a))}>Vaciar</button>
+          </>}
         </section>
       ))}
     </>
@@ -238,7 +243,10 @@ export function CartPage() {
 }
 
 export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog }) {
-  const lines = useCarts()[group];
+  return <QuoteView group={group} lines={useCarts()[group]} catalog={catalog} />;
+}
+
+export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartLine[]; catalog: Catalog }) {
   const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
@@ -256,13 +264,14 @@ export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog })
     setDone(r.orderNumber);
   };
   if (done) return <p role="status">Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>;
-  if (!lines.length) return <p>No hay productos en este carrito. <Link to="/carrito">Volver al carrito</Link></p>;
+  if (!lines.length) return <div><h1 tabIndex={-1}>Cotización de {AREA_LABEL[group]}</h1><p>No hay productos en este carrito.</p><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></div>;
   const distinct = new Set(lines.map((line) => line.productId)).size;
   return <div className="quote-review">
+    <nav className="quote-back" aria-label="Regreso al carrito"><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></nav>
     <section className="quote-hero" aria-labelledby="quote-title">
       <div className="quote-hero-copy">
         <span className="quote-eyebrow">Vista previa · Sin envío</span>
-        <h1 id="quote-title">Tu selección,<br /><em>lista para revisar.</em></h1>
+        <h1 id="quote-title" tabIndex={-1}>Tu selección,<br /><em>lista para revisar.</em></h1>
         <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} antes de solicitar tu cotización por WhatsApp.</p>
         <a href="#quote-detail" className="quote-hero-link">Ver detalle <span aria-hidden="true">↓</span></a>
       </div>
