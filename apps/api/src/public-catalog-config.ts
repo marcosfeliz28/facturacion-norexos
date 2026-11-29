@@ -43,6 +43,31 @@ export const INTERNAL_WORDS = [
   "ubic\\w*",
   "no vender",
   "revisar",
+  // M1 (verificador): dinero, margen, compras, inventario y cuentas.
+  "margen(?:es)?",
+  "ganancias?",
+  "utilidad(?:es)?",
+  "compras?",
+  "comprad[oa]s?",
+  "compramos",
+  "compre",
+  "mayorista",
+  "mayoristas",
+  "mayoreo",
+  "costs?",
+  "cost",
+  "stock",
+  "inventarios?",
+  "existencias?",
+  "quedan",
+  "lotes?",
+  "vence",
+  "vencen",
+  "skus?",
+  "ctas?",
+  "banco",
+  "bancari[oa]s?",
+  "precio de",
 ];
 export const INTERNAL_PATTERNS: RegExp[] = [
   new RegExp(`\\b(?:${INTERNAL_WORDS.join("|")})\\b`),
@@ -51,6 +76,55 @@ export const INTERNAL_PATTERNS: RegExp[] = [
   /\b(?:\+?1[ -]?)?\(?8[024]9\)?[ -]?\d{3}[ -]?\d{4}\b/, // teléfono RD
   /\b\d{3}[-. ]\d{3}[-. ]\d{4}\b/, // teléfono
   /\bcuentas?\b\D{0,20}\d{6,}/, // número de cuenta
+  // «cuenta con vitamina C» es texto normal; solo «cuenta de/bancaria/…».
+  /\bcuentas?\s+(?:de|del|bancari\w*|corriente|ahorros?|numero|nro|no)\b/,
+  // Cifras de dinero: $, RD$, «RD 300», «300 pesos», «USD».
+  /\$/,
+  /\b(?:rd|dop|usd|us)\b\s*\$?\s*\d/,
+  /\d[\d.,]*\s*(?:pesos|dolar(?:es)?|usd|dop|rd)\b/,
+  // Cifras de inventario: «14 unidades», «quedan 7», «stock 3».
+  /\b\d+\s*(?:unidad(?:es)?|unid|uds?|und|unds|units?|pzas?|piezas?|pcs)\b/,
+  /\bquedan?\s+(?:solo\s+|solamente\s+|apenas\s+)?\d/,
 ];
+
+// Atributos de variante: LISTA BLANCA de claves (plegadas: minúsculas, sin
+// tildes) y valores cortos. Lo que no pase se omite; el producto se publica.
+export const ATTRIBUTE_KEYS = new Set([
+  "tono",
+  "color",
+  "talla",
+  "tamano",
+  "size",
+  "sabor",
+  "flavor",
+  "presentacion",
+  "peso",
+  "volumen",
+  "modelo",
+  "material",
+  "variante",
+  // equivalentes en inglés
+  "shade",
+  "tone",
+  "weight",
+  "volume",
+  "model",
+  "variant",
+]);
+export const ATTRIBUTE_VALUE_MAX = 40;
+// Heurística del valor (además de ATTRIBUTE_VALUE_MAX y de INTERNAL_PATTERNS):
+// se rechaza si trae «%», «$», la palabra «RD», o «stock»/«lote»/«quedan».
+// Los dígitos solos son válidos («Nude 02», «30 ml», «2 lb», «XL»).
+export const ATTRIBUTE_VALUE_REJECT: RegExp[] = [
+  /%/,
+  /\$/,
+  /\brd\b/,
+  /\b(?:stock|lote)\b/,
+];
+
+// Tope de productos leídos por consulta (B5) y de consultas a la base por
+// minuto (M2); ver docs/tienda/API_PUBLICA_CATALOGO.md.
+export const MAX_PRODUCTS_DEFAULT = 5000;
+export const GLOBAL_LOADS_PER_MIN_DEFAULT = 20;
 export const textFilterOn = () =>
   process.env.PUBLIC_CATALOG_TEXT_FILTER?.trim().toLowerCase() !== "off";

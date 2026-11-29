@@ -7,6 +7,9 @@ import {
   searchTerms,
 } from "@fitstore/shared";
 import {
+  ATTRIBUTE_KEYS,
+  ATTRIBUTE_VALUE_MAX,
+  ATTRIBUTE_VALUE_REJECT,
   AREA_BY_CATEGORY,
   INTERNAL_PATTERNS,
   LOW_STOCK_MAX,
@@ -149,11 +152,21 @@ const cleanAttributes = (
         String(v).trim() &&
         Object.keys(out).length < 10
       ) {
-        if (filter && (hasInternalText(k) || hasInternalText(String(v)))) {
+        const value = String(v).trim();
+        // Lista blanca: clave permitida, valor corto y sin textos internos.
+        if (
+          filter &&
+          !(
+            ATTRIBUTE_KEYS.has(fold(k)) &&
+            value.length <= ATTRIBUTE_VALUE_MAX &&
+            !ATTRIBUTE_VALUE_REJECT.some((re) => re.test(fold(value))) &&
+            !hasInternalText(value)
+          )
+        ) {
           if (stats) stats.noAttribute++;
           continue;
         }
-        out[k.slice(0, 40)] = String(v).trim().slice(0, 60);
+        out[k.slice(0, 40)] = value.slice(0, 60);
       }
   return out;
 };

@@ -32,7 +32,7 @@ Se calcula de lo **vendible** (existencia de almacenes vendibles menos lotes ven
 Costo, margen, precio mayorista, proveedor, SKU interno (ni en el slug), código de barras, existencias exactas, lotes, mínimos/máximos, sucursal, y ningún dato de clientes, ventas ni usuarios. Defensa en capas:
 1. El `select` de Prisma es lista blanca (no lee costos, SKU, proveedor ni stock mínimo).
 2. El item público se construye campo por campo (sin copiar la fila).
-3. Filtro de textos internos (notas del dueño, correos, cédulas, teléfonos, cuentas): el producto con nombre/marca así no se publica; descripción o atributo así se omite.
+3. Filtro de textos internos por LISTA BLANCA / lista negra ampliada: `attributes` solo publica claves permitidas (tono, color, talla, tamaño, size, sabor, flavor, presentación, peso, volumen, modelo, material, variante y equivalentes en inglés) con valores de ≤ 40 caracteres, sin `%`, `$`, «RD», «stock», «lote», «quedan N», «N unidades» ni palabras de dinero/inventario; lo que no pase se omite y el producto se publica. La descripción se omite si trae palabras internas (margen, ganancia, compra/comprado/compramos, mayorista, cost/costo, stock, existencia, quedan, lote, vence, sku, cta/«cuenta de…», banco, «precio de», utilidad, proveedor…), cifras de dinero (`$`, «RD 300», «300 pesos») o de inventario («14 unidades»); si hay duda, no se publica la descripción (efecto lateral aceptado: «Set de 3 piezas» tampoco sale). Nombre o marca que fallen el mismo filtro: el producto se omite del catálogo (el log solo cuenta, sin texto).
 4. Prueba `tests/public-catalog.test.ts`: recorre el JSON real (lista y ficha) y falla ante **cualquier clave fuera de la lista blanca** o prohibida, y ante valores como el SKU o costos; además falla si la ruta toca otra tabla o abre una transacción.
 
 **Slug:** nombre + últimos 6 caracteres del id (p. ej. `proteina-whey-111111`). Cambió respecto al borrador anterior, que incluía el SKU. Se mantiene estable mientras no cambie el nombre.
@@ -43,6 +43,9 @@ Costo, margen, precio mayorista, proveedor, SKU interno (ni en el slug), código
 - Si la base falla se sirve el último catálogo hasta 10 min (`Cache-Control: public, max-age=5`); pasado eso, **503 genérico** («Catálogo no disponible.») sin detalles de Prisma. El 503 público no se envía a Sentry (se loguea 1 línea/minuto).
 - `Cache-Control: public, max-age=30, stale-while-revalidate=60` + `ETag` (304).
 - Límite por IP: 120/min (`PUBLIC_CATALOG_RATE_LIMIT`), con 429. IPv6 por /64.
+- **Límite por IP detrás de Render (M2):** Express usa `trust proxy` = `loopback, linklocal, uniquelocal` (`main.ts`) y nginx (`deploy/render/nginx.conf.template`) fija `X-Forwarded-For` a `$nexora_client_ip`. Esa IP es la real del cliente solo si delante hay **Cloudflare** (`CF-Connecting-IP` aceptada únicamente con el último salto de Cloudflare). **Sin Cloudflare delante** nginx escribe `$remote_addr`, que es la del proxy de Render (privada y de confianza): todos los visitantes comparten esa IP y el límite por IP pasa a ser, en la práctica, un límite GLOBAL de 120/min (prueba en `tests/public-catalog.test.ts`). Por eso se pone Cloudflare delante antes de abrir la tienda.
+- **Tope global de consultas a la base (M2):** `PUBLIC_CATALOG_GLOBAL_RATE_LIMIT` (20/min por defecto) limita cuántas veces por minuto se consulta la base; NO limita visitas. Pasado el tope no se consulta: la caché sigue sirviendo el último catálogo calculado (y sus respuestas ya serializadas); sin valor previo, 503 genérico. La carga real ya está acotada por la caché de 45 s con un solo vuelo (normalmente 1-2 consultas/min).
+- **Tope de productos (B5):** `PUBLIC_CATALOG_MAX_PRODUCTS` (5000 por defecto) es el `take` del `findMany`; si se alcanza queda un aviso en el log (sin datos) y el catálogo puede estar incompleto.
 - No requiere migración ni índice nuevo: filtra una tabla pequeña (`Product`) y la consulta corre una vez por TTL.
 
 ## Variables de entorno
@@ -51,6 +54,8 @@ Costo, margen, precio mayorista, proveedor, SKU interno (ni en el slug), código
 |---|---|---|
 | `PUBLIC_CATALOG_ORIGINS` | `https://tienda.ejemplo.com,https://www.ejemplo.com` | Orígenes permitidos por CORS (lista exacta, sin `*`, sin credenciales). Vacía = ningún navegador de otro origen puede leerla. |
 | `PUBLIC_CATALOG_RATE_LIMIT` | `120` (por defecto) | Peticiones por minuto y por IP. |
+| `PUBLIC_CATALOG_GLOBAL_RATE_LIMIT` | `20` (por defecto) | Consultas a la base por minuto, en total (no limita visitas). |
+| `PUBLIC_CATALOG_MAX_PRODUCTS` | `5000` (por defecto) | Máximo de productos leídos por consulta. |
 | `PUBLIC_CATALOG_BRANCH` | `main` (por defecto) | Sucursal publicada. |
 | `PUBLIC_CATALOG_TEXT_FILTER` | solo `off` en pruebas | Desactiva el filtro de textos internos. No usar en producción. |
 

@@ -1453,3 +1453,214 @@ describe("API pública final · lista blanca estricta, solo lectura, sin sesión
     }
   });
 });
+
+describe("verificación final · M1 lista blanca de textos", () => {
+  const pub = (over: Partial<PublicProductRow>, stats?: any) =>
+    toPublicItem(row(over), unsellable, stats);
+  const attrs = (attributes: unknown) => {
+    const r = row();
+    r.variants[0].attributes = attributes;
+    return toPublicItem(r, unsellable)!.variants[0].attributes;
+  };
+  const LEAKS = [
+    "margen 40%",
+    "precio de compra 300",
+    "mayorista 250",
+    "ganancia",
+    "compramos a 120",
+    "cost 5",
+    "stock 14 unidades",
+    "quedan 7",
+    "lote 123 vence",
+    "SKU-ABC-123",
+    "cta 123456789",
+    "comprado a Juan",
+    "RD$ 500",
+    "cuesta 300 pesos",
+    "14 unidades",
+    "Banco Popular",
+    "utilidad del mes",
+    "existencia 5",
+    "cuenta de ahorros",
+  ];
+
+  it("descripción: cada caso del verificador se omite", () => {
+    for (const d of LEAKS) {
+      const st = { excluded: 0, noDescription: 0, noAttribute: 0 };
+      const i = pub({ description: `Buen producto. ${d}` }, st);
+      expect(i, d).not.toBeNull();
+      expect(i!.description, d).toBe("");
+      expect(st.noDescription, d).toBe(1);
+    }
+  });
+  it("descripciones normales siguen publicándose", () => {
+    for (const d of [
+      "Base líquida de cobertura media, acabado mate. 100% libre de crueldad.",
+      "Proteína sabor chocolate, 30 porciones por envase.",
+      "Faja que cuenta con broches y refuerzo lumbar.",
+      "Tenis ligeros para correr, talla M y XL.",
+      "Código 7501031311309",
+    ]) {
+      expect(pub({ description: d })!.description, d).toBe(d);
+    }
+  });
+  it("atributos: claves no permitidas se omiten (stock, margen, nota…)", () => {
+    const st = { excluded: 0, noDescription: 0, noAttribute: 0 };
+    const r = row();
+    r.variants[0].attributes = {
+      stock: "14",
+      margen: "40",
+      nota: "bonito",
+      color: "Rojo",
+    };
+    const i = toPublicItem(r, unsellable, st)!;
+    expect(i.variants[0].attributes).toEqual({ color: "Rojo" });
+    expect(st.noAttribute).toBe(3);
+    expect(attrs({ stock: "14" })).toEqual({});
+  });
+  it("atributos: valores internos o largos se omiten, sin rechazar el producto", () => {
+    for (const v of [
+      "margen 40%",
+      "40%",
+      "$300",
+      "RD 300",
+      "RD",
+      "stock 14",
+      "14 unidades",
+      "quedan 7",
+      "lote 123",
+      "SKU-ABC-123",
+      "cta 123456789",
+      "x".repeat(41),
+    ])
+      expect(attrs({ color: v }), v).toEqual({});
+  });
+  it("atributos legítimos pasan (tono, sabor, talla, volumen, inglés, tildes y mayúsculas)", () => {
+    const ok = {
+      Tono: "Nude 02",
+      SABOR: "Fresa",
+      talla: "M",
+      Tamaño: "XL",
+      volumen: "30 ml",
+      Presentación: "Caja",
+      size: "L",
+      flavor: "Vanilla",
+      material: "Algodón",
+      peso: "2 lb",
+    };
+    expect(attrs(ok)).toEqual(ok);
+    expect(attrs({ talla: 38 })).toEqual({ talla: "38" });
+  });
+  it("name y brand: cada caso hace que el producto se omita y se cuenta", () => {
+    for (const d of LEAKS) {
+      for (const over of [{ name: `Faja ${d}` }, { brand: d }]) {
+        const st = { excluded: 0, noDescription: 0, noAttribute: 0 };
+        expect(pub(over, st), JSON.stringify(over)).toBeNull();
+        expect(st.excluded).toBe(1);
+      }
+    }
+    expect(
+      pub({ name: "Base Nude 02 30 ml", brand: "Maybelline" }),
+    ).not.toBeNull();
+  });
+});
+
+describe("verificación final · M2 límite global y req.ip detrás del proxy", () => {
+  const requireApi = createRequire(
+    new URL("../apps/api/package.json", import.meta.url),
+  );
+  const ipSeen = async (xff: string | undefined, trust: string) => {
+    const express = requireApi("express");
+    const app = express();
+    app.set("trust proxy", trust);
+    app.get("/", (req: any, res: any) => res.send(String(req.ip)));
+    const server = await new Promise<any>((r) => {
+      const s = app.listen(0, "127.0.0.1", () => r(s));
+    });
+    try {
+      const res = await fetch(`http://127.0.0.1:${server.address().port}/`, {
+        headers: xff ? { "x-forwarded-for": xff } : {},
+      });
+      return await res.text();
+    } finally {
+      server.close();
+    }
+  };
+  it("con Cloudflare: nginx fija XFF a la IP real y req.ip la ve; lo que escribe el cliente no cuenta", async () => {
+    const { trustedProxies } = await import("../apps/api/src/rate-limit");
+    const trust = trustedProxies();
+    expect(await ipSeen("203.0.113.7", trust)).toMatch(/203\.0\.113\.7$/);
+    expect(await ipSeen("6.6.6.6, 203.0.113.7", trust)).toMatch(
+      /203\.0\.113\.7$/,
+    );
+  });
+  it("sin Cloudflare: nginx escribe $remote_addr (privada del proxy) y todos comparten IP", async () => {
+    const { trustedProxies } = await import("../apps/api/src/rate-limit");
+    const a = await ipSeen("10.1.2.3", trustedProxies());
+    const b = await ipSeen("10.1.2.3", trustedProxies());
+    expect(a).toMatch(/10\.1\.2\.3$/);
+    expect(a).toBe(b); // el límite por IP es, en la práctica, global
+    const fs = await import("node:fs");
+    const conf = fs.readFileSync(
+      new URL("../deploy/render/nginx.conf.template", import.meta.url),
+      "utf8",
+    );
+    expect(conf).toMatch(/default \$remote_addr;/);
+    expect(conf).toMatch(
+      /proxy_set_header X-Forwarded-For \$nexora_client_ip;/,
+    );
+  });
+  it("tope global de consultas a la base: la caché sigue sirviendo y la base no se consulta más", async () => {
+    process.env.PUBLIC_CATALOG_GLOBAL_RATE_LIMIT = "1";
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      let loads = 0;
+      const db = {
+        product: { findMany: async () => (loads++, [row()]) },
+      };
+      const ctrl = new PublicCatalogController(db as any);
+      const first = await (ctrl as any).data();
+      expect(first.items.length).toBe(1);
+      // La caché vence (45 s): el cupo de 1/min impide ir a la base; se sirve lo viejo.
+      vi.advanceTimersByTime(50_000);
+      const second = await (ctrl as any).data();
+      expect(second.items.length).toBe(1);
+      expect(loads).toBe(1);
+      // Pasado el minuto vuelve a haber cupo.
+      vi.advanceTimersByTime(30_000);
+      await (ctrl as any).data();
+      expect(loads).toBe(2);
+    } finally {
+      warn.mockRestore();
+      vi.useRealTimers();
+      delete process.env.PUBLIC_CATALOG_GLOBAL_RATE_LIMIT;
+    }
+  });
+});
+
+describe("verificación final · B5 take en findMany", () => {
+  it("pasa take (configurable) y avisa sin datos al alcanzarlo", async () => {
+    process.env.PUBLIC_CATALOG_MAX_PRODUCTS = "1";
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    let args: any;
+    const db = {
+      product: {
+        findMany: async (a: any) => ((args = a), [row()]),
+      },
+    };
+    try {
+      await (new PublicCatalogController(db as any) as any).data();
+      expect(args.take).toBe(1);
+      const line = String(warn.mock.calls[0]?.join(" "));
+      expect(line).toMatch(/tope de 1 productos/);
+      expect(line).not.toMatch(/Whey|WH-001/);
+    } finally {
+      warn.mockRestore();
+      delete process.env.PUBLIC_CATALOG_MAX_PRODUCTS;
+    }
+    const db2 = { product: { findMany: async (a: any) => ((args = a), []) } };
+    await (new PublicCatalogController(db2 as any) as any).data();
+    expect(args.take).toBe(5000);
+  });
+});

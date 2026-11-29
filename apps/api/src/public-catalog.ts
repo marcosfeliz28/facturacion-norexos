@@ -22,9 +22,12 @@ import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
 import {
   CACHE_CONTROL,
   CACHE_TTL_MS,
+  GLOBAL_LOADS_PER_MIN_DEFAULT,
+  MAX_PRODUCTS_DEFAULT,
   STALE_CACHE_CONTROL,
 } from "./public-catalog-config";
 import {
+  CatalogCacheError,
   PUBLIC_PRODUCT_SELECT,
   ReplyCache,
   cleanQuery,
@@ -61,6 +64,18 @@ const positive = (v: string | undefined, fallback: number) => {
 };
 export const PUBLIC_CATALOG_RATE_LIMIT = () =>
   positive(process.env.PUBLIC_CATALOG_RATE_LIMIT, 120);
+// Tope de productos por consulta (B5) y TOPE GLOBAL de consultas a la base por
+// minuto (M2). El tope global NO limita visitas: solo cuántas veces por minuto
+// se permite ir a la base. Con la caché de 45 s y un solo vuelo lo normal es
+// 1-2/min (hasta 6/min si la base falla); pasar el tope = se sigue sirviendo
+// lo ya calculado y la base descansa.
+export const PUBLIC_CATALOG_MAX_PRODUCTS = () =>
+  positive(process.env.PUBLIC_CATALOG_MAX_PRODUCTS, MAX_PRODUCTS_DEFAULT);
+export const PUBLIC_CATALOG_GLOBAL_RATE_LIMIT = () =>
+  positive(
+    process.env.PUBLIC_CATALOG_GLOBAL_RATE_LIMIT,
+    GLOBAL_LOADS_PER_MIN_DEFAULT,
+  );
 
 /**
  * CORS de la ruta pública: solo la lista `PUBLIC_CATALOG_ORIGINS`. Va en el
@@ -125,6 +140,8 @@ export class PublicCatalogController {
   private lastWarn = 0;
   private lastCapture = 0;
   private lastBugCapture = 0;
+  private lastCapWarn = 0;
+  private loadTimes: number[] = [];
   constructor(@Inject(Database) private readonly db: Database) {}
 
   // Señal de la falla de la base (antes se tragaba): una línea de log por
@@ -151,9 +168,31 @@ export class PublicCatalogController {
     }
   }
 
+  /** Tope global de consultas a la base por minuto (la caché sigue sirviendo). */
+  private takeLoadSlot() {
+    const now = Date.now();
+    this.loadTimes = this.loadTimes.filter((t) => now - t < 60_000);
+    if (this.loadTimes.length >= PUBLIC_CATALOG_GLOBAL_RATE_LIMIT()) {
+      if (now - this.lastCapWarn >= 60_000) {
+        this.lastCapWarn = now;
+        console.warn(
+          "[public-catalog] tope global de consultas a la base alcanzado; se sirve lo ya calculado",
+        );
+      }
+      return false;
+    }
+    this.loadTimes.push(now);
+    return true;
+  }
+
   private load() {
     return this.cache.get(async () => {
+      // Sin cupo: la caché conserva y sirve el último valor (o 503 si no hay).
+      if (!this.takeLoadSlot())
+        throw new CatalogCacheError("tope global de consultas a la base");
+      const take = PUBLIC_CATALOG_MAX_PRODUCTS();
       const rows = await this.db.product.findMany({
+        take,
         where: {
           active: true,
           isKit: false,
@@ -163,6 +202,10 @@ export class PublicCatalogController {
         select: PUBLIC_PRODUCT_SELECT,
         orderBy: { name: "asc" },
       });
+      if (rows.length >= take)
+        console.warn(
+          `[public-catalog] se alcanzó el tope de ${take} productos (PUBLIC_CATALOG_MAX_PRODUCTS); el catálogo público puede estar incompleto`,
+        );
       const unsellable = (
         lots: Parameters<typeof expiredQty>[0],
         category: { requiresExpiry: boolean },
