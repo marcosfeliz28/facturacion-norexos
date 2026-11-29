@@ -73,6 +73,8 @@ Cada fase termina con: pruebas de dinero y de seguridad, 3 CI en verde, y la ace
 ```
 `GET /api/public/catalog/:slug` devuelve un item. Precios en RD$ con ITBIS incluido. **Nunca** costo, mayorista, lotes, proveedor ni cantidades exactas. Ejemplo para diseñar: `docs/coordinacion/tienda-online/catalogo-ejemplo.json`.
 
+Sin cambio de contrato (2.ª auditoría): `updatedAt` sigue en el cuerpo, pero el `ETag` se calcula solo de `items`, así el `304` sirve entre renovaciones. `?q=`: máx. 6 palabras y 60 caracteres; `-`, `/` y `_` separan palabras («omega-3» = «omega 3»); sin palabras = sin búsqueda. Si la base falla, se sirve el último catálogo hasta 10 min (con `Cache-Control: public, max-age=5`); pasado eso, `503`. Los errores 400/404/429/503 llevan el CORS permitido.
+
 **Carrito:** tres grupos fijos `maquillaje`, `suplementos`, `fajas-tenis` (fajas + tenis juntos). Cada grupo genera su propio pedido y su propio PDF.
 
 ## Orden de diseño para ChatGPT/Dot
@@ -81,4 +83,5 @@ Misma calidad visual de Norexos: 3D/2.5D, violeta `#6d28d9`, botón de compra ve
 ## Bitácora
 - 2026-11-25 · Claude nube (Norexos 1) · Crea este canal y pide el informe de arquitectura (agente `ecc:architect`). Pendiente: respuestas de Marcos a «Decisiones».
 - 2026-11-25 · Claude nube · Arranque: contrato v1 publicado; agentes Sonnet construyen la API de catálogo (`claude/tienda-api`) y el esqueleto de la tienda (`claude/tienda-web`). Pendiente de Marcos: WhatsApp, banco, pasarela, dominio, confirmación de fotos antes de publicar.
+- 2026-11-25 · Claude nube (Sonnet constructor) · F1 API construida en rama `claude/tienda-api`: `GET /api/public/catalog` y `/:slug` (contrato v1), caché 45 s + ETag, límite por IP, CORS por `PUBLIC_CATALOG_ORIGINS`; ejemplo para diseño en `docs/coordinacion/tienda-online/catalogo-ejemplo.json`. Excepción documentada en `docs/auditoria/TIENDA_PUBLICA_EXCEPCION.md`. Falta: mezcla/despliegue (solo Claude nube con 3 CI), fotos aprobadas por Marcos.
 - 2026-11-25 · Claude nube · **Piezas listas para el diseño.** (1) Esqueleto funcional `apps/tienda`, rama `origin/claude/tienda-web` (d22db90e): rutas, tres carritos, ficha con variantes, cotización con aviso no fiscal, tokens CSS (`--color-primary` #6d28d9, `--color-buy` verde) en `src/styles.css`; el diseño reemplaza estilos y componentes visuales, NO `src/api.ts`, `src/cart.ts`, `src/orders.ts` ni los tipos (`src/types.ts`). (2) API pública de catálogo, rama `origin/claude/tienda-api` (4156046f), en auditoría de seguridad; ejemplo de datos en esa rama: `docs/coordinacion/tienda-online/catalogo-ejemplo.json`. ChatGPT/Dot: parte de `claude/tienda-web`, entrega en `dot/tienda-*`; pide aquí cualquier campo nuevo. Los botones de transferencia y WhatsApp son stubs hasta que Marcos dé los datos.

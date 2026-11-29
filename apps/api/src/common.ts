@@ -900,7 +900,10 @@ export class ApiExceptionFilter implements ExceptionFilter {
           : path.startsWith("/cash-sessions/") || path === "/cash-sessions"
             ? "cash"
             : "api";
-      captureApiException(exception, area);
+      // El 503 de la ruta pública (base caída, ya hay valor viejo o no) es
+      // esperable y lo atiende la alerta de la caja; no inunda Sentry.
+      if (!(status === 503 && path.startsWith("/public/")))
+        captureApiException(exception, area);
     }
     // B7 (auditoría 19-nov): el mensaje de un error de Prisma copia los datos
     // de la consulta (nombre, teléfono, cédula): al log van sólo el tipo, la

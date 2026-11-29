@@ -1021,22 +1021,32 @@ export const searchTerms = (query: string): string[][] =>
 /** El texto del producto preparado para buscar (unidades juntas: «2lb»). */
 export const searchHaystack = (text: string) =>
   units(foldSearch(text).replace(/\bsin sabor\b/g, "sinsabor"));
-/** ¿El texto tiene todas las palabras (o una de sus formas equivalentes)? */
-export const matchesSearch = (text: string, query: string) => {
-  const hay = searchHaystack(text);
-  // «2lb» no debe encontrar «12lb»: los números se buscan desde su inicio.
-  return searchTerms(query).every((alts) => alts.some((a) => hasTerm(hay, a)));
+/** Prepara (una vez) las palabras de la búsqueda: devuelve el probador de textos ya plegados. */
+export const compileSearch = (terms: string[][]) => {
+  const tests = terms.map((alts) => alts.map(termTest));
+  return (hay: string) => tests.every((alts) => alts.some((t) => t(hay)));
 };
+/** ¿El texto tiene todas las palabras (o una de sus formas equivalentes)? */
+export const matchesSearch = (text: string, query: string) =>
+  compileSearch(searchTerms(query))(searchHaystack(text));
 // Tallas (dueña, 22-oct): «m» busca la talla M como palabra completa, no la
 // letra dentro de «Mousse» o «Magnesium».
 const SIZE = /^(xxs|xs|s|m|l|xl|xxl|\d?x[sl])$/;
-const hasTerm = (hay: string, a: string) =>
-  SIZE.test(a)
-    ? new RegExp("(^|[^a-z0-9])" + a + "($|[^a-z0-9])").test(hay)
-    : /^\d/.test(a)
-      ? // «2lb» no debe encontrar «12lb»: los números se buscan desde su inicio.
-        new RegExp("(^|[^\\d.])" + a.replace(/\./g, "\\.")).test(hay)
-      : hay.includes(a);
+const termTest = (a: string): ((hay: string) => boolean) => {
+  if (SIZE.test(a)) {
+    const re = new RegExp("(^|[^a-z0-9])" + a + "($|[^a-z0-9])");
+    return (hay) => re.test(hay);
+  }
+  if (/^\d/.test(a)) {
+    // «2lb» no debe encontrar «12lb»: los números se buscan desde su inicio.
+    const re = new RegExp(
+      "(^|[^\\d.])" + a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+    );
+    return (hay) => re.test(hay);
+  }
+  return (hay) => hay.includes(a);
+};
+const hasTerm = (hay: string, a: string) => termTest(a)(hay);
 /** Cuántas palabras de la búsqueda tiene el texto (para los parecidos). */
 export const searchHits = (text: string, query: string) => {
   const hay = searchHaystack(text);
