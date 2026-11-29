@@ -1,8 +1,10 @@
-# Lote 22 (24-nov-2026): 9 suplementos nuevos. Paquete en Git, **sin asignar** en la tienda
+# Lote 22 (24-nov-2026): 9 suplementos nuevos. **Aprobado el 29-nov** («LOTE 22 PERFECTO!»), las 9 tal como están; falta desplegar y asignar
 
 Son los 9 suplementos creados el 21-nov, que no estaban en la lista del 15-nov. Las fotos están en `apps/web/public/products/fotos/INV-####.webp` (800×800, fondo blanco). Fuente, URL, lectura literal de la etiqueta y sha256 de cada original: `candidatas_nuevos.csv`. Hoja de miniaturas: `contacto.webp`.
 
-**Falta:** que Marcos apruebe. Después se despliega la web y se asigna `imageUrl` siguiendo el procedimiento `mercancia`. Ninguna se ha asignado.
+**Aprobación:** 29-nov-2026, en el chat con Norexos 1: «LOTE 22 PERFECTO!». Se aprueban las 9, incluidas las 6 con diferencia de sabor o peso.
+
+**Falta:** mezclar y desplegar la web; después, asignar `imageUrl` siguiendo el procedimiento `mercancia`, a cargo de Norexos 2 según `ROLES_N1_N2.md`. La corrección de nombre de INV-1995 y 1996 («Vanilla Caramel») también es de Norexos 2 y necesita confirmarse con el envase. Ninguna foto se ha asignado todavía.
 
 ## Coinciden con el catálogo (3)
 
@@ -12,7 +14,7 @@ Son los 9 suplementos creados el 21-nov, que no estaban en la lista del 15-nov. 
 | INV-1998 | Gold Standard 100% Whey · Extreme Milk Chocolate · 2 lb | Extreme Milk Chocolate, 2 lb (oficial ON)                          |
 | INV-1992 | ISO100 Hydrolyzed · Salted Caramel · 1.34 lb            | Salted Caramel, 1.34 lb (oficial Dymatize; original de 540×678 px) |
 
-## Para que Marcos decida (6)
+## Aprobadas con diferencia de sabor o peso (6)
 
 | SKU      | Catálogo                                | Etiqueta de la foto                            | Qué decidir                                                                                                                                               |
 | -------- | --------------------------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -64,7 +64,7 @@ DUDOSO (no inventar): el mínimo de 15 % no bloquea la venta ni el cambio de pre
 | `producto-nexora`       | **El producto multiempresa**. Tiene pantallas que la tienda no tiene («Primeros pasos», «Plan y facturación») y no tiene el módulo GV en el menú. Nunca se mezcla hacia `nexora-cloud` (`docs/coordinacion/INSTRUCCIONES_ACTUALES.md:461`). |
 | `claude/ajustes-cobros` | Herramientas admin de cobros en cajas cerradas. **Aún no desplegado.** Ver `FLUJO_COBROS_Y_TRANSFERENCIAS.md`.                                                                                                                              |
 
-- **Despliega solo Claude (nube)** en Render, con los **3 CI en verde**: `verify`, `windows-installer`, `render-images` (`.github/workflows/ci.yml:20`, `:90`, `:106`). Regla en `CLAUDE.md` punto 4; el auto-deploy está apagado (`render.yaml:21` y `:48`, `autoDeployTrigger: off`). Servicios: `nexora-pos-web` y `nexora-pos-api` (`render.yaml:13`, `:39`).
+- **Despliega solo Claude (nube)** en Render, con los **3 CI en verde**: `verify`, `windows-installer`, `render-images` (`.github/workflows/ci.yml:31`, `:90`, `:106`). Regla en `CLAUDE.md` punto 4; el auto-deploy está apagado (`render.yaml:21` y `:48`, `autoDeployTrigger: off`). Servicios: `nexora-pos-web` y `nexora-pos-api` (`render.yaml:13`, `:39`).
 - Otras sesiones (Taller, Mercancía, Claude PC, modelo local) no despliegan ni tocan Render.
 - La tienda solo se despliega **con las cajas cerradas y el OK de la dueña** (`.claude/skills/comunicacion/SKILL.md`, órdenes del 29-oct, sección «CI y publicación»). Una prueba que falla no es «flaky» hasta tener la causa.
 

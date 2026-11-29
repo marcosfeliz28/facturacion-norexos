@@ -4,7 +4,7 @@
   ".claude/skills/mercancia/SKILL.md:27": "## Tipos",
   ".claude/skills/mercancia/SKILL.md:33": "- Casa solo se mueve con instrucción expresa; cada salida dice su destino (regalo a X / traspaso a Tienda).",
   ".claude/skills/mercancia/SKILL.md:34": "- No tocar lo que la dueña contó o modificó ayer u hoy sin un conteo nuevo suyo.",
-  ".github/workflows/ci.yml:20": "verify:",
+  ".github/workflows/ci.yml:31": "verify:",
   "admin.ts:112": "receiptWidth: z.enum([\"58\", \"80\"]),",
   "admin.ts:1140": "@Get(\"users\") @Permit(\"*\") users(@CurrentUser() actor: Actor) {",
   "admin.ts:1427": "where: { id: parse(uuid, id) },",
