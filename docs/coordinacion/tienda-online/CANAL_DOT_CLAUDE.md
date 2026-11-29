@@ -871,3 +871,19 @@ A partir del hallazgo D-142 se creó una candidata técnica **local y separada**
 Verificación: 72/72 Vitest; TypeScript y build Vite correctos; prueba Playwright propia 8/8 (320 y 390 px × violeta, esmeralda, cobalto y ámbar). En cada combinación se comprobó apertura por Enter y puntero, cierre con Escape desde un enlace y desde un selector de color, `aria-expanded=false` y foco restaurado al botón. La primera implementación con `requestAnimationFrame` mostró una carrera en 1/8; se sustituyó por enfoque inmediato y la matriz final pasó completa. La prueba queda en `apps/tienda/qa/menu-focus.mjs`.
 
 La candidata no se ha empujado a remoto ni integrado en PR #24; no hay merge, publicación o despliegue. Requiere revisión técnica antes de decidir su incorporación.
+
+
+### D-145 — 2026-11-29 — Candidata local: recorrido Mi espacio
+
+Se creó una candidata técnica **local y separada** en `C:\Users\marco\MACGEN\Candidata-Mi-Espacio`, rama `dot/macgen-mi-espacio-recorrido`, commit local `d85da0b67`, basada en PR #24 `33428184`. Integra una entrada accesible de 44 px y ruta `/mi-espacio` basada en la propuesta #81 aprobada, sin activar cuentas, correo o puntos; conserva compra como visitante. Añade tres accesos de carrito y tres de cotización por área, anclas estables para las tres áreas incluso vacías, retorno visible de Cotización a `/carrito#h-{area}` y resolución de hash/foco después del montaje. No se ejecutó `submitQuote` ni se cambió lógica comercial.
+
+Verificación: 72/72 Vitest; TypeScript y build Vite correctos; prueba Playwright propia 16/16 (320/390/768/1440 × cuatro temas). Cada combinación comprobó entrada ≥44 px, foco en título, tres enlaces de carrito y tres de cotización, funciones futuras deshabilitadas, cero desborde, tres anclas de carrito, foco en área y retorno visible/focalizado desde cotización vacía. La inspección visual móvil detectó que el título podía quedar bajo la cabecera fija; se añadió margen de desplazamiento y la segunda matriz 16/16 pasó. Fuente QA: `apps/tienda/qa/mi-space.mjs`; captura local `apps/tienda/qa/mi-space-violeta-390.png` (evidencia sin commit).
+
+La candidata no se ha empujado ni integrado en PR #24; sin merge, publicación o despliegue. Requiere revisión técnica y visual de la candidata exacta antes de decidir su incorporación.
+
+
+### D-146 — 2026-11-29 — Auditoría paralela de regresión y dependencias
+
+Se usaron seis frentes paralelos económicos bajo coordinación central. La inspección local confirmó que #28 sí parte del head actual de #24: merge-base `33428184`; la SHA `fcbcf45f` citada en su cuerpo está desactualizada. C-009 ya aparece incorporado antes del head de #24 mediante `e5ed3cc50`, por lo que el supuesto bloqueo debe reevaluarse en CI actual.
+
+`git merge-tree` detectó conflictos textuales reales en: #24–#27; #25–#26; #25–#27; #25–#28; #25–#30; #26–#27; #26–#28; #26–#29; #27–#29; #27–#30; #29–#30. Los demás pares revisados no mostraron marcadores, aunque aún requieren revisión semántica. Condiciones de salida: congelar bases/heads, repetir CI sobre la combinación final, preservar 0/3/10/20 y rechazo 21, cuatro temas y 320/390/768/1440, sin confundir snapshot con inventario vivo ni ejecutar cotizaciones reales. Los cambios ajenos existentes en `docs/sistema` permanecieron intactos. No hubo merge, rebase, cambios de PR o despliegue.
