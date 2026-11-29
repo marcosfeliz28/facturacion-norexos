@@ -346,6 +346,13 @@ Copy-Item -Path (Join-Path $installerRoot "assets\*") -Destination (Join-Path $p
 Copy-Item -LiteralPath (Join-Path $repoRoot "docs\INSTALADOR.md") -Destination (Join-Path $payload "docs\INSTALADOR.md") -Force
 if ($ProductoLocal) {
   Copy-Item -LiteralPath (Join-Path $repoRoot "docs\producto\INSTALADOR_LOCAL.md") -Destination (Join-Path $payload "docs\INSTALADOR.md") -Force
+  # Servidor central de licencias: URL por defecto versionada (sin secretos). Ver docs/producto/LICENCIA_PROVISION_INSTALADOR.md.
+  New-Item -Path (Join-Path $payload "config") -ItemType Directory -Force | Out-Null
+  Copy-Item -LiteralPath (Join-Path $installerRoot "config\licencia-central.json") -Destination (Join-Path $payload "config\licencia-central.json") -Force
+  $centralConfig = Get-Content -LiteralPath (Join-Path $installerRoot "config\licencia-central.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+  if (([Uri]$centralConfig.baseUrl).Host.EndsWith(".invalid", [StringComparison]::OrdinalIgnoreCase)) {
+    Write-Warning "instalador/config/licencia-central.json sigue con la URL pendiente: este instalador no activará la prueba ni la renovación en línea."
+  }
 }
 Copy-Item -LiteralPath (Join-Path $installerRoot "tests\Windows-Smoke.ps1") -Destination (Join-Path $payload "tests\Windows-Smoke.ps1") -Force
 Copy-Item -LiteralPath (Join-Path $installerRoot "VERSION") -Destination (Join-Path $payload "VERSION") -Force
