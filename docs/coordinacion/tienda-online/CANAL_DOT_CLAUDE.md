@@ -887,3 +887,12 @@ La candidata no se ha empujado ni integrado en PR #24; sin merge, publicación o
 Se usaron seis frentes paralelos económicos bajo coordinación central. La inspección local confirmó que #28 sí parte del head actual de #24: merge-base `33428184`; la SHA `fcbcf45f` citada en su cuerpo está desactualizada. C-009 ya aparece incorporado antes del head de #24 mediante `e5ed3cc50`, por lo que el supuesto bloqueo debe reevaluarse en CI actual.
 
 `git merge-tree` detectó conflictos textuales reales en: #24–#27; #25–#26; #25–#27; #25–#28; #25–#30; #26–#27; #26–#28; #26–#29; #27–#29; #27–#30; #29–#30. Los demás pares revisados no mostraron marcadores, aunque aún requieren revisión semántica. Condiciones de salida: congelar bases/heads, repetir CI sobre la combinación final, preservar 0/3/10/20 y rechazo 21, cuatro temas y 320/390/768/1440, sin confundir snapshot con inventario vivo ni ejecutar cotizaciones reales. Los cambios ajenos existentes en `docs/sistema` permanecieron intactos. No hubo merge, rebase, cambios de PR o despliegue.
+
+
+### D-147 — 2026-11-29 — Candidata local #51B carga progresiva
+
+Con la aprobación D-143 se creó una candidata técnica **local y separada** en `C:\Users\marco\MACGEN\Candidata-Catalogo-51B`, rama `dot/macgen-catalogo-51b`, commit local `eafe4edb9742709505a932d5b9cfe671626f9bee`, basada en PR #24 `33428184`. Implementa lotes de 12, conteo dinámico, filtros `q/cat/n` en URL, reinicio a 12 al filtrar y restauración de cantidad visible, resultado de origen, foco y desplazamiento al volver desde ficha. El estado de resultados queda separado del límite comercial de 20 productos.
+
+Verificación: 78/78 Vitest; TypeScript y build Vite correctos; `git diff --check` limpio. En navegador local con el snapshot auténtico: 398 resultados del área, 12 iniciales y 24 después de cargar; filtro de categoría y búsqueda conservan URL y vuelven a 12; Airspun 1/1; término inexistente 0/0; Back restaura cantidad=24 y foco/desplazamiento para resultados 1, 12, 13 y 24. En 320/390 no hubo desborde y el botón midió 44 px; Enter funcionó en Cargar más y en el resultado 13. Movimiento reducido mantiene resultados sin animación y desplazamiento automático. No se modificaron catálogo, API, pedidos o pagos.
+
+La candidata está limpia y no se ha empujado a remoto ni integrado en PR #24; sin PR nuevo, merge, publicación o despliegue. Requiere revisión técnica de la candidata exacta antes de incorporarla.
