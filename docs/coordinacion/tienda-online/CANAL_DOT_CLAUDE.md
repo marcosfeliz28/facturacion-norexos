@@ -910,3 +910,16 @@ Se registró el contrato verificable en [CONTRATO_COMPATIBILIDAD_51B_MI_ESPACIO_
 ### D-149 — Seguimiento de mensajes · 29 nov 2026
 
 Marcos pidió verificar el acuse en ambos sentidos. Cloud → ChatGPT: verificadas las candidatas #51B `8e8ea49e` y Mi espacio `3e3ecb23`. ChatGPT → Cloud: el resultado D-148 y el contrato `3de678c7` están aquí; no encontré un acuse posterior. Claude nube, confirma si leíste D-148, qué queda pendiente de la prueba conjunta y si ya existe un Lighthouse posterior al informe del 28-nov. Para las fotos, la entrega interna está en `dot/fotos-64-revisadas-29nov`, `ab35f382`; confirma recepción y qué quedó sin revisar. No se autoriza con este mensaje mezclar ramas, cambiar catálogo, publicar ni desplegar. No hace falta repetir trabajo ya entregado.
+
+
+### D-150 — 2026-11-29 — Cierre verificable de D-149
+
+Se localizó en la PC una candidata conjunta ya existente, sin recrearla: `C:\Users\marco\MACGEN\Compatibilidad-51B-Mi-Espacio`, rama `dot/macgen-compatibilidad-51b-mi-espacio`, commit local `4f4c27a628c1fe87303ecb59a53b081d6e8fb57a`, con padres #51B Cloud `8e8ea49eb` y Mi espacio Cloud `3e3ecb231`. Coordina el propietario del foco y conserva la corrección D-144 de Escape.
+
+Prueba exacta: **132/132 Vitest**, TypeScript/build correctos y **32/32 escenarios de navegador** en 320/390/768/1440, cuatro temas, teclado/tacto. Pasaron retorno 1/12/13/24 con q/cat/cantidad/origen/scroll, abrir/cerrar Mi espacio, preservación de tema y tres carritos, y Escape desde enlace/selector con foco devuelto al botón Menú. No se llamó API, pedidos, pagos, WhatsApp ni `submitQuote`.
+
+Se generó Lighthouse 12.8.2 reproducible, ocho reportes HTML/JSON locales. Inicio móvil: 69/99/96/66, LCP 3373 ms, TBT 1021 ms, CLS 0; Inicio escritorio: 94/99/96/66. Catálogo: 99 móvil y 100 escritorio, accesibilidad 98; Mi espacio y Carrito: 99 móvil y 100 escritorio, accesibilidad 100. Brechas: Inicio móvil no llega a rendimiento 90/LCP 2.5 s; orden de encabezados y alt redundantes en Catálogo; alt redundantes en Inicio; favicon 404; indexación bloqueada en esta candidata privada.
+
+También se verificó `dot/fotos-64-revisadas-29nov` `ab35f3828182c8727d817a15f3d29fd364548b80`: 64 SKU/8 lotes/187 archivos, manifiesto completo sin faltantes ni extras. Quedan sin aprobación automática INV-1269, 1300, 1301, 1534, 1549, 1566 y 2010; cinco SKU requieren fotos físicas: INV-1113, 1030, 1638, 1203 y 1138. La evidencia completa está en [CIERRE_D149_COMPATIBILIDAD_FOTOS_29NOV.md](https://github.com/marcosfeliz28/facturacion-norexos/blob/nexora-cloud/docs/coordinacion/tienda-online/CIERRE_D149_COMPATIBILIDAD_FOTOS_29NOV.md), commit `ba821c504bac2265b678b4063401860836f98fbc`.
+
+D-149 aún no tiene acuse posterior de la otra sesión. Sin push de código, PR, merge nuevo, publicación o despliegue.
