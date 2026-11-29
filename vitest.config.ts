@@ -2,7 +2,11 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     // 5 s (el valor por defecto) se agotaban con la máquina ocupada (F-3).
-    testTimeout: 30000,
+    // En el runner propio (PC compartida con otros jobs de CI) las pruebas con
+    // PostgreSQL embebido y migraciones superan 30 s sin ser un fallo de código
+    // (28-nov: mcp-readonly, api.test.ts y calidad-dinero-api). GitHub fija
+    // RUNNER_ENVIRONMENT=self-hosted; en los runners alojados se mantiene 30 s.
+    testTimeout: process.env.RUNNER_ENVIRONMENT === "self-hosted" ? 120000 : 30000,
     // Cada suite PostgreSQL inicia varios procesos propios. Abrir docenas de
     // bases a la vez agota CPU/IO también en los workers Linux del CI y puede
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
