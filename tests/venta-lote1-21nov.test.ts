@@ -11,7 +11,11 @@ it("presenta el recorrido comercial del lote 1 en español e inglés", () => {
   expect(html).toContain('id="como-funciona"');
   expect(html.match(/class="step-card"/g)).toHaveLength(3);
   expect(html).toContain('id="preguntas"');
-  expect(html.match(/<details/g)).toHaveLength(5);
+  const questions = html.slice(
+    html.indexOf('id="preguntas"'),
+    html.indexOf('id="contacto"'),
+  );
+  expect(questions.match(/<details/g)).toHaveLength(5);
   expect(html).toContain("Precios y planes");
   expect(html).toContain("Inteligencia artificial");
   expect(html).toContain("Formas de pago");
@@ -128,8 +132,11 @@ it("usa una demostración 3D nítida y recursos del mismo origen sin código en 
   expect(html).toContain('class="hero-object" data-hero-object');
   expect(html).toContain('class="media-orbit"');
   expect(html).toContain("data-media-open");
+  expect(html).toContain('data-media-mode="screens"');
   expect(html).toContain("data-media-dialog");
+  expect(html).toContain('data-media-panel="screens"');
   expect(html).toContain("/venta/multimedia-3d-norexos.png");
+  expect(html).toContain('data-src="/venta/media/recorrido-3d.webm"');
   expect(html).toMatch(
     /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo-2880\.svg"/,
   );
@@ -157,6 +164,15 @@ it("usa una demostración 3D nítida y recursos del mismo origen sin código en 
   expect(dashboard).toContain(">37<");
   expect(dashboard).toContain(">3<");
   expect(dashboard).toContain(">4<");
+  for (const file of [
+    "media/caja-demo.png",
+    "media/resumen-demo.png",
+    "media/recorrido-3d.webm",
+  ]) {
+    expect(
+      readFileSync(`apps/web/public/venta/${file}`).length,
+    ).toBeGreaterThan(1000);
+  }
   for (const file of ["og.png"]) {
     const image = readFileSync(`apps/web/public/venta/${file}`);
     expect(image.length).toBeGreaterThan(1000);

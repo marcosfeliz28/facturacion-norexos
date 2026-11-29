@@ -1229,6 +1229,31 @@ body {
   margin: 0.9rem 0 1.2rem;
   color: #d7c9e7;
 }
+.media-dialog__tabs {
+  display: flex;
+  gap: 0.45rem;
+  margin: 0 0 1.1rem;
+  border-bottom: 1px solid #b88af44a;
+}
+.media-dialog__tabs button {
+  padding: 0.55rem 0.8rem 0.65rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  color: #cfc0e2;
+  background: transparent;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.media-dialog__tabs button[aria-selected="true"] {
+  border-color: #ce9cff;
+  color: #fff;
+}
+.media-dialog__tabs button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
 .media-dialog__legend {
   display: flex;
   flex-wrap: wrap;
@@ -1253,6 +1278,63 @@ body {
   border: 1px solid #c79cff54;
   border-radius: 1rem;
   background: #090710;
+}
+.media-motion {
+  margin-top: 0.9rem;
+  border: 1px solid #b88af454;
+  border-radius: 0.9rem;
+  overflow: hidden;
+  background: #0a0711;
+}
+.media-motion summary {
+  padding: 0.82rem 0.95rem;
+  color: #eadcff;
+  font-weight: 750;
+  cursor: pointer;
+}
+.media-motion video {
+  display: block;
+  width: 100%;
+  max-height: 31rem;
+  background: #050308;
+}
+.screen-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.screen-gallery__card {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid #b88af454;
+  border-radius: 1rem;
+  background: #171021;
+}
+.screen-gallery__card--wide {
+  grid-column: 1 / -1;
+}
+.screen-gallery__card img {
+  border: 0;
+  border-radius: 0;
+}
+.screen-gallery__card:not(.screen-gallery__card--wide) img {
+  aspect-ratio: 390 / 844;
+  object-fit: cover;
+  object-position: top;
+}
+.screen-gallery__card figcaption {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.8rem 0.9rem 0.9rem;
+}
+.screen-gallery__card strong {
+  color: #fff;
+  font-size: 0.96rem;
+}
+.screen-gallery__card figcaption span {
+  color: #d4c7e3;
+  font-size: 0.83rem;
+  line-height: 1.4;
 }
 .media-dialog__close {
   display: grid;
@@ -1286,6 +1368,12 @@ body {
   .media-orbit__item {
     min-height: 2.7rem;
     padding-inline: 0.8rem;
+  }
+  .screen-gallery {
+    grid-template-columns: 1fr;
+  }
+  .screen-gallery__card--wide {
+    grid-column: auto;
   }
 }
 @media (prefers-reduced-motion: reduce) {

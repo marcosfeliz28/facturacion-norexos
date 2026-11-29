@@ -169,7 +169,10 @@
                 class="media-orbit__item media-orbit__item--featured"
                 type="button"
                 data-media-open
+                data-media-mode="3d"
                 aria-haspopup="dialog"
+                aria-controls="media-dialog"
+                aria-expanded="false"
               >
                 <span class="media-orbit__icon" aria-hidden="true">▶</span
                 ><span
@@ -179,33 +182,23 @@
                   >Vista 3D</span
                 >
               </button>
-              <a class="media-orbit__item" href="#como-funciona"
-                ><span class="media-orbit__icon" aria-hidden="true">◫</span
+              <button
+                class="media-orbit__item"
+                type="button"
+                data-media-open
+                data-media-mode="screens"
+                aria-haspopup="dialog"
+                aria-controls="media-dialog"
+                aria-expanded="false"
+              >
+                <span class="media-orbit__icon" aria-hidden="true">◫</span
                 ><span
                   class="media-orbit__label"
-                  data-es="Recorrido"
-                  data-en="Tour"
-                  >Recorrido</span
-                ></a
-              >
-              <a class="media-orbit__item" href="#planes"
-                ><span class="media-orbit__icon" aria-hidden="true">◈</span
-                ><span
-                  class="media-orbit__label"
-                  data-es="Planes"
-                  data-en="Plans"
-                  >Planes</span
-                ></a
-              >
-              <a class="media-orbit__item" href="#contacto"
-                ><span class="media-orbit__icon" aria-hidden="true">↗</span
-                ><span
-                  class="media-orbit__label"
-                  data-es="Hablar"
-                  data-en="Talk"
-                  >Hablar</span
-                ></a
-              >
+                  data-es="Explorar pantallas"
+                  data-en="Explore screens"
+                  >Explorar pantallas</span
+                >
+              </button>
             </nav>
           </div>
         </div>
@@ -816,6 +809,7 @@
       </div>
     </footer>
     <dialog
+      id="media-dialog"
       class="media-dialog"
       data-media-dialog
       aria-labelledby="media-dialog-title"
@@ -852,30 +846,147 @@
         Explora la dirección visual de Norexos. La interfaz y los datos finales
         se muestran siempre dentro del producto.
       </p>
-      <ul
-        class="media-dialog__legend"
-        aria-label="Detalles de la vista"
-        data-aria-es="Detalles de la vista"
-        data-aria-en="View details"
+      <div
+        class="media-dialog__tabs"
+        role="tablist"
+        aria-label="Contenido multimedia"
+        data-aria-es="Contenido multimedia"
+        data-aria-en="Media content"
       >
-        <li data-es="Tendencia 3D" data-en="3D trend">Tendencia 3D</li>
-        <li data-es="Caja y pagos" data-en="Checkout and payments">
-          Caja y pagos
-        </li>
-        <li data-es="Ventas e inventario" data-en="Sales and inventory">
-          Ventas e inventario
-        </li>
-      </ul>
-      <img
-        src="/venta/multimedia-3d-norexos.png"
-        width="1696"
-        height="944"
-        loading="lazy"
-        decoding="async"
-        alt="Concepto 3D de Norexos con paneles de contenido visual"
-        data-alt-es="Concepto 3D de Norexos con paneles de contenido visual"
-        data-alt-en="Norexos 3D concept with visual-content panels"
-      />
+        <button
+          type="button"
+          role="tab"
+          data-media-tab="3d"
+          aria-controls="media-panel-3d"
+          aria-selected="true"
+          data-es="Vista 3D"
+          data-en="3D view"
+        >
+          Vista 3D
+        </button>
+        <button
+          type="button"
+          role="tab"
+          data-media-tab="screens"
+          aria-controls="media-panel-screens"
+          aria-selected="false"
+          data-es="Pantallas"
+          data-en="Screens"
+        >
+          Pantallas
+        </button>
+      </div>
+      <section id="media-panel-3d" data-media-panel="3d" role="tabpanel">
+        <ul
+          class="media-dialog__legend"
+          aria-label="Detalles de la vista"
+          data-aria-es="Detalles de la vista"
+          data-aria-en="View details"
+        >
+          <li data-es="Tendencia 3D" data-en="3D trend">Tendencia 3D</li>
+          <li data-es="Caja y pagos" data-en="Checkout and payments">
+            Caja y pagos
+          </li>
+          <li data-es="Ventas e inventario" data-en="Sales and inventory">
+            Ventas e inventario
+          </li>
+        </ul>
+        <img
+          src="/venta/multimedia-3d-norexos.png"
+          width="1696"
+          height="944"
+          loading="lazy"
+          decoding="async"
+          alt="Concepto 3D de Norexos con paneles de contenido visual"
+          data-alt-es="Concepto 3D de Norexos con paneles de contenido visual"
+          data-alt-en="Norexos 3D concept with visual-content panels"
+        />
+        <details class="media-motion">
+          <summary
+            data-es="Ver la vista en movimiento"
+            data-en="Watch the view in motion"
+          >
+            Ver la vista en movimiento
+          </summary>
+          <video controls preload="none">
+            <source
+              data-src="/venta/media/recorrido-3d.webm"
+              type="video/webm"
+            />
+            <span
+              data-es="Tu navegador no puede mostrar este video."
+              data-en="Your browser cannot show this video."
+              >Tu navegador no puede mostrar este video.</span
+            >
+          </video>
+        </details>
+      </section>
+      <section
+        id="media-panel-screens"
+        data-media-panel="screens"
+        role="tabpanel"
+        hidden
+      >
+        <div class="screen-gallery">
+          <figure class="screen-gallery__card screen-gallery__card--wide">
+            <img
+              data-src="/venta/dashboard-demo-2880.svg"
+              width="2880"
+              height="1800"
+              loading="lazy"
+              alt="Tablero de demostración de Norexos"
+              data-alt-es="Tablero de demostración de Norexos"
+              data-alt-en="Norexos demonstration dashboard"
+            />
+            <figcaption>
+              <strong data-es="Resumen" data-en="Summary">Resumen</strong
+              ><span
+                data-es="Indicadores y tendencia de demostración."
+                data-en="Demonstration indicators and trend."
+                >Indicadores y tendencia de demostración.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="screen-gallery__card">
+            <img
+              data-src="/venta/media/caja-demo.png"
+              width="390"
+              height="844"
+              loading="lazy"
+              alt="Pantalla de caja de demostración"
+              data-alt-es="Pantalla de caja de demostración"
+              data-alt-en="Demonstration cash screen"
+            />
+            <figcaption>
+              <strong data-es="Caja" data-en="Cash">Caja</strong
+              ><span
+                data-es="Una apertura de demostración, sin movimientos reales."
+                data-en="A demonstration opening, with no real movements."
+                >Una apertura de demostración, sin movimientos reales.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="screen-gallery__card">
+            <img
+              data-src="/venta/media/resumen-demo.png"
+              width="390"
+              height="844"
+              loading="lazy"
+              alt="Resumen de demostración"
+              data-alt-es="Resumen de demostración"
+              data-alt-en="Demonstration summary"
+            />
+            <figcaption>
+              <strong data-es="Reportes" data-en="Reports">Reportes</strong
+              ><span
+                data-es="Una lectura rápida del negocio en datos ficticios."
+                data-en="A quick business read with fictional data."
+                >Una lectura rápida del negocio en datos ficticios.</span
+              >
+            </figcaption>
+          </figure>
+        </div>
+      </section>
     </dialog>
     <a
       class="whatsapp-float"
