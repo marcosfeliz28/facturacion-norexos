@@ -88,7 +88,8 @@ try {
   try {
     Invoke-FitStoreProcess -FilePath $tsx `
       -Arguments @("scripts\create-admin.ts") `
-      -FailureMessage "No se pudo sincronizar la cuenta propietaria"
+      -FailureMessage "No se pudo sincronizar la cuenta propietaria" `
+      -NodeDir (Split-Path -Parent $paths.Node)
   }
   finally {
     Pop-Location

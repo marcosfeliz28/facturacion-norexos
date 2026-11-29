@@ -209,7 +209,7 @@ function New-OwnerAccount {
     $env:ADMIN_MODE = "bootstrap"
     Push-Location $Paths.Api
     try {
-      Invoke-FitStoreProcess -FilePath $tsx -Arguments @("scripts\create-admin.ts") -FailureMessage "No se pudo crear el usuario dueño"
+      Invoke-FitStoreProcess -FilePath $tsx -Arguments @("scripts\create-admin.ts") -FailureMessage "No se pudo crear el usuario dueño" -NodeDir (Split-Path -Parent $Paths.Node)
     } finally { Pop-Location }
   } finally {
     foreach ($name in $old.Keys) {
