@@ -160,6 +160,10 @@ it("tenant:purge borra sólo la empresa A (suspendida ≥30 días y exportada), 
         `INSERT INTO "PlatformPayment" (id,"tenantId",amount,method,reference,months,operator,"paidFrom","paidUntil") VALUES ($1,$2,1500,'transfer',$3,1,'operador',now(),now()+interval '1 month')`,
         [id(90 + i), r.tenantId, `REF-${i}`],
       );
+      await sql.query(
+        `INSERT INTO "LocalTrialStart" ("tenantId","installationId","startedAt") VALUES ($1,$2,'2026-12-01T00:00:00Z')`,
+        [r.tenantId, `inst-${i}`],
+      );
     }
 
     process.env.PRODUCT_TENANCY = "required";

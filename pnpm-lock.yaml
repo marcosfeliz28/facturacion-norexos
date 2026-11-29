@@ -142,6 +142,15 @@ importers:
         specifier: ~5.9.3
         version: 5.9.3
 
+  apps/license-signer:
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.19.1
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+
   apps/web:
     dependencies:
       '@capacitor/android':

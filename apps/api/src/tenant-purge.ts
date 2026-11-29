@@ -19,6 +19,7 @@ export const PURGE_KEEP = [
   "PlatformPayment",
   "AiPackCredit",
   // Licencias del instalado: de la plataforma, nunca de una empresa de la nube; IssuedLicense es inmutable.
+  "LicenseTrialRegistry",
   "LicenseSigningKey",
   "LicenseCustomer",
   "LicenseInstallation",

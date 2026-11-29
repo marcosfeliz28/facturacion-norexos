@@ -1,0 +1,26 @@
+# syntax=docker/dockerfile:1.7
+# Firmador de licencias (apps/license-signer): servicio PRIVADO aparte de la API.
+# Sin dependencias de ejecución: solo node:http y node:crypto.
+FROM node:24.21.0-bookworm-slim AS build
+
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.19.0 --activate
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/license-signer/package.json apps/license-signer/package.json
+RUN pnpm install --frozen-lockfile --filter @fitstore/license-signer...
+
+COPY tsconfig.base.json ./
+COPY apps/license-signer apps/license-signer
+RUN pnpm --filter @fitstore/license-signer build
+
+FROM node:24.21.0-bookworm-slim AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build --chown=node:node /app/apps/license-signer/dist apps/license-signer/dist
+USER node
+EXPOSE 10000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||10000)+'/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+# Un solo proceso node. Sin LICENSE_SIGNING_SEED / LICENSE_SIGNING_KID / LICENSE_SIGNER_TOKEN
+# válidos el proceso termina con error y Render no da el servicio por listo.
+CMD ["node", "--max-old-space-size=96", "apps/license-signer/dist/main.js"]

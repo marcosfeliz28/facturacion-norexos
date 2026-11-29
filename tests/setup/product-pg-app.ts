@@ -102,9 +102,13 @@ const KEYS = [
   "TELEGRAM_CHAT_ID",
   "RESEND_API_KEY",
   "NOTIFY_EMAIL_FROM",
+  "LICENSE_TRUSTED_PUBLIC_KEYS",
 ];
 
-export async function startProductApp(name: string) {
+export async function startProductApp(
+  name: string,
+  options: { licenseSigner?: { sign(payload: string): Promise<{ kid: string; signature: string }> } } = {},
+) {
   const previous = Object.fromEntries(KEYS.map((k) => [k, process.env[k]]));
   const pg = await database(name);
   const objects = await mkdtemp(join(tmpdir(), "nexora-objects-"));
@@ -159,7 +163,7 @@ export async function startProductApp(name: string) {
     const secret = "clave-exclusiva-de-prueba-" + name.padEnd(32, "x");
     const { NestFactory } = apiRequire("@nestjs/core");
     const { JwtService } = apiRequire("@nestjs/jwt");
-    app = await NestFactory.create(createAppModule(secret), { logger: false });
+    app = await NestFactory.create(createAppModule(secret, options), { logger: false });
     app.setGlobalPrefix("api");
     app.useGlobalFilters(new ApiExceptionFilter());
     await app.init();

@@ -184,6 +184,10 @@ GET /api/notifications/status
 GET /api/onboarding
 GET /api/payments/:id/proof
 GET /api/payments/pending-transfers
+GET /api/platform/license-keys
+GET /api/platform/licenses
+GET /api/platform/licenses/:installationId/history
+GET /api/platform/licenses/customers
 GET /api/platform/support-grants
 GET /api/platform/summary
 GET /api/platform/tenants
@@ -293,6 +297,15 @@ POST /api/payments/:id/verify
 POST /api/products
 POST /api/products/:id/variants
 POST /api/products/import
+POST /api/license/renew
+POST /api/license/trial
+POST /api/platform/licenses
+POST /api/platform/licenses/:installationId/renew
+POST /api/platform/licenses/:installationId/renew-token
+POST /api/platform/licenses/:installationId/reissue
+POST /api/platform/licenses/:installationId/revoke
+POST /api/platform/licenses/:installationId/upgrade
+POST /api/platform/licenses/customers
 POST /api/platform/tenants
 POST /api/platform/tenants/:slug/ai-packs
 POST /api/platform/tenants/:slug/payments
@@ -368,8 +381,9 @@ it("enumera todas las rutas reales del módulo producto y excluye respaldos glob
   expect([...TESTED_PRODUCT_ROUTES].sort()).toEqual(required.sort());
   // 210 del producto + 8 del lote 19-nov (casos en product-route-lote19-postgres)
   // + 1 de cuentas (POST /api/platform/tenants/:slug/plan, product-cuentas-postgres)
-  // + 4 de sucursales (/api/branches, product-branches-postgres).
-  expect(required).toHaveLength(224);
+  // + 4 de sucursales (/api/branches, product-branches-postgres)
+  // + 13 de licencias (/api/platform/licenses*, /api/license/*; tests/licencias-emisor-postgres).
+  expect(required).toHaveLength(237);
   expect(routes).toContain("GET /api/reports/:name");
   expect(routes).toContain("GET /api/incentives/export.xlsx");
   expect(routes).toContain("GET /api/sales/:id/receipt.pdf");

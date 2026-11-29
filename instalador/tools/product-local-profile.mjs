@@ -46,7 +46,8 @@ function profileFile(source, target) {
     "PRODUCT_LOCAL_LICENSE_DIR=$(Join-Path $Paths.Data 'license')",
     "PRODUCT_LOCAL_LICENSE_PUBLIC_KEY=$localKey",
     "PRODUCT_LOCAL_LICENSE_RENEW_URL=$(Get-ExistingEnvValue -Path $Paths.Env -Name 'PRODUCT_LOCAL_LICENSE_RENEW_URL')",
-    "PRODUCT_LOCAL_LICENSE_RENEW_TOKEN=$(Get-ExistingEnvValue -Path $Paths.Env -Name 'PRODUCT_LOCAL_LICENSE_RENEW_TOKEN')"
+    "PRODUCT_LOCAL_LICENSE_RENEW_TOKEN=$(Get-ExistingEnvValue -Path $Paths.Env -Name 'PRODUCT_LOCAL_LICENSE_RENEW_TOKEN')",
+    "PRODUCT_LOCAL_TENANT_ID=$(Get-ExistingEnvValue -Path $Paths.Env -Name 'PRODUCT_LOCAL_TENANT_ID')"
   )
 ${envAnchor}`);
     const stateAnchor = 'Write-EnvironmentFile -Paths $paths -Secrets $secrets';

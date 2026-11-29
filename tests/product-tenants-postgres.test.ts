@@ -81,11 +81,12 @@ it("migra datos existentes y aísla lectura, escritura y cambio de tenant con RL
     await client.query(`INSERT INTO "Tenant" (id, slug, name, "updatedAt") VALUES ($1, 'otro-negocio', 'Otro negocio', now())`, [other]);
     const tables = (await client.query(`SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations' AND tablename <> 'Tenant'`)).rows.map((r: any) => r.tablename);
     // 68 del producto + 9 de nexora-cloud (GV, AiUsage, BranchTermination) con RLS (202611200001)
-    // + Branch (202611190001_branches) + 4 de licencias (202611280001_licencias_paso1).
-    expect(tables).toHaveLength(82);
+    // + Branch (202611190001_branches) + 4 de licencias (202611280001_licencias_paso1)
+    // + 2 de licencias (202611280002_licencias_pasos2_a_4: LicenseTrialRegistry y LocalTrialStart).
+    expect(tables).toHaveLength(84);
     for (const t of ["GvCourse", "GvEnrollment", "GvPayment", "GvCashSession", "GvProof", "GvAppointment", "GvLead", "AiUsage", "BranchTermination"]) expect(tables).toContain(t);
     expect(tables).toContain("Branch");
-    for (const t of ["LicenseSigningKey", "LicenseCustomer", "LicenseInstallation", "IssuedLicense"]) expect(tables).toContain(t);
+    for (const t of ["LicenseSigningKey", "LicenseCustomer", "LicenseInstallation", "IssuedLicense", "LicenseTrialRegistry", "LocalTrialStart"]) expect(tables).toContain(t);
     expect(tables).toContain("PlatformPayment");
     expect(tables).toContain("AiPackCredit");
     expect(tables).toContain("McpAuthorizationCode");
@@ -101,7 +102,7 @@ it("migra datos existentes y aísla lectura, escritura y cambio de tenant con RL
       // La cola nueva falla cerrada: nunca asigna la empresa de demostración
       // a una inserción que omitió tenantId. Las tablas anteriores mantienen
       // sus defaults históricos, que esta prueba sigue comprobando.
-      if (["TenantObjectDeletion", "NcfSequence", "PlatformPayment", "McpAuthorizationCode", "CashierSurvey", "ChangeRequest", "Branch", "LicenseSigningKey", "LicenseCustomer", "LicenseInstallation", "IssuedLicense"].includes(table)) expect(def).toBeNull();
+      if (["TenantObjectDeletion", "NcfSequence", "PlatformPayment", "McpAuthorizationCode", "CashierSurvey", "ChangeRequest", "Branch", "LicenseSigningKey", "LicenseCustomer", "LicenseInstallation", "IssuedLicense", "LicenseTrialRegistry", "LocalTrialStart"].includes(table)) expect(def).toBeNull();
       else expect(def, table).toContain(demo);
     }
     await client.query(`INSERT INTO "Brand" (id, name) VALUES ($1, 'Marca demo')`, ["10000000-0000-4000-8000-000000000001"]);

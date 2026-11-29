@@ -14,7 +14,9 @@ import { ApiExceptionFilter } from "./common";
 import { captureApiException, initializeApiMonitoring } from "./monitoring";
 import { PrismaClient } from "@prisma/client";
 import { safelyForcePasswordChangeAtStartup } from "./require-password-change";
-import { localLicense, localLicenseHttp } from "./local-license";
+import { localLicense, localLicenseHttp, trialUrlFromRenew } from "./local-license";
+import { prismaTrialDb } from "./local-trial-db";
+import { licenseSignerFromEnv } from "./license-signer";
 
 config({ path: resolve(process.cwd(), "../../.env") });
 config();
@@ -35,7 +37,7 @@ async function bootstrap() {
   }
   // Nest no registra su parser interno: instalamos exactamente uno. Los
   // limitadores públicos se aplican después de resolver una cuenta real.
-  const app = await NestFactory.create(createAppModule(secret), {
+  const app = await NestFactory.create(createAppModule(secret, { licenseSigner: licenseSignerFromEnv() }), {
     bodyParser: false,
   });
   // Sólo se cree la X-Forwarded-For que llega desde la red privada (Nginx);
@@ -58,6 +60,26 @@ async function bootstrap() {
   app.use(jsonBodyParser({ limit: "100kb" }));
   app.use(cookieParser());
   const license = localLicense();
+  // Prueba de 7 días: segunda copia en la base. Si la base no responde se sigue con el archivo.
+  if (license) {
+    const identity = license.identity();
+    const trialClient = new PrismaClient();
+    license.attachTrialDb(
+      prismaTrialDb(trialClient, identity.tenantId, identity.installationId),
+    );
+    // Si la base no responde, el arranque sigue a los 5 s con el archivo (la sincronización horaria reconcilia).
+    let timer: NodeJS.Timeout | undefined;
+    const timedOut = await Promise.race([
+      license.hydrateTrial().then(() => false, () => false),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(true), 5000);
+      }),
+    ]);
+    clearTimeout(timer);
+    // Corta la consulta colgada; Prisma reconecta solo en la próxima vuelta.
+    if (timedOut) void trialClient.$disconnect().catch(() => undefined);
+    process.once("beforeExit", () => void trialClient.$disconnect().catch(() => undefined));
+  }
   app.use((req: any, res: any, next: () => void) => {
     const decision = localLicenseHttp(req.method, req.path, license, req.body);
     if (decision.status) {
@@ -69,12 +91,24 @@ async function bootstrap() {
   const renewalUrl = process.env.PRODUCT_LOCAL_LICENSE_RENEW_URL;
   if (license && renewalUrl) {
     const renew = () =>
-      void license.renew(renewalUrl).catch(() => {
-        // Se conserva el último token firmado; la política de expiración bloquea escrituras.
-      });
+      // Sin internet o con la central caída NO cambia nada: se conserva la última licencia firmada
+      // (una revocada solo existe si el operador la emitió; un fallo de red nunca revoca ni bloquea).
+      void license.renew(renewalUrl).catch(() => undefined);
     renew();
     const timer = setInterval(renew, 60 * 60 * 1000);
     timer.unref();
+  }
+  if (license) {
+    // La prueba de 7 días se sincroniza aparte: una instalación nueva aún no tiene URL de renovación.
+    const trialUrl = trialUrlFromRenew(renewalUrl);
+    const syncTrial = () =>
+      void license
+        .hydrateTrial()
+        .then(() => (trialUrl ? license.registerTrial(trialUrl) : undefined))
+        .catch(() => undefined);
+    syncTrial();
+    const trialTimer = setInterval(syncTrial, 60 * 60 * 1000);
+    trialTimer.unref();
   }
   app.enableCors({
     origin: corsOrigin(webOrigin, process.env.NODE_ENV),

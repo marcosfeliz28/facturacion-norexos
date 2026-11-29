@@ -75,12 +75,16 @@ describe("Licencia de pago único (versión 3)", () => {
     expect(perpetualPayload(claims)).toBe(licensePayload(claims));
   });
 
-  it("una instalación nueva está en solo lectura y se activa sin internet", () => {
-    const f = fixture();
+  it("una instalación nueva vende 7 días, luego queda en solo lectura y se activa sin internet", () => {
+    // Decisión 2 de DECISIONES_LICENCIAS_28NOV.md: 7 días gratis y luego licencia.
+    let t = base;
+    const f = fixture(() => t);
     try {
+      expect(f.license.state()).toMatchObject({ mode: "write", reason: "trial" });
+      t = base + 8 * DAY;
       expect(f.license.state()).toMatchObject({
         mode: "read-only",
-        reason: "missing",
+        reason: "trial-expired",
       });
       const state = f.license.activate(issue());
       expect(state).toMatchObject({
@@ -211,7 +215,11 @@ describe("Licencia de pago único (versión 3)", () => {
   });
 
   it("la API acepta la activación en solo lectura, no pide credenciales y no filtra secretos", () => {
-    const f = fixture();
+    // Prueba vencida (día 8 sin licencia): solo lectura.
+    let t = base;
+    const f = fixture(() => t);
+    f.license.state();
+    t = base + 8 * DAY;
     try {
       const id = localLicenseHttp(
         "GET",

@@ -19,6 +19,9 @@ import { RegistrationController, RegistrationService } from "./registration";
 import { PlatformController } from "./platform";
 import { PlatformAiPacksController } from "./platform-ai-packs";
 import { PlatformBillingController } from "./platform-billing";
+import { LicenseClientController, PlatformLicensesController } from "./platform-licenses";
+import { LicenseIssuerService } from "./license-issuer";
+import { LICENSE_SIGNER, UnconfiguredLicenseSigner, type LicenseSigner } from "./license-signer";
 import { OnboardingController } from "./onboarding";
 import { TenantLifecycleService, TenantLifecycleWorker } from "./tenant-lifecycle";
 import { TenantLifecycleController } from "./tenant-lifecycle-controller";
@@ -93,7 +96,11 @@ export class HealthController {
     }
   }
 }
-export function createAppModule(secret: string) {
+/**
+ * `licenseSigner`: el firmante de licencias. Sin él se usa uno que falla cerrado (503): la clave
+ * privada vive en un servicio aparte y esta API nunca la tiene ni la lee del entorno.
+ */
+export function createAppModule(secret: string, options: { licenseSigner?: LicenseSigner } = {}) {
   const product = process.env.PRODUCT_TENANCY === "required";
   @Module({
     imports: [JwtModule.register({ secret })],
@@ -103,7 +110,7 @@ export function createAppModule(secret: string) {
       MerchandiseController,
       InventoryImportController,
       AuthController,
-      ...(product ? [RegistrationController, PlatformController, PlatformBillingController, PlatformAiPacksController] : []),
+      ...(product ? [RegistrationController, PlatformController, PlatformBillingController, PlatformAiPacksController, PlatformLicensesController, LicenseClientController] : []),
       ...(product ? [OnboardingController, BranchesController] : []),
       ...(product ? [TenantLifecycleController] : []),
       ...(product ? [ProductBillingController] : []),
@@ -146,7 +153,8 @@ export function createAppModule(secret: string) {
       ...(!product ? [DriveBackupService, DriveBackupWorker] : []),
       UsdRateWorker,
       RequestRateLimitService,
-      ...(product ? [RegistrationService] : []),
+      ...(product ? [RegistrationService, LicenseIssuerService,
+        { provide: LICENSE_SIGNER, useValue: options.licenseSigner ?? new UnconfiguredLicenseSigner() }] : []),
       ...(product ? [SupportAccessWorker] : []),
       ...(product ? [DailySummaryWorker] : []),
       // Guard se inyecta también en modo tienda, pero nunca consulta el ciclo.
@@ -175,6 +183,11 @@ export function createAppModule(secret: string) {
           // OAuth público y MCP validan el token y el contexto dentro del
           // controlador; ningún tenant se deduce de un bearer sin verificar.
           if (/^\/api\/mcp(?:\/oauth\/(?:client|token|metadata))?\/?$/.test(path)) {
+            next();
+            return;
+          }
+          // Licencias del instalado: operador (credencial propia) y producto local (token por instalación).
+          if (/^\/api\/(?:platform\/(?:license-keys|licenses(?:\/customers|\/[A-Za-z0-9._:-]{1,200}\/(?:history|renew|upgrade|reissue|revoke|renew-token))?)|license\/(?:renew|trial))\/?$/.test(path)) {
             next();
             return;
           }

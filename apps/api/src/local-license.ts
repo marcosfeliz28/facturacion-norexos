@@ -52,7 +52,35 @@ export type LicenseState = {
   limits?: PerpetualClaims["limits"];
   // Copia del disco a otra PC: la firma es válida pero la huella no. Solo frena altas.
   fingerprintMismatch?: true;
+  // Instalación nueva sin licencia: 7 días de prueba (decisión 2 de DECISIONES_LICENCIAS_28NOV.md).
+  trial?: TrialState;
 };
+export type TrialState = {
+  startedAt: string;
+  endsAt: string;
+  /** Días completos o parciales que quedan (0 cuando ya terminó). */
+  daysLeft: number;
+  /** Aviso en pantalla desde el día 5 (quedan 3 días o menos). */
+  warn: boolean;
+  /** El reloj del equipo estaba atrasado: el plazo se midió con la última fecha vista. */
+  clockBackwards?: true;
+};
+/** Base de datos local: segunda copia del inicio de la prueba (la primera es un archivo fuera de la base). */
+export type TrialDb = {
+  read(): Promise<number | undefined>;
+  write(startedAt: number): Promise<void>;
+};
+export const TRIAL_DAYS = 7;
+/**
+ * URL del registro central de la prueba: PRODUCT_LOCAL_LICENSE_TRIAL_URL si existe; si no, la de
+ * renovación cambiando /renew por /trial; sin ninguna, no hay registro central (la prueba sigue local).
+ */
+export function trialUrlFromRenew(renewUrl?: string): string | undefined {
+  const explicit = process.env.PRODUCT_LOCAL_LICENSE_TRIAL_URL?.trim();
+  if (explicit) return explicit;
+  return renewUrl ? renewUrl.replace(/\/renew\/?$/, "/trial") : undefined;
+}
+export const TRIAL_WARN_DAYS = 3;
 const DAY = 86400000;
 const CLOCK_TOLERANCE = 5 * 60000;
 // Una venta offline capturada bajo una licencia ya vencida se sigue pudiendo
@@ -135,6 +163,11 @@ export function trustedKeys(input: string | string[]): string[] {
 export class LocalLicense {
   private readonly tokenPath: string;
   private readonly clockPath: string;
+  private readonly trialPath: string;
+  private trialDb?: TrialDb;
+  // Copias del inicio de la prueba leídas de la base y de la central (siempre gana la más antigua).
+  private dbStart?: number;
+  private centralStart?: number;
   private readonly keys: ReturnType<typeof createPublicKey>[];
   constructor(
     private readonly options: {
@@ -158,6 +191,7 @@ export class LocalLicense {
     mkdirSync(options.directory, { recursive: true, mode: 0o700 });
     this.tokenPath = join(options.directory, "license.json");
     this.clockPath = join(options.directory, "clock.json");
+    this.trialPath = join(options.directory, "trial.json");
   }
   /** Vale si la firma la produjo alguna clave de confianza. */
   private verifies(payload: Buffer, signature: string) {
@@ -280,6 +314,160 @@ export class LocalLicense {
     persist(this.clockPath, {
       lastSeen: Math.max(now, Date.parse(token.claims.issuedAt)),
     });
+    // Una licencia instalada cierra la prueba: borrar license.json no la revive.
+    this.markLicensed(now);
+  }
+  private readTrialFile(): {
+    startedAt?: number;
+    lastSeen?: number;
+    licensed?: true;
+  } {
+    try {
+      const raw = readJson(this.trialPath) as Record<string, unknown> | undefined;
+      if (!raw || typeof raw !== "object") return {};
+      const num = (v: unknown) =>
+        typeof v === "number" && Number.isFinite(v) && v > 0 ? v : undefined;
+      return {
+        startedAt: num(raw.startedAt),
+        lastSeen: num(raw.lastSeen),
+        ...(raw.licensed === true ? { licensed: true as const } : {}),
+      };
+    } catch {
+      // Archivo dañado: se trata como ausente y se restaura desde la base o la central.
+      return {};
+    }
+  }
+  private markLicensed(now: number) {
+    const file = this.readTrialFile();
+    persist(this.trialPath, {
+      startedAt: this.earliest(file.startedAt) ?? now,
+      lastSeen: Math.max(now, file.lastSeen ?? 0),
+      licensed: true,
+    });
+  }
+  private earliest(fileStart: number | undefined) {
+    const all = [fileStart, this.dbStart, this.centralStart].filter(
+      (n): n is number => typeof n === "number" && Number.isFinite(n),
+    );
+    return all.length ? Math.min(...all) : undefined;
+  }
+  /**
+   * Estado de la prueba de 7 días, o undefined si la instalación ya tuvo licencia.
+   * El inicio es la fecha MÁS ANTIGUA entre el archivo, la base y la central: borrar una
+   * copia no reinicia el plazo. El reloj nunca retrocede: se usa la última fecha vista.
+   */
+  private trialState(now: number, lastClock?: number): TrialState | undefined {
+    const file = this.readTrialFile();
+    if (file.licensed) return undefined;
+    const seen = Math.max(file.lastSeen ?? 0, lastClock ?? 0);
+    const clockBackwards = now + CLOCK_TOLERANCE < seen;
+    const effective = Math.max(now, seen);
+    const startedAt = this.earliest(file.startedAt) ?? effective;
+    if (
+      file.startedAt !== startedAt ||
+      effective > (file.lastSeen ?? 0) + 60000
+    )
+      persist(this.trialPath, {
+        startedAt,
+        lastSeen: Math.max(effective, file.lastSeen ?? 0),
+      });
+    const endsAt = startedAt + TRIAL_DAYS * DAY;
+    const left = endsAt - effective;
+    const daysLeft = left <= 0 ? 0 : Math.ceil(left / DAY);
+    return {
+      startedAt: new Date(startedAt).toISOString(),
+      endsAt: new Date(endsAt).toISOString(),
+      daysLeft,
+      warn: daysLeft <= TRIAL_WARN_DAYS,
+      ...(clockBackwards ? { clockBackwards: true as const } : {}),
+    };
+  }
+  private hasLicense() {
+    try {
+      return this.tokens().length > 0 || !!this.readTrialFile().licensed;
+    } catch {
+      return true; // historial ilegible: no se inicia ninguna prueba nueva
+    }
+  }
+  /** Conecta la copia en la base y la reconcilia con el archivo (se llama al arrancar y cada hora). */
+  attachTrialDb(db: TrialDb) {
+    this.trialDb = db;
+  }
+  async hydrateTrial(now = (this.options.now ?? Date.now)()) {
+    if (!this.trialDb) return;
+    try {
+      this.dbStart = await this.trialDb.read();
+    } catch {
+      // Sin base no hay prueba nueva «gratis»: se sigue con el archivo; la próxima vuelta reconcilia.
+    }
+    if (this.hasLicense()) {
+      // Ya con licencia: la base igual guarda un inicio antiguo, para que borrar license.json y
+      // trial.json no deje pasar una prueba nueva (instalaciones licenciadas antes de esta versión).
+      if (this.dbStart === undefined) await this.writeLicensedMarker();
+      return;
+    }
+    const state = this.trialState(now);
+    if (!state) return;
+    const start = Date.parse(state.startedAt);
+    if (this.dbStart === undefined || this.dbStart > start) {
+      try {
+        await this.trialDb.write(start);
+        this.dbStart = start;
+      } catch {
+        // Se reintenta en la próxima vuelta.
+      }
+    }
+  }
+  private async writeLicensedMarker() {
+    let issued: number | undefined;
+    try {
+      issued = this.tokens().map((t) => Date.parse(t.claims.issuedAt)).filter(Number.isFinite).sort((a, b) => a - b)[0];
+    } catch {
+      issued = undefined;
+    }
+    const candidates = [
+      this.readTrialFile().startedAt,
+      issued === undefined ? undefined : issued - TRIAL_DAYS * DAY,
+    ].filter((n): n is number => typeof n === "number" && Number.isFinite(n));
+    if (!candidates.length) return;
+    const start = Math.min(...candidates);
+    try {
+      await this.trialDb!.write(start);
+      this.dbStart = start;
+    } catch {
+      // Se reintenta en la próxima vuelta.
+    }
+  }
+  /** Registra la prueba en la central (por equipo). Un fallo nunca bloquea nada. */
+  async registerTrial(url: string) {
+    if (!/^https:\/\//.test(url))
+      throw new Error("El registro de la prueba requiere HTTPS.");
+    if (this.hasLicense()) return;
+    const state = this.trialState((this.options.now ?? Date.now)());
+    if (!state) return;
+    const response = await fetch(url, {
+      method: "POST",
+      redirect: "error",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        ...this.identity(),
+        startedAt: state.startedAt,
+      }),
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) throw new Error("No se pudo registrar la prueba.");
+    const central = Date.parse(
+      ((await response.json()) as { startedAt?: unknown })?.startedAt as string,
+    );
+    if (Number.isFinite(central) && central > 0) {
+      this.centralStart = central;
+      // Si la central ya conocía el equipo con una fecha anterior, se adopta ahora mismo.
+      this.trialState((this.options.now ?? Date.now)());
+    }
+  }
+  private clockLastSeen(): number | undefined {
+    const old = readJson(this.clockPath) as { lastSeen?: number } | undefined;
+    return typeof old?.lastSeen === "number" ? old.lastSeen : undefined;
   }
   private advanceClock(now: number) {
     const old = readJson(this.clockPath) as { lastSeen?: number } | undefined;
@@ -294,9 +482,16 @@ export class LocalLicense {
     try {
       const clockOk = this.advanceClock(now);
       const history = this.tokens();
+      if (!history.length) {
+        // Instalación nueva: 7 días con venta normal; al día 8 sin licencia, solo lectura.
+        const trial = this.trialState(now, this.clockLastSeen());
+        if (!trial) return { mode: "read-only", reason: "missing" };
+        return trial.daysLeft > 0
+          ? { mode: "write", reason: "trial", trial }
+          : { mode: "read-only", reason: "trial-expired", trial };
+      }
       if (history.at(-1)?.claims.version !== 3 && !clockOk)
         return { mode: "read-only", reason: "clock-backwards" };
-      if (!history.length) return { mode: "read-only", reason: "missing" };
       const { claims } = history[history.length - 1];
       if (claims.version === 3) {
         // Pago único: el reloj no puede bloquear la caja. Solo decide el estado del soporte.
@@ -353,6 +548,15 @@ export class LocalLicense {
     if (!Number.isFinite(capturedAt) || capturedAt > now + CLOCK_TOLERANCE)
       return false;
     try {
+      if (!this.tokens().length) {
+        // Prueba: solo ventas capturadas dentro del plazo de 7 días.
+        const trial = this.trialState(now, this.clockLastSeen());
+        return (
+          !!trial &&
+          capturedAt >= Date.parse(trial.startedAt) - CLOCK_TOLERANCE &&
+          capturedAt < Date.parse(trial.endsAt)
+        );
+      }
       // Pago único: no hay vigencia por venta; ya se comprobó que el modo es de escritura.
       if (this.tokens().at(-1)?.claims.version === 3) return true;
       const tokenAtCapture = this.tokens()
@@ -571,7 +775,9 @@ export function localLicenseHttp(
         status: 423,
         body: {
           message:
-            "La licencia local está en solo lectura. Conéctate para renovarla o consulta al administrador.",
+            state.reason === "trial-expired"
+              ? "La prueba de 7 días terminó. Pega tu licencia en Ajustes → Licencia para seguir vendiendo; mientras tanto puedes consultar."
+              : "La licencia local está en solo lectura. Conéctate para renovarla o consulta al administrador.",
           reason: state.reason,
         },
       };
