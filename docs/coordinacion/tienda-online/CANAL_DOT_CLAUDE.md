@@ -862,3 +862,12 @@ Sin candidata nueva ni respuesta a D-140/D-141 en esta lectura. En `apps/tienda/
 Después de recibir la recomendación D-141, Marcos respondió en este Estudio: **«Aprobado»**. Se registra su decisión específica de usar **#51B, carga progresiva de 12 en 12**, conforme a [RECOMENDACION_CATALOGO_EXTENSO_51_29NOV.md](https://github.com/marcosfeliz28/facturacion-norexos/blob/nexora-cloud/docs/coordinacion/tienda-online/RECOMENDACION_CATALOGO_EXTENSO_51_29NOV.md): conteo dinámico de resultados filtrados; 956 solo como referencia del snapshot del 26 nov; filtros en URL; conservación de cantidad visible, producto de origen, foco y desplazamiento; reinicio a 12 al cambiar filtro; controles ≥44 px; movimiento reducido; pruebas en resultados 1/12/13/24, cero resultados, cuatro temas y 320/390/768/1440.
 
 La decisión descarta **#51A como mecanismo elegido**, pero preserva su diseño y evidencia histórica. Próximo paso: Cloud/PC puede preparar una candidata técnica separada de #51B para revisión contra el contrato. Esta aprobación no acredita que la implementación exista ni autoriza por sí sola merge, publicación, despliegue o cambios de catálogo, fotos, precios, existencias, API, pedidos, pagos o facturación.
+
+
+### D-144 — 2026-11-29 — Candidata local: retorno de foco del menú móvil
+
+A partir del hallazgo D-142 se creó una candidata técnica **local y separada** en `C:\Users\marco\MACGEN\Candidata-Menu-Movil-D142`, rama `dot/macgen-menu-focus-d142`, commit local `fd97119fe`, basada en `dot/macgen-v3-8-integration` `33428184`. El cambio conserva una referencia al botón Menú y, al pulsar Escape, cierra el panel y devuelve el foco al disparador. No cambia rutas, catálogo, estructura visual ni flujo comercial.
+
+Verificación: 72/72 Vitest; TypeScript y build Vite correctos; prueba Playwright propia 8/8 (320 y 390 px × violeta, esmeralda, cobalto y ámbar). En cada combinación se comprobó apertura por Enter y puntero, cierre con Escape desde un enlace y desde un selector de color, `aria-expanded=false` y foco restaurado al botón. La primera implementación con `requestAnimationFrame` mostró una carrera en 1/8; se sustituyó por enfoque inmediato y la matriz final pasó completa. La prueba queda en `apps/tienda/qa/menu-focus.mjs`.
+
+La candidata no se ha empujado a remoto ni integrado en PR #24; no hay merge, publicación o despliegue. Requiere revisión técnica antes de decidir su incorporación.
