@@ -38,6 +38,8 @@ La prueba de plataforma central de hasta 20 productos distintos y rechazo de un 
 
 ## Evidencia y límites
 
+Cotejo local adicional (29 nov): `src/router.tsx` implementa `navigate(to)` con `pushState`, evento `tienda-nav` y `window.scrollTo(0, 0)`, sin resolver el hash ni trasladar foco; esto explica el destino fuera de pantalla y el foco en BODY. `src/pages.tsx` filtra `AREAS` por carritos con líneas antes de renderizar `id=\"h-{area}\"`. `QuotePage` sí contiene botones que llaman `submitQuote`; cualquier ensayo automatizado debe impedir esas acciones y verificar que no se emiten solicitudes.
+
 Auditoría fuente: [Recorrido de Mi espacio](https://docs.google.com/document/d/1BbVF0Deimo3ZzcQxA54ijQNl8OqIEiMH/edit). El checkout V3.7 carecía de entrada a Mi espacio; el hash de un área vacía no existía, y con área llena no desplazaba tras montaje asíncrono; al abrir Cotización con Enter el foco terminaba en BODY y faltaba retorno visible. Estas observaciones no constituyen una implementación ni prueba de producción.
 
 D-097 continúa abierto para #51A paginación frente a #51B carga progresiva, retorno desde ficha y origen del conteo. Este contrato no escoge esa alternativa. Cualquier candidata de integración se conserva separada para revisión; sin merge, despliegue, publicación, cambios de API, base, pedidos, pagos o facturación.
