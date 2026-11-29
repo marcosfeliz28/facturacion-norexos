@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchCatalog } from "./api";
 import { selectionCount, useCarts } from "./cart";
-import { Link, usePath } from "./router";
+import { ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
+import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage, SearchPage } from "./pages";
 
@@ -61,9 +62,14 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
   const path = usePath();
   const total = selectionCount(carts);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!menuOpen) return;
-    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setMenuOpen(false); };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setMenuOpen(false);
+      menuButton.current?.focus({ preventScroll: true });
+    };
     window.addEventListener("keydown", closeOnEscape);
     return () => window.removeEventListener("keydown", closeOnEscape);
   }, [menuOpen]);
@@ -72,7 +78,10 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
       <a className="skip" href="#main">Saltar al contenido</a>
       <header className="top">
         <Link to="/" className="brand">MACGEN</Link>
-        <button className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="header-panel" onClick={() => setMenuOpen(!menuOpen)}>☰ <span className="sr-only">Menú</span></button>
+        <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="header-panel" onClick={() => setMenuOpen(!menuOpen)}>☰ <span className="sr-only">Menú</span></button>
+        <Link to={SPACE_PATH} id={ACCOUNT_TRIGGER.slice(1)} className="header-account" ariaLabel="Mi espacio" ariaCurrent={path === SPACE_PATH ? "page" : undefined}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+        </Link>
         <Link to="/carrito" className="header-cart" ariaLabel={`Revisar compra, ${total} productos`}>▣ <span>{total}</span></Link>
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
@@ -153,7 +162,9 @@ export function App() {
   const { catalog, error, retry, hasRetried } = useCatalog();
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
-  if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
+  useRouteFocus(!!catalog || seg[0] === "mi-espacio");
+  if (seg[0] === "mi-espacio" && seg.length === 1) page = <MySpacePage />;
+  else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
   else if (seg[0] === "buscar") page = <SearchPage catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;

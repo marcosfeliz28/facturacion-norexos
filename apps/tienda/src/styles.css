@@ -734,3 +734,13 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 @media (max-width: 359px) { .quote-state-pill { margin-left: 0; }.quote-group-header { flex-wrap: wrap; }.quote-group-header > strong { margin-left: 55px; }.quote-group-total, .quote-stat-total { display: grid; gap: 5px; }.quote-group-total strong, .quote-stat-total strong { justify-self: end; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .quote-stage { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Recorrido Mi espacio -> Carrito -> Cotización: acceso, anclas bajo la cabecera fija, foco y retorno. */
+.header-account { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border: 1px solid #ffffff88; border-radius: 8px; text-decoration: none; color: #fff; }
+@media (min-width: 768px) { .header-account { order: 3; } }
+.cart-group h2, .my-space h1 { scroll-margin-top: 130px; }
+.cart-group li > a { display: inline-flex; align-items: center; min-height: 44px; }
+.my-space-list { list-style: none; padding: 0; margin: 0; }
+.my-space-soon { display: flex; flex-wrap: wrap; gap: 8px; }
+.quote-back { margin: 0 0 12px; }
+.quote-hero [tabindex="-1"]:focus-visible { outline-color: #ffe082; }
