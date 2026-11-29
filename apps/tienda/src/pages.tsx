@@ -5,6 +5,7 @@ import { FEATURES } from "./config";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { Link } from "./router";
 import { SelectionStage } from "./SelectionStage";
+import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
@@ -148,7 +149,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   };
   return (
     <article>
-      <Photo product={p} />
+      <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
       <h1>{p.name}</h1>
       <p className="muted">{p.brand} · {p.category}</p>
       <p>{p.description}</p>
@@ -162,7 +163,12 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
         ))}
       </fieldset>
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
-      <button className="buy" type="button" disabled={soldOut || needsChoice} onClick={onAdd}>
+      <button className="buy" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) {
+            event.currentTarget.scrollIntoView({ block: "center" });
+          }
+        }}>
         {soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
       </button>
       <p role="status">{msg}</p>
