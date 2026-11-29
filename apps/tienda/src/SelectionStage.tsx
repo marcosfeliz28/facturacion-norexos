@@ -20,7 +20,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   const products = [...new Map(lines.map((line) => [line.productId, line])).values()];
   const quantities = new Map(products.map((product) => [product.productId, lines.filter((line) => line.productId === product.productId).reduce((sum, line) => sum + line.qty, 0)]));
   const photos = new Map(catalog.items.map((product) => [product.id, product.imageUrl]));
-  const density = products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
+  const density = products.length === 0 ? "empty" : products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
   function removeFromSelection(event: MouseEvent<HTMLButtonElement>, productId: string) {
     const item = event.currentTarget.closest("li");
     const next = item?.nextElementSibling?.querySelector("button");
@@ -40,11 +40,17 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
       <div className={`selection-scene selection-scene--${density}`}>
         <div className="selection-scene-head">
           <p>SELECCIÓN EN PLATAFORMA <strong aria-live="polite">{products.length} de {MAX_SELECTION}</strong></p>
-          <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>
+          {products.length === 0
+            ? <button type="button" className="selection-checkout selection-checkout--disabled" disabled>Ir a Caja <span aria-hidden="true">→</span></button>
+            : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
         </div>
         <div className="selection-platform" aria-hidden="true" />
         {products.length === 0 ? (
-          <p className="selection-empty">Tus productos aparecerán aquí. Puedes elegir hasta {MAX_SELECTION} y colocarlos en la plataforma.</p>
+          <div className="selection-empty">
+            <div className="selection-empty-medallion" aria-hidden="true"><strong>0</strong><span>seleccionados</span></div>
+            <p>Tus productos aparecerán aquí</p>
+            <span className="sr-only">Aún no has añadido productos. Puedes elegir hasta {MAX_SELECTION} productos distintos.</span>
+          </div>
         ) : (
           <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
             {products.map((line, index) => (
