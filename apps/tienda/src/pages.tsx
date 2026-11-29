@@ -1,10 +1,11 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION } from "./cart";
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { Link } from "./router";
+import { PAGE_SIZE, filterProducts, filtersToSearch, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, useHead } from "./seo";
@@ -38,7 +39,7 @@ export function ProductCard({ p }: { p: Product }) {
     setMessage(result.ok ? "Añadido a la plataforma." : result.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
   };
   return (
-    <li className="card">
+    <li className="card" data-product-id={p.id}>
       <Link to={`/p/${p.slug}`}>
         <Photo product={p} />
         <h3>{p.name}</h3>
@@ -113,29 +114,82 @@ export function SearchPage({ catalog, query }: { catalog: Catalog; query: string
 }
 
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
-  const [q, setQ] = useState("");
-  const [cat, setCat] = useState("");
   useHead(`${AREA_LABEL[area]} | Tienda`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
   const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
   const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
-  const shown = inArea.filter(
-    (p) => (!cat || p.category === cat) && (`${p.name} ${p.brand}`.toLowerCase().includes(q.trim().toLowerCase())),
-  );
+  const where = typeof window === "undefined" ? { pathname: `/${area}`, search: "" } : window.location;
+  const [filters, setFilters] = useState<CatalogFilters>(() => readFilters(where.search, cats));
+  const [restore] = useState(() => (typeof window === "undefined" ? null : readReturnState(window.history.state, `${where.pathname}${where.search}`)));
+  const [requested, setRequested] = useState(restore?.visible ?? PAGE_SIZE);
+  const list = useRef<HTMLUListElement>(null);
+  const endNote = useRef<HTMLParagraphElement>(null);
+  const loadedMore = useRef(false);
+
+  const matches = useMemo(() => filterProducts(inArea, filters), [inArea, filters]);
+  const total = matches.length;
+  const count = visibleCount(total, requested);
+  const atEnd = count >= total;
+  const url = (f: CatalogFilters) => `${where.pathname}${filtersToSearch(f)}`;
+
+  // Cambiar el filtro vuelve a 12 y deja la URL (sin añadir entradas al historial) con los filtros.
+  const update = (next: CatalogFilters) => {
+    setFilters(next);
+    setRequested(PAGE_SIZE);
+    persistReturnState({ key: url(next), visible: PAGE_SIZE, originId: null, scrollY: 0 }, url(next));
+  };
+  const loadMore = () => {
+    const next = Math.min(total, count + PAGE_SIZE);
+    loadedMore.current = true;
+    setRequested(next);
+    persistReturnState({ key: url(filters), visible: next, originId: null, scrollY: 0 }, url(filters));
+  };
+  // Al abrir una ficha se guarda cantidad visible, tarjeta de origen y posición en la entrada actual del historial.
+  const rememberOrigin = (event: { target: EventTarget }) => {
+    const target = event.target as HTMLElement;
+    const card = target.closest?.("li[data-product-id]") as HTMLElement | null;
+    if (!card || !target.closest("a")) return;
+    persistReturnState({ key: url(filters), visible: count, originId: card.dataset.productId ?? null, scrollY: window.scrollY }, url(filters));
+  };
+
+  // Volver de una ficha: la lista ya está montada con la cantidad guardada; foco primero, posición después.
+  useLayoutEffect(() => {
+    try { window.history.scrollRestoration = "manual"; } catch { /* el navegador decide */ }
+    if (!restore) return;
+    const origin = [...(list.current?.children ?? [])].find((el) => (el as HTMLElement).dataset.productId === restore.originId);
+    (origin?.querySelector("a") as HTMLElement | null)?.focus({ preventScroll: true });
+    window.scrollTo({ top: restore.scrollY, left: 0, behavior: "instant" });
+  }, [restore]);
+  // Si «Cargar más» desaparece al llegar al final, el foco pasa al aviso final en vez de perderse.
+  useEffect(() => {
+    if (loadedMore.current && atEnd) endNote.current?.focus({ preventScroll: true });
+    loadedMore.current = false;
+  }, [count, atEnd]);
+
   return (
     <>
       <h1>{AREA_LABEL[area]}</h1>
       <div className="filters">
         <label>Buscar
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} />
+          <input type="search" value={filters.q} onChange={(e) => update({ ...filters, q: e.target.value })} />
         </label>
         <label>Categoría
-          <select value={cat} onChange={(e) => setCat(e.target.value)}>
+          <select value={filters.cat} onChange={(e) => update({ ...filters, cat: e.target.value })}>
             <option value="">Todas</option>
             {cats.map((c) => <option key={c}>{c}</option>)}
           </select>
         </label>
       </div>
-      {shown.length === 0 ? <p>No hay productos con ese filtro.</p> : <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul>}
+      <p className="muted catalog-count" role="status" aria-live="polite">{rangeLabel(count, total)}</p>
+      {total === 0
+        ? <p>No hay productos con ese filtro.</p>
+        : <ul className="grid" ref={list} onClickCapture={rememberOrigin}>{matches.slice(0, count).map((p) => <ProductCard key={p.id} p={p} />)}</ul>}
+      {total > 0 && (
+        <div className="catalog-more">
+          {atEnd
+            ? <p className="muted" ref={endNote} tabIndex={-1}>Llegaste al final: viste los {total} {total === 1 ? "producto" : "productos"}.</p>
+            : <button type="button" className="btn" onClick={loadMore}>Cargar más <span className="sr-only">({Math.min(PAGE_SIZE, total - count)} más, quedan {total - count})</span></button>}
+        </div>
+      )}
     </>
   );
 }

@@ -37,6 +37,9 @@ a { color: var(--color-primary); }
 .areas { display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
 .area-tile { border: 2px solid var(--color-primary); border-radius: var(--radius); padding: 24px; text-align: center; font-weight: 600; text-decoration: none; }
 .filters { display: flex; flex-wrap: wrap; gap: var(--gutter); margin-bottom: var(--gutter); }
+.catalog-more { display: flex; justify-content: center; margin: 16px 0 28px; text-align: center; }
+.catalog-more .btn { margin: 0; }
+.catalog-more p { margin: 0; min-height: 44px; display: flex; align-items: center; }
 label { display: block; } input, select, textarea { display: block; min-height: 44px; font: inherit; max-width: 100%; }
 .variant { display: block; padding: 8px 0; } .variant input { display: inline-block; min-height: 0; }
 .muted { color: var(--color-muted); } .price { font-weight: 700; }
@@ -730,3 +733,4 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 @media (max-width: 767px) { main:has(.quote-review) { padding: 16px 16px 110px; }.quote-hero { display: block; }.quote-hero-copy { padding: 30px 24px 0; }.quote-hero h1 { font-size: clamp(2.25rem, 10vw, 3.5rem); }.quote-hero-scene { height: 180px; margin: 0 14px 12px; }.quote-orbit { width: 170px; height: 170px; }.quote-stage { bottom: 37px; height: 115px; width: min(65%, 210px); padding: 16px; }.quote-stage strong { font-size: 1.3rem; }.quote-plinth { bottom: 16px; }.quote-state { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 14px; margin: 22px 0 36px; padding: 16px; }.quote-state-pill { grid-column: 2; justify-self: start; margin-left: 0; }.quote-layout { display: block; }.quote-sidebar { position: static; margin-top: 26px; }.quote-product { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 14px; }.quote-product-image { width: 76px; height: 76px; }.quote-product-price { grid-column: 2; } }
 @media (max-width: 359px) { .quote-state-pill { margin-left: 0; }.quote-group-header { flex-wrap: wrap; }.quote-group-header > strong { margin-left: 55px; }.quote-group-total, .quote-stat-total { display: grid; gap: 5px; }.quote-group-total strong, .quote-stat-total strong { justify-self: end; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .quote-stage { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
