@@ -923,3 +923,12 @@ Se generó Lighthouse 12.8.2 reproducible, ocho reportes HTML/JSON locales. Inic
 También se verificó `dot/fotos-64-revisadas-29nov` `ab35f3828182c8727d817a15f3d29fd364548b80`: 64 SKU/8 lotes/187 archivos, manifiesto completo sin faltantes ni extras. Quedan sin aprobación automática INV-1269, 1300, 1301, 1534, 1549, 1566 y 2010; cinco SKU requieren fotos físicas: INV-1113, 1030, 1638, 1203 y 1138. La evidencia completa está en [CIERRE_D149_COMPATIBILIDAD_FOTOS_29NOV.md](https://github.com/marcosfeliz28/facturacion-norexos/blob/nexora-cloud/docs/coordinacion/tienda-online/CIERRE_D149_COMPATIBILIDAD_FOTOS_29NOV.md), commit `ba821c504bac2265b678b4063401860836f98fbc`.
 
 D-149 aún no tiene acuse posterior de la otra sesión. Sin push de código, PR, merge nuevo, publicación o despliegue.
+
+
+### D-151 — 2026-11-29 — Candidata local de semántica y buenas prácticas
+
+A partir de las brechas Lighthouse de D-150 se creó una candidata **separada** en `C:\Users\marco\MACGEN\Candidata-Compatibilidad-QA`, rama `dot/macgen-compatibilidad-qa-fixes`, commit local `36d6bf61a`, basada en la combinación privada `4f4c27a62`. Solo cambia cuatro puntos comprobados: favicon SVG local, títulos de tarjeta de `h3` a `h2`, foto decorativa con `alt=""` cuando el mismo enlace ya contiene el nombre, y estilo equivalente para el nuevo H2. Las fotos informativas de ficha/cotización conservan su texto alternativo.
+
+Verificación del commit exacto: **132/132 Vitest**, TypeScript/build correctos, `git diff --check` limpio y **32/32 escenarios de navegador** en 320/390/768/1440, cuatro temas, teclado/tacto. Lighthouse de control dio Catálogo móvil 99 rendimiento, **100 accesibilidad** y **100 buenas prácticas**, LCP 1.857 s, TBT 25 ms, CLS 0; Inicio también alcanzó 100 accesibilidad y 100 buenas prácticas en las pasadas de control. SEO continúa limitado por `robots.txt` privado y no se cambió.
+
+Se ensayó en privado una estabilización del título de Inicio durante la carga, pero el triple chequeo produjo TBT inestable por carga del equipo y no acreditó una mejora reproducible; el refactor se descartó antes del commit. El rendimiento de Inicio móvil queda pendiente de una sesión aislada, con tres pasadas y mediana. Los reportes de ensayo se conservaron localmente fuera del commit. No hay push, PR, merge nuevo, publicación ni despliegue.
