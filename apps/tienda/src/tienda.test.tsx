@@ -108,6 +108,43 @@ describe("contrato y SEO", () => {
     expect(html).toMatch(/<button\b[^>]*disabled[^>]*>Agotado<\/button>/);
   });
 
+  it("muestra disponibilidad de una variante sin inventar stock ni ocultar el precio", () => {
+    const low = { ...labial!, variants: [{ ...labial!.variants[0]!, availability: "pocas" as const }] };
+    const lowCard = renderToString(<ProductCard p={low} />);
+    expect(lowCard).toContain("Pocas unidades");
+    expect(lowCard).toContain("RD$ 650.00");
+    expect(lowCard).toContain("Añadir a plataforma");
+    expect(lowCard).not.toContain(">Agotado</p>");
+
+    const sold = { ...low, variants: [{ ...low.variants[0]!, availability: "agotado" as const }] };
+    const soldCard = renderToString(<ProductCard p={sold} />);
+    expect(soldCard).toContain("Agotado");
+    expect(soldCard).toContain("RD$ 650.00");
+    expect(soldCard).toMatch(/<button\b[^>]*disabled[^>]*>No disponible<\/button>/);
+  });
+
+  it("no atribuye agotado a una mezcla ni inventa opciones para un producto sin variantes", () => {
+    const mixed = { ...labial!, variants: [
+      { ...labial!.variants[0]!, availability: "pocas" as const },
+      { ...labial!.variants[1]!, availability: "agotado" as const },
+    ] };
+    const mixedCard = renderToString(<ProductCard p={mixed} />);
+    expect(mixedCard).toContain("Elegir opción");
+    expect(mixedCard).not.toContain("availability-badge--sold");
+    const detail = renderToString(<ProductPage catalog={{ ...mockCatalog, items: [mixed] }} slug={mixed.slug} />);
+    expect(detail).toContain("Pocas unidades");
+    expect(detail).toContain("Agotado");
+    expect(detail).toContain("Elige una opción");
+
+    const noOptions = { ...labial!, variants: [] };
+    const card = renderToString(<ProductCard p={noOptions} />);
+    const page = renderToString(<ProductPage catalog={{ ...mockCatalog, items: [noOptions] }} slug={noOptions.slug} />);
+    expect(card).toContain("Sin precio");
+    expect(card).not.toContain("availability-badge--sold");
+    expect(card).toMatch(/<button\b[^>]*disabled[^>]*>Sin opciones disponibles<\/button>/);
+    expect(page).toMatch(/<button\b[^>]*disabled[^>]*>Sin opciones disponibles<\/button>/);
+  });
+
   it("el JSON-LD y la tarjeta usan solo campos del contrato", () => {
     const ld = JSON.stringify(productJsonLd(whey!));
     expect(ld).toContain('"@type":"Product"');
