@@ -3,6 +3,7 @@ import { fetchCatalog } from "./api";
 import { selectionCount, useCarts } from "./cart";
 import { Link, usePath } from "./router";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
+import { NorexosPage } from "./norexos";
 import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage, SearchPage } from "./pages";
 
 function useCatalog() {
@@ -153,6 +154,8 @@ export function App() {
   const { catalog, error, retry, hasRetried } = useCatalog();
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
+  // La página de venta de Norexos no depende del catálogo de la tienda.
+  if (seg.length === 1 && seg[0] === "norexos") return <Shell hideFooter><NorexosPage /></Shell>;
   if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;

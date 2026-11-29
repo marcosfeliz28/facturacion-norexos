@@ -730,3 +730,22 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 @media (max-width: 767px) { main:has(.quote-review) { padding: 16px 16px 110px; }.quote-hero { display: block; }.quote-hero-copy { padding: 30px 24px 0; }.quote-hero h1 { font-size: clamp(2.25rem, 10vw, 3.5rem); }.quote-hero-scene { height: 180px; margin: 0 14px 12px; }.quote-orbit { width: 170px; height: 170px; }.quote-stage { bottom: 37px; height: 115px; width: min(65%, 210px); padding: 16px; }.quote-stage strong { font-size: 1.3rem; }.quote-plinth { bottom: 16px; }.quote-state { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 8px 14px; margin: 22px 0 36px; padding: 16px; }.quote-state-pill { grid-column: 2; justify-self: start; margin-left: 0; }.quote-layout { display: block; }.quote-sidebar { position: static; margin-top: 26px; }.quote-product { grid-template-columns: 76px minmax(0, 1fr); gap: 12px; padding: 14px; }.quote-product-image { width: 76px; height: 76px; }.quote-product-price { grid-column: 2; } }
 @media (max-width: 359px) { .quote-state-pill { margin-left: 0; }.quote-group-header { flex-wrap: wrap; }.quote-group-header > strong { margin-left: 55px; }.quote-group-total, .quote-stat-total { display: grid; gap: 5px; }.quote-group-total strong, .quote-stat-total strong { justify-self: end; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .quote-stage { transform: translateX(-50%); } }
+
+/* Página de venta de Norexos (/norexos): solo tokens y clases existentes; el diseño final lo decide Dot. */
+.venta { max-width: 860px; margin: 0 auto; }
+.venta h1:focus { outline: none; }
+.venta h1:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 4px; }
+.venta > section { margin-top: 32px; }
+.venta-hero { padding-bottom: var(--gutter); }
+.venta-kicker { margin: 0 0 4px; font-size: .85rem; font-weight: 700; }
+.venta-list { padding-left: 1.2rem; }
+.venta-list li { margin: 6px 0; }
+.venta-plans { display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.venta-plan h3 { margin-top: 0; }
+.venta-price { font-size: 1.6rem; margin: 4px 0; }
+.venta-price .muted { font-size: .95rem; font-weight: 400; }
+.venta-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.venta-actions .venta-note { flex-basis: 100%; margin: 8px 0 0; }
+.venta-faq dt { font-weight: 700; margin-top: 16px; }
+.venta-faq dd { margin: 4px 0 0; }
+.venta-foot { padding-left: 0; padding-right: 0; }
