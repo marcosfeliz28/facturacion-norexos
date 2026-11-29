@@ -15,6 +15,7 @@ PACKAGES = [
     ("LOTE_DAVINES_10_2026-11-29", "EVIDENCIA_DAVINES_10.csv"),
     ("LOTE_RED_KEN_LOREAL_4_2026-11-29", "EVIDENCIA_REDKEN_LOREAL_4.csv"),
     ("LOTE_SUPLEMENTOS_2001_2010_2026-11-29", "EVIDENCIA_SUPLEMENTOS_2001_2010.csv"),
+    ("LOTE_MEJORAS_MAQUILLAJE_4_2026-11-29", "EVIDENCIA_MEJORAS_MAQUILLAJE_4.csv"),
 ]
 
 
@@ -44,16 +45,16 @@ for package, evidence_name in PACKAGES:
                     "nombre_catalogo": first(row, ["nombre_catalogo", "target"]),
                     "estado_identidad": first(row, ["estado_identidad", "coincidencia_identidad", "estado_tecnico"]),
                     "estado_portada": first(row, ["estado_portada", "aptitud_portada", "composicion"]),
-                    "estado_uso_interno": first(row, ["estado_uso_interno", "uso_interno", "estado_tecnico"]),
-                    "archivo_original": first(row, ["archivo_original_seleccionado", "archivo_original", "archivo_local"]),
+                    "estado_uso_interno": first(row, ["estado_uso_interno", "uso_interno", "estado_tecnico", "estado_decision"]),
+                    "archivo_original": first(row, ["archivo_original_seleccionado", "archivo_original", "archivo_local", "archivo_seleccionado"]),
                     "sha256_original": first(row, ["sha256_original", "sha256"]),
-                    "reserva": first(row, ["discrepancia_o_reserva", "nota", "limitaciones"]),
+                    "reserva": first(row, ["discrepancia_o_reserva", "nota", "limitaciones", "reserva"]),
                 }
             )
 
 skus = [row["sku"] for row in index_rows]
-if len(index_rows) != 64 or len(set(skus)) != 64:
-    raise RuntimeError(f"Se esperaban 64 SKU únicos y se obtuvieron {len(index_rows)} filas / {len(set(skus))} únicos")
+if len(index_rows) != 68 or len(set(skus)) != 68:
+    raise RuntimeError(f"Se esperaban 68 SKU únicos y se obtuvieron {len(index_rows)} filas / {len(set(skus))} únicos")
 
 validated_originals = 0
 for row in index_rows:
@@ -69,7 +70,10 @@ for row in index_rows:
         raise RuntimeError(f"SHA-256 no coincide para {row['sku']}: {candidate}")
     validated_originals += 1
 
-index_path = ROOT / "INDICE_TRANSFERENCIA_64.csv"
+old_index = ROOT / "INDICE_TRANSFERENCIA_64.csv"
+if old_index.exists():
+    old_index.unlink()
+index_path = ROOT / "INDICE_TRANSFERENCIA_68.csv"
 with index_path.open("w", encoding="utf-8-sig", newline="") as handle:
     writer = csv.DictWriter(handle, fieldnames=list(index_rows[0]))
     writer.writeheader()
