@@ -1,0 +1,13 @@
+<Configuration>
+  <MemoryInMB>8192</MemoryInMB>
+  <VGpu>Disable</VGpu>
+  <Networking>Enable</Networking>
+  <ClipboardRedirection>Enable</ClipboardRedirection>
+  <MappedFolders>
+    <MappedFolder><HostFolder>C:\nexora-instaladores\82f4dcb1d851f9e4a4990e511af47e80762a5334</HostFolder><SandboxFolder>C:\Instalador</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>C:\actions-runner\_work\_tool\node\24.22.3\x64</HostFolder><SandboxFolder>C:\NodeOtro</SandboxFolder><ReadOnly>true</ReadOnly></MappedFolder>
+    <MappedFolder><HostFolder>C:\Users\marco\Downloads\prueba-instalador-82f4dcb1</HostFolder><SandboxFolder>C:\Resultados</SandboxFolder><ReadOnly>false</ReadOnly></MappedFolder>
+  </MappedFolders>
+  <LogonCommand><Command>powershell -NoProfile -ExecutionPolicy Bypass -File C:\Resultados\inicio.ps1</Command></LogonCommand>
+</Configuration>
+
