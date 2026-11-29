@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { tiempos } from "./vitest.timeouts";
 export default defineConfig({
   test: {
     // Falla de inmediato si la API de :3001 (u otra) no es la de este repositorio.
@@ -51,8 +52,8 @@ export default defineConfig({
       "tests/caja-cerrada-api.test.ts",
       "tests/assistant-api.test.ts",
     ],
-    testTimeout: 30000,
-    hookTimeout: 60000,
+    // 30 s y 60 s, o 120 s y 180 s en el runner propio (vitest.timeouts.ts).
+    ...tiempos(),
     fileParallelism: false,
   },
 });
