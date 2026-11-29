@@ -14,4 +14,4 @@ Total: 240. Origen, CSV de origen, coincidencia («exacta» en maquillaje y teni
 
 Revisión de Norexos 1: las 5 hojas, mirando cada foto contra su nombre. Algunas tienen fondo gris o de color de la marca, pero siguen siendo foto del producto.
 
-**Estado:** esperando la aprobación de Marcos. Ninguna foto está asignada. Antes de asignar se quita del lote cualquier producto que para entonces ya tenga foto en la caja.
+**Estado:** aprobadas por Marcos el 29-nov («aprobado»). Publicadas en la web `f23c6412` (14:52 UTC) y asignadas las 240, verificadas por 3 caminos y por un verificador independiente.
