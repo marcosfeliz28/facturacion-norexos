@@ -1,10 +1,10 @@
-# Lote 24 (29-nov-2026): 9 maquillajes. **Aprobado el 29-nov**, las 9, incluidas las 4 publicitarias
+# Lote 24 (29-nov-2026): 9 maquillajes. **Aprobado y asignado el 29-nov**, las 9, incluidas las 4 publicitarias
 
 Son maquillajes sin foto que ninguna otra sesión había buscado (cruce con `apps/tienda/scripts/foto-overrides*.csv` y las listas de `fotos-pendientes/` de las ramas `claude/tienda-fotos-e1`, `e2` y `e3`). Fotos en `apps/web/public/products/fotos/INV-####.webp` (800×800, fondo blanco). Fuente, URL y sha256 de cada original: `candidatas_lote24.csv`. Miniaturas: `contacto.webp`.
 
 **Aprobación:** 29-nov-2026, en el chat con Norexos 1: «Opción 2, dejarlas limpias. Y la 4, publicitaria» (las 5 limpias y las 4 publicitarias).
 
-**Falta:** desplegar la web y asignar `imageUrl`. Ninguna está asignada todavía.
+**Hecho:** desplegado y asignado el 29-nov (web `31a52d13`), verificado por 3 caminos y por un verificador independiente.
 
 | Código | Producto | Foto |
 |---|---|---|
