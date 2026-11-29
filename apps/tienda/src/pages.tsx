@@ -234,13 +234,13 @@ export function CartPage() {
   );
 }
 
-export function QuotePage({ group }: { group: Area }) {
+export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog }) {
   const lines = useCarts()[group];
   const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
   const [pending, setPending] = useState(false);
-  useHead(`Cotización ${AREA_LABEL[group]} | Tienda`, "Resumen de tu cotización.");
+  useHead(`Cotización ${AREA_LABEL[group]} | MACGEN`, "Revisa tu selección antes de solicitar una cotización.");
   const send = async (e: FormEvent, channel: Channel) => {
     e.preventDefault();
     const er = validateCustomer(c);
@@ -252,33 +252,52 @@ export function QuotePage({ group }: { group: Area }) {
     if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");
     setDone(r.orderNumber);
   };
-  if (done) return <p role="status">Cotización {done} registrada. Se abrió WhatsApp con tu resumen: envíalo a la vendedora para que te confirme.</p>;
+  if (done) return <p role="status">Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>;
   if (!lines.length) return <p>No hay productos en este carrito. <Link to="/carrito">Volver al carrito</Link></p>;
-  return (
-    <>
-      <h1>Cotización · {AREA_LABEL[group]}</h1>
-      <p className="notice" role="note">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
-      <ul>
-        {lines.map((l) => <li key={l.variantId}>{l.name} · {l.label} × {l.qty} = {formatRD(l.price * l.qty)}</li>)}
-      </ul>
-      <p className="price">Total: {formatRD(groupTotal(lines))}</p>
-      <form noValidate onSubmit={(e) => e.preventDefault()}>
-        <label>Nombre
-          <input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required />
-        </label>
-        {errors.name && <p role="alert" className="error">{errors.name}</p>}
-        <label>Teléfono
-          <input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required />
-        </label>
-        {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
-        <label>Nota (opcional)
-          <textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} />
-        </label>
-        {errors.note && <p role="alert" className="error">{errors.note}</p>}
-        {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
-        {FEATURES.whatsapp && <button type="button" className="buy" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
-        {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
-      </form>
-    </>
-  );
+  const distinct = new Set(lines.map((line) => line.productId)).size;
+  return <div className="quote-review">
+    <section className="quote-hero" aria-labelledby="quote-title">
+      <div className="quote-hero-copy">
+        <span className="quote-eyebrow">Vista previa · Sin envío</span>
+        <h1 id="quote-title">Tu selección,<br /><em>lista para revisar.</em></h1>
+        <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} antes de solicitar tu cotización por WhatsApp.</p>
+        <a href="#quote-detail" className="quote-hero-link">Ver detalle <span aria-hidden="true">↓</span></a>
+      </div>
+      <div className="quote-hero-scene" aria-hidden="true"><div className="quote-orbit" /><div className="quote-stage"><span>01</span><strong>{AREA_LABEL[group]}</strong><small>Selección por área</small></div><div className="quote-plinth" /></div>
+    </section>
+    <div className="quote-state" role="note"><span className="quote-state-mark" aria-hidden="true">✓</span><div><strong>Selección preparada</strong><p>Todavía no se ha enviado ninguna cotización. Revisa el resumen antes de continuar.</p></div><span className="quote-state-pill">Pendiente de enviar</span></div>
+    <div className="quote-heading"><span>RESUMEN DE COTIZACIÓN</span><h2>Revisa cada detalle<span>.</span></h2><p>Los datos corresponden a la selección actual de {AREA_LABEL[group]}.</p></div>
+    <div className="quote-layout">
+      <section className="quote-group" id="quote-detail" aria-labelledby="quote-group-title">
+        <header className="quote-group-header"><span className="quote-group-number">01</span><div><small>ÁREA DE SELECCIÓN</small><h3 id="quote-group-title">{AREA_LABEL[group]}</h3></div><strong>{distinct} {distinct === 1 ? "producto" : "productos"}</strong></header>
+        <ul className="quote-products">{lines.map((line) => {
+          const product = catalog.items.find((item) => item.id === line.productId);
+          return <li key={line.variantId} className="quote-product">
+            <div className="quote-product-image">{product ? <Photo product={product} /> : <div className="quote-missing-photo" role="img" aria-label={`${line.name}, sin foto`}>Sin foto</div>}</div>
+            <div className="quote-product-copy"><strong>{line.name}</strong><span>Variante: {line.label}</span><span>Cantidad: {line.qty}</span></div>
+            <strong className="quote-product-price">{formatRD(line.price * line.qty)}</strong>
+          </li>;
+        })}</ul>
+        <div className="quote-group-total"><span>Total de {AREA_LABEL[group]}</span><strong>{formatRD(groupTotal(lines))}</strong></div>
+      </section>
+      <aside className="quote-sidebar" aria-labelledby="quote-sidebar-title">
+        <span className="quote-overline">ANTES DE CONTINUAR</span><h3 id="quote-sidebar-title">Todo a la vista.</h3>
+        <p>Confirma tus datos para solicitar una cotización. La disponibilidad se verifica con la vendedora.</p>
+        <div className="quote-stat"><span>Productos distintos</span><strong>{distinct}</strong></div>
+        <div className="quote-stat quote-stat-total"><span>Total de referencia</span><strong>{formatRD(groupTotal(lines))}</strong></div>
+        <p className="quote-legal">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
+        <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
+          <label>Nombre<input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
+          {errors.name && <p role="alert" className="error">{errors.name}</p>}
+          <label>Teléfono<input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
+          {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
+          <label>Nota (opcional)<textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
+          {errors.note && <p role="alert" className="error">{errors.note}</p>}
+          {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
+          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
+          {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
+        </form>
+      </aside>
+    </div>
+  </div>;
 }
