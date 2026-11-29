@@ -61,7 +61,7 @@ button:disabled { background: #e5e7eb; border-color: #e5e7eb; color: #4b5563; cu
 .theme-choice[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--hero-dark), 0 0 0 5px #fff; }
 .top .brand { text-decoration: none; }
 .top nav a { text-decoration: none; font-size: .88rem; }
-main:has(.macgen-hero) { max-width: none; padding: 0; }
+main:has(.macgen-hero), main:has(.catalog-error) { max-width: none; padding: 0; }
 main:has(.macgen-hero) > .areas,
 main:has(.macgen-hero) > .grid,
 main:has(.macgen-hero) > h2 { max-width: 1280px; margin-left: auto; margin-right: auto; }
@@ -369,3 +369,40 @@ main:has(.home-loading) { min-height: 100vh; }
   .loading-area { min-height: 60px; }
   .loading-featured-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
+
+/* Carga de rutas internas: superficies abstractas, sin datos de producto antes del GET. */
+.catalog-loading { max-width: 1280px; min-height: 72vh; margin: 0 auto; padding: 34px 16px 110px; }
+.catalog-loading-heading { display: grid; gap: 14px; margin-bottom: 28px; }
+.catalog-loading-heading div, .catalog-loading-card span { display: block; height: 18px; border-radius: 9px; background: #e5e7eb; }
+.catalog-loading-heading div:first-child { width: min(420px, 72%); height: 38px; }
+.catalog-loading-heading div:last-child { width: min(310px, 58%); }
+.catalog-loading-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.catalog-loading-card { min-width: 0; padding: 16px; border: 1px solid #e5e7eb; border-radius: 18px; background: #fff; box-shadow: 0 12px 30px #1118270d; }
+.catalog-loading-card div { aspect-ratio: 1; border-radius: 14px; background: #f3f4f6; }
+.catalog-loading-card span { width: 85%; margin-top: 15px; }
+.catalog-loading-card span:last-child { width: 45%; }
+
+/* Error global: un solo control enlazado al reintento real del catálogo. */
+.catalog-error { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; align-items: center; min-height: calc(100vh - 76px); overflow: hidden; padding: 52px max(32px, calc((100vw - 1216px) / 2)); color: #fff; background: radial-gradient(circle at 73% 40%, var(--hero-light), transparent 46%), linear-gradient(130deg, var(--hero-dark), var(--hero-mid)); }
+.catalog-error::before { content: ""; position: absolute; z-index: -1; inset: 18px; border: 1px solid #ffffff45; border-radius: 28px; pointer-events: none; }
+.catalog-error-panel { max-width: 600px; }
+.catalog-error-kicker { margin: 0 0 18px; color: var(--theme-highlight); font-size: .83rem; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+.catalog-error h1 { max-width: 14ch; margin: 0 0 18px; font-size: clamp(2.25rem, 4vw, 4.2rem); line-height: 1.07; }
+.catalog-error-panel > p:not(.catalog-error-kicker) { max-width: 49ch; line-height: 1.5; }
+.catalog-error-retry { min-height: 50px; min-width: 190px; margin-top: 18px; padding: 12px 24px; border: 2px solid #b4f5c8; border-radius: 13px; color: #fff; background: #126d35; box-shadow: 0 10px 24px #0005; font: inherit; font-weight: 750; cursor: pointer; }
+.catalog-error-retry:hover { background: #0b5c2a; }
+.catalog-error-retry:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
+.catalog-error-note { font-size: .9rem; }
+.catalog-error-visual { display: grid; place-items: center; min-width: 0; min-height: 330px; }
+.catalog-error-disc { display: grid; place-items: center; width: min(31vw, 330px); aspect-ratio: 1; border: 1px solid #ffffffa8; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffffa6, #ffffff12 42%, #0008 75%), var(--hero-mid); box-shadow: 0 24px 40px #0008, inset 0 0 0 16px #ffffff0d, inset 0 0 0 18px #ffffff34; transform: rotate(-12deg); }
+.catalog-error-disc span { color: #fff; font-size: clamp(1.1rem, 2vw, 2rem); font-weight: 850; letter-spacing: .15em; text-shadow: 0 2px 10px #000b; }
+@media (max-width: 767px) {
+  .catalog-loading { padding-top: 24px; }
+  .catalog-loading-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .catalog-loading-card { padding: 10px; }
+  .catalog-error { display: flex; flex-direction: column; align-items: stretch; min-height: 610px; padding: 48px 28px 96px; }
+  .catalog-error h1 { font-size: clamp(2.15rem, 10vw, 3.25rem); }
+  .catalog-error-visual { min-height: 180px; }
+  .catalog-error-disc { width: 170px; }
+}
+@media (prefers-reduced-motion: reduce) { .catalog-error-disc { transform: none; } }
