@@ -393,7 +393,8 @@ puede ocultar un fallo de recuperación.
 **CI histórico de 3j:** Claude confirmó `75b091d` con CI completo en verde
 en `docs/coordinacion/INSTRUCCIONES_ACTUALES.md`, sección 3l. Ese resultado
 corresponde a ese commit, no acredita los cambios posteriores A1/A2/M1/M2/M3
-ni el HEAD de esta documentación. Antes de entregar otro lote se debe consultar
+ni el HEAD de esta documentación: para ellos el
+CI completo en verde sigue pendiente. Antes de entregar otro lote se debe consultar
 el run de su SHA exacto y comprobar todos los jobs, incluido `windows-installer`.
 Windows-Smoke en Windows limpio sigue pendiente; una prueba focal local o ese
 CI histórico no certifican el instalador ni sustituyen la aceptación de la tienda.
