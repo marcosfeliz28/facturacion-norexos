@@ -1,7 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION } from "./cart";
-import { formatRD } from "./format";
-import { FEATURES } from "./config";
+import { findProduct } from "./api";
+import { availabilityStamp, formatRD } from "./format";
+import { FEATURES, WHATSAPP_BY_AREA } from "./config";
+import { isPlaceholderNumber } from "./whatsapp";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { Link } from "./router";
 import { SelectionStage } from "./SelectionStage";
@@ -140,9 +142,10 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
 }
 
 export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
-  const p = catalog.items.find((x) => x.slug === slug);
+  const p = findProduct(catalog, slug) ?? undefined;
   const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
   const [msg, setMsg] = useState("");
+  const stamp = availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
   if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
@@ -173,6 +176,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
           </label>
         ))}
       </fieldset>
+      {stamp && <p className="muted">{stamp}</p>}
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
       <button className="buy availability-action" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
         onFocus={(event) => {
@@ -240,6 +244,7 @@ export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog })
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
   const [pending, setPending] = useState(false);
+  const waMissing = isPlaceholderNumber(WHATSAPP_BY_AREA[group], group);
   useHead(`Cotización ${AREA_LABEL[group]} | MACGEN`, "Revisa tu selección antes de solicitar una cotización.");
   const send = async (e: FormEvent, channel: Channel) => {
     e.preventDefault();
@@ -294,8 +299,8 @@ export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog })
           <label>Nota (opcional)<textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
           {errors.note && <p role="alert" className="error">{errors.note}</p>}
           {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
-          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
-          {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
+          {FEATURES.whatsapp && <button type="button" className="buy quote-send" disabled={waMissing} onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
+          {(pending || waMissing) && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>
       </aside>
     </div>

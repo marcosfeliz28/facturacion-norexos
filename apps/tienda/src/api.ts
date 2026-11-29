@@ -22,6 +22,13 @@ export function fetchCatalog(): Promise<Catalog> {
   return cache;
 }
 
-export async function fetchProduct(slug: string): Promise<Product | undefined> {
-  return (await fetchCatalog()).items.find((p) => p.slug === slug);
+/** Busca por slug (`nombre-<6 id>`). Tolera mayúsculas y espacios alrededor. */
+export function findProduct(catalog: Catalog, slug: string): Product | null {
+  const key = slug.trim().toLowerCase();
+  if (!key) return null;
+  return catalog.items.find((p) => p.slug === key) ?? null;
+}
+
+export async function getProduct(slug: string): Promise<Product | null> {
+  return findProduct(await fetchCatalog(), slug);
 }
