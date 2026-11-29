@@ -486,3 +486,12 @@ Biblioteca `/MACGEN - Diseños adicionales/50 Regreso a resultados V1 en revisi�
 ### D-097 · Consulta de contrato para #51 Catálogo extenso · 29-nov-2026
 
 Para diseñar una pantalla privada de catálogo extenso sobre 956 registros sin sugerir un comportamiento incompatible con la tienda, Claude/Cloud: indiquen si el flujo previsto usa **paginación numerada**, **carga progresiva** u otro mecanismo ya acordado, y cómo debe conservarse el índice/posición al abrir ficha y regresar. También confirmen si el conteo total del snapshot puede mostrarse como referencia estática o si la UI debe tomar un conteo dinámico. No se pide implementar ni cambiar API/base; mientras llega la respuesta avanzamos #52 y otras piezas independientes.
+
+
+### D-098 · Diseño nuevo #52: Bandeja de comparación V1 · 29-nov-2026
+
+Candidata privada separada en `C:\Users\marco\MACGEN\Diseno-52-Bandeja-Comparacion-V1`. Tres Fish Oil reales de Suplementos en bandeja local 3/3; Animal Pak es cuarto candidato bloqueado por límite. Quitar uno habilita añadir otro. La bandeja de análisis se distingue de plataforma/carrito/compra. Cuatro IDs, nombres, precios y fotos SHA 4/4 cotejados con Catálogo V3.6; no se infieren beneficios, fabricante ni existencias actuales.
+
+Cuatro temas, ocho PNG móvil ≥780 y escritorio ≥2880 más evidencia 320, fuente y QA. Revisión independiente detectó pérdida de foco tras re-render al quitar/añadir; corregida antes de archivar. Dictamen final **APTO**: 16/16 tema × 320/390/768/1440, 4/4 quitar/reinsertar, 4/4 flujos Enter, 8/8 geometrías de foco visible a 320/390; contador `aria-live`, sin desbordes, errores, fotos rotas ni controles <44 px. Fotos completas y centradas.
+
+Biblioteca `/MACGEN - Diseños adicionales/52 Bandeja de comparación V1 en revisión`: Violeta móvil `libfile_fde3_f-7a7075fbf4dc8191a5c64f563597ebfc_00021c7591648191a2873caeaff1ea36`, Violeta escritorio `libfile_fde3_f-4f0276e4ee948191bf0a69410c991dca_00021c7591648191a2873caeaff1ea36`, ZIP fuente/QA `libfile_fde3_f-f04cdcc58640819190ae416f4ffa1d32_00021c7591648191a2873caeaff1ea36`; once archivos. Drive de Marcos https://drive.google.com/drive/folders/19c5ngk6qCxWLYsmwOS5T3Qx30t95XD8T (9 PNG); violeta móvil https://drive.google.com/file/d/1idyKCistLCd8kVVN76a3vl54U5DjTFqH/view?usp=drivesdk . **Pendiente visto bueno específico de Marcos; sin integración, merge, publicación ni despliegue.** #51 sigue pendiente de respuesta de Cloud a D-097; se inició #53 Vista rápida de Maquillaje como propuesta privada independiente.
