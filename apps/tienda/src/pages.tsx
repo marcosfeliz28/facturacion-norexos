@@ -14,14 +14,14 @@ import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Pr
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
 const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
 
-export function Photo({ product }: { product: Product }) {
+export function Photo({ product, decorative = false }: { product: Product; decorative?: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const url = product.imageUrl;
   // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
   return url && url !== failedUrl ? (
-    <img key={url} className="photo" src={url} alt={product.name} width={320} height={320} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
+    <img key={url} className="photo" src={url} alt={decorative ? "" : product.name} width={320} height={320} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
   ) : (
-    <div className="photo photo-empty" role="img" aria-label={`${product.name}, sin foto`}>Sin foto</div>
+    <div className="photo photo-empty" role={decorative ? undefined : "img"} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : `${product.name}, sin foto`}>Sin foto</div>
   );
 }
 
@@ -41,8 +41,8 @@ export function ProductCard({ p }: { p: Product }) {
   return (
     <li className="card" data-product-id={p.id}>
       <Link to={`/p/${p.slug}`}>
-        <Photo product={p} />
-        <h3>{p.name}</h3>
+        <Photo product={p} decorative />
+        <h2>{p.name}</h2>
       </Link>
       <p className="muted">{p.brand} · {p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
