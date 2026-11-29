@@ -1,5 +1,5 @@
 import { chromium } from '@playwright/test';
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 const base='http://127.0.0.1:4175';
 const catalog=readFileSync(resolve('apps/tienda/public/catalog.json'),'utf8');
