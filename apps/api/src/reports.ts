@@ -2101,7 +2101,10 @@ export const STORE_REPORTS = [
   "venta-por-forma-pago",
   "ventas-categoria-forma-pago",
 ];
-const NOTE = "Verificar si los totales tienen descuentos aplicados";
+// Los tres reportes de la tienda son netos de devoluciones: lo devuelto sale de
+// la factura (unidades y monto) y el reembolso, del medio con que se reembolsó.
+const NOTE =
+  "Verificar si los totales tienen descuentos aplicados. Cifras netas de devoluciones";
 // Filtros: fechas (from/to), caja (cashSessionId) y usuario (userId). Con
 // caja y sin fechas, se toma la caja completa.
 export async function storeReport(
@@ -2176,7 +2179,7 @@ export async function storeReport(
     // Una fila por producto (variante); PRECIO es el bruto antes del descuento.
     // En orden de primera venta, como cuando se recorrían las facturas.
     const lines =
-      await db.$queryRaw`SELECT p.name, v.sku, SUM(i.qty) AS qty, SUM(i.tax) AS tax, SUM(i.discount) AS discount, SUM(i."lineTotal" + i.discount) AS gross FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId" JOIN "Variant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" WHERE ${where} GROUP BY i."variantId", p.name, v.sku ORDER BY MIN(s."createdAt"), v.sku`;
+      await db.$queryRaw`SELECT p.name, v.sku, SUM(i.qty - i."returnedQty") AS qty, SUM(i.tax * (1 - i."returnedQty" / i.qty)) AS tax, SUM(i.discount * (1 - i."returnedQty" / i.qty)) AS discount, SUM((i."lineTotal" + i.discount) * (1 - i."returnedQty" / i.qty)) AS gross FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId" JOIN "Variant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" WHERE ${where} GROUP BY i."variantId", p.name, v.sku ORDER BY MIN(s."createdAt"), v.sku`;
     const rows = (lines as any[])
       .map((r) => ({
         Descripción: r.name as string,
@@ -2204,7 +2207,7 @@ export async function storeReport(
     // Orden 18-oct: % y monto por categoría y forma de pago. Lo vendido de la
     // categoría en cada factura se reparte según la mezcla de pagos.
     const mix =
-      (await db.$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)) AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${where} GROUP BY i."saleId", c.name), sp AS (SELECT p."saleId", p.method, SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p.status<>'rejected' AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY p."saleId", p.method), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId") SELECT cl.name AS category, sp.method, SUM(cl.rev*sp.amt/NULLIF(st.tot,0)) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt>0 GROUP BY cl.name, sp.method ORDER BY cl.name, amount DESC`) as any[];
+      (await db.$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)) AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${where} GROUP BY i."saleId", c.name), sp AS (SELECT x."saleId", x.method, SUM(x.amt) AS amt FROM (SELECT p."saleId", p.method, p.amount AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p.status<>'rejected' AND p."saleId" IN (SELECT "saleId" FROM cl) UNION ALL SELECT r."saleId", r."refundMethod", -r."refundAmount" FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) UNION ALL SELECT r."saleId", COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId" = r."saleId" AND q."entryType" <> 'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), -(r.total - r."refundAmount") FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) AND r.total > r."refundAmount") x GROUP BY x."saleId", x.method), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId") SELECT cl.name AS category, sp.method, SUM(cl.rev*sp.amt/NULLIF(st.tot,0)) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt<>0 GROUP BY cl.name, sp.method ORDER BY cl.name, amount DESC`) as any[];
     const label: Record<string, string> = {
       cash: "Efectivo",
       card: "Tarjeta",
@@ -2349,16 +2352,19 @@ async function storeSales(db: any, where: Prisma.Sql) {
     );
   // Por factura: sus unidades y lo cobrado al vender con cada método. Un pago
   // rechazado (transferencia que no llegó) no cuenta como cobrado: es cuenta
-  // por cobrar, igual que en el cuadre y el dashboard.
+  // por cobrar, igual que en el cuadre y el dashboard. Neto de devoluciones: lo
+  // devuelto sale de las unidades y del total, y el reembolso en efectivo,
+  // tarjeta o transferencia resta del medio con que se reembolsó; la nota de
+  // crédito queda como fila aparte (método credit_note, en negativo).
   const rows: any[] =
-    await db.$queryRaw`WITH sl AS (SELECT s.id, s.number, s.total, s."creditBalance", s."createdAt" FROM "Sale" s WHERE ${where}), u AS (SELECT i."saleId", SUM(i.qty) AS qty FROM "SaleItem" i JOIN sl ON sl.id = i."saleId" GROUP BY 1), pm AS (SELECT p."saleId", CASE WHEN p.status = 'rejected' THEN 'credit' ELSE p.method END AS method, SUM(p.amount) AS amount FROM "Payment" p JOIN sl ON sl.id = p."saleId" WHERE p."entryType" = 'sale' GROUP BY 1, 2) SELECT sl.id, sl.number, sl.total, sl."creditBalance", u.qty, pm.method, pm.amount FROM sl LEFT JOIN u ON u."saleId" = sl.id LEFT JOIN pm ON pm."saleId" = sl.id ORDER BY sl."createdAt", sl.id, pm.method`;
+    await db.$queryRaw`WITH sl AS (SELECT s.id, s.number, s.total, s."creditBalance", s."createdAt" FROM "Sale" s WHERE ${where}), u AS (SELECT i."saleId", SUM(i.qty - i."returnedQty") AS qty FROM "SaleItem" i JOIN sl ON sl.id = i."saleId" GROUP BY 1), rt AS (SELECT r."saleId", SUM(r.total) AS ret FROM "SaleReturn" r JOIN sl ON sl.id = r."saleId" GROUP BY 1), pm AS (SELECT x."saleId", x.method, SUM(x.amount) AS amount FROM (SELECT p."saleId", CASE WHEN p.status = 'rejected' THEN 'credit' ELSE p.method END AS method, p.amount FROM "Payment" p JOIN sl ON sl.id = p."saleId" WHERE p."entryType" = 'sale' UNION ALL SELECT r."saleId", r."refundMethod", -r."refundAmount" FROM "SaleReturn" r JOIN sl ON sl.id = r."saleId" UNION ALL SELECT r."saleId", COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId" = r."saleId" AND q."entryType" <> 'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), -(r.total - r."refundAmount") FROM "SaleReturn" r JOIN sl ON sl.id = r."saleId" WHERE r.total > r."refundAmount") x GROUP BY 1, 2) SELECT sl.id, sl.number, sl.total, rt.ret, sl."creditBalance", u.qty, pm.method, pm.amount FROM sl LEFT JOIN u ON u."saleId" = sl.id LEFT JOIN rt ON rt."saleId" = sl.id LEFT JOIN pm ON pm."saleId" = sl.id ORDER BY sl."createdAt", sl.id, pm.method`;
   const sales: any[] = [];
   for (const row of rows) {
     if (sales.at(-1)?.id !== row.id)
       sales.push({
         id: row.id,
         number: row.number,
-        total: row.total,
+        total: d(row.total).minus(row.ret ?? 0),
         creditBalance: row.creditBalance,
         items: row.qty == null ? [] : [{ qty: row.qty }],
         payments: [],
@@ -2431,8 +2437,15 @@ export async function sendStoreReport(
     if (rows[0]) doc.text(Object.keys(rows[0]).join("  |  ")).moveDown(0.3);
     for (const row of rows)
       doc.text(
-        Object.values(row)
-          .map((v) => String(v ?? ""))
+        Object.entries(row)
+          .map(([k, v]) =>
+            typeof v === "number" && !/^Cant/i.test(k)
+              ? v.toLocaleString("es-DO", {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })
+              : String(v ?? ""),
+          )
           .join("  |  "),
       );
     doc.moveDown().text(report.note);

@@ -4808,8 +4808,8 @@ export class SalesController {
             timeStyle: "short",
           }),
       )
-      .text("Importe: RD$ " + note.amount)
-      .text("Saldo: RD$ " + note.balance)
+      .text("Importe: " + formatMoney(Number(note.amount)))
+      .text("Saldo: " + formatMoney(Number(note.balance)))
       .text("Motivo de la devolución: " + returned.reason)
       .moveDown()
       .text("Código para presentar en caja:")

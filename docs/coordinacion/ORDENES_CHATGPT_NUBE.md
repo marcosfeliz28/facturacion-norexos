@@ -99,3 +99,50 @@ Resultado: **APROBADO CON UN CAMBIO**. Sin hallazgos de dinero ni de seguridad; 
 2. Espera a que `verify` de CI quede en verde sobre tu SHA final (corrige también la cita de docs/sistema si falla `docs-sistema-citas`: `node scripts/citas-reanclar.mjs`).
 3. Pendiente de tu orden (no es error; hazlo en esta rama o en la siguiente): Ventas > corregir método (`cashSessionId`, `ownerConfirmed`, solo cajas abiertas) y botón de `move-cash-session`; CP-01, CP-02, CP-11; Dashboard DD-06, DD-07, P14, P15; UC-30.
 Cuando hagas push del arreglo, avisa por commit; Claude confirma el CI en ese SHA y publica la tienda.
+
+## Orden: conectar norexos.com (25-nov-2026)
+
+Para: ChatGPT (ayuda a Marcos con el dominio). Claude nube no tiene acceso a Namecheap ni a dominios en Render: lo haces tú desde los paneles, paso a paso.
+
+**Objetivo:** `norexos.com` y `www.norexos.com` apuntan a la web del PRODUCTO en Render: servicio `nexora-saas-web` (id `srv-dbem9lvb9u1s73a76l0g`, URL https://nexora-saas-web.onrender.com).
+
+**Antes de empezar:** no cambies nameservers a otro proveedor sin avisar a Marcos. No toques el servicio de la tienda (`nexora-pos-web`).
+
+### 1. Render: añadir los dominios
+1. Render › servicio `nexora-saas-web` › **Settings**.
+2. Baja a la sección **Custom Domains** › **+ Add Custom Domain**.
+3. Escribe `norexos.com` › **Save**. Repite con `www.norexos.com`.
+- Verificado (render.com/docs/custom-domains): solo servicios web y sitios estáticos admiten dominios propios.
+- Verificado: si añades el dominio raíz, Render añade `www` y lo redirige a la raíz (y al revés si añades `www`). Por eso no hace falta un redirect manual.
+
+### 2. Namecheap: registros DNS
+1. Namecheap › **Domain List** › **Manage** en `norexos.com` › pestaña **Advanced DNS**.
+2. Borra los registros de parking de Namecheap y cualquier otro registro en conflicto para `@` y `www` (verificado: Namecheap pide quitar registros del mismo host que choquen).
+3. Borra los registros `AAAA` (verificado en la documentación de Render).
+4. Crea los registros que muestre Render en su panel de Custom Domains. Los valores exactos los da Render; no los inventes.
+   - Apex (`@`): tipo **no verificado**. La documentación de Render no dice si va A, ALIAS o ANAME, y el artículo de Namecheap sobre A/CNAME no aclara si acepta CNAME en `@`. Usa el tipo y el valor que muestre Render.
+   - `www`: CNAME hacia el destino que muestre Render (texto exacto del destino: no verificado).
+
+### 3. Render: verificación y certificado
+1. En Custom Domains, pulsa **Verify** junto a cada dominio.
+2. Si falla, espera unos minutos y vuelve a intentar (verificado: Render pide esperar la propagación DNS).
+3. Al verificar, Render emite el certificado TLS solo y redirige HTTP a HTTPS (verificado).
+4. Tiempo máximo de propagación y emisión: **no verificado** (la documentación no da plazo).
+5. Si aparece un 502 justo después de verificar, espera unos minutos: Render indica que la ruta se está actualizando (verificado).
+
+### 4. Comprobar (desde terminal)
+```
+curl -I https://norexos.com
+curl -I https://www.norexos.com
+```
+Esperado: `HTTP/2 200` y certificado válido. Si `www` responde con redirección a `norexos.com`, es lo previsto. Comprueba también que `https://nexora-saas-web.onrender.com` sigue respondiendo.
+
+### 5. Lo que NO hacer
+- No cambiar nameservers a otro proveedor sin avisar.
+- No tocar `nexora-pos-web` (la tienda) ni su dominio.
+- Si el dominio tiene registros `CAA`, incluir `letsencrypt.org` y `pki.goog` (verificado en la documentación de Render); no borrarlos sin mirar.
+
+Cuando esté, avisar a Norexos 1 para verificar y desplegar el redirect www→apex si hace falta (Render ya lo añade solo; Norexos 1 solo confirma).
+
+## 25-nov · Tienda online (nueva orden de Marcos)
+Lee `docs/coordinacion/TIENDA_ONLINE.md` (canal compartido con Claude nube: reparto, reglas, contrato de datos, fases y bitácora). Tu parte es el diseño 3D/2.5D, UX y piezas visuales de la tienda; nada de API, base de datos ni dinero en tus ramas. Anota tu avance en la Bitácora de ese archivo.

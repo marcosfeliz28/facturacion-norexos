@@ -50,3 +50,4 @@
 | 38 | Atajos de teclado: lista visible en la ayuda (solo presentación) | PENDIENTE |
 | 39 | Revisión ortográfica en español de todos los textos visibles (informe + arreglos) | PENDIENTE |
 | 40 | Simplificar `styles.css` duplicado tras el rediseño (sin cambiar apariencia, con capturas antes/después) | PENDIENTE |
+0. **PRIORIDAD ALTA (orden de Marcos, 26-nov): runners propios de CI en esta PC.** Lee `ORDEN_CLAUDE_PC_RUNNER_26NOV.md` y hazlo antes de lo demás (pide el sí de Marcos antes de instalar).

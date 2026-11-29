@@ -209,12 +209,16 @@ export const dinero: Record<string, ReportDef> = {
         WITH cl AS (SELECT i."saleId", ${month(Prisma.sql`s."createdAt"`)} AS mes, c.name, SUM(i."lineTotal" * (1 - i."returnedQty" / i.qty)) AS rev
           FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId" JOIN "Variant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" JOIN "Category" c ON c.id = p."categoryId"
           WHERE ${sold(actor, range)} GROUP BY 1, 2, 3),
-        sp AS (SELECT p."saleId", CASE WHEN p.status = 'rejected' THEN 'credit' ELSE p.method END AS method, SUM(p.amount) AS amt
-          FROM "Payment" p WHERE p."entryType" = 'sale' AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1, 2),
+        sp AS (SELECT p."saleId", p.method, SUM(p.amount) AS amt
+          FROM (SELECT p."saleId", CASE WHEN p.status = 'rejected' THEN 'credit' ELSE p.method END AS method, p.amount FROM "Payment" p WHERE p."entryType" = 'sale' AND p."saleId" IN (SELECT "saleId" FROM cl)
+            UNION ALL SELECT r."saleId", r."refundMethod", -r."refundAmount" FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) AND r."refundAmount" > 0
+            UNION ALL SELECT r."saleId", COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId" = r."saleId" AND q."entryType" <> 'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), -(r.total - r."refundAmount")
+              FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) AND r.total > r."refundAmount") p
+          GROUP BY 1, 2),
         st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY 1)
         SELECT cl.mes AS "Mes", cl.name AS "Categoría", sp.method, SUM(cl.rev * sp.amt / NULLIF(st.tot, 0)) AS amount
           FROM cl JOIN sp ON sp."saleId" = cl."saleId" JOIN st ON st."saleId" = cl."saleId"
-          GROUP BY 1, 2, 3`;
+          WHERE sp.amt <> 0 GROUP BY 1, 2, 3`;
       return mix(rows, ["Mes", "Categoría"]).sort(
         (a, b) =>
           String(a.Mes).localeCompare(String(b.Mes)) ||
@@ -292,12 +296,12 @@ export const dinero: Record<string, ReportDef> = {
     async run(db, actor, range) {
       if (!canViewCashExpected(actor)) denied();
       const rows: any[] = await db.$queryRaw`
-        SELECT COALESCE(u.name, c."userId") AS name, COUNT(*) AS n,
+        SELECT COALESCE(u.name, c."userId") AS name, c."userId" AS uid, COUNT(*) AS n,
           COALESCE(SUM(c."differenceCash"), 0) AS cash, COALESCE(SUM(c."differenceCard"), 0) AS card, COALESCE(SUM(c."differenceTransfer"), 0) AS transfer, COALESCE(SUM(c.difference), 0) AS total,
           COUNT(*) FILTER (WHERE c.difference < 0) AS short, COUNT(*) FILTER (WHERE c.difference > 0) AS over
           FROM "CashSession" c LEFT JOIN "User" u ON u.id::text = c."userId"
           WHERE c."branchId" = ${actor.branchId} AND c."closedAt" IS NOT NULL AND c."closedAt" >= ${utc(range.gte)} AND c."closedAt" <= ${utc(range.lte)}
-          GROUP BY 1 ORDER BY 6`;
+          GROUP BY c."userId", 1 ORDER BY 6, c."userId"`;
       return rows.map((r) => ({
         Cajera: r.name,
         "Cajas cerradas": Number(r.n),

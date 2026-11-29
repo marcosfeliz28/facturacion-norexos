@@ -8120,6 +8120,7 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
     const row = (v: any) =>
       report.rows.find((r: any) => r.Descripción.startsWith(v.name));
     // P1: a, d y f. P2: b (2), c, e (con descuento) y j; la anulada no cuenta.
+    // Neto de devoluciones: j se devolvió completa (1 unidad, RD$ 500).
     expect(row(p1)).toMatchObject({
       Cant: 3,
       ITBIS: 540,
@@ -8127,25 +8128,25 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
       Precio: 3540,
     });
     expect(row(p2)).toMatchObject({
-      Cant: 5,
+      Cant: 4,
       ITBIS: 0,
       Desc: 50,
-      Precio: 2500,
+      Precio: 2000,
     });
     expect(report.totals).toEqual({
-      Cant: 8,
+      Cant: 7,
       ITBIS: 540,
       Desc: 50,
-      Precio: 6040,
+      Precio: 5540,
     });
     expect(report.rows.at(-1)).toMatchObject({
       Descripción: "TOTAL",
-      Cant: 8,
-      Precio: 6040,
+      Cant: 7,
+      Precio: 5540,
     });
     expect(report.title).toBe("REPORTE DE LA VENTA DIARIA DE USUARIO");
     expect(report.note).toBe(
-      "Verificar si los totales tienen descuentos aplicados",
+      "Verificar si los totales tienen descuentos aplicados. Cifras netas de devoluciones",
     );
     expect(report.user).toMatchObject({
       id: cashier.id,
@@ -8223,10 +8224,11 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
       expect.arrayContaining([
         [sold.a.number, 1, 1180],
         [sold.e.number, 1, 450],
-        [sold.j.number, 1, 500],
+        // j se devolvió completa en efectivo: aparece, pero neta (0 y 0).
+        [sold.j.number, 0, 0],
       ]),
     );
-    expect(group("EFECTIVO").subtotal).toEqual({ units: 3, amount: 2130 });
+    expect(group("EFECTIVO").subtotal).toEqual({ units: 2, amount: 1630 });
     // La venta combinada aparece en dos grupos con el importe de cada parte.
     expect(
       group("CHEQUES/TRANSFERENCIA").rows.find(
@@ -8262,15 +8264,15 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
       units: 2,
       amount: 1000,
     });
-    expect(report.byInvoice).toEqual({ invoices: 7, units: 8, amount: 5990 });
-    expect(report.total).toBe(5990);
+    expect(report.byInvoice).toEqual({ invoices: 7, units: 7, amount: 5490 });
+    expect(report.total).toBe(5490);
     // Filas planas para Excel/PDF: cada grupo cierra con su subtotal.
     expect(
       report.rows.filter((r: any) => r.Descripción === "Sub-Total por Pago"),
     ).toHaveLength(4);
     expect(report.rows.at(-1)).toMatchObject({
       Descripción: "TOTAL",
-      T_Venta: 5990,
+      T_Venta: 5490,
     });
     const xlsx = await call(
       "/reports/venta-por-forma-pago?format=xlsx&cashSessionId=" + s1.id,
@@ -8284,13 +8286,13 @@ describe("Tienda · ajustes, contraentrega, cuadre y reportes", () => {
       undefined,
       cashier.token,
     );
-    expect(own.total).toBe(5990);
+    expect(own.total).toBe(5490);
     const ownDaily = await must(
       "/cash-sessions/" + s1.id + "/reports/venta-diaria-usuario",
       undefined,
       cashier.token,
     );
-    expect(ownDaily.totals.Precio).toBe(6040);
+    expect(ownDaily.totals.Precio).toBe(5540);
     expect(
       (
         await call(
