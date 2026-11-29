@@ -63,4 +63,29 @@ export default tseslint.config(
       },
     },
   },
+  {
+    // Los guiones de evidencia de la tienda se ejecutan con Node, pero el
+    // codigo inyectado por Playwright usa las API reales del navegador.
+    files: [
+      "qa/**/*.mjs",
+      "docs/diseno/tienda-online/qa-*.mjs",
+    ],
+    languageOptions: {
+      globals: {
+        console: "readonly",
+        process: "readonly",
+        setTimeout: "readonly",
+        window: "readonly",
+        document: "readonly",
+        localStorage: "readonly",
+        innerWidth: "readonly",
+        getComputedStyle: "readonly",
+        PerformanceObserver: "readonly",
+        location: "readonly",
+        scrollTo: "readonly",
+        scrollBy: "readonly",
+        Node: "readonly",
+      },
+    },
+  },
 );
