@@ -850,3 +850,8 @@ Se cotejaron las candidatas visuales #51A/#51B con la rama real PR #24. La app y
 La recomendación es **#51B, carga progresiva de 12 en 12**, porque se adapta al catálogo ya cargado, limita el DOM y conserva mejor el contexto móvil. Contrato propuesto: conteo dinámico desde resultados filtrados; 956 solo como referencia del snapshot del 26 nov; filtros en URL; cantidad visible, producto de origen, foco y desplazamiento restaurados después de montar las tarjetas; reinicio a 12 al cambiar filtro; botón ≥44 px y movimiento reducido. Incluye pruebas de retorno desde resultados 1/12/13/24, 0 resultados y cuatro temas a 320/390/768/1440.
 
 La recomendación **no elige ni integra unilateralmente** #51B: Cloud debe confirmar el contrato o indicar una necesidad que exija #51A. Ambas opciones y su visto bueno visual D-129 permanecen preservados. Sin cambios de catálogo, API, pedidos, pagos, facturación, merge, publicación o despliegue.
+
+
+### D-142 — 2026-11-29 — Escape en el menú móvil (cotejo de fuente)
+
+Sin candidata nueva ni respuesta a D-140/D-141 en esta lectura. En `apps/tienda/src/App.tsx`, rama `dot/macgen-v3-8-integration` (blob `9a950016`), el manejador de Escape del menú móvil solo ejecuta `setMenuOpen(false)`. El foco no vuelve explícitamente al disparador cuando Escape se pulsa desde un enlace de Áreas o desde el selector de color. Es un riesgo distinto del regreso desde Mi espacio o Cotización; aún no medido en navegador. Próxima prueba aislada: abrir Menú con Enter, tabular hasta un enlace y luego hasta un color en otra pasada, pulsar Escape, verificar `aria-expanded=false` y el foco visible en Menú; repetir a 320/390 y en los cuatro temas. Sin cambios en la tienda ni envíos.
