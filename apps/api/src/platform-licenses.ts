@@ -9,7 +9,10 @@ import { clientIp, RequestRateLimitService } from "./rate-limit";
 
 // Rutas del operador para las licencias del instalado (paso 2) y las del cliente (paso 3).
 // Todas las del operador pasan por authorizePlatform (credencial propia, 404 si falta, límite de intentos).
-const operadora = z.string().trim().min(2).max(80);
+// Solo caracteres imprimibles en una línea: viene del body y se escribe en la consola y en el historial.
+const operadora = z.string().trim().min(2).max(80)
+  .regex(/^[\p{L}\p{N} ._@'’:()+,/-]+$/u, "El nombre de la operadora tiene caracteres no permitidos.");
+const safeLog = (value: string) => value.replace(/[^\p{L}\p{N} ._@'’:()+,/-]/gu, "?").slice(0, 80);
 const operationId = z.string().uuid();
 const installationParam = z.string().trim().regex(/^[A-Za-z0-9._:-]{1,200}$/);
 const deviceHash = z.string().regex(/^[0-9a-f]{64}$/);
@@ -55,7 +58,7 @@ export class PlatformLicensesController {
   private authorize(req: Request) { authorizePlatform(req, this.limits); }
   private log(action: string, operator: string, installationId?: string) {
     // Sin licencias, tokens ni claves en los registros: sólo quién hizo qué.
-    console.log(`[plataforma] licencia ${action}${installationId ? ` ${installationId}` : ""} por ${operator}`);
+    console.log(`[plataforma] licencia ${action}${installationId ? ` ${installationId}` : ""} por ${safeLog(operator)}`);
   }
 
   @Public() @Post("licenses/customers")
@@ -109,7 +112,8 @@ export class PlatformLicensesController {
     this.authorize(req);
     const id = parse(installationParam, raw);
     const input = parse(renewInput, body);
-    const result = await this.issuer.change(id, { kind: "renovacion", operationId: input.operationId, operator: input.operadora, reason: `Pago confirmado: ${input.referencia}` });
+    const result = await this.issuer.change(id, { kind: "renovacion", operationId: input.operationId, operator: input.operadora,
+      reason: `Pago confirmado: ${input.referencia}`, reference: input.referencia });
     this.log("renovada", input.operadora, id);
     return result;
   }
@@ -121,7 +125,7 @@ export class PlatformLicensesController {
     const id = parse(installationParam, raw);
     const input = parse(upgradeInput, body);
     const result = await this.issuer.change(id, { kind: "mejora", operationId: input.operationId, operator: input.operadora,
-      reason: `Pago confirmado: ${input.referencia}`, limits: { ...LICENSE_PLANS[input.plan] } });
+      reason: `Pago confirmado: ${input.referencia}`, reference: input.referencia, limits: { ...LICENSE_PLANS[input.plan] } });
     this.log("mejorada", input.operadora, id);
     return result;
   }
@@ -159,9 +163,10 @@ export class PlatformLicensesController {
 }
 
 const renewBody = z.object({ installationId: installationParam, tenantId: z.string().uuid(), deviceHash }).strict();
+// Registro abierto: formato estricto y sin fechas futuras (60 s de tolerancia por el reloj del equipo).
 const trialBody = z.object({
   installationId: installationParam, tenantId: z.string().uuid(), deviceHash,
-  startedAt: z.string().datetime().optional(),
+  startedAt: z.string().datetime().refine((v) => Date.parse(v) <= Date.now() + 60000, "La fecha de inicio no puede ser futura.").optional(),
 }).strict();
 
 /** Rutas que llama el producto local con internet (sin credencial de operador). */

@@ -63,10 +63,22 @@ async function bootstrap() {
   // Prueba de 7 días: segunda copia en la base. Si la base no responde se sigue con el archivo.
   if (license) {
     const identity = license.identity();
+    const trialClient = new PrismaClient();
     license.attachTrialDb(
-      prismaTrialDb(new PrismaClient(), identity.tenantId, identity.installationId),
+      prismaTrialDb(trialClient, identity.tenantId, identity.installationId),
     );
-    await license.hydrateTrial().catch(() => undefined);
+    // Si la base no responde, el arranque sigue a los 5 s con el archivo (la sincronización horaria reconcilia).
+    let timer: NodeJS.Timeout | undefined;
+    const timedOut = await Promise.race([
+      license.hydrateTrial().then(() => false, () => false),
+      new Promise<boolean>((resolve) => {
+        timer = setTimeout(() => resolve(true), 5000);
+      }),
+    ]);
+    clearTimeout(timer);
+    // Corta la consulta colgada; Prisma reconecta solo en la próxima vuelta.
+    if (timedOut) void trialClient.$disconnect().catch(() => undefined);
+    process.once("beforeExit", () => void trialClient.$disconnect().catch(() => undefined));
   }
   app.use((req: any, res: any, next: () => void) => {
     const decision = localLicenseHttp(req.method, req.path, license, req.body);

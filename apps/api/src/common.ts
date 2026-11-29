@@ -337,7 +337,8 @@ z.setErrorMap((issue, ctx) => {
     case "invalid_date":
       return { message: "no es una fecha válida" };
     default:
-      return { message: ctx.defaultError };
+      // Zod 4 llama sin `ctx` (formatos como regex/uuid/hex): antes eso daba un 500 en vez de un 400.
+      return { message: ctx?.defaultError ?? "tiene un formato inválido" };
   }
 });
 // Reconoce el error de validación por su forma y no sólo por instanceof: así

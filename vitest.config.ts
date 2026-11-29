@@ -50,6 +50,7 @@ export default defineConfig({
       "tests/product-licencia-emisor.test.ts",
       "tests/licencia-huella.test.ts",
       "tests/firmador-licencias.test.ts",
+      "tests/licencias-correcciones.test.ts",
       "tests/product-local-license-web.test.ts",
       "tests/licencia-pantalla-web.test.ts",
       "tests/product-object-portability.test.ts",

@@ -190,6 +190,17 @@ describe("paso 2 · emisor", () => {
     expect(history.body[0].reason).toContain("TRF-0002");
   });
 
+  it("una referencia de pago ya usada por el cliente se rechaza con 409 y la operadora no admite saltos de línea", async () => {
+    const c = await customer();
+    const { installationId } = await emit(c, undefined, { supportUntil: new Date(Date.now() + 40 * DAY).toISOString() });
+    const pay = (referencia: string, extra: Record<string, unknown> = {}) =>
+      ({ operationId: randomUUID(), operadora, pagoConfirmado: true, referencia, ...extra });
+    expect((await op("post", `/licenses/${installationId}/renew`, pay("TRF-REF-1"))).status).toBe(201);
+    expect((await op("post", `/licenses/${installationId}/renew`, pay("TRF-REF-1"))).status).toBe(409);
+    expect((await op("post", `/licenses/${installationId}/upgrade`, pay("trf-ref-1", { plan: "pro" }))).status).toBe(409);
+    expect((await op("post", `/licenses/${installationId}/renew`, pay("TRF-REF-2", { operadora: "Ana\n[plataforma] REVOCADA" }))).status).toBe(400);
+  });
+
   it("revocar: motivo y doble confirmación obligatorios; la revocada reemplaza a la activa y bloquea todo; no se reemite", async () => {
     const c = await customer();
     const { r, installationId } = await emit(c);

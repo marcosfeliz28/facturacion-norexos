@@ -20,6 +20,8 @@ import { RegistrationService } from "./registration";
  */
 export const PLATFORM_SCOPE = "00000000-0000-0000-0000-000000000000";
 const DAY = 86400000;
+/** Tope del soporte total desde hoy (mismo criterio que el alta). */
+const MAX_SUPPORT_MS = 5 * 366 * DAY;
 /** Huella (sha256 del SPKI) de la clave de pruebas del CI: jamás puede firmar en producción. */
 export const CI_TEST_KEY_FINGERPRINT = "991d29f175e807822adaa3ebcc230071f5991722a547883a4a189f2e90b6e4ff";
 
@@ -260,7 +262,7 @@ export class LicenseIssuerService {
         supportUntil: (issuedAt) => {
           const until = input.supportUntil ?? addOneYear(issuedAt);
           if (until.getTime() <= issuedAt.getTime() + DAY) throw fail(400, "El soporte debe vencer al menos un día después de emitir.");
-          if (until.getTime() > issuedAt.getTime() + 5 * 366 * DAY) throw fail(400, "El soporte no puede pasar de 5 años.");
+          if (until.getTime() > issuedAt.getTime() + MAX_SUPPORT_MS) throw fail(400, "El soporte no puede pasar de 5 años.");
           return until;
         },
       });
@@ -279,8 +281,8 @@ export class LicenseIssuerService {
 
   /** Operaciones sobre una instalación con licencia: renovar soporte, mejorar plan, reemitir o revocar. */
   async change(installationId: string, op:
-    | { kind: "renovacion"; operationId: string; operator: string; reason: string }
-    | { kind: "mejora"; operationId: string; operator: string; reason: string; limits: Limits }
+    | { kind: "renovacion"; operationId: string; operator: string; reason: string; reference?: string }
+    | { kind: "mejora"; operationId: string; operator: string; reason: string; limits: Limits; reference?: string }
     | { kind: "reemision"; operationId: string; operator: string; reason?: string }
     | { kind: "revocacion"; operationId: string; operator: string; reason: string },
   ): Promise<IssueResult> {
@@ -295,6 +297,19 @@ export class LicenseIssuerService {
       };
       const limits = this.lastLimits(last);
       const now = Date.now();
+      if (op.kind !== "revocacion" && op.kind !== "reemision" && op.reference) {
+        // Una referencia de pago sirve una sola vez por cliente (el motivo guarda «Pago confirmado: <referencia>»).
+        // Se consulta dentro del candado de la instalación; sin migración ni índice nuevo.
+        const used = await tx.issuedLicense.findFirst({
+          where: {
+            reason: { equals: op.reason, mode: "insensitive" },
+            operation: { in: ["renovacion", "mejora"] },
+            installation: { customerId: customer.id },
+          },
+          select: { id: true },
+        });
+        if (used) throw fail(409, "Esa referencia de pago ya se usó para este cliente.");
+      }
       if (op.kind === "revocacion") {
         if (last.status === "revoked") throw fail(409, "La licencia de esta instalación ya está revocada.");
         // El cliente exige supportUntil > issuedAt: si el soporte ya venció se usa un día después (la revocada es sólo lectura).
@@ -306,7 +321,12 @@ export class LicenseIssuerService {
       if (op.kind === "renovacion") {
         // Desde el vencimiento si renovó a tiempo; desde hoy si ya había vencido.
         const from = new Date(Math.max(now, last.supportUntil.getTime()));
-        return this.issue(tx, { ...base, limits, status: "active", supportUntil: () => addOneYear(from) });
+        return this.issue(tx, { ...base, limits, status: "active", supportUntil: (issuedAt) => {
+          const until = addOneYear(from);
+          if (until.getTime() > issuedAt.getTime() + MAX_SUPPORT_MS)
+            throw fail(409, "El soporte total no puede pasar de 5 años desde hoy.");
+          return until;
+        } });
       }
       // Mejorar y reemitir conservan la fecha de soporte; con soporte vencido el cliente rechazaría la licencia.
       if (last.supportUntil.getTime() <= now + DAY)

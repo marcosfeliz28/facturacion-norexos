@@ -23,7 +23,9 @@ El payload debe ser **exactamente** lo que produce `licensePayload` del cliente 
 
 ### Autenticación y tasa
 - Token compartido con la API, de al menos 32 caracteres. La comparación es en tiempo constante (se comparan los sha256 de ambos lados con `timingSafeEqual`) y se hace **antes** de leer el cuerpo.
-- Límite global de firmas por minuto (`LICENSE_SIGNER_RATE_PER_MINUTE`, por defecto 120; todo llega desde la API y `/license/renew` vuelve a firmar en cada renovación) y, aparte, 10 intentos con token malo por minuto y por dirección: pasados, responde 429 incluso con el token bueno hasta la ventana siguiente.
+- Límite global de firmas por minuto (`LICENSE_SIGNER_RATE_PER_MINUTE`, por defecto 120; todo llega desde la API y `/license/renew` vuelve a firmar en cada renovación) y, aparte, 10 intentos con token malo por minuto y por dirección: pasados, el intento malo responde 429. El token se comprueba primero, así que un token válido NO se bloquea por fallos previos de esa dirección (los fallos siguen contando).
+- Tope de emisión por cliente: `LICENSE_SIGNER_MAX_PER_TENANT_PER_DAY` (por defecto 50) licencias **distintas** por `tenantId` del payload y por ventana de 24 h; pasado, 429. Volver a firmar el mismo payload (renovación del cliente, la firma es determinista) no consume cupo. Solo se registra un contador (`tope-por-tenant alcanzado contador=N`), nunca el tenant ni el payload. Es en memoria y se reinicia al reiniciar el servicio.
+- Tiempos HTTP: `headersTimeout` 10 s, `requestTimeout` 15 s, `keepAliveTimeout` 5 s.
 - Límite de ventana fija en memoria de un solo proceso (hay una sola instancia).
 - Registro: solo `MÉTODO ruta estado duración`. Nunca el payload, el token, la semilla ni la clave; los errores internos se registran sin detalle.
 
@@ -36,6 +38,7 @@ Firmador (servicio privado):
 | `LICENSE_SIGNING_KID` | sí | Identificador de la clave (`[A-Za-z0-9][A-Za-z0-9_.-]{0,63}`), p. ej. `prod-2026-1`. |
 | `LICENSE_SIGNER_TOKEN` | sí | Token Bearer compartido con la API (mín. 32 caracteres). |
 | `LICENSE_SIGNER_RATE_PER_MINUTE` | no | Entero 1 a 10000, por defecto 120. |
+| `LICENSE_SIGNER_MAX_PER_TENANT_PER_DAY` | no | Entero 1 a 100000, por defecto 50. Licencias distintas por cliente y por día. |
 | `PORT` | no | Por defecto 10000. |
 
 API (`nexora-saas-api`):

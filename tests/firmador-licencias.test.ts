@@ -170,13 +170,89 @@ describe("Firmador: autenticación y límite de tasa", () => {
       t += 61000;
       expect((await ask(TOKEN)).status).toBe(200);
       for (let i = 0; i < 3; i++) expect((await ask("z".repeat(40))).status).toBe(401);
-      // Tras 3 fallos, ni siquiera el token bueno pasa desde esa dirección hasta la ventana siguiente.
-      expect((await ask(TOKEN)).status).toBe(429);
-      t += 61000;
+      // Tras 3 fallos, el token bueno sigue pasando (se comprueba primero) pero el malo recibe 429.
       expect((await ask(TOKEN)).status).toBe(200);
+      expect((await ask("z".repeat(40))).status).toBe(429);
+      t += 61000;
+      expect((await ask("z".repeat(40))).status).toBe(401);
     } finally {
       srv.close();
     }
+  });
+});
+
+describe("Firmador: orden del límite, tope por tenant y tiempos", () => {
+  const mk = (extra: Record<string, unknown>, lg: string[] = []) =>
+    createLicenseSignerServer({
+      token: TOKEN,
+      key: loadSigningKey({ LICENSE_SIGNING_SEED: SEED, LICENSE_SIGNING_KID: KID }),
+      now: () => NOW,
+      log: (l) => lg.push(l),
+      ...extra,
+    });
+  const ask = (url: string, payload: string, token = TOKEN) =>
+    fetch(url + "/sign", {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: JSON.stringify({ payload }),
+    });
+
+  it("10 tokens malos desde una IP y luego el token bueno da 200", async () => {
+    const srv = mk({});
+    const url = await listen(srv);
+    try {
+      for (let i = 0; i < 10; i++) expect((await ask(url, PAYLOAD, "z".repeat(40))).status).toBe(401);
+      expect((await ask(url, PAYLOAD, "y".repeat(40))).status).toBe(429);
+      expect((await ask(url, PAYLOAD)).status).toBe(200);
+    } finally {
+      srv.close();
+    }
+  });
+
+  it("tope por tenant: licencias distintas se cuentan, repetir el mismo payload no, y solo se registra un contador", async () => {
+    const lg: string[] = [];
+    const srv = mk({ maxPerTenantPerDay: 2 }, lg);
+    const url = await listen(srv);
+    const other = (n: number) => licensePayload(claims({ limits: { branches: 1, boxes: 1, users: n } }));
+    try {
+      expect((await ask(url, other(1))).status).toBe(200);
+      expect((await ask(url, other(1))).status).toBe(200);
+      expect((await ask(url, other(2))).status).toBe(200);
+      expect((await ask(url, other(3))).status).toBe(429);
+      expect((await ask(url, other(1))).status).toBe(200);
+      const otroTenant = licensePayload(claims({ tenantId: "99999999-2222-4333-8444-555555555555" }));
+      expect((await ask(url, otroTenant)).status).toBe(200);
+      const capLine = lg.find((l) => l.includes("tope-por-tenant"));
+      expect(capLine).toMatch(/contador=2$/);
+      expect(lg.join("\n")).not.toContain(TENANT);
+      expect(lg.join("\n")).not.toContain("nexora-local-license");
+    } finally {
+      srv.close();
+    }
+  });
+
+  it("el tope por tenant se reinicia pasado un día", async () => {
+    let t = NOW;
+    const srv = mk({ maxPerTenantPerDay: 1, now: () => t });
+    const url = await listen(srv);
+    try {
+      expect((await ask(url, PAYLOAD)).status).toBe(200);
+      expect((await ask(url, licensePayload(claims({ limits: { branches: 1, boxes: 1, users: 9 } })))).status).toBe(429);
+      t += 86400000 + 1;
+      expect((await ask(url, licensePayload(claims({ limits: { branches: 1, boxes: 1, users: 9 } })))).status).toBe(200);
+    } finally {
+      srv.close();
+    }
+  });
+
+  it("fija tiempos HTTP explícitos y valida la variable del tope", () => {
+    const srv = mk({});
+    expect(srv.headersTimeout).toBe(10000);
+    expect(srv.requestTimeout).toBe(15000);
+    expect(srv.keepAliveTimeout).toBe(5000);
+    expect(() =>
+      createServerFromEnv({ LICENSE_SIGNER_TOKEN: TOKEN, LICENSE_SIGNING_SEED: SEED, LICENSE_SIGNING_KID: KID, LICENSE_SIGNER_MAX_PER_TENANT_PER_DAY: "0" }),
+    ).toThrow(SignerConfigError);
   });
 });
 
