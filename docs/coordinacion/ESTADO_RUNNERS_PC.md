@@ -128,6 +128,16 @@ Fallas por código, no por el runner:
 - **Pendiente** (paso 4 de licencias, en nube): prueba de 7 días y pegar licencia.
 - **Evidencia:** `docs/qa/pc22-hyperv-d531c2a9/` (corridas A y B, desinstalación, captura y scripts; sin contraseñas).
 
+## #3574 (`claude/producto-licencias-2`, 0d0a0e4): verify rojo por tiempo, CON carga (28-nov)
+
+- `verify` 1h18m58s: 182 bien, 7 mal, 1 omitido (Playwright 43 min). Los 7 son por tiempo (45 s; uno 120 s):
+  - `contrasenas.spec.ts:410`, `:193`, `:284`.
+  - `cuatro-cajas.spec.ts:13` (120 s).
+  - `fuentes.spec.ts:167`, `:373` (claro y oscuro).
+- `windows-installer` 9m31s y `render-images` 2m36s en verde; `verify-product` en cola.
+- **No vale para la orden 4:** había 20 corridas en cola y el runner Windows compilaba a la vez; la PC no estaba sin carga. Repetir con la cola vacía antes de tocar límites.
+- La cuota de artefactos sigue agotada, así que no hay trazas descargables.
+
 ## Estado anterior (histórico)
 
 | Cosa | Estado |
