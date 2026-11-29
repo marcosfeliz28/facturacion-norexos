@@ -35,3 +35,7 @@ Las canceló Claude PC a pedido de N1, con el sí de Marcos en el chat. Al termi
 | 46207583433 | 3583 | dot/macgen-v3-8-integration | PR #24 ★ |
 | 46207579375 | 3582 | dot/macgen-v3-8-integration | 3342818 (repetida por #3583) |
 | 46179068978 | 3574 | claude/producto-licencias-2 | 0d0a0e4: se repite sola (la prueba) |
+
+## Revisión del 29-nov (Claude PC)
+
+Los relanzamientos de #3574, #3600, #3602, #3605, #3607, #3608, #3610 y #3621 quedaron como «Queued» sin tareas creadas (intento #2 con 0 jobs) y GitHub no muestra botón de cancelar: no ocupan los runners. Su código ya está en `producto-nexora` (82f4dcb, #3620) o en `claude/tienda-lista` (8f98a8b, #3630), que sí corren, así que no hace falta repetirlas.
