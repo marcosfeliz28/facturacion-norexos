@@ -1,0 +1,312 @@
+[
+  {
+    "width": 320,
+    "before": {
+      "t": 336,
+      "rootText": "Cargando…",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 56,
+        "top": 0,
+        "right": 320,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 320,
+        "height": 85,
+        "top": 100,
+        "right": 320,
+        "bottom": 185,
+        "left": 0
+      },
+      "footer": {
+        "x": 0,
+        "y": 185,
+        "width": 320,
+        "height": 68,
+        "top": 185,
+        "right": 320,
+        "bottom": 253,
+        "left": 0
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 943,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 56,
+        "top": 0,
+        "right": 320,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 320,
+        "height": 2413.625,
+        "top": 100,
+        "right": 320,
+        "bottom": 2513.625,
+        "left": 0
+      },
+      "footer": {
+        "x": 0,
+        "y": 2529.625,
+        "width": 320,
+        "height": 68,
+        "top": 2529.625,
+        "right": 320,
+        "bottom": 2597.625,
+        "left": 0
+      },
+      "fontStatus": "loaded",
+      "shifts": []
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "before": {
+      "t": 489,
+      "rootText": "Cargando…",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 56,
+        "top": 0,
+        "right": 390,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 390,
+        "height": 85,
+        "top": 100,
+        "right": 390,
+        "bottom": 185,
+        "left": 0
+      },
+      "footer": {
+        "x": 0,
+        "y": 185,
+        "width": 390,
+        "height": 68,
+        "top": 185,
+        "right": 390,
+        "bottom": 253,
+        "left": 0
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 1095,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 56,
+        "top": 0,
+        "right": 390,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 390,
+        "height": 2532.625,
+        "top": 100,
+        "right": 390,
+        "bottom": 2632.625,
+        "left": 0
+      },
+      "footer": {
+        "x": 0,
+        "y": 2648.625,
+        "width": 390,
+        "height": 68,
+        "top": 2648.625,
+        "right": 390,
+        "bottom": 2716.625,
+        "left": 0
+      },
+      "fontStatus": "loaded",
+      "shifts": [
+        {
+          "t": 820,
+          "value": 0.08947368421052632,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "node": "footer.foot",
+              "prev": {
+                "x": 0,
+                "y": 185,
+                "width": 390,
+                "height": 68,
+                "top": 185,
+                "right": 390,
+                "bottom": 253,
+                "left": 0
+              },
+              "cur": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "before": {
+      "t": 245,
+      "rootText": "Cargando…",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 76,
+        "top": 0,
+        "right": 1440,
+        "bottom": 76,
+        "left": 0
+      },
+      "main": {
+        "x": 170,
+        "y": 76,
+        "width": 1100,
+        "height": 85,
+        "top": 76,
+        "right": 1270,
+        "bottom": 161,
+        "left": 170
+      },
+      "footer": {
+        "x": 170,
+        "y": 161,
+        "width": 1100,
+        "height": 50,
+        "top": 161,
+        "right": 1270,
+        "bottom": 211,
+        "left": 170
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 792,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 76,
+        "top": 0,
+        "right": 1440,
+        "bottom": 76,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 76,
+        "width": 1440,
+        "height": 1679.40625,
+        "top": 76,
+        "right": 1440,
+        "bottom": 1755.40625,
+        "left": 0
+      },
+      "footer": {
+        "x": 170,
+        "y": 1771.40625,
+        "width": 1100,
+        "height": 50,
+        "top": 1771.40625,
+        "right": 1270,
+        "bottom": 1821.40625,
+        "left": 170
+      },
+      "fontStatus": "loaded",
+      "shifts": [
+        {
+          "t": 508,
+          "value": 0.9,
+          "hadRecentInput": false,
+          "sources": [
+            {
+              "node": "main#main",
+              "prev": {
+                "x": 170,
+                "y": 76,
+                "width": 1100,
+                "height": 85,
+                "top": 76,
+                "right": 1270,
+                "bottom": 161,
+                "left": 170
+              },
+              "cur": {
+                "x": 0,
+                "y": 76,
+                "width": 1440,
+                "height": 684,
+                "top": 76,
+                "right": 1440,
+                "bottom": 760,
+                "left": 0
+              }
+            },
+            {
+              "node": "footer.foot",
+              "prev": {
+                "x": 170,
+                "y": 161,
+                "width": 1100,
+                "height": 50,
+                "top": 161,
+                "right": 1270,
+                "bottom": 211,
+                "left": 170
+              },
+              "cur": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "errors": []
+  }
+]
