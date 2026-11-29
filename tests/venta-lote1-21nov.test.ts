@@ -126,6 +126,10 @@ it("retira la marca y los datos provisionales sin inventar contacto", () => {
 it("usa una demostración 3D nítida y recursos del mismo origen sin código en línea", () => {
   expect(html).toContain('href="/venta/venta.css"');
   expect(html).toContain('class="hero-object" data-hero-object');
+  expect(html).toContain('class="media-orbit"');
+  expect(html).toContain("data-media-open");
+  expect(html).toContain("data-media-dialog");
+  expect(html).toContain("/venta/multimedia-3d-norexos.png");
   expect(html).toMatch(
     /<img\s+class="dashboard-image"\s+src="\/venta\/dashboard-demo-2880\.svg"/,
   );
@@ -141,7 +145,7 @@ it("usa una demostración 3D nítida y recursos del mismo origen sin código en 
     /<style\b|\sstyle\s*=|\son(?:click|load|error)\s*=/i,
   );
   const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].map(([tag]) => tag);
-  expect(scripts).toHaveLength(5);
+  expect(scripts).toHaveLength(6);
   for (const tag of scripts)
     expect(tag).toMatch(/\ssrc="\/venta\/[a-z0-9-]+\.js"/);
   const dashboard = readFileSync(
@@ -170,11 +174,13 @@ it("carga el parallax desde archivo externo y respeta reducir movimiento", () =>
   expect(html).toContain(
     '<script src="/venta/movimiento-3d.js" defer></script>',
   );
+  expect(html).toContain('<script src="/venta/multimedia.js" defer></script>');
   expect(motion).toContain("prefers-reduced-motion: reduce");
   expect(motion).toContain("requestAnimationFrame");
   expect(motion).toContain("is-hero-visible");
   expect(motion).not.toMatch(/three\.js|import\s/m);
   expect(css).toContain(".browser-frame--3d");
   expect(css).toContain(".whatsapp-float.is-hero-visible");
+  expect(css).toContain(".media-dialog");
   expect(css).toContain("@media (prefers-reduced-motion: reduce)");
 });

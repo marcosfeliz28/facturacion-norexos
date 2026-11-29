@@ -159,6 +159,54 @@
                 >
               </div>
             </div>
+            <nav
+              class="media-orbit"
+              aria-label="Explorar material de Norexos"
+              data-aria-es="Explorar material de Norexos"
+              data-aria-en="Explore Norexos media"
+            >
+              <button
+                class="media-orbit__item media-orbit__item--featured"
+                type="button"
+                data-media-open
+                aria-haspopup="dialog"
+              >
+                <span class="media-orbit__icon" aria-hidden="true">▶</span
+                ><span
+                  class="media-orbit__label"
+                  data-es="Vista 3D"
+                  data-en="3D view"
+                  >Vista 3D</span
+                >
+              </button>
+              <a class="media-orbit__item" href="#como-funciona"
+                ><span class="media-orbit__icon" aria-hidden="true">◫</span
+                ><span
+                  class="media-orbit__label"
+                  data-es="Recorrido"
+                  data-en="Tour"
+                  >Recorrido</span
+                ></a
+              >
+              <a class="media-orbit__item" href="#planes"
+                ><span class="media-orbit__icon" aria-hidden="true">◈</span
+                ><span
+                  class="media-orbit__label"
+                  data-es="Planes"
+                  data-en="Plans"
+                  >Planes</span
+                ></a
+              >
+              <a class="media-orbit__item" href="#contacto"
+                ><span class="media-orbit__icon" aria-hidden="true">↗</span
+                ><span
+                  class="media-orbit__label"
+                  data-es="Hablar"
+                  data-en="Talk"
+                  >Hablar</span
+                ></a
+              >
+            </nav>
           </div>
         </div>
       </section>
@@ -767,6 +815,54 @@
         </div>
       </div>
     </footer>
+    <dialog
+      class="media-dialog"
+      data-media-dialog
+      aria-labelledby="media-dialog-title"
+    >
+      <div class="media-dialog__topbar">
+        <div>
+          <p class="eyebrow" data-es="Vista de producto" data-en="Product view">
+            Vista de producto
+          </p>
+          <h2
+            id="media-dialog-title"
+            data-es="Norexos en 3D"
+            data-en="Norexos in 3D"
+          >
+            Norexos en 3D
+          </h2>
+        </div>
+        <button
+          class="media-dialog__close"
+          type="button"
+          data-media-close
+          aria-label="Cerrar vista 3D"
+          data-aria-es="Cerrar vista 3D"
+          data-aria-en="Close 3D view"
+        >
+          ×
+        </button>
+      </div>
+      <p
+        class="media-dialog__copy"
+        data-es="Explora la dirección visual de Norexos. La interfaz y los datos finales se muestran siempre dentro del producto."
+        data-en="Explore Norexos visual direction. The final interface and data are always shown inside the product."
+      >
+        Explora la dirección visual de Norexos. La interfaz y los datos finales
+        se muestran siempre dentro del producto.
+      </p>
+      <img
+        src="/venta/multimedia-3d-norexos.png"
+        width="1696"
+        height="944"
+        loading="lazy"
+        decoding="async"
+        alt="Concepto 3D de Norexos con paneles de contenido visual"
+        data-alt-es="Concepto 3D de Norexos con paneles de contenido visual"
+        data-alt-en="Norexos 3D concept with visual-content panels"
+      />
+    </dialog>
     <a
       class="whatsapp-float"
       href="https://wa.me/18296101655?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20Norexos."
@@ -781,6 +877,7 @@
     <script src="/venta/idioma.js" defer></script>
     <script src="/venta/revelado.js" defer></script>
     <script src="/venta/movimiento-3d.js" defer></script>
+    <script src="/venta/multimedia.js" defer></script>
     <script src="/venta/datos-estructurados.js" defer></script>
   </body>
 </html>
