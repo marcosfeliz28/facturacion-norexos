@@ -16,6 +16,7 @@ import { PrismaClient } from "@prisma/client";
 import { safelyForcePasswordChangeAtStartup } from "./require-password-change";
 import { localLicense, localLicenseHttp, trialUrlFromRenew } from "./local-license";
 import { prismaTrialDb } from "./local-trial-db";
+import { licenseSignerFromEnv } from "./license-signer";
 
 config({ path: resolve(process.cwd(), "../../.env") });
 config();
@@ -36,7 +37,7 @@ async function bootstrap() {
   }
   // Nest no registra su parser interno: instalamos exactamente uno. Los
   // limitadores públicos se aplican después de resolver una cuenta real.
-  const app = await NestFactory.create(createAppModule(secret), {
+  const app = await NestFactory.create(createAppModule(secret, { licenseSigner: licenseSignerFromEnv() }), {
     bodyParser: false,
   });
   // Sólo se cree la X-Forwarded-For que llega desde la red privada (Nginx);

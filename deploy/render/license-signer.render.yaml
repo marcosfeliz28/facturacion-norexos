@@ -1,0 +1,49 @@
+# FRAGMENTO de blueprint del firmador de licencias. NO se aplica solo: no es render.yaml ni
+# render.producto.yaml, Render no lo lee. Para crearlo, el dueño lo pega en el blueprint
+# del producto (o lo crea a mano en el panel) y aprueba. Ver docs/producto/FIRMADOR_LICENCIAS.md.
+#
+# Servicio PRIVADO (pserv): sin URL pública; solo la API del producto lo alcanza por la red
+# privada de Render. Plan mínimo (0.5c-512mb, el mismo identificador de plan que ya usa la web
+# en render.producto.yaml; el firmador necesita muy poco). Costo: verificar en el panel de Render.
+services:
+  - type: pserv
+    name: nexora-license-signer
+    runtime: docker
+    region: virginia
+    plan: 0.5c-512mb
+    numInstances: 1
+    dockerContext: .
+    dockerfilePath: ./deploy/render/Dockerfile.license-signer
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      # Semilla de 32 bytes (base64) de la clave Ed25519. Render la genera y nadie la escribe.
+      # RIESGO: sin respaldo, perderla (borrar el servicio, regenerar la variable) obliga a
+      # rotar claves. NO hay forma de volver a ver la clave privada; sí se ve el valor de la
+      # semilla en el panel para quien tenga acceso al servicio.
+      - key: LICENSE_SIGNING_SEED
+        generateValue: true
+      # Identificador de la clave (kid), p. ej. prod-2026-1. Cambia solo al rotar.
+      - key: LICENSE_SIGNING_KID
+        value: prod-2026-1
+      # Token compartido con la API (mínimo 32 caracteres). Render lo genera; copia el MISMO valor
+      # en LICENSE_SIGNER_TOKEN de la API (panel de Render, una sola vez).
+      - key: LICENSE_SIGNER_TOKEN
+        generateValue: true
+      # Firmas por minuto en total (opcional, por defecto 120).
+      - key: LICENSE_SIGNER_RATE_PER_MINUTE
+        value: "120"
+
+# Variables que hay que agregar a la API del producto (nexora-saas-api), NO a este servicio:
+#   - key: LICENSE_SIGNER_URL     # fromService entrega host:puerto sin esquema; la API asume http://
+#     fromService:                #   (red privada de Render), así que no hay que anteponerlo.
+#       type: pserv
+#       name: nexora-license-signer
+#       property: hostport
+#   - key: LICENSE_SIGNER_TOKEN   # sync: false; pegar el mismo valor que generó el firmador
+#     sync: false
+#   - key: LICENSE_TRUSTED_PUBLIC_KEYS  # sync: false; JSON {"prod-2026-1": "<PEM pública>"}
+#     sync: false

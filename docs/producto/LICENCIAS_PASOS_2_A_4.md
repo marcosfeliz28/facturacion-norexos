@@ -29,6 +29,6 @@ Construye los pasos 2, 3 y 4 de `DISENO_SERVIDOR_LICENCIAS.md` §5.2 con las dec
 2. **Límites durante la prueba**: no se aplican (sin tope). Decidir si se usan los del plan Autoservicio.
 3. **Revocada por error**: no hay forma de levantarla; hay que crear una instalación nueva. Decidir si hace falta.
 4. **Rotación del `kid`**: `/license/renew` solo puede rearmar licencias firmadas con el `kid` del firmante actual; después de rotar hay que reemitir.
-5. **Servicio de firma de producción** (Render, aparte): sin construir. Falta fijar su contrato HTTP y cómo autentica a la API.
+5. **Servicio de firma de producción** (Render, aparte): construido en `apps/license-signer` (contrato HTTP, token Bearer y pasos de arranque en `FIRMADOR_LICENCIAS.md`); sin desplegar ni crear en Render.
 6. Respaldo propio de las tablas de plataforma (heredado del paso 1).
 7. Las instalaciones que ya estaban sin licencia al actualizar reciben 7 días de prueba nuevos (su `trial.json` no existía).

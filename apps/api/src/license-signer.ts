@@ -59,3 +59,83 @@ export class EphemeralTestLicenseSigner implements LicenseSigner {
     };
   }
 }
+
+/**
+ * Cliente del servicio firmador de producción (apps/license-signer). Solo envía el payload y
+ * recibe `{kid, signature}`; la verificación contra LICENSE_TRUSTED_PUBLIC_KEYS la sigue haciendo
+ * `LicenseIssuer.signChecked` antes de guardar nada. Cualquier fallo lanza un Error simple
+ * (nunca HttpException, que `signChecked` reenviaría tal cual): el emisor responde 503 y no emite.
+ *
+ * Sin reintentos: un reintento tras un tiempo agotado podría firmar dos veces la misma emisión.
+ * La firma Ed25519 es determinista, así que repetir la operación desde el panel (misma
+ * operationId) es seguro. Mensajes fijos: nunca incluyen el cuerpo de la respuesta ni el token.
+ */
+export class HttpLicenseSigner implements LicenseSigner {
+  private readonly endpoint: string;
+  constructor(
+    baseUrl: string,
+    private readonly token: string,
+    private readonly timeoutMs = 10000,
+    private readonly fetchImpl: typeof fetch = fetch,
+  ) {
+    let url: URL;
+    try {
+      // Render entrega `host:puerto` (fromService hostport) sin esquema: se asume http en la red privada.
+      url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(baseUrl) ? baseUrl : `http://${baseUrl}`);
+    } catch {
+      throw new Error("LICENSE_SIGNER_URL no es una URL válida.");
+    }
+    if (!/^https?:$/.test(url.protocol) || url.username || url.password || url.search || url.hash)
+      throw new Error("LICENSE_SIGNER_URL debe ser http(s) sin credenciales ni parámetros.");
+    this.endpoint = new URL("sign", url.href.endsWith("/") ? url.href : url.href + "/").href;
+  }
+  async sign(payload: string): Promise<LicenseSignature> {
+    let response: Response;
+    try {
+      response = await this.fetchImpl(this.endpoint, {
+        method: "POST",
+        redirect: "error",
+        headers: { "content-type": "application/json", authorization: `Bearer ${this.token}` },
+        body: JSON.stringify({ payload }),
+        signal: AbortSignal.timeout(this.timeoutMs),
+      });
+    } catch {
+      throw new Error("El servicio de firma no respondió.");
+    }
+    if (!response.ok) throw new Error("El servicio de firma rechazó la solicitud.");
+    let body: unknown;
+    try {
+      const text = await response.text();
+      if (text.length > 2048) throw new Error("grande");
+      body = JSON.parse(text);
+    } catch {
+      throw new Error("Respuesta ilegible del servicio de firma.");
+    }
+    const { kid, signature } = (body ?? {}) as Record<string, unknown>;
+    if (
+      typeof kid !== "string" ||
+      !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/.test(kid) ||
+      typeof signature !== "string" ||
+      !/^[A-Za-z0-9_-]{86}$/.test(signature)
+    )
+      throw new Error("Respuesta del servicio de firma con forma inválida.");
+    return { kid, signature };
+  }
+}
+
+/**
+ * Elige el firmante por entorno: con LICENSE_SIGNER_URL y LICENSE_SIGNER_TOKEN los dos, el HTTP;
+ * con cualquier otra combinación, undefined (la API sigue respondiendo 503 y no emite).
+ */
+export function licenseSignerFromEnv(env: Record<string, string | undefined> = process.env): LicenseSigner | undefined {
+  const url = env.LICENSE_SIGNER_URL?.trim();
+  const token = env.LICENSE_SIGNER_TOKEN?.trim();
+  if (!url || !token) return undefined;
+  try {
+    return new HttpLicenseSigner(url, token);
+  } catch {
+    // Configuración inválida: no tumba la API; la emisión sigue cerrada (503). Sin eco de valores.
+    console.error("[licencias] LICENSE_SIGNER_URL inválida: la firma de licencias queda desactivada.");
+    return undefined;
+  }
+}
