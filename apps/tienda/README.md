@@ -12,7 +12,8 @@ npm run build      # tsc + vite build
 ```
 
 ## Variables
-- `VITE_CATALOG_URL`: URL del catálogo (por defecto `/catalog.json`, el snapshot; con la API pública: `/api/public/catalog`).
+- `VITE_CATALOG_URL`: URL de la copia estática del catálogo (por defecto `/catalog.json`, el snapshot). Es el RESPALDO.
+- `VITE_CATALOG_API_URL`: URL completa de `GET /api/public/catalog` de la API (solo lectura). Con ella la tienda lee precio, disponibilidad y sello EN VIVO; sin ella usa solo `catalog.json`. Ver «Catálogo en vivo».
 - `VITE_INDEXABLE=1`: abre robots.txt y `<meta robots>` (cerrados por defecto hasta el lanzamiento).
 - `VITE_WHATSAPP_MAQUILLAJE|SUPLEMENTOS|FAJAS_TENIS`: número de la vendedora por área (sin ellos, «configuración pendiente»).
 - `VITE_FEATURE_TRANSFERENCIA=1`, `VITE_FEATURE_PAGO_INTERNET=1`: muestran esos botones cuando existan.
@@ -32,3 +33,16 @@ python3 docs/coordinacion/claude-nube/entrar.py
 node scripts/build-catalog-snapshot.mjs      # --no-images para solo el JSON
 ```
 Env: `NEXORA_TOK_FILE` (def. `/tmp/nexora_tok`), `NEXORA_API`, `NEXORA_IMG_BASE`. Lista blanca estricta (sin costos, SKU, existencias exactas); excluye GV, inactivos y textos internos. Pesa ~14 MB (<50 MB), por eso se versiona; si pasara de 50 MB, ignorarlo en `.gitignore` y generarlo en el build de Render. Despliegue: `render.tienda.yaml` en la raíz.
+
+## Catálogo en vivo (solo lectura)
+`src/catalog-live.ts` + `src/api.ts`. Con `VITE_CATALOG_API_URL` definida, al cargar la tienda:
+1. Pide la API pública (GET, sin cookies, tope de 4 s) y `catalog.json` a la vez.
+2. Valida la respuesta y la COPIA campo por campo al contrato v1 (lista blanca: nada de costos, SKU, proveedor, existencias ni clientes aunque la API los mandara). Productos o variantes inválidos/repetidos se descartan; una raíz inválida o vacía cuenta como falla.
+3. Si la API falla, tarda más de 4 s o no trae datos válidos, usa `catalog.json` con su propio sello «Disponibilidad consultada…». Solo hay error visible si ninguna de las dos fuentes sirve.
+4. Precio, disponibilidad, textos y el sello salen de la API; las FOTOS salen de `catalog.json` para el mismo producto (son curadas y se sirven desde la tienda; un producto solo presente en vivo usa su foto únicamente si es una URL absoluta, si no queda sin foto).
+Se consulta una vez por carga de página (la API ya cachea 45 s). No hay ningún envío de datos a la API: las cotizaciones siguen saliendo por WhatsApp (propuesta aparte en `docs/coordinacion/tienda-online/PROPUESTA_COTIZACION_AL_SISTEMA.md`).
+
+Requisitos para activarlo (dominio de la tienda POR CONFIRMAR):
+- En la API: `PUBLIC_CATALOG_ORIGINS=https://<dominio-tienda>` (lista exacta, sin `*`; ver `docs/tienda/API_PUBLICA_CATALOGO.md`). Sin eso el navegador bloquea la lectura y la tienda cae al respaldo.
+- En `render.tienda.yaml`: la CSP actual tiene `connect-src 'self'`; hay que añadir el origen de la API (`connect-src 'self' https://<api>`) o el navegador bloquea la llamada. No se cambió aquí porque el dominio no está definido.
+- Poner `VITE_CATALOG_API_URL=https://<api>/api/public/catalog` en Render (se hornea en el build).
