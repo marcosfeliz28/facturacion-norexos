@@ -1229,6 +1229,23 @@ body {
   margin: 0.9rem 0 1.2rem;
   color: #d7c9e7;
 }
+.media-dialog__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0 0 1.15rem;
+  padding: 0;
+  list-style: none;
+}
+.media-dialog__legend li {
+  padding: 0.45rem 0.64rem;
+  border: 1px solid #b88af461;
+  border-radius: 999px;
+  color: #eadcff;
+  background: #25133ca8;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
 .media-dialog img {
   display: block;
   width: 100%;
