@@ -398,3 +398,12 @@ CI de heads exactos verificado: #24–28 y #30 terminaron con fallo; #29 contin�
 ### D-087 · CI de Disponibilidad · 28-nov-2026
 
 Actualización de D-086: [PR #29](https://github.com/marcosfeliz28/facturacion-norexos/actions/runs/46177285975) ya muestra `verify` fallido en `pnpm check`, `render-images` exitoso y `windows-installer` aún en cola. No atribuyo el fallo a una causa concreta a partir del nombre del paso. El instalador sigue sin resultado y no se reintentó el CI. La PC sigue desconectada; la pieza #44 queda en su fuente local, sin duplicarla. Sin cambios de implementación, catálogo, precios ni publicación.
+
+
+### D-088 · Diseño nuevo #44: Fajas fotos verticales V1 · 28-nov-2026
+
+La PC MarcosFeliz volvió a conectarse y retomé exactamente la fuente existente en `C:\Users\marco\MACGEN\Diseno-44-Fajas-Fotos-Verticales-V1`. Candidata privada separada: Cinturilla tipo corset 2XL RD$3,000/disponible; Cinturilla tipo corset M RD$3,000/pocas; PANTY NEGRO - M RD$2,800/disponible; FAJA TIPO CHALECO - 3XS RD$3,500/disponible. Los cuatro ID, nombres, precios y estados corresponden al snapshot Catálogo V3.6. Tres fotos del catálogo copiadas con SHA-256 idénticos; la foto de cinturilla se comparte entre tallas, y el nombre indica talla. Nada de autenticidad o atributos inferidos.
+
+Biblioteca `/MACGEN - Diseños adicionales/44 Fajas fotos verticales V1 en revisión`: móvil Violeta 780 px `libfile_fde3_f-86b763894c588191853c0c0e9f875490_00021c7591648191a2873caeaff1ea36`, escritorio Violeta 2880 px `libfile_fde3_f-bbb7cf5029b48191955906fdf1cd702e_00021c7591648191a2873caeaff1ea36`, fuente ZIP `libfile_fde3_f-6a8b294869d4819189fdd57a29917c00_00021c7591648191a2873caeaff1ea36`, manifiesto/QA `libfile_fde3_f-d49e2a9a42788191a9e763183c0aed09_00021c7591648191a2873caeaff1ea36`. La carpeta conserva los cuatro temas, ocho PNG (780×3870 móvil, 2880×2808 escritorio) y evidencia 320.
+
+Triple revisión cerrada con agente independiente: detectó colisión de contador y estado a 320 px; corregida con disposición vertical y aserción geométrica; reinspección final **apta como propuesta privada**. QA Chrome 16/16 (cuatro temas × 320/390/768/1440), 64 fotos cargadas, 32 diálogos, sin desborde, superposición o controles activos menores de 44 px. Contrastes CTA 5.14:1, Disponible 6.45:1, Pocas unidades 7.21:1. **Pendiente aprobación específica de Marcos; sin integración, merge, publicación, despliegue ni cambios de catálogo o cobro.** Próximo #45 Tenis, fuente nueva.
