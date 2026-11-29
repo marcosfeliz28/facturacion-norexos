@@ -10,7 +10,7 @@ import { productJsonLd, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
-const allSoldOut = (p: Product) => p.variants.every((v) => v.availability === "agotado");
+const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
 
 export function Photo({ product }: { product: Product }) {
   const [failedUrl, setFailedUrl] = useState<string>();
@@ -28,6 +28,9 @@ export function ProductCard({ p }: { p: Product }) {
   const [message, setMessage] = useState("");
   const firstAvailable = p.variants.find((variant) => variant.availability !== "agotado");
   const requiresChoice = p.variants.length > 1;
+  const noOptions = p.variants.length === 0;
+  const soldOut = allSoldOut(p);
+  const lowStock = p.variants.length === 1 && p.variants[0]?.availability === "pocas";
   const select = () => {
     if (!firstAvailable) return;
     const result = add(p.area, p, firstAvailable.id);
@@ -41,11 +44,14 @@ export function ProductCard({ p }: { p: Product }) {
       </Link>
       <p className="muted">{p.brand} · {p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
-      {allSoldOut(p) && <p className="badge badge-agotado">Agotado</p>}
-      {firstAvailable && (requiresChoice
-        ? <Link to={`/p/${p.slug}`} className="card-select">Elegir opción</Link>
-        : <button className="card-select" type="button" onClick={select}>Añadir a plataforma</button>)}
-      <p className="card-message" role="status">{message}</p>
+      {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
+      {soldOut && <p className="availability-badge availability-badge--sold"><span aria-hidden="true">×</span> Agotado</p>}
+      {noOptions || soldOut
+        ? <button className="card-select availability-action" type="button" disabled>{noOptions ? "Sin opciones disponibles" : "No disponible"}</button>
+        : requiresChoice
+          ? <Link to={`/p/${p.slug}`} className="card-select availability-action">Elegir opción</Link>
+          : <button className="card-select availability-action" type="button" onClick={select}>Añadir a plataforma</button>}
+      <p className="card-message" role="status" aria-live="polite">{message}</p>
     </li>
   );
 }
@@ -141,14 +147,15 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
   if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
   const variant = p.variants.find((v) => v.id === variantId);
+  const noOptions = p.variants.length === 0;
   const needsChoice = p.variants.length > 1 && !variant;
-  const soldOut = allSoldOut(p) || variant?.availability === "agotado";
+  const soldOut = noOptions || allSoldOut(p) || variant?.availability === "agotado";
   const onAdd = () => {
     const r = add(p.area, p, variantId);
     setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
   };
   return (
-    <article>
+    <article className="product-detail">
       <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
       <h1>{p.name}</h1>
       <p className="muted">{p.brand} · {p.category}</p>
@@ -156,20 +163,24 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
       <fieldset>
         <legend>Opción</legend>
         {p.variants.map((v) => (
-          <label key={v.id} className="variant">
+          <label key={v.id} className={`variant variant-option variant-option--${v.availability}`}>
             <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => { setVariantId(v.id); setMsg(""); }} />
-            {v.label} · {formatRD(v.price)} · <span className={`badge badge-${v.availability}`}>{AVAILABILITY_LABEL[v.availability]}</span>
+            <span>{v.label} · {formatRD(v.price)}</span>
+            <span className={`availability-badge availability-badge--${v.availability}`}>
+              {v.availability !== "disponible" && <span aria-hidden="true">{v.availability === "pocas" ? "!" : "×"}</span>}
+              {AVAILABILITY_LABEL[v.availability]}
+            </span>
           </label>
         ))}
       </fieldset>
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
-      <button className="buy" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
+      <button className="buy availability-action" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
         onFocus={(event) => {
           if (event.currentTarget.matches(":focus-visible")) {
             event.currentTarget.scrollIntoView({ block: "center" });
           }
         }}>
-        {soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
+        {noOptions ? "Sin opciones disponibles" : soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
       </button>
       <p role="status">{msg}</p>
     </article>
