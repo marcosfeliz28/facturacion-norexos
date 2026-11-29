@@ -138,6 +138,27 @@ Fallas por código, no por el runner:
 - **No vale para la orden 4:** había 20 corridas en cola y el runner Windows compilaba a la vez; la PC no estaba sin carga. Repetir con la cola vacía antes de tocar límites.
 - La cuota de artefactos sigue agotada, así que no hay trazas descargables.
 
+### Repetición sin carga (28-nov, 23:10–23:20, pedido de N1 con el sí de Marcos)
+
+- **Cola:** cancelé unas 40 corridas en cola o recién empezadas (lista en `docs/qa/cola-cancelada-28nov.md`) y luego volví a lanzar la última de cada rama (22).
+- **Rerun atascado:** el intento #2 de la #3574 quedó «Queued» desde las 22:44, sin jobs ni botón de cancelar, con los 2 runners en «Idle». GitHub no tenía incidentes.
+- **Plan B en la misma PC:** mismo WSL y usuario `nexora`, Node 24.22.3 y pnpm del runner, y commit 0d0a0e4 copiado con un bundle.
+  - Postgres 17.11 desechable en :5440, API en :3011 y vista previa en :4183.
+  - `CI=true` y `RUNNER_ENVIRONMENT=self-hosted`; los valores de prueba se tomaron de `ci.yml`.
+  - Corrí solo `contrasenas.spec.ts`, `cuatro-cajas.spec.ts` y `fuentes.spec.ts`.
+- **Carga:** WSL con loadavg 1.07 al empezar; runners sin job; en Windows el proceso que más consumía era el indexador (8 %).
+- **Resultado: 18 de 18 en verde en 3,4 min, incluidos los 7 que fallaron.** Los que más tardaron (con el límite de 45 s):
+
+  | Test | Duración |
+  |---|---|
+  | `cuatro-cajas` (límite 120 s) | 37,7 s |
+  | `fuentes:167` | 17,9 s |
+  | `fuentes:373` | 15,0–15,7 s |
+  | `contrasenas:193/:284/:410` | 6,8–9,5 s |
+
+- **Conclusión:** los 7 fallos de la #3574 fueron por carga de la PC (cola de 20 corridas y Windows compilando), no por el código. No hace falta subir límites.
+- **Límite de la prueba:** se corrieron solos los 3 archivos y no después de los otros 180 e2e, así que el estado de la base pudo diferir. Si N1 quiere el `verify` completo en CI, el rerun atascado sigue en cola y correrá cuando GitHub lo asigne.
+
 ## Estado anterior (histórico)
 
 | Cosa | Estado |
