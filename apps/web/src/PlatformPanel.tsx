@@ -8,6 +8,7 @@ import { PlatformLicenses, type PlatformCall } from "./PlatformLicenses";
 import {
   isRealDate,
   isValidPlatformToken,
+  isValidTotpCode,
   platformErrorMessage,
 } from "./platformValidation";
 
@@ -73,16 +74,23 @@ class PlatformError extends Error {
   }
 }
 
+// Sesión del segundo factor (TOTP): solo en memoria, igual que el token. Recargar
+// la página la pierde y vuelve a pedir token y código.
+let platformSession = "";
+
 async function platformFetch<T>(
   token: string,
   path: string,
   body?: object,
+  extraHeaders?: Record<string, string>,
 ): Promise<T> {
   const response = await fetch("/api/platform" + path, {
     method: body ? "POST" : "GET",
     headers: {
       Authorization: `Platform ${token}`,
       "Content-Type": "application/json",
+      ...(platformSession ? { "x-platform-session": platformSession } : {}),
+      ...extraHeaders,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -1591,6 +1599,7 @@ function ClientList({
 
 function Login({ onEnter }: { onEnter: (token: string) => void }) {
   const [value, setValue] = useState("");
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const submit = async (event: FormEvent) => {
@@ -1602,7 +1611,23 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
       setBusy(false);
       return setError("El token debe tener entre 64 y 512 caracteres, sin espacios ni acentos.");
     }
+    const otp = code.trim();
+    if (otp && !isValidTotpCode(otp)) {
+      setBusy(false);
+      return setError("El código del autenticador tiene 6 dígitos.");
+    }
     try {
+      platformSession = "";
+      if (otp) {
+        // El código sirve una sola vez: se canjea por una sesión corta en memoria.
+        const opened = await platformFetch<{ session: string }>(
+          token,
+          "/session",
+          {},
+          { "x-platform-totp": otp },
+        );
+        platformSession = opened.session;
+      }
       await platformFetch(token, "/summary");
       onEnter(token);
     } catch (cause) {
@@ -1614,6 +1639,7 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
     } finally {
       setBusy(false);
       setValue("");
+      setCode("");
     }
   };
   return (
@@ -1624,7 +1650,8 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
       <h2 className="text-lg">Entrar al panel</h2>
       <div className="text-base text-slate-700">
         Pega el token de plataforma. Se guarda solo en la memoria de esta pestaña:
-        recargar la página lo pide de nuevo.
+        recargar la página lo pide de nuevo. Si el servidor usa segundo factor,
+        escribe también el código de 6 dígitos de tu autenticador.
       </div>
       <Field label="Token de plataforma">
         <input
@@ -1633,6 +1660,17 @@ function Login({ onEnter }: { onEnter: (token: string) => void }) {
           value={value}
           onChange={(e) => setValue(e.target.value)}
           required
+        />
+      </Field>
+      <Field label="Código del autenticador (6 dígitos)">
+        <input
+          type="text"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={6}
+          pattern="[0-9]{6}"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
         />
       </Field>
       <ErrorText text={error} />
@@ -1653,6 +1691,7 @@ export function PlatformPanel() {
     window.scrollTo(0, 0);
   }, [view]);
   const exit = () => {
+    platformSession = "";
     setToken("");
     setView({ name: "list" });
     client.removeQueries({ queryKey: ["platform"] });

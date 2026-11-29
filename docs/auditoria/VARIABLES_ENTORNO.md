@@ -31,6 +31,8 @@ Borrador sin verificar. Columna 3: solo indica si la línea de lectura tiene `||
 | `PIN_SESSION_RATE_LIMIT` | `apps/api/src/rate-limit.ts:36` | no |
 | `PLATFORM_ADMIN_TOKEN_SHA256` | `apps/api/src/platform.ts:55` | no |
 | `PLATFORM_ADMIN_TOKEN_SHA256_NEXT` | `apps/api/src/platform.ts:58` | no |
+| `PLATFORM_TOTP_SECRET` | `apps/api/src/platform-totp.ts` | sí |
+| `PLATFORM_REQUIRE_TOTP` | `apps/api/src/platform-totp.ts` | no |
 | `PLATFORM_OPERATOR_LABEL` | `apps/api/src/platform-billing.ts:166` | sí |
 | `PORT` | `apps/api/src/assistant.ts:1311` | sí |
 | `PRODUCT_LEGAL_APPROVED` | `apps/api/src/registration.ts:194` | no |

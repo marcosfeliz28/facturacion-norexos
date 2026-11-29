@@ -30,7 +30,9 @@ if (!base || !token) {
   console.error("Faltan NEXORA_PLATFORM_URL o NEXORA_PLATFORM_TOKEN en el entorno.");
   process.exit(2);
 }
-const headers = { Authorization: `Platform ${token}`, "Content-Type": "application/json" };
+// Con segundo factor activo: NEXORA_PLATFORM_TOTP=<código de 6 dígitos vigente> (sirve para una sola ejecución).
+const totp = process.env.NEXORA_PLATFORM_TOTP?.trim();
+const headers = { Authorization: `Platform ${token}`, "Content-Type": "application/json", ...(totp ? { "x-platform-totp": totp } : {}) };
 const pack = values["paquete-ia"];
 const slugPath = (slug) => `${base}/api/platform/tenants/${encodeURIComponent(slug)}/payments`;
 const response = pack
