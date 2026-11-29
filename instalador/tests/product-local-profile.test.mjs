@@ -42,7 +42,7 @@ test("perfil local separa identidad, datos y puertos de la tienda", () => {
     assert.match(install, /installationId.*NewGuid/);
     assert.match(install, /PRODUCT_LOCAL_LICENSE_DIR=/);
     // El código de empresa del cliente (decisión 5 del 28-nov) se conserva entre actualizaciones.
-    assert.match(install, /PRODUCT_LOCAL_TENANT_ID=\$\(Get-ExistingEnvValue/);
+    assert.match(install, /\$lines \+= @\(Get-LicenseEnvLines -Paths \$Paths\)/);
     assert.match(install, /-TemplateName "NexoraLocalAPI"/);
     assert.match(install, /-TemplateName "NexoraLocalWeb"/);
     assert.doesNotMatch(install, /FitStoreAPI|FitStoreWeb/);
@@ -82,4 +82,63 @@ test("el constructor exige clave pública real y activa licencia en la web local
   assert.match(build, /VITE_PRODUCT_LOCAL_LICENSE = "required"/);
   assert.match(build, /NEXORA_LICENSE_PUBLIC_KEY/);
   assert.match(build, /asymmetricKeyType!=='ed25519'/);
+});
+
+test("el perfil local entrega servidor central, credencial y empresa solo cuando vienen", () => {
+  const root = mkdtempSync(join(tmpdir(), "nexora-licencia-"));
+  try {
+    const source = join(import.meta.dirname, "..");
+    applyProductLocalProfile({ source, target: root, nsi: join(source, "installer", "FitStore.nsi") });
+    const install = readFileSync(join(root, "scripts", "Install-FitStore.ps1"), "utf8");
+    const installer = readFileSync(join(root, "FitStore.nsi"), "utf8");
+    // Variables: solo se emiten cuando tienen valor y se conservan entre actualizaciones.
+    for (const name of ["RENEW_URL", "TRIAL_URL", "RENEW_TOKEN", "TENANT_ID"]) {
+      assert.match(install, new RegExp(`if \\(\\$\\w+\\) \\{ \\$out \\+= "PRODUCT_LOCAL_\\w*${name}=`));
+    }
+    assert.doesNotMatch(install, /"PRODUCT_LOCAL_LICENSE_RENEW_URL=\$\(Get-ExistingEnvValue/);
+    assert.match(install, /\/api\/license\/renew"/);
+    assert.match(install, /\/api\/license\/trial"/);
+    assert.match(install, /Get-ExistingEnvValue -Path \$Paths\.Env -Name "PRODUCT_LOCAL_LICENSE_RENEW_TOKEN"/);
+    // Solo https, sin usuario/parámetros; el marcador .invalid no escribe nada.
+    assert.match(install, /\$uri\.Scheme -ne "https"/);
+    assert.match(install, /EndsWith\("\.invalid"/);
+    assert.match(install, /config\\licencia-central\.json/);
+    // La entrada se valida antes de tocar el sistema.
+    assert.ok(install.indexOf("$script:LicenseInput = Read-LicenseInput") < install.indexOf("Install-MicrosoftRuntime -Paths $paths\n"));
+    assert.ok(install.indexOf("$script:LicenseInput = Read-LicenseInput") > install.indexOf("$answer = Read-SetupIni"));
+    // Sin secretos en logs ni estado.
+    assert.doesNotMatch(install, /Write-(Host|Output|FitStoreLog)[^\n]*\$(token|tenant|given\.(RenewToken|TenantId))/);
+    assert.doesNotMatch(install, /Add-Member[^\n]*(RenewToken|TenantId)/);
+    assert.doesNotMatch(install, /throw [^\n]*\$(token|tenant|Value)\b/);
+    assert.match(install, /\$script:LicenseInput = \$null/);
+    // NSIS: parámetro, claves [License], archivo temporal protegido y limpieza.
+    assert.match(installer, /\/LICENSE_CENTRAL_URL=/);
+    assert.match(installer, /ReadINIStr \$LicenseRenewToken \$1 "License" "RenewToken"/);
+    assert.match(installer, /ReadINIStr \$LicenseTenantId \$1 "License" "TenantId"/);
+    assert.match(installer, /\$0 != "https:\/\/"[\s\S]*?SetErrorLevel 5\s+Abort/);
+    assert.match(installer, /WriteINIStr \$AnswerFile "License" "RenewToken"/);
+    assert.match(installer, /StrCpy \$LicenseRenewToken ""/);
+    assert.ok(installer.indexOf("icacls.exe") < installer.indexOf('WriteINIStr $AnswerFile "License" "RenewToken"'));
+    assert.doesNotMatch(installer, /nsExec[^\n]*License(RenewToken|TenantId)/);
+    // La tienda no recibe nada de esto.
+    const storeInstall = readFileSync(join(source, "scripts", "Install-FitStore.ps1"), "utf8");
+    const storeNsi = readFileSync(join(source, "installer", "FitStore.nsi"), "utf8");
+    assert.doesNotMatch(storeInstall, /LicenseInput|PRODUCT_LOCAL/);
+    assert.doesNotMatch(storeNsi, /LicenseRenewToken|LICENSE_CENTRAL_URL/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("la configuración central versionada solo trae una URL https y marcador mientras no exista la real", () => {
+  const raw = readFileSync(join(import.meta.dirname, "..", "config", "licencia-central.json"), "utf8");
+  const config = JSON.parse(raw);
+  assert.deepEqual(Object.keys(config).sort(), ["baseUrl", "comentario"]);
+  const url = new URL(config.baseUrl);
+  assert.equal(url.protocol, "https:");
+  assert.equal(url.username + url.password + url.search + url.hash, "");
+  assert.match(url.hostname, /\.invalid$/);
+  assert.doesNotMatch(raw, /token|secret|password|bearer/i);
+  const build = readFileSync(join(import.meta.dirname, "..", "build.ps1"), "utf8");
+  assert.match(build, /config\\licencia-central\.json/);
 });

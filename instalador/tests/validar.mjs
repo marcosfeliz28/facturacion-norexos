@@ -370,6 +370,35 @@ assert.equal(icon[1], 0);
 assert.equal(icon[2], 1);
 assert.equal(icon[3], 0);
 
+// Licencia en línea (producto local): URL central versionada sin secretos; credencial y empresa
+// solo por /ANSWER, hacia el .env protegido y nunca al estado ni al log.
+const centralConfigText = await readFile(
+  path.join(installerDir, "config", "licencia-central.json"),
+  "utf8",
+);
+const centralConfig = JSON.parse(centralConfigText);
+assert.equal(new URL(centralConfig.baseUrl).protocol, "https:");
+assert.doesNotMatch(centralConfigText, /token|secret|password|bearer/i);
+const buildScript = await readFile(path.join(installerDir, "build.ps1"), "utf8");
+assert.match(buildScript, /config\\licencia-central\.json/);
+const localProfile = await readFile(
+  path.join(installerDir, "tools", "product-local-profile.mjs"),
+  "utf8",
+);
+assert.match(localProfile, /Read-LicenseInput/);
+assert.match(localProfile, /\$uri\.Scheme -ne "https"/);
+assert.match(localProfile, /\/LICENSE_CENTRAL_URL=/);
+assert.match(localProfile, /"License" "RenewToken"/);
+assert.match(localProfile, /"License" "TenantId"/);
+assert.match(localProfile, /StrCpy \$LicenseRenewToken ""/);
+assert.doesNotMatch(localProfile, /Write-(Host|Output|FitStoreLog)[^\n]*\$(token|tenant|given\.)/);
+// La tienda (perfil base) no sabe nada de esto.
+assert.doesNotMatch(installScript, /LicenseInput|PRODUCT_LOCAL|RenewToken/);
+assert.doesNotMatch(
+  await readFile(path.join(installerDir, "installer", "FitStore.nsi"), "utf8"),
+  /LicenseRenewToken|LICENSE_CENTRAL_URL/,
+);
+
 console.log(
   `Validación del instalador correcta: ${required.length} archivos requeridos y controles de seguridad.`,
 );

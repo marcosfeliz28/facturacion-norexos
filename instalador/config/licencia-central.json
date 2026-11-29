@@ -1,0 +1,4 @@
+{
+  "baseUrl": "https://CENTRAL_PENDIENTE.invalid",
+  "comentario": "Origen (sin /api) del servidor central de licencias. Mientras el host termine en .invalid el instalador no escribe ninguna variable y el producto local funciona solo en este equipo. El dueño debe reemplazarlo por la URL https real. Aquí nunca van credenciales."
+}
