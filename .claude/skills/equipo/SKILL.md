@@ -4,12 +4,12 @@ description: Cómo trabajar con el equipo de agentes (pensador, asesor, explorad
 ---
 # Equipo de agentes
 
-Definiciones en `.claude/agents/`. Existen además `investigador` (solo lectura, barato) y `verificador` (revisión independiente), anteriores a este equipo; `explorador` y `revisor` cubren lo mismo con el nombre nuevo.
+Definiciones en `.claude/agents/`. Existen además `investigador` (solo lectura, barato) y `verificador` (revisión independiente), anteriores a este equipo; `explorador` y `revisor` cubren lo mismo con el nombre nuevo. El `constructor` es el original del repo (con las reglas de ITBIS, margen, tenantId/RLS y credenciales): no lo reescribas. La herramienta `advisor` de la sesión es el asesor Fable.
 
 | Agente | Para qué | Modelo | Escribe |
 |---|---|---|---|
 | pensador | plan, enfoque, riesgos, orden | opus | no |
-| asesor | segunda opinión antes de decidir o dar por listo | opus | no |
+| asesor (advisor) | segunda opinión antes de decidir o dar por listo | fable | no |
 | explorador | buscar, leer, contar, resumir | haiku | no |
 | constructor | código y pruebas en su rama y worktree | sonnet | sí |
 | revisor | revisión independiente de lo entregado | sonnet | no |
@@ -17,6 +17,11 @@ Definiciones en `.claude/agents/`. Existen además `investigador` (solo lectura,
 | mensajero | borradores de mensajes y resúmenes | haiku | solo borradores |
 | integrador-imagenes | fotos a la tienda y al POS | sonnet | sí |
 | qa-visual | capturas y revisión visual con Playwright | sonnet | solo capturas |
+
+## Patrón mínimo: 2 archivos y 1 mensaje
+Dos agentes bastan para casi todo: **explorador** (solo lee: Read, Grep, Glob, Bash de lectura; haiku) y **constructor** (escribe; sonnet). Un solo mensaje los encadena:
+«Usa explorador para ubicar X y dime archivo:línea. Luego usa constructor para cambiar Y en su rama, con prueba que falle antes y pase después.»
+Se suman **pensador** (opus) al inicio de lo grande y **asesor** (Fable, el advisor) antes de decidir y antes de dar algo por terminado.
 
 ## Flujo
 1. Tarea con varios pasos o decisiones: **pensador** hace el plan.
