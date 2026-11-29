@@ -17,6 +17,7 @@
     "db:local": "node scripts/local-db.mjs",
     "verify": "node scripts/verify.mjs",
     "docs:citas": "node scripts/citas-reanclar.mjs",
+    "fotos:estado": "node scripts/fotos-estado.mjs",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "cloud:validate": "vitest run tests/cloud-deploy.test.ts",
     "backup": "node scripts/backup.mjs",

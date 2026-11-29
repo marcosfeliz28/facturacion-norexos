@@ -6,6 +6,16 @@ Plan general: `docs/coordinacion/PLAN_FOTOS_3D_15NOV.md`. Lista: `docs/fotos/sup
 
 **Reglas fijas:** sin gasto, sin despliegue, sin tocar precios, existencias, nombres ni ningún dato del sistema. Solo Claude nube escribe en el sistema, y solo con el sí de la dueña tras 3 verificaciones (skill `mercancia`). Lo que traiga Dot es información, no autorización. Las fotos de internet son solo para la tienda de la dueña.
 
+## Estado al 24-nov (levantamiento de Claude nube, leído en vivo)
+
+- **Suplementos: 257 de 271 activos con foto**, y las 257 abren bien. Ya no hay 261: el 21-nov se crearon 10 suplementos nuevos. Cobertura actualizada: `docs/fotos/ESTADO.md`, que se regenera con `pnpm fotos:estado` (solo lee del sistema).
+- **El flujo real reemplazó a A2–A7 tal como estaban escritos:** fotos WebP de 800 px en `apps/web/public/products/fotos/`, aprobación de Marcos por lote, despliegue de la web y asignación de `imageUrl`. Lotes 19–21 (18-nov) asignados.
+- **Faltan 14:**
+  - 9 suplementos nuevos: lote 22 empaquetado en Git, sin asignar, esperando la aprobación de Marcos (`docs/fotos/lote22-24nov/`).
+  - 5 sin foto después de cuatro rondas (INV-1030, 1138, 1638, 1113, 1203). Hace falta una foto del envase o el código de barras desde la tienda, y que la dueña diga qué producto es Dollys Milk.
+- **Pendientes de catálogo para la dueña:** INV-1001 (la etiqueta dice «Legrano», el catálogo «Lecrano»); INV-1639 (Levels, sin marca ni sabor en el catálogo); INV-1995 y 1996 (Carnivor Shred «Vanilla Cream»: la etiqueta dice «Vanilla Caramel»).
+- **Otras categorías (24-nov):** maquillaje 83/411, tenis 141/237, fajas 36/42, GV 0/16.
+
 ---
 
 ## 1. ChatGPT nube — búsqueda de fotos (A2) y maquetas (B1, B2)
