@@ -1,5 +1,6 @@
 import { generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import { spawn, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 import { mkdtempSync, rmSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
@@ -361,8 +362,9 @@ describe("Firmador: ningún registro contiene semilla, token ni payload (proceso
   const secretos = [SEED, Buffer.from(SEED, "base64").toString("hex"), Buffer.from(SEED, "base64").toString("base64url"), TOKEN];
 
   it("compila y arranca; peticiones buenas y malas no dejan secretos en stdout ni stderr", async () => {
-    const tsc = resolve("node_modules/.bin/tsc");
-    const compilado = spawnSync(tsc, ["-p", "apps/license-signer/tsconfig.json", "--outDir", dist], { encoding: "utf8" });
+    // Los atajos de .bin son guiones sh (ENOENT en Windows): se lanza el JS de tsc con node.
+    const tsc = createRequire(resolve("package.json")).resolve("typescript/bin/tsc");
+    const compilado = spawnSync(process.execPath, [tsc, "-p", "apps/license-signer/tsconfig.json", "--outDir", dist], { encoding: "utf8" });
     expect(compilado.status, compilado.stdout + compilado.stderr).toBe(0);
     const port = 20000 + Math.floor(Math.random() * 20000);
     const child = spawn(process.execPath, [join(dist, "main.js")], {
