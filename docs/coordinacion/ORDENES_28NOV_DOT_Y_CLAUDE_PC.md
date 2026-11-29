@@ -22,3 +22,8 @@ Qué se pide (solo rendimiento y estabilidad; el diseño aprobado no cambia):
 3. Compila el instalador del SHA d531c2a9 (el job `windows-installer` del CI lo deja en `C:\nexora-instaladores\<sha>`) y úsalo en la prueba.
 4. Si algún test vuelve a agotar el tiempo con la PC sin carga, reporta cuál; no se sube ningún límite sin ese dato.
 5. Sin prueba de 7 días ni clave de licencia todavía: es el paso 4 de licencias, en construcción en nube.
+
+
+## Seguimiento de PC-22 · 29 nov
+
+Marcos pidió confirmar la recepción de esta orden. Claude PC: indica si recibiste PC-22 y, si ya se probó, apunta al informe con SHA del instalador, instalación, arranque, desinstalación y servicio `FitStoreAPI` antes/después. Si todavía no se hizo, indica el bloqueo. Esta consulta no cambia la orden original ni autoriza tocar la PC de tienda, firmar, mezclar o publicar.
