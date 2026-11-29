@@ -1,0 +1,78 @@
+# API pública de catálogo (tienda online) — contrato v1
+
+Estado: **preparada, NO desplegada** (rama `claude/tienda-api-final`, 29-nov-2026). Solo se despliega con los pasos de la última sección y la aceptación de Marcos. Excepción de seguridad y controles: `docs/auditoria/TIENDA_PUBLICA_EXCEPCION.md`. Contrato de diseño: `docs/coordinacion/TIENDA_ONLINE.md`. Ejemplo ficticio: `docs/coordinacion/tienda-online/catalogo-ejemplo.json`.
+
+## Endpoints (solo lectura, sin sesión de caja)
+
+| Método | Ruta | Qué devuelve |
+|---|---|---|
+| GET (y HEAD) | `/api/public/catalog` | Lista de productos publicados. Filtros: `?area=maquillaje\|suplementos\|fajas-tenis`, `?q=texto` (máx. 6 palabras / 60 caracteres). |
+| GET (y HEAD) | `/api/public/catalog/:slug` | Un producto con todas sus variantes y su disponibilidad. |
+
+- No existe ninguna ruta POST/PUT/PATCH/DELETE bajo `/api/public/` (responden 404; hay prueba). Son `@Public()`: no pasan por `AuthGuard` ni por la sesión de caja ni dejan cookies.
+- Publicados = los que hoy entran a la tienda: producto activo, no kit, no servicio, sucursal `main` (`PUBLIC_CATALOG_BRANCH`), con al menos una variante activa y categoría mapeada (Maquillaje, Suplementos, Fajas, Tenis, Calzado). Categoría no mapeada = no se publica.
+- Los precios salen tal cual del POS, en RD$, **ITBIS incluido**, con 2 decimales. Esta API no calcula ni modifica dinero.
+
+### Forma de la respuesta
+
+```
+{ "updatedAt": "ISO", "items": [ {
+  "id", "slug", "name", "brand", "description", "area", "category", "imageUrl",
+  "variants": [ { "id", "label", "attributes": {texto: texto}, "price": 2500, "availability": "disponible|pocas|agotado" } ]
+} ] }
+```
+La ficha devuelve un item suelto (sin envoltorio).
+
+### Disponibilidad
+
+Se calcula de lo **vendible** (existencia de almacenes vendibles menos lotes vencidos, igual que el POS): `<= 0` → `agotado`; `1..3` → `pocas`; `> 3` → `disponible`. La cantidad exacta nunca sale.
+
+### Lo que NUNCA sale
+
+Costo, margen, precio mayorista, proveedor, SKU interno (ni en el slug), código de barras, existencias exactas, lotes, mínimos/máximos, sucursal, y ningún dato de clientes, ventas ni usuarios. Defensa en capas:
+1. El `select` de Prisma es lista blanca (no lee costos, SKU, proveedor ni stock mínimo).
+2. El item público se construye campo por campo (sin copiar la fila).
+3. Filtro de textos internos (notas del dueño, correos, cédulas, teléfonos, cuentas): el producto con nombre/marca así no se publica; descripción o atributo así se omite.
+4. Prueba `tests/public-catalog.test.ts`: recorre el JSON real (lista y ficha) y falla ante **cualquier clave fuera de la lista blanca** o prohibida, y ante valores como el SKU o costos; además falla si la ruta toca otra tabla o abre una transacción.
+
+**Slug:** nombre + últimos 6 caracteres del id (p. ej. `proteina-whey-111111`). Cambió respecto al borrador anterior, que incluía el SKU. Se mantiene estable mientras no cambie el nombre.
+
+## Comportamiento y protección de la caja
+
+- Una sola consulta `product.findMany` (con variantes y lotes) cada 45 s como máximo, compartida por todas las visitas; carga única en vuelo, tope de 8 s, sin transacciones. Las respuestas se sirven de memoria.
+- Si la base falla se sirve el último catálogo hasta 10 min (`Cache-Control: public, max-age=5`); pasado eso, **503 genérico** («Catálogo no disponible.») sin detalles de Prisma. El 503 público no se envía a Sentry (se loguea 1 línea/minuto).
+- `Cache-Control: public, max-age=30, stale-while-revalidate=60` + `ETag` (304).
+- Límite por IP: 120/min (`PUBLIC_CATALOG_RATE_LIMIT`), con 429. IPv6 por /64.
+- No requiere migración ni índice nuevo: filtra una tabla pequeña (`Product`) y la consulta corre una vez por TTL.
+
+## Variables de entorno
+
+| Variable | Valor | Efecto |
+|---|---|---|
+| `PUBLIC_CATALOG_ORIGINS` | `https://tienda.ejemplo.com,https://www.ejemplo.com` | Orígenes permitidos por CORS (lista exacta, sin `*`, sin credenciales). Vacía = ningún navegador de otro origen puede leerla. |
+| `PUBLIC_CATALOG_RATE_LIMIT` | `120` (por defecto) | Peticiones por minuto y por IP. |
+| `PUBLIC_CATALOG_BRANCH` | `main` (por defecto) | Sucursal publicada. |
+| `PUBLIC_CATALOG_TEXT_FILTER` | solo `off` en pruebas | Desactiva el filtro de textos internos. No usar en producción. |
+
+Ninguna es secreta. Documentadas en `.env.example`.
+
+## Riesgos
+
+- **Es la primera ruta pública que lee datos del negocio** (excepción a la regla 3 de `seguridad-20`). Mitigado con las capas de arriba, pero cualquier cambio futuro al `select` o a `toPublicItem` debe pasar por la prueba de lista blanca.
+- **Scraping:** el catálogo (nombres, precios, disponibilidad) es público por diseño; el límite por IP y la caché acotan la carga, no impiden copiar.
+- **Frescura:** la disponibilidad puede tener hasta ~45 s (más si la base falla, hasta 10 min). La tienda debe tratarla como orientativa y confirmar al cotizar.
+- **Memoria:** el catálogo vive en memoria del proceso de la caja (respuestas con tope de 8 MB).
+- **Texto libre:** el filtro de textos internos es heurístico; revisar el escaneo de datos reales antes de abrir (hecho el 26-nov, ver `docs/auditoria/TIENDA_PUBLICA_EXCEPCION.md`).
+- **Preflight CORS:** la tienda hace GET simples (sin cabeceras personalizadas), así que no hay preflight; un `OPTIONS` lo atiende el CORS global de la API, no la lista pública.
+- Detrás del proxy de Render el límite por IP depende de `trustedProxies()` (ver `main.ts`); verificar en el despliegue que la IP vista no sea siempre la del proxy.
+
+## Pasos de despliegue (no ejecutar sin Marcos)
+
+1. Mezcla a `nexora-cloud` solo por quien despliega (Claude nube), nunca desde esta rama directamente.
+2. **3 CI verdes en el SHA exacto** que se va a desplegar (los tres runners).
+3. **0 cajas abiertas** al momento del despliegue (Render con `autoDeploy` apagado: despliegue manual).
+4. Definir `PUBLIC_CATALOG_ORIGINS` en Render con el dominio real de la tienda (antes de abrir al público).
+5. Desplegar; verificar `GET /api/public/catalog` (200, solo claves del contrato, sin SKU), un 404 de slug inexistente, y que `POST /api/public/catalog` dé 404.
+6. Revisar el log: sin errores de la caja ni 503 en la primera hora.
+7. **Aceptación de Marcos** sobre lo que se muestra (fotos aprobadas, textos, qué categorías) antes de enlazar la tienda.
+8. Reversa: revertir el despliegue anterior en Render; la ruta no escribe nada, no hay datos que deshacer.
