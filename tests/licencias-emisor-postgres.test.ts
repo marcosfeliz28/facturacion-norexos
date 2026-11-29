@@ -387,16 +387,20 @@ describe("paso 4 · registro central de la prueba (POST /license/trial)", () => 
   const trial = (body: Record<string, unknown>) => (t.http as any).post("/api/license/trial").send(body);
   it("gana la fecha más antigua por equipo: reinstalar con otra instalación no reinicia el plazo", async () => {
     const device = "f".repeat(64);
+    const recent = new Date(Date.now() - 3_600_000).toISOString();
     const longAgo = new Date(Date.now() - 3 * DAY).toISOString();
-    const first = await trial({ installationId: "inst-a", tenantId: randomUUID(), deviceHash: device, startedAt: longAgo });
+    const first = await trial({ installationId: "inst-a", tenantId: randomUUID(), deviceHash: device, startedAt: recent });
     expect(first.status, JSON.stringify(first.body)).toBe(201);
-    expect(first.body.startedAt).toBe(longAgo);
-    // Reinstalación: instalación y empresa nuevas, mismo equipo, sin fecha propia.
-    const second = await trial({ installationId: "inst-b", tenantId: randomUUID(), deviceHash: device });
+    expect(first.body.startedAt).toBe(recent);
+    // Otra instalación del mismo equipo con una fecha más antigua: gana la más antigua.
+    const second = await trial({ installationId: "inst-b", tenantId: randomUUID(), deviceHash: device, startedAt: longAgo });
     expect(second.body.startedAt).toBe(longAgo);
-    // Un cliente que dice una fecha futura o más nueva no puede adelantarla.
-    const future = await trial({ installationId: "inst-c", tenantId: randomUUID(), deviceHash: device, startedAt: new Date(Date.now() + 5 * DAY).toISOString() });
-    expect(future.body.startedAt).toBe(longAgo);
+    // Reinstalación: instalación y empresa nuevas, mismo equipo, sin fecha propia: conserva la más antigua.
+    const third = await trial({ installationId: "inst-c", tenantId: randomUUID(), deviceHash: device });
+    expect(third.body.startedAt).toBe(longAgo);
+    // Un cliente que dice una fecha futura se rechaza (400) y no cuenta como contacto.
+    const future = await trial({ installationId: "inst-f", tenantId: randomUUID(), deviceHash: device, startedAt: new Date(Date.now() + 5 * DAY).toISOString() });
+    expect(future.status).toBe(400);
     const rows = await t.q(`SELECT contacts, "tenantId"::text AS t FROM "LicenseTrialRegistry" WHERE "deviceHash"=$1`, device);
     expect(rows).toEqual([{ contacts: 3, t: PLATFORM }]);
     // Un equipo nuevo sin fecha toma la hora del servidor.
