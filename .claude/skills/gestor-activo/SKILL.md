@@ -10,7 +10,7 @@ Marcos subió a N1 a Opus **para coordinar, verificar y decidir, no para constru
 ## 1. Revisión cada 30 minutos (en silencio)
 Se re-arma sola: al terminar cada revisión, `send_later` a 30 min con el mensaje «Revisión gestor 30 min: seguir skill gestor-activo». Si el turno cierra sin dejarla armada, es una falla.
 Lista fija (marca lo que cambió; si no hay cambios, una línea en el registro):
-1. **CI** de los SHA que sigo (ver `docs/coordinacion/GESTOR_ESQUEMA_DE_TRABAJO.md`): ¿salió de la cola, pasó, falló? Un fallo se diagnostica con causa real (código vs carga de la PC), nunca «flaky».
+1. **CI** de los SHA que sigo (ver `docs/coordinacion/GESTOR_ESQUEMA_DE_TRABAJO.md`) **y de las ramas de destino** (`producto-nexora`, `nexora-cloud`): un SHA verde en una rama no garantiza verde en la otra. ¿salió de la cola, pasó, falló? Un fallo se diagnostica con causa real (código vs carga de la PC), nunca «flaky».
 2. **Agentes en vuelo**: ¿terminó alguno? Verificar su entrega (§3) antes de darla por buena.
 3. **Canal con ChatGPT/Dot** (`CANAL_DOT_CLAUDE.md`, rama `nexora-cloud`): ¿hay D-xxx nuevos o C-xxx sin contestar > 2 h?
 4. **Claude PC y N2**: mensajes o commits nuevos (`ESTADO_RUNNERS_PC.md`, `claude-pc/*`).
