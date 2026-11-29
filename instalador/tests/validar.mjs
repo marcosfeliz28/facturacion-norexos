@@ -113,6 +113,39 @@ assert.match(
   /Function TryRollbackUpdate[\s\S]+\$InstallerOwnsMutex == "1"[\s\S]+\$UpdateMode == "actualizar"/,
 );
 
+// /S sin /ANSWER valido debe abortar en .onInit, antes de copiar archivos o instalar PostgreSQL.
+assert.match(nsis, /Function ValidateSilentAnswer/);
+assert.match(
+  nsis,
+  /Function \.onInit[\s\S]+\$\{If\} \$\{Silent\}[\s\S]+\$UpdateMode != "actualizar"[\s\S]+Call ValidateSilentAnswer[\s\S]+Function CreateInstallerSession/,
+);
+assert.ok(
+  nsis.indexOf("Call ValidateSilentAnswer") < nsis.indexOf('Section "Norexos"'),
+  "La validación de /ANSWER debe ir antes de la sección que copia archivos",
+);
+const silentValidator = nsis.slice(
+  nsis.indexOf("Function SilentAnswerFail"),
+  nsis.indexOf("Function CreateInstallerSession"),
+);
+assert.match(silentValidator, /SetErrorLevel \$R7/);
+assert.match(silentValidator, /StrCpy \$R7 "2"/);
+assert.match(silentValidator, /StrCpy \$R7 "4"/);
+assert.match(silentValidator, /\$AnswerGiven != "1"/);
+for (const field of [
+  "OwnerName",
+  "OwnerEmail",
+  "OwnerPassword",
+  "OwnerPasswordConfirm",
+  "OwnerPin",
+])
+  assert.match(silentValidator, new RegExp(field));
+assert.match(silentValidator, /\$R0 > 100/);
+assert.match(silentValidator, /\$R0 > 128/);
+assert.match(silentValidator, /\$R5 > 72/);
+assert.match(silentValidator, /S!= \$OwnerConfirm/);
+assert.doesNotMatch(silentValidator, /FileWrite[^\n]*\$Owner(?:Password|Pin)/);
+assert.match(silentValidator, /No se instaló nada/);
+
 function assertOrdered(source, labels, description) {
   let cursor = -1;
   for (const label of labels) {

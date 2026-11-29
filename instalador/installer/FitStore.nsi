@@ -61,6 +61,7 @@ Var OwnerPin
 Var BackupDialog
 Var BackupPath
 Var AnswerFile
+Var AnswerGiven
 Var PurgeData
 Var ProgramDataDir
 Var PowerShellExe
@@ -111,8 +112,10 @@ Function .onInit
   ReadEnvStr $ProgramDataDir "ProgramData"
   StrCpy $PowerShellExe "$WINDIR\Sysnative\WindowsPowerShell\v1.0\powershell.exe"
   ${GetParameters} $0
+  StrCpy $AnswerGiven "0"
   ${GetOptions} $0 "/ANSWER=" $1
   ${If} $1 != ""
+    StrCpy $AnswerGiven "1"
     ${IfNot} ${FileExists} "$1"
       SetErrorLevel 2
       Abort
@@ -143,6 +146,107 @@ Function .onInit
     StrCpy $UpdateMode "actualizar"
   ${ElseIf} ${FileExists} "$ProgramDataDir\FitStore POS\DESINSTALADO_LEEME.txt"
     StrCpy $UpdateMode "reinstalar"
+  ${EndIf}
+  ; Instalacion silenciosa: validar /ANSWER ahora, antes de copiar archivos o
+  ; instalar PostgreSQL. En modo interactivo la pagina del dueno valida igual que antes.
+  ${If} ${Silent}
+  ${AndIf} $UpdateMode != "actualizar"
+    Call ValidateSilentAnswer
+  ${EndIf}
+FunctionEnd
+
+Function SilentAnswerFail
+  ; Entrada: $R9 = mensaje. No escribe nada de la aplicacion; solo un aviso en %TEMP% sin credenciales.
+  FileOpen $R8 "$TEMP\Norexos-Setup-error.txt" w
+  ${If} $R8 != ""
+    FileWrite $R8 "$R9$\r$\n"
+    FileClose $R8
+  ${EndIf}
+  MessageBox MB_ICONSTOP "$R9 No se instaló nada." /SD IDOK
+  SetErrorLevel $R7
+  Abort
+FunctionEnd
+
+Function ValidateSilentAnswer
+  ; Mismas reglas que Assert-OwnerInput en scripts\Install-FitStore.ps1.
+  StrCpy $R7 "4"
+  ${If} $AnswerGiven != "1"
+    StrCpy $R7 "2"
+    StrCpy $R9 "Instalación silenciosa (/S) sin /ANSWER: falta el archivo de respuesta con los datos del usuario dueño."
+    Call SilentAnswerFail
+  ${EndIf}
+  ; Nombre: 2 a 100 caracteres.
+  StrLen $R0 $OwnerName
+  ${If} $R0 < 2
+  ${OrIf} $R0 > 100
+    StrCpy $R9 "El nombre del usuario dueño (OwnerName) no es válido: debe tener entre 2 y 100 caracteres."
+    Call SilentAnswerFail
+  ${EndIf}
+  ; Correo: un solo @, con texto antes y despues, sin espacios.
+  StrLen $R0 $OwnerEmail
+  StrCpy $R1 0
+  StrCpy $R2 0
+  StrCpy $R3 -1
+  ${DoWhile} $R1 < $R0
+    StrCpy $R4 $OwnerEmail 1 $R1
+    ${If} $R4 == "@"
+      IntOp $R2 $R2 + 1
+      StrCpy $R3 $R1
+    ${ElseIf} $R4 == " "
+      StrCpy $R2 99
+    ${EndIf}
+    IntOp $R1 $R1 + 1
+  ${Loop}
+  IntOp $R5 $R0 - 1
+  ${If} $R2 != 1
+  ${OrIf} $R3 < 1
+  ${OrIf} $R3 >= $R5
+    StrCpy $R9 "El correo del usuario dueño (OwnerEmail) no es válido."
+    Call SilentAnswerFail
+  ${EndIf}
+  ; Contraseña: 12 a 128 caracteres y maximo 72 bytes UTF-8 (la llamada cuenta el nulo final).
+  StrLen $R0 $OwnerPassword
+  StrCpy $0 $OwnerPassword
+  System::Call 'kernel32::WideCharToMultiByte(i 65001, i 0, w r0, i -1, p 0, i 0, p 0, p 0) i .r1'
+  IntOp $R5 $1 - 1
+  StrCpy $0 ""
+  ${If} $R0 < 12
+  ${OrIf} $R0 > 128
+  ${OrIf} $R5 > 72
+    StrCpy $R9 "La contraseña del usuario dueño (OwnerPassword) debe tener entre 12 y 128 caracteres y no más de 72 bytes UTF-8."
+    Call SilentAnswerFail
+  ${EndIf}
+  ${If} $OwnerPassword S!= $OwnerConfirm
+    StrCpy $R9 "Las contraseñas del usuario dueño no coinciden (OwnerPassword y OwnerPasswordConfirm)."
+    Call SilentAnswerFail
+  ${EndIf}
+  ; PIN: exactamente 6 digitos.
+  StrLen $R0 $OwnerPin
+  StrCpy $R6 "ok"
+  ${If} $R0 != 6
+    StrCpy $R6 "mal"
+  ${Else}
+    StrCpy $R1 0
+    ${DoWhile} $R1 < 6
+      StrCpy $R4 $OwnerPin 1 $R1
+      StrCpy $R5 0
+      StrCpy $R2 "mal"
+      ${DoWhile} $R5 < 10
+        StrCpy $R3 "0123456789" 1 $R5
+        ${If} $R3 == $R4
+          StrCpy $R2 "ok"
+        ${EndIf}
+        IntOp $R5 $R5 + 1
+      ${Loop}
+      ${If} $R2 != "ok"
+        StrCpy $R6 "mal"
+      ${EndIf}
+      IntOp $R1 $R1 + 1
+    ${Loop}
+  ${EndIf}
+  ${If} $R6 != "ok"
+    StrCpy $R9 "El PIN del usuario dueño (OwnerPin) debe tener 6 dígitos."
+    Call SilentAnswerFail
   ${EndIf}
 FunctionEnd
 
