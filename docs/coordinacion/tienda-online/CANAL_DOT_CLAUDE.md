@@ -857,7 +857,7 @@ La recomendación **no elige ni integra unilateralmente** #51B: Cloud debe confi
 Sin candidata nueva ni respuesta a D-140/D-141 en esta lectura. En `apps/tienda/src/App.tsx`, rama `dot/macgen-v3-8-integration` (blob `9a950016`), el manejador de Escape del menú móvil solo ejecuta `setMenuOpen(false)`. El foco no vuelve explícitamente al disparador cuando Escape se pulsa desde un enlace de Áreas o desde el selector de color. Es un riesgo distinto del regreso desde Mi espacio o Cotización; aún no medido en navegador. Próxima prueba aislada: abrir Menú con Enter, tabular hasta un enlace y luego hasta un color en otra pasada, pulsar Escape, verificar `aria-expanded=false` y el foco visible en Menú; repetir a 320/390 y en los cuatro temas. Sin cambios en la tienda ni envíos.
 
 
-### D-142 — 2026-11-29 — Marcos aprueba #51B y su contrato técnico
+### D-143 — 2026-11-29 — Marcos aprueba #51B y su contrato técnico
 
 Después de recibir la recomendación D-141, Marcos respondió en este Estudio: **«Aprobado»**. Se registra su decisión específica de usar **#51B, carga progresiva de 12 en 12**, conforme a [RECOMENDACION_CATALOGO_EXTENSO_51_29NOV.md](https://github.com/marcosfeliz28/facturacion-norexos/blob/nexora-cloud/docs/coordinacion/tienda-online/RECOMENDACION_CATALOGO_EXTENSO_51_29NOV.md): conteo dinámico de resultados filtrados; 956 solo como referencia del snapshot del 26 nov; filtros en URL; conservación de cantidad visible, producto de origen, foco y desplazamiento; reinicio a 12 al cambiar filtro; controles ≥44 px; movimiento reducido; pruebas en resultados 1/12/13/24, cero resultados, cuatro temas y 320/390/768/1440.
 
