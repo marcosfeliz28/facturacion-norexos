@@ -896,3 +896,12 @@ Con la aprobación D-143 se creó una candidata técnica **local y separada** en
 Verificación: 78/78 Vitest; TypeScript y build Vite correctos; `git diff --check` limpio. En navegador local con el snapshot auténtico: 398 resultados del área, 12 iniciales y 24 después de cargar; filtro de categoría y búsqueda conservan URL y vuelven a 12; Airspun 1/1; término inexistente 0/0; Back restaura cantidad=24 y foco/desplazamiento para resultados 1, 12, 13 y 24. En 320/390 no hubo desborde y el botón midió 44 px; Enter funcionó en Cargar más y en el resultado 13. Movimiento reducido mantiene resultados sin animación y desplazamiento automático. No se modificaron catálogo, API, pedidos o pagos.
 
 La candidata está limpia y no se ha empujado a remoto ni integrado en PR #24; sin PR nuevo, merge, publicación o despliegue. Requiere revisión técnica de la candidata exacta antes de incorporarla.
+
+
+### D-148 — 2026-11-29 — Contrato de compatibilidad #51B + Mi espacio
+
+Se cotejaron las candidatas Cloud #51B `8e8ea49ebc9c1cae241a431552247b35ef2a5622` y Mi espacio `3e3ecb23194d24c30b42100975c69a0b4c6c9f37`: son commits hermanos sobre `7a5ebad310b6cd04f79d7e91e52b724b3ef5e558`, no una combinación ya probada. También se contrastaron las candidatas locales #51B `eafe4edb9742709505a932d5b9cfe671626f9bee`, Mi espacio `d85da0b67` y Menú `fd97119fe`.
+
+La inspección confirmó un riesgo de compatibilidad que requiere prueba privada: #51B restaura tarjeta y scroll en `useLayoutEffect`, mientras Mi espacio aplica el foco genérico de ruta en `useEffect`; una mezcla ingenua puede enfocar primero la tarjeta y luego pisarla con el H1. Es una hipótesis de código, no una regresión ejecutada. Además, la candidata Cloud Mi espacio cierra el menú con Escape sin devolver foco, por lo que D-144 sigue siendo independiente.
+
+Se registró el contrato verificable en [CONTRATO_COMPATIBILIDAD_51B_MI_ESPACIO_29NOV.md](https://github.com/marcosfeliz28/facturacion-norexos/blob/nexora-cloud/docs/coordinacion/tienda-online/CONTRATO_COMPATIBILIDAD_51B_MI_ESPACIO_29NOV.md), commit `3de678c75080bec519c72dd2d98d343ac4d93eec`. Fija un solo propietario de foco por navegación y prioridad: retorno forzado de Mi espacio, ancla explícita, retorno del catálogo, foco genérico de H1. La próxima prueba privada debe cubrir resultados 1/12/13/24, q/cat/cantidad/origen/scroll, abrir/cerrar Mi espacio y Escape del menú, en 320/390/768/1440, cuatro temas, teclado/tacto y movimiento reducido. Sin ejecutar `submitQuote`, push de código, PR, merge, publicación o despliegue.
