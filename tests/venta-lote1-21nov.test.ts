@@ -135,6 +135,7 @@ it("usa una demostración 3D nítida y recursos del mismo origen sin código en 
   expect(html).toContain('data-media-mode="screens"');
   expect(html).toContain("data-media-dialog");
   expect(html).toContain('data-media-panel="screens"');
+  expect(html).toContain('aria-labelledby="media-tab-screens"');
   expect(html).toContain("/venta/multimedia-3d-norexos.png");
   expect(html).toContain('data-src="/venta/media/recorrido-3d.webm"');
   expect(html).toMatch(
@@ -186,6 +187,10 @@ it("usa una demostración 3D nítida y recursos del mismo origen sin código en 
 
 it("carga el parallax desde archivo externo y respeta reducir movimiento", () => {
   const motion = readFileSync("apps/web/public/venta/movimiento-3d.js", "utf8");
+  const multimedia = readFileSync(
+    "apps/web/public/venta/multimedia.js",
+    "utf8",
+  );
   const css = readFileSync("apps/web/public/venta/venta.css", "utf8");
   expect(html).toContain(
     '<script src="/venta/movimiento-3d.js" defer></script>',
@@ -195,6 +200,8 @@ it("carga el parallax desde archivo externo y respeta reducir movimiento", () =>
   expect(motion).toContain("requestAnimationFrame");
   expect(motion).toContain("is-hero-visible");
   expect(motion).not.toMatch(/three\.js|import\s/m);
+  expect(multimedia).toContain('event.key === "ArrowRight"');
+  expect(multimedia).toContain('event.key === "ArrowLeft"');
   expect(css).toContain(".browser-frame--3d");
   expect(css).toContain(".whatsapp-float.is-hero-visible");
   expect(css).toContain(".media-dialog");

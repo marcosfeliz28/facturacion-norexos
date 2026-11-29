@@ -854,29 +854,38 @@
         data-aria-en="Media content"
       >
         <button
+          id="media-tab-3d"
           type="button"
           role="tab"
           data-media-tab="3d"
           aria-controls="media-panel-3d"
           aria-selected="true"
+          tabindex="0"
           data-es="Vista 3D"
           data-en="3D view"
         >
           Vista 3D
         </button>
         <button
+          id="media-tab-screens"
           type="button"
           role="tab"
           data-media-tab="screens"
           aria-controls="media-panel-screens"
           aria-selected="false"
+          tabindex="-1"
           data-es="Pantallas"
           data-en="Screens"
         >
           Pantallas
         </button>
       </div>
-      <section id="media-panel-3d" data-media-panel="3d" role="tabpanel">
+      <section
+        id="media-panel-3d"
+        data-media-panel="3d"
+        role="tabpanel"
+        aria-labelledby="media-tab-3d"
+      >
         <ul
           class="media-dialog__legend"
           aria-label="Detalles de la vista"
@@ -925,6 +934,7 @@
         id="media-panel-screens"
         data-media-panel="screens"
         role="tabpanel"
+        aria-labelledby="media-tab-screens"
         hidden
       >
         <div class="screen-gallery">

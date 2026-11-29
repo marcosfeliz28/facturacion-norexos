@@ -30,10 +30,9 @@
       if (selected) loadPanel(panel);
     });
     tabs.forEach(function (tab) {
-      tab.setAttribute(
-        "aria-selected",
-        String(tab.getAttribute("data-media-tab") === mode),
-      );
+      var selected = tab.getAttribute("data-media-tab") === mode;
+      tab.setAttribute("aria-selected", String(selected));
+      tab.tabIndex = selected ? 0 : -1;
     });
   }
 
@@ -48,6 +47,19 @@
   tabs.forEach(function (tab) {
     tab.addEventListener("click", function () {
       selectMode(tab.getAttribute("data-media-tab"));
+    });
+    tab.addEventListener("keydown", function (event) {
+      var current = Array.prototype.indexOf.call(tabs, tab);
+      var next = current;
+      if (event.key === "ArrowRight") next = (current + 1) % tabs.length;
+      if (event.key === "ArrowLeft")
+        next = (current - 1 + tabs.length) % tabs.length;
+      if (event.key === "Home") next = 0;
+      if (event.key === "End") next = tabs.length - 1;
+      if (next === current) return;
+      event.preventDefault();
+      tabs[next].focus();
+      selectMode(tabs[next].getAttribute("data-media-tab"));
     });
   });
   function closeDialog() {
