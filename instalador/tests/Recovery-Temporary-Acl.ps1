@@ -1,4 +1,4 @@
-param([string]$PgBin,[int]$Port=55619,[string]$RecoverySource=(Join-Path $PSScriptRoot '../scripts/Recover-FitStoreUpdate.ps1'))
+param([string]$PgBin,[int]$Port=45619,[string]$RecoverySource=(Join-Path $PSScriptRoot '../scripts/Recover-FitStoreUpdate.ps1'))
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Exact-Dacl.ps1')

@@ -175,6 +175,8 @@ export default defineConfig({
       "tests/store-settings-language.test.ts",
       "tests/cash-language.test.ts",
       "tests/cash-isnobatch-unit.test.ts",
+      "tests/cash-batch-correction-unit.test.ts",
+      "tests/caja-corregir-lote-postgres.test.ts",
       "tests/credit-account-plural.test.ts",
       "tests/dashboard-category-color.test.ts",
       "tests/uc07-users-mobile.test.ts",
