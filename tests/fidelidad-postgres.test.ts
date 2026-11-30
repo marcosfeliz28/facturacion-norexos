@@ -381,9 +381,10 @@ describe("fidelidad en caja (servidor)", () => {
     const body = {
       customerId: c,
       cashSessionId: cashSession,
-      items: [{ variantId: vid("normal"), qty: 3 }],
+      // Venta chica (1,800 con el 10 %): no suma como la 6.ª compra.
+      items: [{ variantId: vid("normal"), qty: 1 }],
       applyLoyalty: true,
-      payments: [{ method: "cash", amount: 5400 }],
+      payments: [{ method: "cash", amount: 1800 }],
     };
     noBenefit(await post("/sales", { ...body, offlineUuid: randomUUID() }));
     // Con otra compra que cuenta vuelve a 5; devolverla otra vez lo quita.
@@ -393,7 +394,7 @@ describe("fidelidad en caja (servidor)", () => {
         await post("/sales", {
           ...body,
           offlineUuid: randomUUID(),
-          expectedTotal: 5400,
+          expectedTotal: 1800,
         })
       ).status,
     ).toBe(201);

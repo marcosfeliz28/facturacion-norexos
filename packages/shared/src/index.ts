@@ -598,6 +598,11 @@ export const saleSchema = z.object({
   // confirma un pago en US$ muy por encima del total. No entra en la huella
   // offline (se quita como managerPin).
   confirmLargeForeign: z.boolean().optional(),
+  // Fidelidad (30-nov): la caja declara que su total ya incluye el 10 % del
+  // cliente con beneficio. El servidor lo valida y lo calcula; sin este campo
+  // (ventas anteriores, ventas sin conexión) no hay descuento de fidelidad y la
+  // huella (requestHash) de lo ya guardado no cambia.
+  applyLoyalty: z.boolean().optional(),
   payments: z
     .array(
       z
