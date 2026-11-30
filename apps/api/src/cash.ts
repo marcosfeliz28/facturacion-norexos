@@ -47,9 +47,9 @@ import { managerPinApproval } from "./security";
 const CLOSE_ATTEMPTS = 2;
 // Lote «basura» (4.ª auditoría): se normaliza (sin espacios, puntos, barras,
 // guiones, guion bajo ni mayúsculas) y valen como «SIN LOTE» las variantes de
-// «no hay» y todo lote sin al menos 2 caracteres alfanuméricos distintos de
-// cero (por ejemplo «0», «00», «-», «.», «x», «xx»). Un lote real es el que
-// los tiene: «12», «A7», «4081234».
+// «no hay» y todo lote sin al menos 2 caracteres alfanuméricos distintos
+// (por ejemplo «0», «00», «-», «.», «x», «xx»). Un lote real es el que
+// los tiene: «12», «A7», «030», «4081234».
 const NO_BATCH_WORDS = new Set([
   "sinlote",
   "sl",
@@ -66,9 +66,11 @@ export function isNoBatch(raw: string): boolean {
   // de signos («-», «.», «/»): es basura.
   if (!text) return raw.trim() !== "";
   if (NO_BATCH_WORDS.has(text)) return true;
-  const meaningful = new Set(
-    text.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, ""),
-  );
+  // 29-nov: el cero cuenta como carácter. Antes se quitaban los ceros y
+  // lotes reales del verifón como «030», «30», «100» o «300» quedaban con
+  // un solo carácter distinto y se trataban como SIN LOTE. Siguen siendo
+  // basura los de un solo carácter repetido: «0», «00», «x», «xx», «11».
+  const meaningful = new Set(text.replace(/[^\p{L}\p{N}]/gu, ""));
   return meaningful.size < 2;
 }
 const NO_BATCH_MESSAGE =
