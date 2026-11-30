@@ -4,7 +4,7 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { Shell } from "./App";
 import { EspecialesPage } from "./especiales-page";
-import { ESPECIALES_URL, especialesVisibles, hayEspecialesVigentes, isVigente, loadEspeciales, sanitizeEspeciales, todayDR, type Especial } from "./especiales";
+import { ESPECIALES_URL, especialesVisibles, hayEspecialesVigentes, isVigente, loadEspeciales, mostrarEnlaceEspeciales, sanitizeEspeciales, todayDR, type Especial } from "./especiales";
 import { formatRD } from "./format";
 import { mockCatalog } from "./mock";
 import { focusAfterNavigation, type RouteState } from "./router";
@@ -150,6 +150,20 @@ describe("enlace «Especiales» del menú", () => {
     expect(hayEspecialesVigentes([], HOY)).toBe(false);
     expect(hayEspecialesVigentes([{ ...ejemplo, hasta: "2026-01-01" }], HOY)).toBe(false);
     expect(hayEspecialesVigentes([{ ...ejemplo, hasta: "2026-01-01" }, ejemplo], HOY)).toBe(true);
+  });
+});
+
+describe("el enlace del menú coincide con la página", () => {
+  it("con catálogo cargado, un especial vigente cuyos slugs ya no existen NO muestra el enlace", () => {
+    const huerfano = { ...ejemplo, productos: ["ya-no-existe-1"] };
+    expect(hayEspecialesVigentes([huerfano], HOY)).toBe(true);
+    expect(mostrarEnlaceEspeciales([huerfano], mockCatalog, HOY)).toBe(false);
+    expect(mostrarEnlaceEspeciales([huerfano, ejemplo], mockCatalog, HOY)).toBe(true);
+  });
+  it("mientras el catálogo carga, basta con un especial vigente", () => {
+    expect(mostrarEnlaceEspeciales([ejemplo], undefined, HOY)).toBe(true);
+    expect(mostrarEnlaceEspeciales([], undefined, HOY)).toBe(false);
+    expect(mostrarEnlaceEspeciales([{ ...ejemplo, hasta: "2026-01-01" }], mockCatalog, HOY)).toBe(false);
   });
 });
 

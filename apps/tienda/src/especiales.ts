@@ -86,6 +86,13 @@ export function especialesVisibles(list: readonly Especial[], catalog: Catalog, 
 /** El menú solo muestra «Especiales» si hay al menos uno vigente (sin mirar el catálogo, que puede estar cargando). */
 export const hayEspecialesVigentes = (list: readonly Especial[], now: Date): boolean => list.some((e) => isVigente(e, now));
 
+/**
+ * Enlace del menú: con el catálogo cargado, solo si la página tendría algo que mostrar; mientras carga,
+ * basta con que haya un especial vigente. Así el enlace nunca lleva a una página vacía por slugs desaparecidos.
+ */
+export const mostrarEnlaceEspeciales = (list: readonly Especial[], catalog: Catalog | undefined, now: Date): boolean =>
+  catalog ? especialesVisibles(list, catalog, now).length > 0 : hayEspecialesVigentes(list, now);
+
 export async function loadEspeciales(fetchImpl: typeof fetch = fetch, url = ESPECIALES_URL): Promise<Especial[]> {
   try {
     const r = await fetchImpl(url, { method: "GET", headers: { accept: "application/json" }, credentials: "omit" });

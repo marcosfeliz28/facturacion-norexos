@@ -90,6 +90,9 @@ export async function convertirConImageMagick(src, dst, { ancho, calidad }) {
   throw new Error(`no se encontró ImageMagick (${candidatos.join(" ni ")}). Instálalo para convertir fotos a webp.`);
 }
 
+/** Solo los campos del contrato: un `precio` u otro campo puesto a mano en el JSON no se vuelve a escribir. */
+const limpiarEntrada = (e) => ({ id: e.id, titulo: e.titulo, foto: e.foto, productos: e.productos, ...(e.nota ? { nota: e.nota } : {}), ...(e.hasta ? { hasta: e.hasta } : {}) });
+
 function leerJson(ruta, que, errores) {
   try { return JSON.parse(readFileSync(ruta, "utf8")); } catch (err) {
     errores.push(`${que} no es JSON válido (${err.message})`);
@@ -215,7 +218,7 @@ export async function construirEspeciales(o) {
     if (errores.length) return fallo();
 
     // Resultado: existentes (menos los quitados), con los nuevos o actualizados.
-    const resultado = existentes.filter((e) => !quitar.includes(e.id)).map((e) => ({ ...e }));
+    const resultado = existentes.filter((e) => !quitar.includes(e.id)).map(limpiarEntrada);
     for (const t of trabajos) {
       const nuevo = { id: t.id, titulo: t.meta.titulo, foto: `/especiales/${t.id}.webp`, productos: t.meta.productos, ...(t.meta.nota ? { nota: t.meta.nota } : {}), ...(t.meta.hasta ? { hasta: t.meta.hasta } : {}) };
       const i = resultado.findIndex((e) => e.id === t.id);

@@ -71,6 +71,15 @@ describe("camino feliz", () => {
     expect(JSON.parse(readFileSync(join(out, "especiales.json"), "utf8")).especiales).toEqual([]);
     expect(salida()).toEqual(["especiales.json"]);
   });
+  it("un campo extra (precio) puesto a mano en un especial ya publicado no se vuelve a escribir", async () => {
+    mkdirSync(out, { recursive: true });
+    writeFileSync(join(out, "especiales.json"), JSON.stringify({ especiales: [{ id: "viejo", titulo: "Viejo", foto: "/especiales/viejo.webp", productos: ["labial-mate"], precio: 1, descuento: 50 }] }));
+    put("a.jpg", JPG); put("a.json", meta());
+    expect((await run()).ok).toBe(true);
+    const texto = readFileSync(join(out, "especiales.json"), "utf8");
+    expect(texto).not.toMatch(/precio|descuento/);
+    expect(JSON.parse(texto).especiales.map((e) => e.id)).toEqual(["viejo", "a"]);
+  });
   it("avisa de vencidos y slugs desaparecidos ya publicados", async () => {
     mkdirSync(out, { recursive: true });
     writeFileSync(join(out, "especiales.json"), JSON.stringify({ especiales: [

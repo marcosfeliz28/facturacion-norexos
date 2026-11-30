@@ -6,7 +6,7 @@ import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { NorexosPage } from "./norexos";
 import { EspecialesPage } from "./especiales-page";
-import { hayEspecialesVigentes, useEspeciales } from "./especiales";
+import { mostrarEnlaceEspeciales, useEspeciales } from "./especiales";
 import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage, SearchPage } from "./pages";
 
 function useCatalog() {
@@ -166,7 +166,7 @@ export function App() {
   const path = usePath();
   const { catalog, error, retry, hasRetried } = useCatalog();
   const especiales = useEspeciales();
-  const showEspeciales = !!especiales && hayEspecialesVigentes(especiales, new Date());
+  const showEspeciales = !!especiales && mostrarEnlaceEspeciales(especiales, catalog, new Date());
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
   useRouteFocus(!!catalog || seg[0] === "mi-espacio" || seg[0] === "norexos");

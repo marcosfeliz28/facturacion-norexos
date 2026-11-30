@@ -766,7 +766,7 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 /* Especiales: estilo mínimo con los tokens existentes; el acabado final lo decide Dot. */
 .especiales { display: grid; gap: 28px; }
 .especial { display: grid; gap: 8px; }
-.especial-foto { display: block; width: 100%; max-width: 1200px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: #f1f3f6; }
+.especial-foto { display: block; width: 100%; max-width: 1200px; height: auto; max-height: 80vh; object-fit: contain; border-radius: var(--radius); background: #f1f3f6; }
 .especial h2 { margin: 8px 0 0; }
 .especial-nota { margin: 0; }
 .especiales-vacio { padding: 24px 0; }

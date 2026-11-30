@@ -39,5 +39,7 @@ Requiere **ImageMagick** (`magick`, o `convert` fuera de Windows) para pasar a w
 - `hasta` es una fecha real y no está vencida.
 - No hay campos de precio ni descuento.
 
+Después de una corrida buena, **vacía `incoming/`**: cada corrida reprocesa lo que quede ahí (un especial ya vencido en esa carpeta haría fallar la siguiente, y `--quitar` falla si su foto sigue ahí).
+
 Después de correrlo: revisar `git diff`, probar `/especiales` y commit de `public/especiales/`.
 Un especial vencido no se muestra, pero sigue en el JSON hasta que se quite con `--quitar` (el script avisa).
