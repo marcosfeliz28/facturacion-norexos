@@ -200,3 +200,16 @@ Fallas por código, no por el runner:
 - Carga de la PC: el runner de Linux corría solo este job. El de Windows, en ese rato, corría el windows-installer de #3664. No se midió el CPU.
 - Lectura: no parece lentitud. El campo nunca apareció, porque el Punto de venta no abrió para el negocio 2. «Buscar productos» existe igual en producto-nexora y en la rama. **No subir el límite.** Hay que revisar el flujo de esa rama.
 - Además, #3660, #3662 y #3663 fallaron en windows-installer, paso 10. Es la reserva de puertos de Windows, ya arreglada en `claude-pc/diag-instalador-pg` (ecd5fa6e6), y #3664 la confirmó en verde.
+
+## 30-nov — Orden 4: dos tiempos agotados en verify (#3668, dot/macgen-nav-a11y-final)
+
+- `tests/calidad-dinero-api.test.ts` › «Cierre de caja > C11 · la cajera no cierra con el efectivo descuadrado sin el PIN de un gerente». Agotó los 30000 ms, hacia las 04:59 UTC.
+- `tests/gv-adversarial-independiente.test.ts`: un hook agotó los 60000 ms; salió reportado a las 05:10 UTC.
+- Carga de la PC entre 04:43 y 05:10 UTC:
+  - El runner de Linux corre un job a la vez, así que solo tenía este.
+  - El windows-installer de la misma corrida terminó hacia las 04:49.
+  - No hay actividad de Ollama ni eventos de sistema en esa franja.
+  - El CPU no se midió.
+  - Los tests de promociones vecinos tardaron entre 7 y 8 s cada uno.
+- C11 pasó en #3664 (producto-nexora + puertos). Es intermitente, no un fallo fijo.
+- **No subir límites con este dato.** Si se repite, hay que medir la carga en ese momento (top en WSL y Get-Counter en Windows).
