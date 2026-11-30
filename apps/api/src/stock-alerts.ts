@@ -536,7 +536,12 @@ export class StockAlertsService {
             // El cuerpo lleva enlaces con tokens: tras enviarse no se conserva.
             tx.stockAlertNotice.update({
               where: { id: n.id },
-              data: { status: "sent", sentAt: new Date(), body: "" },
+              data: {
+                status: "sent",
+                sentAt: new Date(),
+                body: "",
+                unsubscribeUrl: null,
+              },
             }),
           );
           result.sent++;
@@ -654,25 +659,31 @@ export class StockAlertsGuard implements CanActivate {
   }
 }
 
-const page = (title: string, message: string) =>
-  `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;line-height:1.5;color:#1c1b1f}h1{font-size:1.4rem}</style></head><body><main><h1>${title}</h1><p>${message}</p></main></body></html>`;
+const page = (title: string, message: string, button?: string) =>
+  `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${title}</title><style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:15vh auto;padding:0 1rem;line-height:1.5;color:#1c1b1f}h1{font-size:1.4rem}button{font:inherit;padding:.7rem 1.2rem;border:0;border-radius:8px;background:#15803d;color:#fff;cursor:pointer}</style></head><body><main><h1>${title}</h1><p>${message}</p>${button ? `<form method="post" action=""><button type="submit">${button}</button></form>` : ""}</main></body></html>`;
 
 function sendPage(
   res: Response,
   status: number,
   title: string,
   message: string,
+  button?: string,
 ) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Referrer-Policy", "no-referrer");
   res.setHeader("X-Robots-Tag", "noindex");
   res.setHeader(
     "Content-Security-Policy",
-    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'",
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'",
   );
   res.setHeader("Content-Type", "text/html; charset=utf-8");
-  return res.status(status).send(page(title, message));
+  return res.status(status).send(page(title, message, button));
 }
+
+const BAD_LINK = [
+  "Enlace no válido",
+  "El enlace no es válido o ya venció. Si quieres el aviso, pídelo de nuevo en la tienda.",
+] as const;
 
 @Controller("public/stock-alerts")
 @UseGuards(StockAlertsGuard)
@@ -744,8 +755,27 @@ export class StockAlertsController {
     return ok;
   }
 
+  // Los correos pasan por escáneres de enlaces que abren por GET todo lo que
+  // encuentran: por eso un GET NUNCA cambia nada (solo muestra un botón) y la
+  // acción es un POST. La baja de un clic de los clientes de correo usa el
+  // POST de List-Unsubscribe-Post.
   @Public()
   @Get("confirm/:token")
+  confirmPage(@Param("token") token: string, @Res() res: Response) {
+    this.requireEnabled();
+    if (!isToken(token)) return sendPage(res, 404, ...BAD_LINK);
+    return sendPage(
+      res,
+      200,
+      "Confirma tu aviso",
+      "Un último paso: confirma que quieres que te escribamos cuando llegue el producto.",
+      "Confirmar mi correo",
+    );
+  }
+
+  @Public()
+  @Post("confirm/:token")
+  @HttpCode(200)
   async confirm(@Param("token") token: string, @Res() res: Response) {
     this.requireEnabled();
     const r = await this.alerts.confirm(token).catch((e) => {
@@ -759,17 +789,27 @@ export class StockAlertsController {
           "Aviso confirmado",
           "Listo: te escribiremos en cuanto llegue. Puedes cerrar esta página.",
         )
-      : sendPage(
-          res,
-          404,
-          "Enlace no válido",
-          "El enlace no es válido o ya venció. Si quieres el aviso, pídelo de nuevo en la tienda.",
-        );
+      : sendPage(res, 404, ...BAD_LINK);
   }
 
   @Public()
   @Get("unsubscribe/:token")
-  async unsubscribeGet(@Param("token") token: string, @Res() res: Response) {
+  unsubscribePage(@Param("token") token: string, @Res() res: Response) {
+    if (!isToken(token)) return sendPage(res, 404, ...BAD_LINK);
+    return sendPage(
+      res,
+      200,
+      "Darme de baja",
+      "¿Quieres dejar de recibir avisos de este producto?",
+      "Darme de baja",
+    );
+  }
+
+  /** Baja: botón de la página y «un clic» de los clientes de correo (RFC 8058). */
+  @Public()
+  @Post("unsubscribe/:token")
+  @HttpCode(200)
+  async unsubscribe(@Param("token") token: string, @Res() res: Response) {
     const r = await this.alerts.unsubscribe(token).catch((e) => {
       logFail("baja", e);
       return "invalid" as const;
@@ -781,24 +821,6 @@ export class StockAlertsController {
           "Te diste de baja",
           "No te enviaremos más avisos de este producto.",
         )
-      : sendPage(
-          res,
-          404,
-          "Enlace no válido",
-          "El enlace no es válido. Si sigues recibiendo avisos, responde ese correo.",
-        );
-  }
-
-  /** Baja de un clic desde el cliente de correo (List-Unsubscribe-Post). */
-  @Public()
-  @Post("unsubscribe/:token")
-  @HttpCode(200)
-  async unsubscribePost(@Param("token") token: string) {
-    const r = await this.alerts.unsubscribe(token).catch((e) => {
-      logFail("baja", e);
-      return "invalid" as const;
-    });
-    if (r !== "ok") throw new NotFoundException();
-    return { ok: true };
+      : sendPage(res, 404, ...BAD_LINK);
   }
 }

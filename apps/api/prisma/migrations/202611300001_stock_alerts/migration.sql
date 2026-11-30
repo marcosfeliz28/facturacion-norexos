@@ -87,19 +87,27 @@ CREATE UNIQUE INDEX IF NOT EXISTS "StockAlertNotice_request_kind_cycle_key" ON "
 CREATE INDEX IF NOT EXISTS "StockAlertNotice_tenantId_idx" ON "StockAlertNotice" ("tenantId");
 CREATE INDEX IF NOT EXISTS "StockAlertNotice_status_next_idx" ON "StockAlertNotice" ("status", "nextAttemptAt");
 
+-- Un aviso pertenece a su solicitud: se borra con ella (baja de cliente).
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'StockAlertNotice_requestId_fkey') THEN
+    ALTER TABLE "StockAlertNotice" ADD CONSTRAINT "StockAlertNotice_requestId_fkey"
+      FOREIGN KEY ("requestId") REFERENCES "StockAlertRequest"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  END IF;
+END $$;
+
 -- RLS: solo se ven y se escriben filas del tenant fijado en la transacción
 -- (set_config('app.tenant_id', ..., true)). Sin él, la política no deja pasar nada
--- a ningún rol que no sea el dueño de la tabla.
+-- a ningún rol que no sea el dueño de la tabla. Las políticas se crean solo si
+-- faltan (sin DROP: repetir la migración no toca lo que ya está).
 ALTER TABLE "StockAlertRequest" ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS tenant_isolation ON "StockAlertRequest";
-CREATE POLICY tenant_isolation ON "StockAlertRequest"
-  USING ("tenantId" = nullif(current_setting('app.tenant_id', true), '')::uuid)
-  WITH CHECK ("tenantId" = nullif(current_setting('app.tenant_id', true), '')::uuid);
 ALTER TABLE "StockAlertNotice" ENABLE ROW LEVEL SECURITY;
-DROP POLICY IF EXISTS tenant_isolation ON "StockAlertNotice";
-CREATE POLICY tenant_isolation ON "StockAlertNotice"
-  USING ("tenantId" = nullif(current_setting('app.tenant_id', true), '')::uuid)
-  WITH CHECK ("tenantId" = nullif(current_setting('app.tenant_id', true), '')::uuid);
+DO $$ DECLARE t text; BEGIN
+  FOREACH t IN ARRAY ARRAY['StockAlertRequest', 'StockAlertNotice'] LOOP
+    IF NOT EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = t AND policyname = 'tenant_isolation') THEN
+      EXECUTE format('CREATE POLICY tenant_isolation ON %I USING ("tenantId" = nullif(current_setting(''app.tenant_id'', true), '''')::uuid) WITH CHECK ("tenantId" = nullif(current_setting(''app.tenant_id'', true), '''')::uuid)', t);
+    END IF;
+  END LOOP;
+END $$;
 
 DO $$ BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'nexora_tenant_runtime') THEN

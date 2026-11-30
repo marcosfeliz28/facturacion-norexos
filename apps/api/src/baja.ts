@@ -109,6 +109,9 @@ export const SENSIBLES: Record<string, string[]> = {
   RefreshToken: ["hash"],
   Terminal: ["secretHash"],
   DriveBackup: ["refreshTokenEnc"],
+  // Avisos de reposición: tokens de confirmar/baja y cuerpos con enlaces.
+  StockAlertRequest: ["confirmToken", "unsubscribeToken"],
+  StockAlertNotice: ["body", "unsubscribeUrl"],
 };
 
 /** Plazo mínimo fijo entre terminar y suprimir (decisión de la dueña, 9-nov). */

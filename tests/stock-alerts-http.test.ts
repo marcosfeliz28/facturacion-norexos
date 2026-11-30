@@ -49,6 +49,13 @@ async function boot(fake: Record<string, any>) {
   const app = await NestFactory.create(TestModule, { logger: false });
   app.setGlobalPrefix("api");
   app.use(mod.stockAlertsPreflight);
+  // Igual que main.ts: el CORS global (solo el origen del POS, con
+  // credenciales) va DESPUÉS del preflight de los avisos.
+  app.enableCors({
+    origin: "https://pos.test",
+    credentials: true,
+    exposedHeaders: ["X-Next-Cursor"],
+  });
   app.useGlobalFilters(new ApiExceptionFilter());
   await app.listen(0, "127.0.0.1");
   const base =
@@ -268,30 +275,71 @@ describe("avisos de reposición · encendido", () => {
     }
   });
 
+  it("un escáner de enlaces que abre por GET confirmar y baja NO cambia nada, en ningún orden", async () => {
+    const svc = service();
+    const { app, base } = await boot(svc);
+    try {
+      for (const order of [
+        ["confirm", "unsubscribe"],
+        ["unsubscribe", "confirm"],
+      ]) {
+        for (const kind of order) {
+          const r = await fetch(`${base}/${kind}/${TOKEN}`);
+          expect(r.status).toBe(200);
+          const html = await r.text();
+          expect(html).toContain('<form method="post"');
+          expect(html).not.toContain(TOKEN);
+        }
+      }
+      expect(svc.confirm).not.toHaveBeenCalled();
+      expect(svc.unsubscribe).not.toHaveBeenCalled();
+      // Solo el POST (botón de la página) actúa.
+      expect(
+        (await fetch(`${base}/confirm/${TOKEN}`, { method: "POST" })).status,
+      ).toBe(200);
+      expect(svc.confirm).toHaveBeenCalledTimes(1);
+      expect(svc.unsubscribe).not.toHaveBeenCalled();
+    } finally {
+      await app.close();
+    }
+  });
+
   it("confirmar y dar de baja: páginas en español, sin ecos del token ni caché", async () => {
     const svc = service();
     const { app, base } = await boot(svc);
     try {
-      const ok = await fetch(`${base}/confirm/${TOKEN}`);
+      const page = await fetch(`${base}/confirm/${TOKEN}`);
+      expect(page.headers.get("content-type")).toMatch(/text\/html/);
+      expect(page.headers.get("cache-control")).toBe("no-store");
+      expect(page.headers.get("referrer-policy")).toBe("no-referrer");
+      expect(page.headers.get("content-security-policy")).toContain(
+        "form-action 'self'",
+      );
+      expect(await page.text()).toContain("Confirma tu aviso");
+      const ok = await fetch(`${base}/confirm/${TOKEN}`, { method: "POST" });
       expect(ok.status).toBe(200);
-      expect(ok.headers.get("content-type")).toMatch(/text\/html/);
-      expect(ok.headers.get("cache-control")).toBe("no-store");
-      expect(ok.headers.get("referrer-policy")).toBe("no-referrer");
       expect(await ok.text()).toContain("Aviso confirmado");
-      const bad = await fetch(`${base}/confirm/${"B".repeat(43)}`);
+      const bad = await fetch(`${base}/confirm/${"B".repeat(43)}`, {
+        method: "POST",
+      });
       expect(bad.status).toBe(404);
       const html = await bad.text();
       expect(html).toContain("Enlace no válido");
       expect(html).not.toContain("BBBB");
-      const unsub = await fetch(`${base}/unsubscribe/${TOKEN}`);
-      expect(unsub.status).toBe(200);
-      expect(await unsub.text()).toContain("Te diste de baja");
+      expect((await fetch(`${base}/confirm/nada`)).status).toBe(404);
       expect((await fetch(`${base}/unsubscribe/nada`)).status).toBe(404);
-      const one = await fetch(`${base}/unsubscribe/${TOKEN}`, {
+      const unsub = await fetch(`${base}/unsubscribe/${TOKEN}`, {
         method: "POST",
       });
+      expect(unsub.status).toBe(200);
+      expect(await unsub.text()).toContain("Te diste de baja");
+      // «Un clic» de los clientes de correo (RFC 8058): cuerpo urlencoded.
+      const one = await fetch(`${base}/unsubscribe/${TOKEN}`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: "List-Unsubscribe=One-Click",
+      });
       expect(one.status).toBe(200);
-      expect(await one.json()).toEqual({ ok: true });
       expect(
         (await fetch(`${base}/unsubscribe/nada`, { method: "POST" })).status,
       ).toBe(404);

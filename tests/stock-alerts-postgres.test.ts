@@ -16,7 +16,11 @@ import {
   it,
   vi,
 } from "vitest";
-import { StockAlertsService } from "../apps/api/src/stock-alerts";
+import {
+  StockAlertsService,
+  StockAlertsWorker,
+} from "../apps/api/src/stock-alerts";
+import { noteStockEntry } from "../apps/api/src/stock-alerts-signal";
 import { MailerError, type Mailer } from "../apps/api/src/mailer";
 
 // Avisos de reposición contra PostgreSQL real (NEXORA_TEST_PG_URL local o uno
@@ -594,6 +598,28 @@ describe("StockAlertsService", () => {
       spies.forEach((s) => s.mockRestore());
     }
     expect(logs.join("\n")).not.toContain("secreto.ana");
+  });
+
+  it("trabajador: una entrada anotada encola el aviso y el barrido recoge lo que no se anotó", async () => {
+    const anotada = await seed(0);
+    const sinNota = await seed(0);
+    for (const v of [anotada.variant, sinNota.variant])
+      await svc.request({ email: "a@correo.com", variantId: v.id });
+    for (const r of await reqs()) await svc.confirm(r.confirmToken);
+    const worker = new StockAlertsWorker(svc);
+    await worker.tick();
+    expect(await notices("restock")).toHaveLength(0); // sigue agotado
+    // Entrada de mercancía de la primera: el POS anota (tras confirmar la transacción).
+    await setStock(anotada.variant.id, 4);
+    noteStockEntry(anotada.variant.id, 0, 4);
+    await worker.tick();
+    expect(await notices("restock")).toHaveLength(1);
+    // La segunda entró sin que el proceso lo supiera (p. ej. reinicio): el barrido la encuentra.
+    await setStock(sinNota.variant.id, 2);
+    await worker.tick();
+    expect(await notices("restock")).toHaveLength(2);
+    await worker.tick();
+    expect(await notices("restock")).toHaveLength(2); // sin duplicar
   });
 
   describe("envío", () => {
