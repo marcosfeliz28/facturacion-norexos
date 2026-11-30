@@ -5,7 +5,7 @@
 --
 -- Regla del repo: toda tabla nueva lleva "tenantId" y RLS. Esta línea de la
 -- base (tienda) no tiene tabla "Tenant", así que "tenantId" es un uuid sin
--- llave foránea con el MISMO valor por defecto y la MISMA política que la rama
+-- llave foránea (sin valor por defecto: el servidor siempre lo fija) y la MISMA política que la rama
 -- producto-nexora ("app.tenant_id" por transacción, rol nexora_tenant_runtime).
 -- El servidor lo fija desde STOCK_ALERT_TENANT_ID; el cliente jamás lo envía.
 
@@ -23,15 +23,15 @@ END $$;
 DO $$ BEGIN
   BEGIN
     EXECUTE 'GRANT nexora_tenant_runtime TO CURRENT_USER';
-  EXCEPTION WHEN OTHERS THEN
+  EXCEPTION WHEN insufficient_privilege OR invalid_grant_operation THEN
     RAISE NOTICE 'No se pudo conceder nexora_tenant_runtime a CURRENT_USER.';
   END;
 END $$;
 
 -- Solicitudes «Avísame cuando llegue». Una por (tenant, correo, variante).
 CREATE TABLE IF NOT EXISTS "StockAlertRequest" (
-  "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-  "tenantId" uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  "id" uuid NOT NULL,
+  "tenantId" uuid NOT NULL,
   "email" text NOT NULL,
   "productId" uuid NOT NULL,
   "variantId" uuid NOT NULL,
@@ -61,8 +61,8 @@ CREATE INDEX IF NOT EXISTS "StockAlertRequest_variant_status_idx" ON "StockAlert
 
 -- Cola de salida (outbox): lo que se va a enviar o se guardó sin enviar.
 CREATE TABLE IF NOT EXISTS "StockAlertNotice" (
-  "id" uuid NOT NULL DEFAULT gen_random_uuid(),
-  "tenantId" uuid NOT NULL DEFAULT '00000000-0000-0000-0000-000000000001',
+  "id" uuid NOT NULL,
+  "tenantId" uuid NOT NULL,
   "requestId" uuid NOT NULL,
   -- confirm (doble confirmación) | restock (la mercancía llegó)
   "kind" text NOT NULL,

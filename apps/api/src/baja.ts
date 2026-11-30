@@ -61,6 +61,11 @@ export const HIJAS: Record<string, (b: string) => Sql> = {
     Prisma.sql`"sessionId" IN ${enSucursal("CashSession", b)}`,
   GvProof: (b) =>
     Prisma.sql`("paymentId" IN ${enSucursal("GvPayment", b)} OR "cashSessionId" IN ${enSucursal("GvCashSession", b)})`,
+  // Avisos de reposición de la tienda: pertenecen a la sucursal por su variante.
+  StockAlertRequest: (b) =>
+    Prisma.sql`"variantId" IN ${enSucursal("Variant", b)}`,
+  StockAlertNotice: (b) =>
+    Prisma.sql`"requestId" IN (SELECT id FROM "StockAlertRequest" WHERE "variantId" IN ${enSucursal("Variant", b)})`,
   Settings: (b) => Prisma.sql`id = ${b}`,
   // Contadores por sucursal (sales.ts, gv-money.ts); «purchase» es global.
   Counter: (b) =>

@@ -11,7 +11,7 @@ Las rutas públicas eran solo login, refresh, change-password, health y el retor
 
 **Controles que la compensan**
 
-1. Lista blanca con `select` explícito (`PUBLIC_PRODUCT_SELECT`), sin `include` ni `safe()`. Nunca sale costo, mayorista, lotes, proveedor, mínimos/máximos, sucursal ni cantidades exactas (solo `disponible | pocas | agotado`).
+1. Lista blanca con `select` explícito (`PUBLIC_PRODUCT_SELECT`), sin `include` ni `safe()`. Nunca sale costo, mayorista, lotes, proveedor, mínimos/máximos ni sucursal. De las existencias solo sale `disponible | pocas | agotado` y, por decisión de Marcos (30-nov-2026), `quantity`: entero 0..99 por variante (la tienda muestra «99+»); nada más del inventario.
 2. Solo productos y variantes `active`, solo categorías mapeadas en `public-catalog-config.ts` (Maquillaje, Suplementos, Fajas, Tenis, Calzado). Kits y servicios no se publican. Ropa deportiva y accesorios no, por ahora.
 3. Límite por IP (`PUBLIC_CATALOG_RATE_LIMIT`, 120/min) con la IP de `trustedProxies` (main.ts).
 4. CORS solo para `PUBLIC_CATALOG_ORIGINS` (lista explícita; sin `*`; sin credenciales). Sin la variable, no hay permiso cruzado.
@@ -19,6 +19,8 @@ Las rutas públicas eran solo login, refresh, change-password, health y el retor
 6. Error de base de datos = `503 Catálogo no disponible.` sin detalle; `area` inválida = 400; `q` limitada a 60 caracteres y 6 palabras, normalizada (clave de caché por palabras plegadas) y filtrada en memoria (sin SQL).
 7. `imageUrl` solo si es `http(s)://` o ruta propia (se descartan `data:` y `javascript:`).
 8. Pruebas: `tests/public-catalog.test.ts` falla si aparece cualquier clave prohibida, fija el contrato exacto, el límite de tasa y que las rutas internas sigan dando 401.
+
+**Adenda 30-nov-2026 (decisión de Marcos): avisos de reposición.** Se añade UNA escritura pública, `POST /api/public/stock-alerts` («Avísame cuando llegue»), más `GET .../status`, `GET .../confirm/:token` y `GET|POST .../unsubscribe/:token`. Apagada por defecto (`STOCK_ALERTS_ENABLED`: el POST, el estado y la confirmación responden 404; la baja siempre funciona). Controles: validación estricta, campo trampa, tope por IP y por correo, respuesta idéntica exista o no el correo, doble confirmación por enlace, baja de un clic, tabla con `tenantId` + RLS, sin correos completos en logs. Detalle y variables: `docs/tienda/AVISOS_REPOSICION.md`.
 
 **Pendiente de Marcos antes de publicar:** confirmar que puede mostrar las fotos (`imageUrl`) y los precios en internet.
 

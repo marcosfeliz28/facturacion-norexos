@@ -9,7 +9,7 @@ Estado: **preparada, NO desplegada** (rama `claude/tienda-api-final`, 29-nov-202
 | GET (y HEAD) | `/api/public/catalog` | Lista de productos publicados. Filtros: `?area=maquillaje\|suplementos\|fajas-tenis`, `?q=texto` (máx. 6 palabras / 60 caracteres). |
 | GET (y HEAD) | `/api/public/catalog/:slug` | Un producto con todas sus variantes y su disponibilidad. |
 
-- No existe ninguna ruta POST/PUT/PATCH/DELETE bajo `/api/public/` (responden 404; hay prueba). Son `@Public()`: no pasan por `AuthGuard` ni por la sesión de caja ni dejan cookies.
+- Las rutas del catálogo (`/api/public/catalog…`) no aceptan POST/PUT/PATCH/DELETE (responden 404; hay prueba). La ÚNICA escritura pública es `POST /api/public/stock-alerts` («Avísame cuando llegue», decisión de Marcos, 30-nov-2026), apagada por defecto (404): ver `docs/tienda/AVISOS_REPOSICION.md`. Son `@Public()`: no pasan por `AuthGuard` ni por la sesión de caja ni dejan cookies.
 - Publicados = los que hoy entran a la tienda: producto activo, no kit, no servicio, sucursal `main` (`PUBLIC_CATALOG_BRANCH`), con al menos una variante activa y categoría mapeada (Maquillaje, Suplementos, Fajas, Tenis, Calzado). Categoría no mapeada = no se publica.
 - Los precios salen tal cual del POS, en RD$, **ITBIS incluido**, con 2 decimales. Esta API no calcula ni modifica dinero.
 

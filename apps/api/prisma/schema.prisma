@@ -1299,7 +1299,7 @@ model BranchTermination {
 // tenantId lo fija el servidor (STOCK_ALERT_TENANT_ID); RLS por app.tenant_id.
 model StockAlertRequest {
   id               String    @id @default(uuid()) @db.Uuid
-  tenantId         String    @default("00000000-0000-0000-0000-000000000001") @db.Uuid
+  tenantId         String    @db.Uuid
   email            String
   productId        String    @db.Uuid
   variantId        String    @db.Uuid
@@ -1323,7 +1323,7 @@ model StockAlertRequest {
 
 model StockAlertNotice {
   id             String    @id @default(uuid()) @db.Uuid
-  tenantId       String    @default("00000000-0000-0000-0000-000000000001") @db.Uuid
+  tenantId       String    @db.Uuid
   requestId      String    @db.Uuid
   kind           String
   cycle          Int       @default(1)
