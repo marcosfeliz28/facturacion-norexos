@@ -744,3 +744,22 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 .my-space-soon { display: flex; flex-wrap: wrap; gap: 8px; }
 .quote-back { margin: 0 0 12px; }
 .quote-hero [tabindex="-1"]:focus-visible { outline-color: #ffe082; }
+
+/* Página de venta de Norexos (/norexos): solo tokens y clases existentes; el diseño final lo decide Dot. */
+.venta { max-width: 860px; margin: 0 auto; }
+.venta h1:focus { outline: none; }
+.venta h1:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 4px; }
+.venta > section { margin-top: 32px; }
+.venta-hero { padding-bottom: var(--gutter); }
+.venta-kicker { margin: 0 0 4px; font-size: .85rem; font-weight: 700; }
+.venta-list { padding-left: 1.2rem; }
+.venta-list li { margin: 6px 0; }
+.venta-plans { display: grid; gap: var(--gutter); grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.venta-plan h3 { margin-top: 0; }
+.venta-price { font-size: 1.6rem; margin: 4px 0; }
+.venta-price .muted { font-size: .95rem; font-weight: 400; }
+.venta-actions { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.venta-actions .venta-note { flex-basis: 100%; margin: 8px 0 0; }
+.venta-faq dt { font-weight: 700; margin-top: 16px; }
+.venta-faq dd { margin: 4px 0 0; }
+.venta-foot { padding-left: 0; padding-right: 0; }
