@@ -2,9 +2,11 @@ import { groupCount, selectionCount, useCarts, MAX_SELECTION, type Carts } from 
 import { Link, closeSpace } from "./router";
 import { useHead } from "./seo";
 import { AREAS, AREA_LABEL } from "./types";
+import { FEATURES } from "./config";
+import { AccountPanel } from "./cuenta";
 
 /** Vista de Mi espacio (#81): solo local, sin sesión. Cuenta, correo y puntos son conceptos «Próximamente». */
-export function MySpaceView({ carts }: { carts: Carts }) {
+export function MySpaceView({ carts, accounts = FEATURES.accounts }: { carts: Carts; accounts?: boolean }) {
   const distinct = selectionCount(carts);
   return (
     <section className="my-space" aria-labelledby="my-space-title">
@@ -23,13 +25,15 @@ export function MySpaceView({ carts }: { carts: Carts }) {
           </li>;
         })}
       </ul>
-      <h2>Cuenta</h2>
-      <p className="notice">Estas funciones aún no existen: no hay cuenta, saldo ni sincronización entre dispositivos.</p>
-      <div className="my-space-soon">
-        <button type="button" disabled>Crear mi cuenta · Próximamente</button>
-        <button type="button" disabled>Entrar con correo · Próximamente</button>
-        <button type="button" disabled>Mis puntos · Próximamente</button>
-      </div>
+      {accounts ? <AccountPanel /> : <>
+        <h2>Cuenta</h2>
+        <p className="notice">Estas funciones aún no existen: no hay cuenta, saldo ni sincronización entre dispositivos.</p>
+        <div className="my-space-soon">
+          <button type="button" disabled>Crear mi cuenta · Próximamente</button>
+          <button type="button" disabled>Entrar con correo · Próximamente</button>
+          <button type="button" disabled>Mis puntos · Próximamente</button>
+        </div>
+      </>}
       <p><button type="button" onClick={closeSpace}>Cerrar Mi espacio</button></p>
     </section>
   );

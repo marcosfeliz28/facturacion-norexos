@@ -23,4 +23,17 @@ export const FEATURES = {
   whatsapp: true,
   transferencia: env.VITE_FEATURE_TRANSFERENCIA === "1", // TODO: datos bancarios de Marcos
   pagoInternet: env.VITE_FEATURE_PAGO_INTERNET === "1", // TODO: pasarela (F5), sin decidir
+  // Cuentas y avance de fidelidad (30-nov). Apagado por defecto: Mi espacio sigue
+  // con los botones «Próximamente». Encenderlo es decisión de Marcos y exige que
+  // el servidor tenga LOYALTY_ENABLED=true.
+  accounts: ["1", "true"].includes(String(env.VITE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase()),
 } as const;
+
+/** API de cuentas: VITE_ACCOUNTS_API_URL o, si no, la hermana de VITE_CATALOG_API_URL (…/public/catalog → …/public/accounts). */
+export function accountsApiUrl(accountsUrl: string | undefined, catalogUrl: string | undefined): string {
+  const own = (accountsUrl ?? "").trim().replace(/\/+$/, "");
+  if (own) return own;
+  const catalog = (catalogUrl ?? "").trim().replace(/\/+$/, "");
+  return /\/catalog$/.test(catalog) ? catalog.replace(/\/catalog$/, "/accounts") : "";
+}
+export const ACCOUNTS_API_URL = accountsApiUrl(env.VITE_ACCOUNTS_API_URL, env.VITE_CATALOG_API_URL);
