@@ -434,7 +434,7 @@ export class AdminController {
 
         // Cuenta de la tienda en línea (correo, contraseña, sesiones y
         // tokens): se borra por completo; sin ella no queda dato personal.
-        await tx.storeAccount.deleteMany({ where: { customerId } });
+        await tx.storeAccount?.deleteMany({ where: { customerId } });
         const marker = { customerId, anonymized: true };
         await tx.auditLog.updateMany({
           where: {

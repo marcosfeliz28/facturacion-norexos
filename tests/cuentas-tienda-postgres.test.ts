@@ -273,6 +273,18 @@ describe("registro y verificación", () => {
     expect((await accountRow(e)).emailVerifiedAt).not.toBeNull();
   });
 
+  it("quien registra primero un correo ajeno sin verificarlo no se queda con la cuenta", async () => {
+    const e = email();
+    await register({ email: e, password: "Clave-Del-Atacante-1" });
+    outbox();
+    await register({ email: e, password: "Clave-De-La-Victima-2" });
+    const mails = outbox().filter((m) => m.kind === "verify");
+    expect(mails).toHaveLength(1);
+    await api("post", "/verify").send({ token: tokenOf(mails[0]) });
+    expect((await login(e, "Clave-Del-Atacante-1")).status).toBe(401);
+    expect((await login(e, "Clave-De-La-Victima-2")).status).toBe(200);
+  });
+
   it("al verificar crea el cliente del POS y lo vincula", async () => {
     const e = await verified({ phone: "809-555-0101" });
     const row = await accountRow(e);

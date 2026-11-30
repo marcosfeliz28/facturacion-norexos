@@ -230,6 +230,20 @@ export class StoreAccountsController {
         if (e?.code !== "P2002") throw e;
       }
     } else if (!existing.emailVerifiedAt) {
+      // Cuenta sin verificar: manda lo que se envió ahora (clave, nombre y
+      // teléfono). Si no, alguien podría registrar el correo de otra persona
+      // con su propia clave y quedarse con la cuenta cuando ella verifique.
+      await this.db.storeAccount.update({
+        where: { id: existing.id },
+        data: {
+          passwordHash,
+          name: data.name,
+          phone: data.phone || null,
+          phoneKey: key,
+          failedAttempts: 0,
+          lockedUntil: null,
+        },
+      });
       await this.sendToken(existing.id, email, "verify");
     } else {
       await mailer().send({

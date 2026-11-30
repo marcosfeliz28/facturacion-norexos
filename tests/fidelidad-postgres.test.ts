@@ -494,6 +494,62 @@ describe("fidelidad en caja (servidor)", () => {
     expect(nobody.body).toMatchObject({ eligible: false, lines: [] });
   });
 
+  it("la vista previa coincide con la venta aun con promoción y descuento global", async () => {
+    const c = await customer("Cliente promo");
+    await account(c);
+    await five(c);
+    const promo = unique();
+    await t.q(
+      `INSERT INTO "Promotion" (id,name,type,value,"startsAt","endsAt",scope,"updatedAt") VALUES ($1::uuid,'Promo 12',$2,12,now() - interval '1 day',now() + interval '1 day',$3::jsonb,now())`,
+      promo,
+      "percent",
+      JSON.stringify({ variantId: vid("normal") }),
+    );
+    try {
+      const items = [
+        { variantId: vid("normal"), qty: 2 },
+        { variantId: vid("cap"), qty: 1 },
+        { variantId: vid("protein2"), qty: 1, discountPercent: 3 },
+      ];
+      const preview = await post("/loyalty/preview", {
+        customerId: c,
+        items,
+        globalDiscount: 2,
+      });
+      expect(preview.status, JSON.stringify(preview.body)).toBe(201);
+      const ownerCash = id(302);
+      await t.q(
+        `UPDATE "CashSession" SET "closedAt"=now() WHERE "userId"=$1 AND "closedAt" IS NULL`,
+        OWNER,
+      );
+      await t.q(
+        `INSERT INTO "CashSession" (id,"userId","registerId","openingAmount") VALUES ($1::uuid,$2,$3,0)`,
+        ownerCash,
+        OWNER,
+        TERMINAL,
+      );
+      const real = await post(
+        "/sales",
+        {
+          offlineUuid: randomUUID(),
+          customerId: c,
+          cashSessionId: ownerCash,
+          items,
+          globalDiscount: 2,
+          discountReason: "Prueba de vista previa",
+          applyLoyalty: true,
+          expectedTotal: preview.body.total,
+          payments: [{ method: "cash", amount: preview.body.total }],
+        },
+        t.token,
+      );
+      expect(real.status, JSON.stringify(real.body)).toBe(201);
+      expect(Number(real.body.total)).toBe(preview.body.total);
+    } finally {
+      await t.q(`DELETE FROM "Promotion" WHERE id=$1::uuid`, promo);
+    }
+  });
+
   it("descuento manual menor se reemplaza por el 10 % (no se suman); el mayor prevalece", async () => {
     const c = await customer("Cliente manual");
     await account(c);
@@ -512,6 +568,10 @@ describe("fidelidad en caja (servidor)", () => {
     // 15 % manual (la administración lo aprueba): prevalece, el 10 % no se suma.
     const owner = id(77);
     const ownerCash = id(301);
+    await t.q(
+      `UPDATE "CashSession" SET "closedAt"=now() WHERE "userId"=$1 AND "closedAt" IS NULL`,
+      OWNER,
+    );
     await t.q(
       `INSERT INTO "CashSession" (id,"userId","registerId","openingAmount") VALUES ($1::uuid,$2,$3,0)`,
       ownerCash,
