@@ -191,3 +191,12 @@ Fallas por código, no por el runner:
 - Solo repositorio privado; los pull requests de forks se omiten.
 - Tokens, claves y aprobaciones de administrador: solo Marcos.
 - Riesgo aceptado por Marcos: con `runner` administrador, el código del CI tiene control total de la PC.
+
+## 30-nov — Orden 4: tiempo agotado en verify (#3660, claude/web-acceso-sistema)
+
+- Test: `tests/e2e/product-onboarding.spec.ts:170` «PC-02 … tres negocios ficticios completan registro, productos, caja, venta y cierre en PWA» (chromium).
+- Corrió de 01:20 a 01:28 UTC. Agotó los 480000 ms esperando `getByLabel('Buscar productos')` (línea 270, negocio 2 o siguiente).
+- En la misma corrida fallaron también `venta-browser-evidence` móvil y escritorio, por `toHaveCount`, en 11 s. Esos no son por tiempo.
+- Carga de la PC: el runner de Linux corría solo este job. El de Windows, en ese rato, corría el windows-installer de #3664. No se midió el CPU.
+- Lectura: no parece lentitud. El campo nunca apareció, porque el Punto de venta no abrió para el negocio 2. «Buscar productos» existe igual en producto-nexora y en la rama. **No subir el límite.** Hay que revisar el flujo de esa rama.
+- Además, #3660, #3662 y #3663 fallaron en windows-installer, paso 10. Es la reserva de puertos de Windows, ya arreglada en `claude-pc/diag-instalador-pg` (ecd5fa6e6), y #3664 la confirmó en verde.
