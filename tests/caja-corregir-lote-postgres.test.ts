@@ -156,7 +156,7 @@ describe("corregir el lote de una caja cerrada", () => {
   it("la dueña corrige 029 -> 030 solo con motivo: queda historial y bitácora", async () => {
     const s = await closedCash("029");
     const r = await correct(OWNER, s, { batchNumber: "030", reason: REASON });
-    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
     expect(r.body).toMatchObject({
       id: s,
       batchNumber: "030",
@@ -186,13 +186,16 @@ describe("corregir el lote de una caja cerrada", () => {
     const s = await closedCash("029");
     const before = await row(s);
     const alertsBefore = await t.q(`SELECT * FROM "Alert" ORDER BY key`);
-    const r = await correct(ADMIN2, s, { batchNumber: "030", reason: REASON });
-    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    const r = await correct(ADMIN2, s, {
+      batchNumber: "B900",
+      reason: REASON,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
     const after = await row(s);
     expect(stripDetails(after)).toEqual(stripDetails(before));
     const { batchNumber, batchCorrections, ...restAfter } = after.closeDetails;
     const { batchNumber: oldBatch, ...restBefore } = before.closeDetails;
-    expect(batchNumber).toBe("030");
+    expect(batchNumber).toBe("B900");
     expect(oldBatch).toBe("029");
     expect(batchCorrections).toHaveLength(1);
     expect(restAfter).toEqual(restBefore);
@@ -206,7 +209,7 @@ describe("corregir el lote de una caja cerrada", () => {
     expect(
       (await correct(ADMIN2, s, { batchNumber: "030X", reason: REASON }))
         .status,
-    ).toBe(200);
+    ).toBe(201);
     const cuadre = await t.get(`/cash-sessions/${s}/cuadre`);
     expect(cuadre.status, JSON.stringify(cuadre.body)).toBe(200);
     expect(cuadre.body.cardBatch).toEqual({ number: "030X" });
@@ -217,12 +220,12 @@ describe("corregir el lote de una caja cerrada", () => {
     expect(
       (await correct(ADMIN3, s, { batchNumber: "030Y", reason: REASON }))
         .status,
-    ).toBe(200);
+    ).toBe(201);
     const second = await correct(ADMIN3, s, {
       batchNumber: "031Y",
       reason: "Era 031Y, me equivoqué al corregir la primera vez",
     });
-    expect(second.status, JSON.stringify(second.body)).toBe(200);
+    expect(second.status, JSON.stringify(second.body)).toBe(201);
     const list = (await row(s)).closeDetails.batchCorrections;
     expect(list.map((x: any) => [x.from, x.to])).toEqual([
       ["029", "030Y"],
@@ -241,7 +244,7 @@ describe("corregir el lote de una caja cerrada", () => {
     );
     const r = await correct(OWNER, s, { batchNumber: "030", reason: REASON });
     expect(r.status).toBe(400);
-    expect(JSON.stringify(r.body)).toMatch(/cerrad/i);
+    expect(JSON.stringify(r.body)).toMatch(/abierta/i);
     expect((await row(s)).closeDetails).toBeNull();
   });
 
@@ -276,10 +279,10 @@ describe("corregir el lote de una caja cerrada", () => {
   });
 
   it("lote ya usado por otra caja cerrada del comercio: error claro, sin filtrar la otra caja", async () => {
-    const other = await closedCash("777");
+    const other = await closedCash("7781");
     const s = await closedCash("029");
     const admin = await newAdmin();
-    for (const batchNumber of ["777", " 7-77 "]) {
+    for (const batchNumber of ["7781", " 77-81 "]) {
       const r = await correct(admin, s, { batchNumber, reason: REASON });
       expect(r.status, batchNumber).toBe(400);
       const text = JSON.stringify(r.body);
@@ -357,15 +360,15 @@ describe("aprobación por PIN de gerente", () => {
   it("con el PIN de OTRO gerente se corrige y queda quién aprobó, sin PIN en la bitácora", async () => {
     const s = await closedCash("029");
     const r = await correct(MANAGER3, s, {
-      batchNumber: "030",
+      batchNumber: "B901",
       reason: REASON,
       managerPin: MANAGER2_PIN,
     });
-    expect(r.status, JSON.stringify(r.body)).toBe(200);
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
     const entry = (await row(s)).closeDetails.batchCorrections[0];
     expect(entry).toMatchObject({
       from: "029",
-      to: "030",
+      to: "B901",
       byUserId: MANAGER3,
       approvedBy: MANAGER2,
     });
