@@ -1248,3 +1248,241 @@ export function reportDisplayRows<T extends Record<string, unknown>>(
     ),
   );
 }
+
+// ── Fidelidad (pedido de Marcos, 30-nov-2026) ───────────────────────────────
+// Cinco compras de más de RD$ 5,000.00 (ITBIS incluido), pagadas completas en
+// efectivo y/o transferencia después de crear la cuenta, dan 10 % en cada línea
+// de las ventas siguientes, salvo las proteínas de 5 libras y sin bajar nunca
+// del 15 % de margen. Todo lo de esta sección es puro (sin base de datos) para
+// que un revisor independiente lo lea y lo pruebe sin montar nada.
+export const LOYALTY_REQUIRED_PURCHASES = 5;
+/** Estrictamente mayor: exactamente 5,000.00 no cuenta. */
+export const LOYALTY_MIN_TOTAL = 5000;
+export const LOYALTY_DISCOUNT_PERCENT = 10;
+/** Regla de Marcos: (precio − costo) / precio, sin restar ITBIS. */
+export const LOYALTY_MIN_MARGIN = 15;
+
+export type LoyaltyPayment = {
+  method: string;
+  amount: Decimal.Value;
+  status?: string | null;
+  entryType?: string | null;
+};
+export type LoyaltySale = {
+  status: string;
+  total: Decimal.Value;
+  createdAt: Date;
+  creditBalance?: Decimal.Value | null;
+  /** Cantidad de devoluciones de la factura (cualquiera la descalifica). */
+  returnCount?: number | null;
+  payments: LoyaltyPayment[];
+};
+
+const centsOf = (value: Decimal.Value) =>
+  d(value).times(100).round().toNumber();
+
+/**
+ * ¿Esta factura cuenta como una de las cinco compras? Activa (no anulada),
+ * hecha desde la creación de la cuenta (`since`), total mayor a 5,000.00,
+ * sin devoluciones, sin saldo por cobrar y pagada COMPLETA con pagos
+ * verificados de efectivo y/o transferencia (tarjeta, crédito, contraentrega o
+ * nota de crédito la sacan; una transferencia sin verificar todavía no cuenta).
+ */
+export function countsAsLoyaltyPurchase(sale: LoyaltySale, since: Date) {
+  if (sale.status !== "completed") return false;
+  if (sale.createdAt.getTime() < since.getTime()) return false;
+  const total = centsOf(sale.total);
+  if (!(total > centsOf(LOYALTY_MIN_TOTAL))) return false;
+  if ((sale.returnCount ?? 0) > 0) return false;
+  if (centsOf(sale.creditBalance ?? 0) !== 0) return false;
+  const paid = sale.payments.filter(
+    (p) => (p.entryType ?? "sale") === "sale" && (p.status ?? "ok") === "ok",
+  );
+  if (!paid.length) return false;
+  if (paid.some((p) => p.method !== "cash" && p.method !== "transfer"))
+    return false;
+  return paid.reduce((a, p) => a + centsOf(p.amount), 0) >= total;
+}
+
+/** Avance del cliente: cuántas compras cuentan y si ya tiene el beneficio. */
+export function loyaltyProgress(sales: LoyaltySale[], since: Date | null) {
+  const counted = since
+    ? sales.filter((s) => countsAsLoyaltyPurchase(s, since)).length
+    : 0;
+  return {
+    counted,
+    required: LOYALTY_REQUIRED_PURCHASES,
+    remaining: Math.max(0, LOYALTY_REQUIRED_PURCHASES - counted),
+    eligible: counted >= LOYALTY_REQUIRED_PURCHASES,
+  };
+}
+
+const plain = (text: string) =>
+  text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+// 5 lb = 2.268 kg = 2,268 g; se aceptan los redondeos de 2.25 a 2.30 kg.
+const FIVE_LB_KG = [2.233, 2.303] as const;
+/**
+ * ¿El texto dice «5 libras»? Acepta 5 lb, 5lb, 5 lbs, 5-lb, 5 libras, cinco
+ * libras, 5 pounds, 2.27 kg y 2268 g. Rechaza 15 lb, 25 lb, 4.5 lb, 5.15 lb,
+ * 5.83 lb, 1.5 lb: el número se lee completo, no por pedazos.
+ */
+export function isFiveLbPresentation(text: string | null | undefined) {
+  const t = plain(String(text ?? ""));
+  if (!t) return false;
+  if (
+    /(?<![\d.,])5(?:[.,]0+)?\s*-?\s*(?:lbs?|libras?|pounds?)(?![a-z])/.test(
+      t,
+    ) ||
+    /(?<![a-z])cinco\s+(?:lbs?|libras?)(?![a-z])/.test(t)
+  )
+    return true;
+  for (const m of t.matchAll(
+    /(?<![\d.,])(\d+(?:[.,]\d+)?)\s*(?:kgs?|kilos?|kilogramos?)(?![a-z])/g,
+  )) {
+    const kg = Number(m[1].replace(",", "."));
+    if (kg >= FIVE_LB_KG[0] && kg <= FIVE_LB_KG[1]) return true;
+  }
+  for (const m of t.matchAll(
+    /(?<![\d.,])(\d{4})\s*(?:g|grs?|gramos?)(?![a-z])/g,
+  )) {
+    const kg = Number(m[1]) / 1000;
+    if (kg >= FIVE_LB_KG[0] && kg <= FIVE_LB_KG[1]) return true;
+  }
+  return false;
+}
+
+/** Palabras que hacen «proteína» a un producto (en nombre o categoría). */
+export const LOYALTY_PROTEIN_WORDS = [
+  "proteina",
+  "proteinas",
+  "protein",
+  "proteins",
+  "whey",
+  "isowhey",
+  "hydrowhey",
+  "isolate",
+  "isolado",
+  "iso100",
+  "isoflex",
+  "isopure",
+  "isofit",
+  "casein",
+  "caseina",
+  "hydrolyzed",
+  "hidrolizada",
+];
+export type LoyaltyExclusionRule = {
+  /** Sustituye la lista de palabras de proteína. */
+  proteinWords?: string[];
+  /** id o SKU de producto que SIEMPRE se excluye. */
+  excludeIds?: string[];
+  /** id o SKU de producto que NUNCA se excluye (gana sobre la regla). */
+  includeIds?: string[];
+};
+export type LoyaltyProductInfo = {
+  id?: string | null;
+  sku?: string | null;
+  name: string;
+  categoryName?: string | null;
+  attributes?: Record<string, unknown> | null;
+};
+const hasWord = (text: string, word: string) =>
+  new RegExp(
+    `(?<![a-z0-9])${plain(word).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![a-z0-9])`,
+  ).test(text);
+/**
+ * Excepción del beneficio: proteína de presentación de 5 libras. Regla
+ * verificable: (palabra de proteína en el nombre o la categoría) Y (5 lb en el
+ * nombre o en los atributos de la variante). Lo que la regla no reconoce
+ * (proteína sin tamaño en el texto) NO se excluye: se revisa en la lista.
+ */
+export function isLoyaltyExcluded(
+  product: LoyaltyProductInfo,
+  rule: LoyaltyExclusionRule = {},
+) {
+  const keys = [product.id, product.sku].filter(Boolean) as string[];
+  if (rule.includeIds?.some((k) => keys.includes(k))) return false;
+  if (rule.excludeIds?.some((k) => keys.includes(k))) return true;
+  const words = rule.proteinWords ?? LOYALTY_PROTEIN_WORDS;
+  const identity = plain(`${product.name} ${product.categoryName ?? ""}`);
+  if (!words.some((w) => hasWord(identity, w))) return false;
+  const presentation = [
+    product.name,
+    ...Object.values(product.attributes ?? {}).map((v) => String(v ?? "")),
+  ].join(" ; ");
+  return isFiveLbPresentation(presentation);
+}
+
+export type LoyaltyLineInput = {
+  qty: number;
+  unitPrice: number;
+  /** Costo promedio por unidad (en un combo, la suma de sus componentes). */
+  unitCost: number;
+  taxRate: number;
+  taxIncluded: boolean;
+  /** Descuento (%) que la línea ya lleva por descuento manual o promoción. */
+  currentPercent: number;
+  excluded: boolean;
+  /** Producto sin costo cargado: no se puede probar el 15 %. */
+  missingCost: boolean;
+  requestedPercent?: number;
+};
+export type LoyaltyLineStatus =
+  "applied" | "excluded" | "no_cost" | "margin_floor" | "manual_higher";
+/**
+ * Porcentaje de fidelidad de UNA línea. Nunca deja la línea bajo el 15 % de
+ * margen, medido como lo mide la caja: cobrado de la línea (`lineTotals().total`,
+ * el mismo número que paga el cliente) frente a su costo, en centavos enteros.
+ * No se suma a otro descuento: si el que ya lleva la línea es igual o mayor,
+ * devuelve 0 y la línea queda como estaba.
+ */
+export function loyaltyLineDiscount(input: LoyaltyLineInput): {
+  percent: number;
+  status: LoyaltyLineStatus;
+  requested: number;
+  capped: boolean;
+} {
+  const requested = input.requestedPercent ?? LOYALTY_DISCOUNT_PERCENT;
+  const none = (status: LoyaltyLineStatus) => ({
+    percent: 0,
+    status,
+    requested,
+    capped: false,
+  });
+  if (input.excluded) return none("excluded");
+  if (input.missingCost) return none("no_cost");
+  const costCents = centsOf(money(d(input.unitCost).times(input.qty)));
+  const ok = (percent: number) => {
+    const charged = centsOf(
+      lineTotals(
+        input.qty,
+        input.unitPrice,
+        percent,
+        input.taxRate,
+        input.taxIncluded,
+      ).total,
+    );
+    return (
+      charged > 0 && (charged - costCents) * 100 >= LOYALTY_MIN_MARGIN * charged
+    );
+  };
+  // El margen sube al bajar el descuento: se busca, en centésimas de punto, el
+  // mayor porcentaje (hasta el pedido) que todavía conserva el 15 %.
+  if (!ok(0)) return none("margin_floor");
+  let lo = 0;
+  let hi = Math.round(requested * 100);
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (ok(mid / 100)) lo = mid;
+    else hi = mid - 1;
+  }
+  const best = lo / 100;
+  if (best <= 0) return none("margin_floor");
+  if (best <= input.currentPercent) return none("manual_higher");
+  return {
+    percent: best,
+    status: "applied",
+    requested,
+    capped: best < requested,
+  };
+}

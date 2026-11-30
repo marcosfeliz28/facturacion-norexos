@@ -72,7 +72,12 @@ describe("countsAsLoyaltyPurchase", () => {
       countsAsLoyaltyPurchase(
         sale({
           payments: [
-            { method: "transfer", amount: 6000, status: "ok", entryType: "sale" },
+            {
+              method: "transfer",
+              amount: 6000,
+              status: "ok",
+              entryType: "sale",
+            },
           ],
         }),
         since,
@@ -83,7 +88,12 @@ describe("countsAsLoyaltyPurchase", () => {
         sale({
           payments: [
             { method: "cash", amount: 2500, status: "ok", entryType: "sale" },
-            { method: "transfer", amount: 3500, status: "ok", entryType: "sale" },
+            {
+              method: "transfer",
+              amount: 3500,
+              status: "ok",
+              entryType: "sale",
+            },
           ],
         }),
         since,
@@ -352,7 +362,10 @@ describe("isLoyaltyExcluded (proteína de 5 lb)", () => {
   });
   it("las proteínas sin tamaño reconocible no se excluyen (van a revisión)", () => {
     expect(
-      isLoyaltyExcluded({ ...base, name: "Animal 100% Whey Protein - Vanilla" }),
+      isLoyaltyExcluded({
+        ...base,
+        name: "Animal 100% Whey Protein - Vanilla",
+      }),
     ).toBe(false);
   });
   it("regla configurable: excluir o incluir un producto a mano", () => {
@@ -453,16 +466,12 @@ describe("loyaltyLineDiscount", () => {
     expect(r).toMatchObject({ percent: 10, status: "applied" });
   });
   it("descuento manual menor que el tope de margen: aplica el tope", () => {
-    const r = loyaltyLineDiscount(
-      input({ unitCost: 800, currentPercent: 2 }),
-    );
+    const r = loyaltyLineDiscount(input({ unitCost: 800, currentPercent: 2 }));
     expect(r.percent).toBeGreaterThan(2);
     expect(r.percent).toBeLessThan(10);
   });
   it("descuento manual mayor que el tope de margen: prevalece el manual", () => {
-    const r = loyaltyLineDiscount(
-      input({ unitCost: 800, currentPercent: 8 }),
-    );
+    const r = loyaltyLineDiscount(input({ unitCost: 800, currentPercent: 8 }));
     expect(r).toMatchObject({ percent: 0, status: "manual_higher" });
   });
   it("cantidades, ITBIS no incluido y redondeo nunca bajan del 15 %", () => {
@@ -478,7 +487,9 @@ describe("loyaltyLineDiscount", () => {
             const t = lineTotals(qty, 999.99, r.percent, 18, taxIncluded);
             const cents = Math.round(t.total * 100);
             const costCents = Math.round(unitCost * qty * 100);
-            expect((cents - costCents) * 100).toBeGreaterThanOrEqual(15 * cents);
+            expect((cents - costCents) * 100).toBeGreaterThanOrEqual(
+              15 * cents,
+            );
           }
         }
   });
