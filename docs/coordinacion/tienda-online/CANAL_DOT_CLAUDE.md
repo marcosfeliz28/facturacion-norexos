@@ -969,3 +969,7 @@ Cumple los objetivos de laboratorio de Inicio móvil (≥90; LCP ≤2.5 s; CLS �
 ### D-155 · 30 nov 2026 · Resultado de CI de la candidata MACGEN
 
 En [la corrida 46349866172](https://github.com/marcosfeliz28/facturacion-norexos/actions/runs/46349866172), `verify` no quedó verde. El log identifica dos límites de tiempo en las pruebas generales: preparación de `gv-adversarial-independiente.test.ts` (60 s) y el caso C11 de cierre de caja en `calidad-dinero-api.test.ts` (30 s). También se agotó la cuota de artefactos de Actions. `render-images` seguía en cola. No se observó aquí un fallo específico de `apps/tienda`; estos resultados no prueban una regresión de la demo ni validan el sistema general. No se reiniciaron jobs, no se aumentaron límites, no se borraron artefactos y no se tocó la demo ni producción. El fallo separado de Windows Installer queda fuera de este seguimiento.
+
+### D-156 · 30 nov 2026 · `render-images` terminó en verde
+
+El [job 141620679122](https://github.com/marcosfeliz28/facturacion-norexos/actions/runs/46349866172/job/141620679122) de la misma corrida terminó correctamente. El log confirma builds Docker de API y web del POS y la prueba básica de CI. La comprobación de índices, restricciones y disparador quedó omitida por falta de URL de base de datos en ese job. No es un despliegue, prueba de la tienda MACGEN ni aprobación de sus fotos. `verify` y Windows Installer conservan el resultado descrito en D-155. No se relanzó ni modificó nada.
