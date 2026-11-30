@@ -142,11 +142,14 @@ export function loadCarts(storage?: Pick<Storage, "getItem">): Carts {
     return emptyCarts();
   }
 }
+// Si el último guardado falló (cuota llena, modo privado), lo guardado ya no es la verdad: la memoria sí.
+let unsaved = false;
 function saveCarts(c: Carts) {
   try {
     localStorage.setItem(KEY, JSON.stringify(c));
+    unsaved = false;
   } catch {
-    /* sin almacenamiento: el carrito vive solo en memoria */
+    unsaved = true; /* sin almacenamiento: el carrito vive solo en memoria */
   }
 }
 
@@ -161,7 +164,7 @@ const notify = () => listeners.forEach((l) => l());
  * Si el almacenamiento no se puede leer conserva el de memoria.
  */
 export function syncFromStorage(): boolean {
-  const stored = readStored();
+  const stored = unsaved ? null : readStored();
   if (!stored) return false;
   if (state && JSON.stringify(stored) === JSON.stringify(state)) return false;
   state = stored;
@@ -190,7 +193,7 @@ export function useCarts(): Carts {
 }
 /** Cada cambio parte de lo último guardado, para no pisar lo que otra pestaña haya escrito. */
 function fresh(): Carts {
-  const stored = readStored();
+  const stored = unsaved ? null : readStored();
   if (stored) state = stored;
   return get();
 }

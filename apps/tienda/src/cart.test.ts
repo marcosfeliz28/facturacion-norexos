@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { emptyCarts, loadCarts, parseQtyDraft, sanitizeCarts, syncFromStorage, type CartLine } from "./cart";
 
 const line = (o: Record<string, unknown> = {}) => ({ variantId: "v1", productId: "p1", slug: "labial-p1", name: "Labial", label: "Rojo", price: 650, qty: 2, ...o });
@@ -51,6 +51,7 @@ describe("E-01: borrar el campo de cantidad no elimina la línea", () => {
 
 describe("E-02: sincronización entre pestañas", () => {
   afterEach(() => vi.unstubAllGlobals());
+  beforeEach(() => vi.resetModules());
   const fakeStorage = (initial?: string) => {
     let value = initial ?? null;
     return { getItem: () => value, setItem: (_k: string, v: string) => { value = v; }, set: (v: string | null) => { value = v; } };
@@ -96,6 +97,17 @@ describe("E-02: sincronización entre pestañas", () => {
     const saved = JSON.parse(ls.getItem()!);
     expect(saved.maquillaje).toHaveLength(1);
     expect(saved.suplementos).toHaveLength(1);
+  });
+
+  it("si guardar falla (cuota llena) y leer da null, el carrito en memoria no se borra", async () => {
+    vi.resetModules();
+    const mod = await import("./cart");
+    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("cuota"); } });
+    const mk = (id: string, area: "maquillaje" | "suplementos") => ({ id, slug: id, name: id, brand: "M", description: "", area, category: "C", imageUrl: null, variants: [{ id: `v-${id}`, label: "Único", attributes: {}, price: 10, availability: "disponible" as const }] });
+    expect(mod.add("maquillaje", mk("a", "maquillaje"), "v-a").ok).toBe(true);
+    expect(mod.add("suplementos", mk("b", "suplementos"), "v-b").ok).toBe(true);
+    expect(mod.getCartsSnapshot().maquillaje).toHaveLength(1);
+    expect(mod.getCartsSnapshot().suplementos).toHaveLength(1);
   });
 
   it("changeQty y removeLine actúan sobre el estado más reciente", async () => {
