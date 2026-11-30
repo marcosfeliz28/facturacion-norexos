@@ -25,7 +25,20 @@ body { margin: 0; font-family: var(--font); background: var(--color-bg); color: 
 main, .top, .foot { max-width: 1100px; margin: 0 auto; padding: var(--gutter); }
 a { color: var(--color-primary); }
 :focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
-.skip { position: absolute; left: -999px; } .skip:focus { left: var(--gutter); top: 4px; z-index: 100; padding: 10px 14px; border-radius: var(--radius); background: #fff; }
+.skip { position: absolute; left: -999px; }
+.skip:focus {
+  position: fixed;
+  left: var(--gutter);
+  top: 4px;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: #fff;
+}
 .top { display: flex; flex-wrap: wrap; gap: var(--gutter); align-items: center; justify-content: space-between; }
 .top nav { display: flex; flex-wrap: wrap; gap: 12px; }
 .brand { font-weight: 700; font-size: 1.25rem; }
