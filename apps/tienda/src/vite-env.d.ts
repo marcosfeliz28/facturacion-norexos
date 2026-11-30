@@ -10,4 +10,5 @@ interface ImportMetaEnv {
   readonly VITE_WHATSAPP_FAJAS_TENIS?: string;
   readonly VITE_FEATURE_TRANSFERENCIA?: string;
   readonly VITE_FEATURE_PAGO_INTERNET?: string;
+  readonly VITE_FEATURE_STOCK_ALERTS?: string;
 }

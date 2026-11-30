@@ -3,6 +3,7 @@ import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQ
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
+import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { claimCatalogReturnFocus, Link } from "./router";
@@ -248,6 +249,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
         {noOptions ? "Sin opciones disponibles" : soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
       </button>
       <p role="status">{msg}</p>
+      <StockAlertSection variant={variant} productName={p.name} />
     </article>
   );
 }

@@ -767,3 +767,12 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 /* Cantidades en vivo (30-nov): el diseño final lo decide Dot. */
 .variant-quantity { margin-left: .5rem; font-size: .9em; }
 .card-quantity { margin: .15rem 0 0; font-size: .9em; }
+
+/* Avisos de reposición (30-nov): el diseño final lo decide Dot. */
+.stock-alert { margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--color-border); border-radius: var(--radius); }
+.stock-alert h2 { margin: 0 0 .25rem; font-size: 1.1rem; }
+.stock-alert-form { display: grid; gap: .75rem; max-width: 28rem; }
+.stock-alert-form input[type="email"] { width: 100%; padding: 10px; border: 1px solid #9ca3af; border-radius: 9px; }
+.stock-alert-consent { display: flex; gap: .5rem; align-items: flex-start; }
+.stock-alert-consent input { margin-top: .2rem; min-height: 0; }
+.stock-alert-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

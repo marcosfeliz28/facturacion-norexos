@@ -1,3 +1,4 @@
+import { alertsBaseFrom } from "./avisos";
 import type { Area } from "./types";
 
 const env = import.meta.env as Record<string, string | undefined>;
@@ -23,4 +24,10 @@ export const FEATURES = {
   whatsapp: true,
   transferencia: env.VITE_FEATURE_TRANSFERENCIA === "1", // TODO: datos bancarios de Marcos
   pagoInternet: env.VITE_FEATURE_PAGO_INTERNET === "1", // TODO: pasarela (F5), sin decidir
+  // «Avísame cuando llegue». Dos interruptores: este (tienda) y STOCK_ALERTS_ENABLED
+  // en la API (apagada responde 404 y el formulario no se muestra).
+  avisos: env.VITE_FEATURE_STOCK_ALERTS === "1",
 } as const;
+
+/** Base de la API de avisos (derivada de VITE_CATALOG_API_URL); vacía = sin avisos. */
+export const STOCK_ALERTS_BASE = alertsBaseFrom((env.VITE_CATALOG_API_URL ?? "").trim());
