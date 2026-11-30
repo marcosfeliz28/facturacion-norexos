@@ -14,7 +14,16 @@ import { JwtModule } from "@nestjs/jwt";
 import { AuthGuard, Database, Public } from "./common";
 import { AuthController } from "./auth";
 import { CatalogController } from "./catalog";
-import { PublicCatalogController, PublicRateLimitGuard } from "./public-catalog";
+import {
+  PublicCatalogController,
+  PublicRateLimitGuard,
+} from "./public-catalog";
+import {
+  StockAlertsController,
+  StockAlertsGuard,
+  StockAlertsService,
+  StockAlertsWorker,
+} from "./stock-alerts";
 import { InventoryController } from "./inventory";
 import { WarehousesController } from "./warehouses";
 import { SalesController } from "./sales";
@@ -82,6 +91,7 @@ export function createAppModule(secret: string) {
       AuthController,
       CatalogController,
       PublicCatalogController,
+      StockAlertsController,
       InventoryController,
       WarehousesController,
       SalesController,
@@ -116,6 +126,9 @@ export function createAppModule(secret: string) {
       UsdRateWorker,
       RequestRateLimitService,
       PublicRateLimitGuard,
+      StockAlertsGuard,
+      StockAlertsService,
+      StockAlertsWorker,
       SecurityMaintenance,
       { provide: APP_GUARD, useClass: AuthGuard },
       { provide: APP_GUARD, useClass: AuthenticatedRateLimitGuard },

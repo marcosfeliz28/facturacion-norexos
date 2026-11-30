@@ -29,7 +29,11 @@ describe("Mailer · resend", () => {
       async () =>
         new Response(JSON.stringify({ id: "re_123" }), { status: 200 }),
     );
-    const m = new ResendMailer("re_CLAVE_DE_PRUEBA", "Tienda <avisos@ejemplo.com>", f as any);
+    const m = new ResendMailer(
+      "re_CLAVE_DE_PRUEBA",
+      "Tienda <avisos@ejemplo.com>",
+      f as any,
+    );
     expect(m.delivers).toBe(true);
     const r = await m.send(msg);
     expect(r.id).toBe("re_123");
@@ -74,13 +78,9 @@ describe("Mailer · resend", () => {
     expect(await run(422)).toBe(false);
   });
   it("una caída de red es reintentable y no filtra el correo", async () => {
-    const m = new ResendMailer(
-      "k",
-      "a@b.com",
-      (async () => {
-        throw new TypeError("fetch failed ana@correo.com");
-      }) as any,
-    );
+    const m = new ResendMailer("k", "a@b.com", (async () => {
+      throw new TypeError("fetch failed ana@correo.com");
+    }) as any);
     const err = await m.send(msg).catch((e) => e);
     expect(err.retryable).toBe(true);
     expect(String(err.message)).not.toContain("ana@correo.com");

@@ -47,6 +47,7 @@ import {
   json,
   qty,
 } from "./common";
+import { noteStockEntry } from "./stock-alerts-signal";
 import {
   isSerializationConflict,
   lotIdentity,
@@ -461,6 +462,7 @@ export async function stockChange(
 ) {
   // Un servicio no tiene existencia: ni se descuenta ni se repone.
   if (isService(variant.product)) return;
+  const before = variant.stock;
   const balance = quantity(d(variant.stock).plus(qty));
   if (balance < 0 && !variant.allowNegativeStock)
     bad("Stock insuficiente para " + variant.product.name + ".");
@@ -489,6 +491,9 @@ export async function stockChange(
   });
   variant.stock = balance;
   variant.totalStock = quantity(d(variant.totalStock ?? 0).plus(qty));
+  // Avisos de reposición de la tienda: solo anota en memoria que esta variante
+  // pasó de agotada a con existencia (nunca toca la base ni frena al POS).
+  if (qty > 0) noteStockEntry(variant.id, before, balance);
   if (balance < 0)
     await tx.alert.upsert({
       where: { key: "negative:" + variant.id },

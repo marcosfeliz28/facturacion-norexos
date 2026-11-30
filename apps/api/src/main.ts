@@ -10,6 +10,7 @@ import { createAppModule } from "./app";
 import { largeJsonBody, validateSecret } from "./security";
 import { JwtService } from "@nestjs/jwt";
 import { corsOrigin } from "./cors-origin";
+import { stockAlertsPreflight } from "./stock-alerts";
 import { trustedProxies } from "./rate-limit";
 import { ApiExceptionFilter } from "./common";
 import { captureApiException, initializeApiMonitoring } from "./monitoring";
@@ -52,6 +53,9 @@ async function bootstrap() {
     ),
   );
   app.use(cookieParser());
+  // Preflight del formulario «Avísame cuando llegue» (POST con JSON desde la
+  // tienda): lo atiende la lista PUBLIC_CATALOG_ORIGINS, antes del CORS global.
+  app.use(stockAlertsPreflight);
   app.enableCors({
     origin: corsOrigin(webOrigin, process.env.NODE_ENV),
     credentials: true,

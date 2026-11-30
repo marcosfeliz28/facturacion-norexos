@@ -12,7 +12,8 @@ export const isUuid = (v: unknown): v is string =>
 // Dirección práctica (RFC 5322 simplificado): parte local de caracteres
 // «atom», dominio con etiquetas LDH y al menos un punto, TLD de 2+ letras.
 // Sin comillas, sin comentarios, sin Unicode, sin espacios ni saltos de línea.
-const LOCAL = /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
+const LOCAL =
+  /^[a-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-z0-9!#$%&'*+/=?^_`{|}~-]+)*$/;
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const TLD = /^[a-z]{2,24}$/;
 
@@ -80,8 +81,12 @@ export function stockAlertConfig(
 export type Rendered = { subject: string; text: string };
 // Sin saltos de línea ni caracteres de control (cabeceras de correo).
 const oneLine = (s: string, max = 80) =>
-  // eslint-disable-next-line no-control-regex
-  s.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+  [...s]
+    .map((c) => (c.charCodeAt(0) < 32 || c.charCodeAt(0) === 127 ? " " : c))
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, max);
 
 type Common = {
   productName: string;
@@ -94,7 +99,9 @@ const what = (c: Common) => {
   return label && label !== "Único" ? `${name} (${label})` : name;
 };
 
-export function renderConfirmEmail(c: Common & { confirmUrl: string }): Rendered {
+export function renderConfirmEmail(
+  c: Common & { confirmUrl: string },
+): Rendered {
   return {
     subject: "Confirma tu aviso de reposición",
     text: [

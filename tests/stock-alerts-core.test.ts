@@ -65,7 +65,14 @@ describe("avisos de reposición · tokens y enmascarado", () => {
     expect(a).toMatch(/^[A-Za-z0-9_-]{43}$/);
   });
   it("isToken rechaza basura (también inyección)", () => {
-    for (const bad of ["", "abc", "x".repeat(44), "../etc/passwd", "a'; DROP", 5 as any])
+    for (const bad of [
+      "",
+      "abc",
+      "x".repeat(44),
+      "../etc/passwd",
+      "a'; DROP",
+      5 as any,
+    ])
       expect(isToken(bad)).toBe(false);
   });
   it("maskEmail nunca deja el correo completo", () => {
@@ -85,15 +92,17 @@ describe("avisos de reposición · configuración", () => {
         v.trim().toLowerCase() === "true",
       );
     expect(stockAlertConfig({ STOCK_ALERTS_ENABLED: "1" }).enabled).toBe(true);
-    expect(stockAlertConfig({ STOCK_ALERTS_ENABLED: "true" }).enabled).toBe(true);
+    expect(stockAlertConfig({ STOCK_ALERTS_ENABLED: "true" }).enabled).toBe(
+      true,
+    );
   });
   it("el tenant sale de la configuración, con valor por defecto y validado", () => {
     expect(stockAlertConfig({}).tenantId).toBe(DEFAULT_TENANT_ID);
     const t = "11111111-2222-4333-8444-555555555555";
     expect(stockAlertConfig({ STOCK_ALERT_TENANT_ID: t }).tenantId).toBe(t);
-    expect(stockAlertConfig({ STOCK_ALERT_TENANT_ID: "no-uuid" }).tenantId).toBe(
-      DEFAULT_TENANT_ID,
-    );
+    expect(
+      stockAlertConfig({ STOCK_ALERT_TENANT_ID: "no-uuid" }).tenantId,
+    ).toBe(DEFAULT_TENANT_ID);
   });
   it("URLs sin barra final y solo http(s)", () => {
     const c = stockAlertConfig({
@@ -109,12 +118,14 @@ describe("avisos de reposición · plantillas", () => {
   const base = {
     productName: "Labial mate",
     variantLabel: "Rosa",
-    unsubscribeUrl: "https://api.ejemplo.com/api/public/stock-alerts/unsubscribe/TOKEN",
+    unsubscribeUrl:
+      "https://api.ejemplo.com/api/public/stock-alerts/unsubscribe/TOKEN",
   };
   it("confirmación: corta, en español, con enlace de confirmar y de baja", () => {
     const m = renderConfirmEmail({
       ...base,
-      confirmUrl: "https://api.ejemplo.com/api/public/stock-alerts/confirm/CTOKEN",
+      confirmUrl:
+        "https://api.ejemplo.com/api/public/stock-alerts/confirm/CTOKEN",
     });
     expect(m.subject).toMatch(/Confirma/);
     expect(m.text).toContain("CTOKEN");
