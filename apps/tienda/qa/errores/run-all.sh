@@ -4,7 +4,7 @@
 set -u
 cd "$(dirname "$0")"
 : > resultados.jsonl
-for s in 01-flujos 02-hostiles 03-red 04-carga 05-teclado-a11y 06-consola-barrido 07-norexos 08-extra 10-busqueda-acentos; do
+for s in 01-flujos 02-hostiles 03-red 04-carga 05-teclado-a11y 06-consola-barrido 07-norexos 08-extra 10-busqueda-acentos 09-evidencias; do
   echo "=== $s ==="
   node "$s.mjs" > "salida-$s.txt" 2>&1 || echo "(termina con código distinto de 0)"
   grep -a -c '^OK' "salida-$s.txt" | sed 's/^/OK: /'

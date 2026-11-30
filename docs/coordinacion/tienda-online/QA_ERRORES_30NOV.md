@@ -5,16 +5,16 @@ Las pruebas existentes de la app siguen verdes: `pnpm --filter @fitstore/tienda 
 
 - Navegador: Chromium (Playwright 1.63) en una máquina de 4 CPU. Firefox y WebKit no se probaron.
 - Servido con `vite preview --strictPort`: 4174 build por defecto (bundle `index-BMtCkXOs.js`, verificado con curl), 4175 build con API falsa y WhatsApp 555 de prueba, 4176 build con contacto de Norexos de prueba, 4180 API falsa. Pasos de reconstrucción en `apps/tienda/qa/errores/README.md`.
-- Evidencia cruda: `apps/tienda/qa/errores/resultados.jsonl` (una línea por prueba: área, id, ok, evidencia), `salida-*.txt` y `capturas/`. Los conteos de abajo salen de ese archivo (`node apps/tienda/qa/errores/resumen.mjs`).
+- Evidencia cruda: `apps/tienda/qa/errores/resultados.jsonl` (una línea por prueba: área, id, ok, evidencia), `salida-*.txt` (salida de la corrida; `salida-02-hostiles.txt` todavía contiene una prueba de acentos con términos inexistentes que quité del script y reemplacé por `10-busqueda-acentos`) y `capturas/`. Los conteos de abajo salen de ese archivo (`node apps/tienda/qa/errores/resumen.mjs`).
 - Regla de evidencia: todo lo de la sección «Errores» fue reproducido contra el preview. Lo que solo vi leyendo código está marcado «por inspección, no reproducido».
 
 ## Resumen
 
-688 pruebas registradas: 654 pasan, 34 registros «falla». Esos 34 se agrupan en los errores de abajo (varios registros por error: 1440 y 390, o varias páginas) y en 3 observaciones de diseño.
+688 pruebas registradas: 654 pasan, 34 registros «falla». Esos 34 se agrupan en los errores de abajo (varios registros por error: 1440 y 390, o varias páginas) y en 1 observación de diseño (`buscar-formulario-cabecera-1440`: no hay buscador en la cabecera de escritorio).
 
 | Gravedad | Cantidad | Errores |
 | --- | --- | --- |
-| Alta | 0 | Ninguno: no hubo caída de la app, pantalla en blanco, XSS ni error de consola en ninguna de las pruebas. |
+| Alta | 0 | Ninguno: ninguna prueba produjo caída de la app, XSS ni error de consola de la propia app. Las únicas pantallas en blanco son E-14 (sin JavaScript) y E-16 (`%` roto en `vite preview`, no concluyente), por eso quedan en Baja. |
 | Media | 7 | E-01 a E-07 |
 | Baja | 9 | E-08 a E-16 |
 
@@ -63,21 +63,12 @@ Las áreas 1 a 3 del encargo se cubrieron en maquillaje, suplementos y fajas y t
 
 **E-05. El foco del teclado queda tapado por la barra inferior fija en móvil**
 - Pasos: a 390 px abre `/maquillaje`, pulsa Tab hasta «Añadir a plataforma» de la 2.ª tarjeta (parada 14).
-- Esperado: el elemento enfocado se ve (WCAG 2.2, 2.4.11 Foco no oculto).
-- Obtenido: el botón queda en y=799..843 y la barra inferior ocupa y=774..844: está completamente oculto con el anillo de foco. También ocurre en las áreas de Inicio, en «Cerrar Mi espacio» y en los enlaces de las tarjetas de `/buscar`. El script de teclado lo marca en 4 recorridos a 390 px (Inicio, Maquillaje, Mi espacio, Buscar) y en 1 a 1440 px (Buscar).
-- Evidencia: `capturas/err-foco-tapado-maquillaje-390.jpg`, `err-foco-tapado-mi-espacio-390.jpg`; pruebas `a11y / teclado-recorrido-*`. Se corrigen con `scroll-padding-bottom` o similar (decisión de Dot, no se tocó).
-
-**E-06. El nombre del cliente no tiene límite y produce una URL de WhatsApp de más de 10 000 caracteres**
-- Pasos (build con WhatsApp 555): añadir un producto, `/cotizacion/maquillaje`, nombre de 10 000 letras, teléfono 8095550100, «Enviar a la vendedora por WhatsApp» (con `window.open` interceptado y `wa.me` abortado: no se envió nada).
-- Esperado: nombre acotado (como la nota, que sí limita a 500) y URL dentro del tope que el propio código declara (1800 caracteres codificados).
-- Obtenido: URL de 10 425 caracteres; `buildSummary` solo recorta la lista de productos, no el nombre, teléfono ni nota. No probé qué hace WhatsApp real con una URL así; el comentario del código dice que `wa.me` falla con textos muy largos.
-- Evidencia: prueba `whatsapp / nombre-de-10000-caracteres...`. Lo que sí pasa: el enlace normal se arma bien (número del área, «Cotización / Proforma…», RD$ 123,456.78, tildes, emoji, saltos de línea, `&`), cada área usa su número, el doble clic abre una sola ventana, el teléfono con letras, corto o de 16 dígitos se rechaza, y con el número de prueba sale «Configuración pendiente».
-
-**E-07. La búsqueda distingue acentos: «genesis» da 0 resultados y «génesis» da 10**
-- Pasos: `/buscar?q=genesis` y `/buscar?q=g%C3%A9nesis`; igual en el filtro de Fajas y tenis (0 frente a 6).
-- Esperado: mismo resultado con o sin tilde (en el teléfono es habitual escribir sin acentos). Mayúsculas sí se ignoran.
-- Obtenido: 0 sin tilde, 10 con tilde. 143 de los 963 productos llevan tilde o ñ. `catalogView.ts` y `SearchPage` solo usan `toLowerCase`.
-- Evidencia: `capturas/err-busqueda-acentos-390.jpg`; pruebas `hostiles / buscar-acentos-y-mayusculas-equivalentes-*` y `filtro-area-acentos-*`.
+- Esperado: el elemento enfocado se ve (WCAG 2.2, 2.4.11 Foco no oculto: no debe quedar oculto por completo).
+- Obtenido, medido con los rectángulos de cada parada (barra inferior = y 774..844):
+  - Oculto por completo (99 a 100 %): «Añadir a plataforma» en `/maquillaje` (y 799..843) y en Inicio (y 800..844), y «Cerrar Mi espacio» en `/mi-espacio` (y 800..844). Esto es el fallo de 2.4.11.
+  - Parcial (28 a 33 %): los enlaces de tarjeta, por ejemplo «Alleva Beauty Bright Gloss» en Inicio (y 629..844) y las tarjetas de `/buscar` y `/maquillaje`. No oculta todo el enlace, pero corta el anillo.
+  - También parcial por arriba: a 390 px la cabecera (y 0..56) tapa 14 a 20 % de varios enlaces de tarjeta.
+- Evidencia: `capturas/err-foco-tapado-maquillaje-390.jpg` (el botón queda bajo la barra; se ve la barra inferior encima de la tarjeta), `capturas/err-foco-tapado-mi-espacio-390.jpg` (el botón «Cerrar Mi espacio» ya no aparece sobre la barra); pruebas `a11y / teclado-recorrido-*`. Posible arreglo (decisión de Dot): `scroll-padding-bottom` según la altura de la barra. No se tocó.
 
 ### Baja
 
@@ -107,7 +98,7 @@ Las áreas 1 a 3 del encargo se cubrieron en maquillaje, suplementos y fajas y t
 **E-14. Sin JavaScript la página queda en blanco y sin aviso**
 - Pasos: abrir `/` con JavaScript desactivado. Obtenido: cuerpo vacío; no hay `<noscript>`. Esperado: un mensaje. Evidencia: `capturas/err-sin-js.jpg`.
 
-**E-15. En escritorio, el anillo de foco de las tarjetas de `/buscar` queda parcialmente bajo la cabecera fija**
+**E-15. En escritorio, el anillo de foco de las tarjetas de `/buscar` queda parcialmente bajo la cabecera fija (parcial, 7 a 20 %)**
 - Pasos: 1440 px, `/buscar?q=nike`, Tab hasta la 22.ª parada («Nike Free Crema Size 6.5»). Obtenido: la tarjeta queda en y=35..240 y la cabecera ocupa y=0..76, así que el borde superior del anillo (y el inicio de la foto) se cortan. Esperado: foco visible completo. `/maquillaje` a 1440 no lo reproduce en 60 paradas. Evidencia: `capturas/err-foco-tapado-buscar-1440.jpg`.
 
 **E-16. Una URL con `%` mal formado (`/p/%E0%A4%A`, `/%E0%A4%A`) devuelve 404 con cuerpo vacío (no concluyente)**
@@ -128,8 +119,8 @@ Las áreas 1 a 3 del encargo se cubrieron en maquillaje, suplementos y fajas y t
 - Entradas hostiles: sin XSS ni pantallas en blanco en 13 textos hostiles x 2 formularios x 2 anchos, 12 variantes de slug (inexistente, MAYÚSCULAS y barra final resuelven a la ficha, espacio final y `%` no), 17 rutas desconocidas, 15 combinaciones de parámetros y anclas raras.
 - Red: API en vivo con 503, 429, 500, lenta (6 s), colgada, JSON corrupto, vacío, `{}`, HTML y estructura incorrecta cae siempre al respaldo estático (4.4 s en lenta y colgada; ~0.12 s en el resto), sin error visible. Fotos 404: «Sin foto» en lista, ficha y cotización sin desborde. Fotos colgadas no bloquean la interacción. Sin conexión con catálogo ya cargado: la navegación sigue; recarga sin conexión: página de error del navegador (la tienda no tiene service worker).
 - Carga (Chromium, 4 CPU, medianas de 3 corridas, móvil 390 px, sin caché): Inicio con tarjetas visibles en 0.15 s sin limitar; Fast 3G 1.5 s (CPU x1), 1.7 s (x4), 2.2 s (x6); Slow 3G 4.8 s (x1), 5.4 s (x4), 5.5 s (x6); CLS 0 en todos; TBT <= 150 ms. Montar el área completa (404 tarjetas): 6 711 nodos, heap 4 a 17 MB, 2.3 s de 33 clics. Desplazamiento rápido de 34 351 px (1440) y 97 902 px (390): p95 de fotograma 33 ms y 17 ms. Las cifras son de esta máquina y no sustituyen a un móvil real; la compresión de `catalog.json` (392 KB) la aplicó `vite preview`, no está verificada en el hosting final.
-- Consola: 0 errores y 0 avisos en 17 rutas x 2 anchos x 2 builds, y en las 963 fichas a 390 px (una vez una carga no apareció en 8 s en una primera corrida; el script se endureció y la repetición completa dio 963/963 sin fallos; no se reprodujo, lo registro como intermitente sin causa confirmada) y en 121 fichas a 1440. Los únicos mensajes son los «Failed to load resource» que el navegador imprime a propósito cuando se simula un 503/429/404.
-- Teclado y accesibilidad: primer Tab = «Saltar al contenido», anillo de foco visible en todas las paradas de 9 pantallas x 2 anchos, orden lógico, menú móvil abre con Enter, Escape lo cierra y devuelve el foco, panel cerrado sin enlaces tabulables, navegar mueve el foco al h1, radios de variante con flechas y Espacio añade, todos los botones/enlaces/campos con nombre, 0 imágenes sin `alt`, 1 solo `main`, sin ids duplicados. Contraste calculado (4 temas de color x 7 pantallas x 2 anchos = 56 mediciones): 0 textos bajo 4.5:1 (3:1 grande). Movimiento reducido: 0 animaciones en curso (sin reducción solo corre `platform-glow`).
+- Consola: 0 errores y 0 avisos en 17 rutas x 2 anchos x 2 builds, y en las 963 fichas a 390 px (en la primera corrida completa una ficha no apareció en 30 s, el tiempo por defecto de Playwright, y el script abortó; no sé cuál ficha fue. Endurecí el script con tope de 8 s por ficha y la repetición completa dio 963/963 sin fallos. No se reprodujo: queda como intermitente sin causa confirmada) y en 121 fichas a 1440. Los únicos mensajes son los «Failed to load resource» que el navegador imprime a propósito cuando se simula un 503/429/404.
+- Teclado y accesibilidad: primer Tab = «Saltar al contenido», anillo de foco visible en todas las paradas de 9 pantallas x 2 anchos, orden lógico, menú móvil abre con Enter, Escape lo cierra y devuelve el foco, panel cerrado sin enlaces tabulables, navegar mueve el foco al h1, radios de variante con flechas y Espacio añade, todos los botones/enlaces/campos con nombre, 0 imágenes sin `alt`, 1 solo `main`, sin ids duplicados. Contraste calculado con un verificador propio (4 temas de color x 7 pantallas x 2 anchos = 56 mediciones; solo texto sobre fondo sólido; no lo calibré con un caso malo conocido, así que es orientativo): 0 textos bajo 4.5:1 (3:1 grande). Movimiento reducido: 0 animaciones en curso (sin reducción solo corre `platform-glow`).
 
 ## Lo que NO pude probar
 

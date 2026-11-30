@@ -50,5 +50,7 @@ Variables: `QA_BASE` (4174), `QA_BASE_LIVE` (4175), `QA_BASE_NX` (4176), `QA_API
 | 06-consola-barrido | Consola en todas las pantallas y en las 963 fichas |
 | 07-norexos | Página /norexos |
 | 08-extra | Varias pestañas, almacenamiento bloqueado, sin JS, anchos intermedios, apaisado |
+| 09-evidencias | Solo capturas enfocadas (precio obsoleto, borrado de cantidad); no suma pruebas |
+| 10-busqueda-acentos | Búsqueda con y sin tildes y mayúsculas |
 
 `vite preview` no aplica la CSP ni los rewrites de `render.tienda.yaml`: lo que depende de ellos NO queda probado aquí.
