@@ -692,7 +692,7 @@ export async function terminalNames(tx: any, registerIds: string[]) {
       ? (names.get(registerId) ?? "otro equipo")
       : registerId;
 }
-function promotionDiscount(promo: any, variant: any, qty: number) {
+export function promotionDiscount(promo: any, variant: any, qty: number) {
   const scope = promo.scope as any;
   if (scope.variantId && scope.variantId !== variant.id) return 0;
   if (scope.productId && scope.productId !== variant.productId) return 0;

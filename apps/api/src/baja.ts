@@ -104,6 +104,10 @@ export const SENSIBLES: Record<string, string[]> = {
   RefreshToken: ["hash"],
   Terminal: ["secretHash"],
   DriveBackup: ["refreshTokenEnc"],
+  // Cuentas de la tienda en línea: contraseña y huellas de tokens y sesiones.
+  StoreAccount: ["passwordHash"],
+  StoreAccountToken: ["tokenHash"],
+  StoreAccountSession: ["tokenHash"],
 };
 
 /** Plazo mínimo fijo entre terminar y suprimir (decisión de la dueña, 9-nov). */

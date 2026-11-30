@@ -464,6 +464,34 @@ describe("fidelidad en caja (servidor)", () => {
     // Cobrado de la línea topada ≥ costo / 0.85 (margen mínimo 15 %).
     expect((2000 - cap - 1600) / (2000 - cap)).toBeGreaterThanOrEqual(0.15);
     expect(await alerts(r.body.id)).toEqual([]);
+    // La vista previa de la caja da exactamente lo que cobra el servidor.
+    const preview = await post("/loyalty/preview", {
+      customerId: c,
+      items: [
+        { variantId: vid("floor"), qty: 1 },
+        { variantId: vid("cap"), qty: 1 },
+        { variantId: vid("nocost"), qty: 1 },
+        { variantId: vid("normal"), qty: 1 },
+      ],
+    });
+    expect(preview.status, JSON.stringify(preview.body)).toBe(201);
+    expect(preview.body.total).toBe(Number(r.body.total));
+    expect(
+      preview.body.lines.map((l: any) => [l.variantId, l.discount]),
+    ).toEqual(
+      ["floor", "cap", "nocost", "normal"].map((k) => [
+        vid(k as keyof typeof V),
+        Number(line(r, k as keyof typeof V).discount),
+      ]),
+    );
+    // Sin costos en la respuesta de la caja.
+    expect(JSON.stringify(preview.body)).not.toMatch(/cost/i);
+    // Cliente sin beneficio: la vista previa no inventa nada.
+    const nobody = await post("/loyalty/preview", {
+      customerId: await customer("Cliente sin nada"),
+      items: [{ variantId: vid("normal"), qty: 1 }],
+    });
+    expect(nobody.body).toMatchObject({ eligible: false, lines: [] });
   });
 
   it("descuento manual menor se reemplaza por el 10 % (no se suman); el mayor prevalece", async () => {

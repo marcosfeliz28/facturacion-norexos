@@ -9,7 +9,7 @@ import { json as jsonBodyParser } from "express";
 import { createAppModule } from "./app";
 import { largeJsonBody, validateSecret } from "./security";
 import { JwtService } from "@nestjs/jwt";
-import { corsOrigin } from "./cors-origin";
+import { corsOptionsFor } from "./cors-origin";
 import { trustedProxies } from "./rate-limit";
 import { ApiExceptionFilter } from "./common";
 import { captureApiException, initializeApiMonitoring } from "./monitoring";
@@ -52,12 +52,16 @@ async function bootstrap() {
     ),
   );
   app.use(cookieParser());
-  app.enableCors({
-    origin: corsOrigin(webOrigin, process.env.NODE_ENV),
-    credentials: true,
-    // Paginación de GET /alerts y /credit-notes (cursor de la página siguiente).
-    exposedHeaders: ["X-Next-Cursor"],
-  });
+  app.enableCors((req: { originalUrl?: string; url?: string }, done: any) =>
+    done(
+      null,
+      corsOptionsFor(
+        req.originalUrl ?? req.url,
+        webOrigin,
+        process.env.NODE_ENV,
+      ),
+    ),
+  );
   app.useGlobalFilters(new ApiExceptionFilter());
   if (!production || process.env.ENABLE_SWAGGER === "true") {
     const document = SwaggerModule.createDocument(
