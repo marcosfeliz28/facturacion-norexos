@@ -14,6 +14,16 @@ import { JwtModule } from "@nestjs/jwt";
 import { AuthGuard, Database, Public } from "./common";
 import { AuthController } from "./auth";
 import { CatalogController } from "./catalog";
+import {
+  PublicCatalogController,
+  PublicRateLimitGuard,
+} from "./public-catalog";
+import {
+  StockAlertsController,
+  StockAlertsGuard,
+  StockAlertsService,
+  StockAlertsWorker,
+} from "./stock-alerts";
 import { InventoryController } from "./inventory";
 import { WarehousesController } from "./warehouses";
 import { SalesController } from "./sales";
@@ -48,6 +58,8 @@ import { GvController } from "./gv";
 import { GvCitasController } from "./gv-citas";
 import { GvCajaController } from "./gv-caja";
 import { AssistantController } from "./assistant";
+import { StoreAccountsController, StoreAccountsGuard } from "./store-accounts";
+import { LoyaltyController } from "./loyalty-staff";
 
 @Controller()
 export class HealthController {
@@ -80,6 +92,8 @@ export function createAppModule(secret: string) {
       InventoryImportController,
       AuthController,
       CatalogController,
+      PublicCatalogController,
+      StockAlertsController,
       InventoryController,
       WarehousesController,
       SalesController,
@@ -101,6 +115,8 @@ export function createAppModule(secret: string) {
       GvCitasController,
       GvCajaController,
       AssistantController,
+      StoreAccountsController,
+      LoyaltyController,
     ],
     providers: [
       Database,
@@ -113,6 +129,11 @@ export function createAppModule(secret: string) {
       RetentionWorker,
       UsdRateWorker,
       RequestRateLimitService,
+      PublicRateLimitGuard,
+      StoreAccountsGuard,
+      StockAlertsGuard,
+      StockAlertsService,
+      StockAlertsWorker,
       SecurityMaintenance,
       { provide: APP_GUARD, useClass: AuthGuard },
       { provide: APP_GUARD, useClass: AuthenticatedRateLimitGuard },

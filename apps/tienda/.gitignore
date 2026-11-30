@@ -1,0 +1,7 @@
+node_modules
+dist
+# El catálogo (public/catalog.json) y las fotos (public/products/) generados por
+# scripts/build-catalog-snapshot.mjs pesan ~14 MB (<50 MB): SÍ se versionan.
+# Si algún día superan 50 MB, descomenta y genera en el build de Render:
+# public/catalog.json
+# public/products/

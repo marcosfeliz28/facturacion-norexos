@@ -1,0 +1,379 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION, type CartLine, type Carts } from "./cart";
+import { findProduct } from "./api";
+import { availabilityStamp, formatRD } from "./format";
+import { FEATURES } from "./config";
+import { StockAlertSection } from "./AvisoReposicion";
+import { productQuantityLabel, variantQuantityLabel } from "./existencias";
+import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
+import { claimCatalogReturnFocus, Link } from "./router";
+import { PAGE_SIZE, filterProducts, filtersToSearch, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
+import { SelectionStage } from "./SelectionStage";
+import { DetailPhoto } from "./DetailPhoto";
+import { productJsonLd, useHead } from "./seo";
+import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
+
+export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
+const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
+
+export function Photo({ product, decorative = false }: { product: Product; decorative?: boolean }) {
+  const [failedUrl, setFailedUrl] = useState<string>();
+  const url = product.imageUrl;
+  // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
+  return url && url !== failedUrl ? (
+    <img key={url} className="photo" src={url} alt={decorative ? "" : product.name} width={320} height={320} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
+  ) : (
+    <div className="photo photo-empty" role={decorative ? undefined : "img"} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : `${product.name}, sin foto`}>Sin foto</div>
+  );
+}
+
+export function ProductCard({ p }: { p: Product }) {
+  const from = fromPrice(p);
+  const [message, setMessage] = useState("");
+  const firstAvailable = p.variants.find((variant) => variant.availability !== "agotado");
+  const requiresChoice = p.variants.length > 1;
+  const noOptions = p.variants.length === 0;
+  const soldOut = allSoldOut(p);
+  const total = productQuantityLabel(p);
+  const lowStock = p.variants.length === 1 && p.variants[0]?.availability === "pocas";
+  const select = () => {
+    if (!firstAvailable) return;
+    const result = add(p.area, p, firstAvailable.id);
+    setMessage(result.ok ? "Añadido a la plataforma." : result.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
+  };
+  return (
+    <li className="card" data-product-id={p.id}>
+      <Link to={`/p/${p.slug}`}>
+        <Photo product={p} decorative />
+        <h2>{p.name}</h2>
+      </Link>
+      <p className="muted">{p.brand} · {p.category}</p>
+      <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
+      {total && <p className="muted card-quantity">{total}</p>}
+      {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
+      {soldOut && <p className="availability-badge availability-badge--sold"><span aria-hidden="true">×</span> Agotado</p>}
+      {noOptions || soldOut
+        ? <button className="card-select availability-action" type="button" disabled>{noOptions ? "Sin opciones disponibles" : "No disponible"}</button>
+        : requiresChoice
+          ? <Link to={`/p/${p.slug}`} className="card-select availability-action">Elegir opción</Link>
+          : <button className="card-select availability-action" type="button" onClick={select}>Añadir a plataforma</button>}
+      <p className="card-message" role="status" aria-live="polite">{message}</p>
+    </li>
+  );
+}
+
+function featuredProducts(catalog: Catalog): Product[] {
+  const chosen: Product[] = [];
+  const images = new Set<string>();
+  const take = (matches: (product: Product) => boolean, count: number) => {
+    let added = 0;
+    for (const product of catalog.items) {
+      if (added >= count) break;
+      if (!product.imageUrl || images.has(product.imageUrl) || allSoldOut(product) || !matches(product)) continue;
+      chosen.push(product);
+      images.add(product.imageUrl);
+      added += 1;
+    }
+  };
+  take((product) => product.area === "maquillaje", 2);
+  take((product) => product.area === "suplementos", 2);
+  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 2);
+  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 2);
+  take(() => true, 8 - chosen.length);
+  if (chosen.length === 8) return chosen;
+  const chosenIds = new Set(chosen.map((product) => product.id));
+  const remaining = catalog.items.filter((product) => !chosenIds.has(product.id));
+  return [
+    ...chosen,
+    ...remaining.filter((product) => !allSoldOut(product)),
+    ...remaining.filter(allSoldOut),
+  ].slice(0, 8);
+}
+
+export function HomePage({ catalog }: { catalog: Catalog }) {
+  useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
+  return (
+    <>
+      <SelectionStage catalog={catalog} />
+      <section aria-label="Áreas" className="areas">
+        {AREAS.map((a) => (
+          <Link key={a} to={`/${a}`} className="area-tile">{AREA_LABEL[a]}</Link>
+        ))}
+      </section>
+      <h2 id="productos">Explora los productos</h2>
+      <ul className="grid">{featuredProducts(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+    </>
+  );
+}
+
+export function SearchPage({ catalog, query }: { catalog: Catalog; query: string }) {
+  const term = query.trim().toLocaleLowerCase("es");
+  const shown = term ? catalog.items.filter((p) => `${p.name} ${p.brand} ${p.category}`.toLocaleLowerCase("es").includes(term)) : [];
+  useHead(term ? `Buscar ${query} | MACGEN` : "Buscar | MACGEN", "Busca productos del catálogo MACGEN.");
+  return <>
+    <h1>Resultados de búsqueda</h1>
+    <p className="muted">{term ? `${shown.length} productos para «${query}»` : "Escribe un producto, marca o categoría en el buscador."}</p>
+    {term && (shown.length ? <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul> : <p>No hay productos con ese nombre.</p>)}
+  </>;
+}
+
+export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
+  useHead(`${AREA_LABEL[area]} | Tienda`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
+  const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
+  const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
+  const where = typeof window === "undefined" ? { pathname: `/${area}`, search: "" } : window.location;
+  const [filters, setFilters] = useState<CatalogFilters>(() => readFilters(where.search, cats));
+  const [restore] = useState(() => (typeof window === "undefined" ? null : readReturnState(window.history.state, `${where.pathname}${where.search}`)));
+  const [requested, setRequested] = useState(restore?.visible ?? PAGE_SIZE);
+  const list = useRef<HTMLUListElement>(null);
+  const endNote = useRef<HTMLParagraphElement>(null);
+  const loadedMore = useRef(false);
+
+  const matches = useMemo(() => filterProducts(inArea, filters), [inArea, filters]);
+  const total = matches.length;
+  const count = visibleCount(total, requested);
+  const atEnd = count >= total;
+  const url = (f: CatalogFilters) => `${where.pathname}${filtersToSearch(f)}`;
+
+  // Cambiar el filtro vuelve a 12 y deja la URL (sin añadir entradas al historial) con los filtros.
+  const update = (next: CatalogFilters) => {
+    setFilters(next);
+    setRequested(PAGE_SIZE);
+    persistReturnState({ key: url(next), visible: PAGE_SIZE, originId: null, scrollY: 0 }, url(next));
+  };
+  const loadMore = () => {
+    const next = Math.min(total, count + PAGE_SIZE);
+    loadedMore.current = true;
+    setRequested(next);
+    persistReturnState({ key: url(filters), visible: next, originId: null, scrollY: 0 }, url(filters));
+  };
+  // Al abrir una ficha se guarda cantidad visible, tarjeta de origen y posición en la entrada actual del historial.
+  const rememberOrigin = (event: { target: EventTarget }) => {
+    const target = event.target as HTMLElement;
+    const card = target.closest?.("li[data-product-id]") as HTMLElement | null;
+    if (!card || !target.closest("a")) return;
+    persistReturnState({ key: url(filters), visible: Math.max(PAGE_SIZE, count), originId: card.dataset.productId ?? null, scrollY: window.scrollY }, url(filters));
+  };
+
+  // Volver de una ficha: la lista ya está montada con la cantidad guardada; foco primero, posición después.
+  useLayoutEffect(() => {
+    try { window.history.scrollRestoration = "manual"; } catch { /* el navegador decide */ }
+    if (!restore?.originId) return;
+    const origin = [...(list.current?.children ?? [])].find((el) => (el as HTMLElement).dataset.productId === restore.originId);
+    const link = origin?.querySelector("a");
+    if (!link || !claimCatalogReturnFocus()) return;
+    link.focus({ preventScroll: true });
+    window.scrollTo({ top: restore.scrollY, left: 0, behavior: "instant" });
+    const currentUrl = window.location.pathname + window.location.search + window.location.hash;
+    persistReturnState({ ...restore, originId: null, scrollY: 0 }, currentUrl);
+  }, [restore]);
+  // Si «Cargar más» desaparece al llegar al final, el foco pasa al aviso final en vez de perderse.
+  useEffect(() => {
+    if (loadedMore.current && atEnd) endNote.current?.focus({ preventScroll: true });
+    loadedMore.current = false;
+  }, [count, atEnd]);
+
+  return (
+    <>
+      <h1>{AREA_LABEL[area]}</h1>
+      <div className="filters">
+        <label>Buscar
+          <input type="search" value={filters.q} onChange={(e) => update({ ...filters, q: e.target.value })} />
+        </label>
+        <label>Categoría
+          <select value={filters.cat} onChange={(e) => update({ ...filters, cat: e.target.value })}>
+            <option value="">Todas</option>
+            {cats.map((c) => <option key={c}>{c}</option>)}
+          </select>
+        </label>
+      </div>
+      <p className="muted catalog-count" role="status" aria-live="polite">{rangeLabel(count, total)}</p>
+      {total === 0
+        ? <p>No hay productos con ese filtro.</p>
+        : <ul className="grid" ref={list} onClickCapture={rememberOrigin}>{matches.slice(0, count).map((p) => <ProductCard key={p.id} p={p} />)}</ul>}
+      {total > 0 && (
+        <div className="catalog-more">
+          {atEnd
+            ? <p className="muted" ref={endNote} tabIndex={-1}>Llegaste al final: viste los {total} {total === 1 ? "producto" : "productos"}.</p>
+            : <button type="button" className="btn" onClick={loadMore}>Cargar más <span className="sr-only">({Math.min(PAGE_SIZE, total - count)} más, quedan {total - count})</span></button>}
+        </div>
+      )}
+    </>
+  );
+}
+
+export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
+  const p = findProduct(catalog, slug) ?? undefined;
+  const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
+  const [msg, setMsg] = useState("");
+  const stamp = availabilityStamp(catalog.updatedAt);
+  const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
+  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
+  if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
+  const variant = p.variants.find((v) => v.id === variantId);
+  const noOptions = p.variants.length === 0;
+  const needsChoice = p.variants.length > 1 && !variant;
+  const soldOut = noOptions || allSoldOut(p) || variant?.availability === "agotado";
+  const onAdd = () => {
+    const r = add(p.area, p, variantId);
+    setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
+  };
+  return (
+    <article className="product-detail">
+      <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
+      <h1>{p.name}</h1>
+      <p className="muted">{p.brand} · {p.category}</p>
+      <p>{p.description}</p>
+      <fieldset>
+        <legend>Opción</legend>
+        {p.variants.map((v) => (
+          <label key={v.id} className={`variant variant-option variant-option--${v.availability}`}>
+            <input type="radio" name="variant" value={v.id} checked={v.id === variantId} onChange={() => { setVariantId(v.id); setMsg(""); }} />
+            <span>{v.label} · {formatRD(v.price)}</span>
+            <span className={`availability-badge availability-badge--${v.availability}`}>
+              {v.availability !== "disponible" && <span aria-hidden="true">{v.availability === "pocas" ? "!" : "×"}</span>}
+              {AVAILABILITY_LABEL[v.availability]}
+            </span>
+            {variantQuantityLabel(v) && <span className="variant-quantity muted">{variantQuantityLabel(v)}</span>}
+          </label>
+        ))}
+      </fieldset>
+      {stamp && <p className="muted">{stamp}</p>}
+      {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
+      <button className="buy availability-action" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
+        onFocus={(event) => {
+          if (event.currentTarget.matches(":focus-visible")) {
+            event.currentTarget.scrollIntoView({ block: "center" });
+          }
+        }}>
+        {noOptions ? "Sin opciones disponibles" : soldOut ? "Agotado" : needsChoice ? "Elige una opción" : "Añadir a plataforma"}
+      </button>
+      <p role="status">{msg}</p>
+      <StockAlertSection variant={variant} productName={p.name} />
+    </article>
+  );
+}
+
+export function CartPage() {
+  return <CartView carts={useCarts()} />;
+}
+
+export function CartView({ carts }: { carts: Carts }) {
+  const any = AREAS.some((a) => carts[a].length);
+  const distinct = selectionCount(carts);
+  useHead("Carrito | Tienda", "Tus carritos por área.");
+  return (
+    <>
+      <h1>Carrito</h1>
+      {!any && <div className="cart-empty-layout">
+        <section className="cart-empty-panel" aria-labelledby="cart-empty-title">
+          <div className="cart-empty-kicker"><span>PLATAFORMA VACÍA</span><strong>{distinct} / {MAX_SELECTION}</strong></div>
+          <div className="cart-empty-art" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>
+          <h2 id="cart-empty-title">Tu selección empieza aquí.</h2>
+          <p>Aún no has añadido productos. Explora una de las tres áreas y elige lo que te interese.</p>
+          <Link to="/" className="cart-empty-explore">Explorar productos <span aria-hidden="true">→</span></Link>
+        </section>
+        <aside className="cart-empty-summary" aria-label="Resumen de selección vacía">
+          <p className="cart-empty-overline">SELECCIÓN ACTUAL</p>
+          <h2>Todo en orden.</h2>
+          <p>Aún no has añadido productos.</p>
+          <div className="cart-empty-meter"><span>Productos distintos</span><strong>{distinct} / {MAX_SELECTION}</strong><div aria-hidden="true" /></div>
+          <ul>{AREAS.map((a) => <li key={a}><span>{AREA_LABEL[a]}</span><strong>{new Set(carts[a].map((line) => line.productId)).size}</strong></li>)}</ul>
+          <button type="button" className="cart-empty-checkout" disabled>Ir a Caja</button>
+          <p>Selecciona al menos un producto para continuar. Entrar a Caja no borra tu selección.</p>
+        </aside>
+      </div>}
+      {AREAS.map((a) => (
+        <section key={a} aria-labelledby={`h-${a}`} className="cart-group" data-area={a}>
+          <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
+          {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
+            <ul>
+              {carts[a].map((l) => (
+                <li key={l.variantId}>
+                  <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
+                  <input aria-label={`Cantidad de ${l.name} ${l.label}`} type="number" min={0} max={99} value={l.qty}
+                    onChange={(e) => setCarts(setQty(carts, a, l.variantId, Number(e.target.value) || 0))} />
+                </li>
+              ))}
+            </ul>
+            <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(carts[a]))} <span className="muted">ITBIS incluido</span></p>
+            <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
+            <button type="button" onClick={() => setCarts(clearGroup(carts, a))}>Vaciar</button>
+          </>}
+        </section>
+      ))}
+    </>
+  );
+}
+
+export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog }) {
+  return <QuoteView group={group} lines={useCarts()[group]} catalog={catalog} />;
+}
+
+export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartLine[]; catalog: Catalog }) {
+  const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [done, setDone] = useState("");
+  const [pending, setPending] = useState(false);
+  useHead(`Cotización ${AREA_LABEL[group]} | MACGEN`, "Revisa tu selección antes de solicitar una cotización.");
+  const send = async (e: FormEvent, channel: Channel) => {
+    e.preventDefault();
+    const er = validateCustomer(c);
+    setErrors(er);
+    if (Object.keys(er).length || !lines.length) return;
+    const r = await submitQuote(group, lines, c, channel);
+    if (r.configPending) return setPending(true);
+    setPending(false);
+    if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");
+    setDone(r.orderNumber);
+  };
+  if (done) return <p role="status">Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>;
+  if (!lines.length) return <div><h1 tabIndex={-1}>Cotización de {AREA_LABEL[group]}</h1><p>No hay productos en este carrito.</p><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></div>;
+  const distinct = new Set(lines.map((line) => line.productId)).size;
+  return <div className="quote-review">
+    <nav className="quote-back" aria-label="Regreso al carrito"><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></nav>
+    <section className="quote-hero" aria-labelledby="quote-title">
+      <div className="quote-hero-copy">
+        <span className="quote-eyebrow">Vista previa · Sin envío</span>
+        <h1 id="quote-title" tabIndex={-1}>Tu selección,<br /><em>lista para revisar.</em></h1>
+        <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} antes de solicitar tu cotización por WhatsApp.</p>
+        <a href="#quote-detail" className="quote-hero-link">Ver detalle <span aria-hidden="true">↓</span></a>
+      </div>
+      <div className="quote-hero-scene" aria-hidden="true"><div className="quote-orbit" /><div className="quote-stage"><span>01</span><strong>{AREA_LABEL[group]}</strong><small>Selección por área</small></div><div className="quote-plinth" /></div>
+    </section>
+    <div className="quote-state" role="note"><span className="quote-state-mark" aria-hidden="true">✓</span><div><strong>Selección preparada</strong><p>Todavía no se ha enviado ninguna cotización. Revisa el resumen antes de continuar.</p></div><span className="quote-state-pill">Pendiente de enviar</span></div>
+    <div className="quote-heading"><span>RESUMEN DE COTIZACIÓN</span><h2>Revisa cada detalle<span>.</span></h2><p>Los datos corresponden a la selección actual de {AREA_LABEL[group]}.</p></div>
+    <div className="quote-layout">
+      <section className="quote-group" id="quote-detail" aria-labelledby="quote-group-title">
+        <header className="quote-group-header"><span className="quote-group-number">01</span><div><small>ÁREA DE SELECCIÓN</small><h3 id="quote-group-title">{AREA_LABEL[group]}</h3></div><strong>{distinct} {distinct === 1 ? "producto" : "productos"}</strong></header>
+        <ul className="quote-products">{lines.map((line) => {
+          const product = catalog.items.find((item) => item.id === line.productId);
+          return <li key={line.variantId} className="quote-product">
+            <div className="quote-product-image">{product ? <Photo product={product} /> : <div className="quote-missing-photo" role="img" aria-label={`${line.name}, sin foto`}>Sin foto</div>}</div>
+            <div className="quote-product-copy"><strong>{line.name}</strong><span>Variante: {line.label}</span><span>Cantidad: {line.qty}</span></div>
+            <strong className="quote-product-price">{formatRD(line.price * line.qty)}</strong>
+          </li>;
+        })}</ul>
+        <div className="quote-group-total"><span>Total de {AREA_LABEL[group]}</span><strong>{formatRD(groupTotal(lines))}</strong></div>
+      </section>
+      <aside className="quote-sidebar" aria-labelledby="quote-sidebar-title">
+        <span className="quote-overline">ANTES DE CONTINUAR</span><h3 id="quote-sidebar-title">Todo a la vista.</h3>
+        <p>Confirma tus datos para solicitar una cotización. La disponibilidad se verifica con la vendedora.</p>
+        <div className="quote-stat"><span>Productos distintos</span><strong>{distinct}</strong></div>
+        <div className="quote-stat quote-stat-total"><span>Total de referencia</span><strong>{formatRD(groupTotal(lines))}</strong></div>
+        <p className="quote-legal">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
+        <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
+          <label>Nombre<input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
+          {errors.name && <p role="alert" className="error">{errors.name}</p>}
+          <label>Teléfono<input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
+          {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
+          <label>Nota (opcional)<textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
+          {errors.note && <p role="alert" className="error">{errors.note}</p>}
+          {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
+          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
+          {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
+        </form>
+      </aside>
+    </div>
+  </div>;
+}

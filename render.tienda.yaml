@@ -1,0 +1,54 @@
+# Blueprint SOLO de la tienda pública (sitio estático, aparte de la caja).
+# No se crea nada hasta que Claude nube lo apruebe en Render. Catálogo y fotos
+# salen de apps/tienda/public (generados con scripts/build-catalog-snapshot.mjs).
+# Catálogo en vivo: VITE_CATALOG_API_URL=https://<api>/api/public/catalog (catalog.json queda de respaldo)
+# y añadir ese origen a connect-src de la CSP de abajo (POR CONFIRMAR el dominio).
+services:
+  - type: web
+    runtime: static
+    name: norexos-tienda
+    rootDir: apps/tienda
+    buildCommand: npm install --no-package-lock --no-audit --no-fund && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      # Cerrada a buscadores hasta el lanzamiento: poner 1 para abrir robots/meta.
+      - key: VITE_INDEXABLE
+        value: "0"
+      # Números de WhatsApp por área (los pone Marcos; vacío = configuración pendiente).
+      - key: VITE_WHATSAPP_MAQUILLAJE
+        sync: false
+      - key: VITE_WHATSAPP_SUPLEMENTOS
+        sync: false
+      - key: VITE_WHATSAPP_FAJAS_TENIS
+        sync: false
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: Content-Security-Policy
+        value: "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Permissions-Policy
+        value: "camera=(), microphone=(), geolocation=()"
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
+      - path: /products/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /catalog.json
+        name: Cache-Control
+        value: public, max-age=300, must-revalidate
