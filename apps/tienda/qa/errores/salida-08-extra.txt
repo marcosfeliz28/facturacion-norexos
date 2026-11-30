@@ -1,0 +1,25 @@
+FALLA [extra] dos-pestanas-no-se-pierden-productos-del-carrito :: localStorage tras añadir en A y luego en B: 1 línea(s) (esperado 2: se perdió el producto de la pestaña A si es 1); contador A sin recargar=1, tras recargar=1
+FALLA [extra] dos-pestanas-el-contador-se-actualiza-sin-recargar :: pestaña X (carrito abierto) tras añadir en Y: «Fajas y tenis (0)» (no hay evento storage: no se entera hasta recargar)
+OK    [extra] localStorage-bloqueado-la-tienda-funciona-con-carrito-en-memoria :: contador=1; Maquillaje (1); consola={"console":[],"pageerror":[],"failed":[],"http":[]} (el carrito vive en memoria y se pierde al recargar: sin aviso al usuario)
+FALLA [extra] sin-javascript-aviso-al-usuario :: texto visible sin JS: «» (no hay <noscript>)
+OK    [extra] mi-espacio-entrada-directa-cerrar-lleva-al-inicio-con-foco :: url=http://localhost:4174/ foco=account-link
+OK    [extra] mi-espacio-desde-ficha-atras-del-navegador-devuelve-foco :: foco tras Atrás=account-link
+OK    [extra] atras-y-adelante-en-rafaga-sin-errores :: url=http://localhost:4174/mi-espacio blanco=false consola={"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [extra] volver-de-ficha-conserva-categoria-busqueda-y-cantidad-1440 :: antes: «Mostrando 1–24 de 57 productos» 24 tarjetas http://localhost:4174/fajas-tenis?q=nike&cat=Tenis; después: {"q":"nike","c":"Tenis","n":24,"foc":"6eca6311-32de-4d67-a30e-8a6112e46a83","url":"http://localhost:4174/fajas-tenis?q=nike&cat
+OK    [extra] recargar-con-filtros-y-cargar-mas-1440 :: {"q":"nike","c":"Tenis","n":24}
+OK    [extra] volver-de-ficha-conserva-categoria-busqueda-y-cantidad-390 :: antes: «Mostrando 1–24 de 57 productos» 24 tarjetas http://localhost:4174/fajas-tenis?q=nike&cat=Tenis; después: {"q":"nike","c":"Tenis","n":24,"foc":"6eca6311-32de-4d67-a30e-8a6112e46a83","url":"http://localhost:4174/fajas-tenis?q=nike&cat
+OK    [extra] recargar-con-filtros-y-cargar-mas-390 :: {"q":"nike","c":"Tenis","n":24}
+OK    [extra] anchos-320px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-360px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-414px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-600px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-767px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-768px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-820px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-1024px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-1280px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] anchos-1920px-sin-desborde-en-8-rutas :: sin desborde horizontal en 8 rutas
+OK    [extra] movil-apaisado-844x390-espacio-util-de-lectura :: {"w":844,"top":136,"search":0,"bottom":0,"disp":"none"} -> alto útil de lectura ≈ 254px de 390px (cabecera 136 + buscador 0 + barra inferior 0 fijas)
+OK    [extra] doble-clic-en-anadir-suma-2-no-mas :: cantidad tras doble clic=2
+OK    [extra] doble-clic-en-enlace-de-ficha-no-duplica-historial :: entradas de historial añadidas=1; ruta=/p/aceites-de-labios-ph-2fa469
+OK    [extra] tema-guardado-invalido-vuelve-a-violeta :: inválido->violeta; tras elegir y recargar=["esmeralda","Esmeralda"]

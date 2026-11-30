@@ -66,16 +66,7 @@ for (const vp of VIEWPORTS) {
       await page.waitForTimeout(300);
       return { ok: new URL(page.url()).pathname === "/", ev: `url=${page.url()} (required impide enviar)` };
     });
-    await step(A, `buscar-sensible-a-acentos-${vp.tag}`, async () => {
-      const r = {};
-      for (const q of ["proteína", "proteina", "PROTEÍNA", "Proteina"]) {
-        await page.goto(`${BASE}/buscar?q=${encodeURIComponent(q)}`); await waitReady(page);
-        r[q] = await page.locator("main li.card").count();
-      }
-      const ok = r["proteína"] === r["proteina"] && r["proteína"] === r["PROTEÍNA"] && r.proteina === r.Proteina;
-      if (!ok) await shot(page, `err-acentos-${vp.tag}`);
-      return { ok, ev: JSON.stringify(r) };
-    });
+    // (la prueba de acentos vive en 10-busqueda-acentos.mjs: aquí usaba términos inexistentes y no probaba nada)
     await ctx.close();
   }
 
