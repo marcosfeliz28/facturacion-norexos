@@ -266,9 +266,18 @@ export function assertWhitelist(catalog) {
     if (ks !== [...keys].sort().join()) bad(`${w}: claves ${ks}`);
   };
   eq(catalog, ["updatedAt", "items"], "raíz");
+  // El respaldo estático NO lleva cantidades: `quantity` solo existe en la API
+  // pública en vivo (la tienda no inventa números si la API cae).
+  const noQuantity = (o, w) => {
+    if ("quantity" in o) bad(`${w}: las cantidades solo salen de la API en vivo, nunca del respaldo estático`);
+  };
   for (const i of catalog.items) {
+    noQuantity(i, "item");
     eq(i, ITEM_KEYS, "item");
-    for (const v of i.variants) eq(v, VAR_KEYS, "variante");
+    for (const v of i.variants) {
+      noQuantity(v, "variante");
+      eq(v, VAR_KEYS, "variante");
+    }
   }
   const text = JSON.stringify(catalog);
   for (const k of [

@@ -115,6 +115,22 @@ describe("lista blanca", () => {
   });
 });
 
+describe("respaldo estático sin cantidades (decisión de Marcos, 30-nov)", () => {
+  it("el catálogo generado no trae `quantity` aunque el POS tenga existencias", () => {
+    const { catalog } = buildCatalog([product({ variants: [variant({ stock: "10" })] })]);
+    expect(JSON.stringify(catalog)).not.toContain("quantity");
+    expect(Object.keys(catalog.items[0].variants[0]).sort()).toEqual(["attributes", "availability", "id", "label", "price"]);
+  });
+  it("assertWhitelist rechaza `quantity` (en variante o en item) con un mensaje claro", () => {
+    const c1 = buildCatalog([product()]).catalog;
+    c1.items[0].variants[0].quantity = 10;
+    expect(() => assertWhitelist(c1)).toThrow(/cantidades solo salen de la API en vivo/);
+    const c2 = buildCatalog([product()]).catalog;
+    c2.items[0].quantity = 10;
+    expect(() => assertWhitelist(c2)).toThrow(/cantidades solo salen de la API en vivo/);
+  });
+});
+
 describe("excepciones de foto por SKU", () => {
   const ov = parsePhotoOverrides("sku,imageUrl\nINV-1,/products/fotos/INV-2001.webp\nINV-9,/products/fotos/x.webp\nINV-8,https://malo.com/x.jpg\nINV-7,/products/fotos/INV-7.webp");
   it("aplica la foto local solo al SKU indicado y el SKU no sale", () => {

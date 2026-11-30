@@ -8,6 +8,8 @@ export interface Variant {
   attributes: Record<string, string>;
   price: number; // RD$ con ITBIS incluido
   availability: Availability;
+  /** Existencia vendible 0..99 (99 = «99+»). Solo la API en vivo la trae; el respaldo estático no. */
+  quantity?: number;
 }
 
 export interface Product {

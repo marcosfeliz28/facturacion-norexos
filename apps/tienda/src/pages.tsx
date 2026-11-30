@@ -3,6 +3,7 @@ import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQ
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
+import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { claimCatalogReturnFocus, Link } from "./router";
 import { PAGE_SIZE, filterProducts, filtersToSearch, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
@@ -32,6 +33,7 @@ export function ProductCard({ p }: { p: Product }) {
   const requiresChoice = p.variants.length > 1;
   const noOptions = p.variants.length === 0;
   const soldOut = allSoldOut(p);
+  const total = productQuantityLabel(p);
   const lowStock = p.variants.length === 1 && p.variants[0]?.availability === "pocas";
   const select = () => {
     if (!firstAvailable) return;
@@ -46,6 +48,7 @@ export function ProductCard({ p }: { p: Product }) {
       </Link>
       <p className="muted">{p.brand} · {p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
+      {total && <p className="muted card-quantity">{total}</p>}
       {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
       {soldOut && <p className="availability-badge availability-badge--sold"><span aria-hidden="true">×</span> Agotado</p>}
       {noOptions || soldOut
@@ -230,6 +233,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
               {v.availability !== "disponible" && <span aria-hidden="true">{v.availability === "pocas" ? "!" : "×"}</span>}
               {AVAILABILITY_LABEL[v.availability]}
             </span>
+            {variantQuantityLabel(v) && <span className="variant-quantity muted">{variantQuantityLabel(v)}</span>}
           </label>
         ))}
       </fieldset>

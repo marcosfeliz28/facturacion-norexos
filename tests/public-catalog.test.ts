@@ -164,8 +164,9 @@ describe("catálogo público · contrato v1", () => {
       ].sort(),
     );
     expect(Object.keys(item.variants[0]).sort()).toEqual(
-      ["attributes", "availability", "id", "label", "price"].sort(),
+      ["attributes", "availability", "id", "label", "price", "quantity"].sort(),
     );
+    expect(item.variants[0].quantity).toBe(10);
     expect(item.area).toBe("suplementos");
     expect(item.variants[0].price).toBe(2500);
     expect(item.variants[0].label).toBe("Chocolate · 2 lb");
@@ -1337,6 +1338,8 @@ describe("API pública final · lista blanca estricta, solo lectura, sin sesión
     "attributes",
     "price",
     "availability",
+    // Decisión de Marcos (30-nov): existencia vendible por variante, entero 0..99.
+    "quantity",
     // claves de atributos del producto de prueba (texto libre del negocio)
     "sabor",
     "tamaño",
@@ -1426,6 +1429,11 @@ describe("API pública final · lista blanca estricta, solo lectura, sin sesión
       expect(av["Agotado"]).toBe("agotado");
       expect(av["Pocas"]).toBe("pocas");
       expect(av["Proteína Whey Ñandú"]).toBe("disponible"); // 4 > 3
+      // cantidad: entero vendible, nunca otra cosa
+      const qty = Object.fromEntries(
+        body.items.map((i: any) => [i.name, i.variants[0].quantity]),
+      );
+      expect(qty).toEqual({ "Proteína Whey Ñandú": 4, Agotado: 0, Pocas: 3 });
       // ficha con variantes
       const slug = body.items.find((i: any) => i.name === "Pocas").slug;
       const one = await fetch(`${base}/${slug}`);
@@ -1450,6 +1458,58 @@ describe("API pública final · lista blanca estricta, solo lectura, sin sesión
       expect(calls).toEqual(["product.findMany"]);
     } finally {
       await app.close();
+    }
+  });
+});
+
+describe("cantidades en vivo · quantity por variante (decisión de Marcos, 30-nov)", () => {
+  const qtyOf = (stock: unknown, lots: any[] = [], requiresExpiry = false) => {
+    const r = row({ category: { name: "Suplementos", requiresExpiry } }, 0);
+    r.variants[0].stock = stock;
+    r.variants[0].lots = lots;
+    return toPublicItem(r, unsellable)!.variants[0].quantity;
+  };
+  it("existencia vendible como entero, mínimo 0 y tope 99", () => {
+    expect(qtyOf(7)).toBe(7);
+    expect(qtyOf("12.000")).toBe(12);
+    expect(qtyOf(0)).toBe(0);
+    expect(qtyOf(-3)).toBe(0);
+    expect(qtyOf(99)).toBe(99);
+    expect(qtyOf(100)).toBe(99);
+    expect(qtyOf(5000)).toBe(99);
+  });
+  it("redondea hacia abajo: nunca promete una unidad que no hay", () => {
+    expect(qtyOf("2.900")).toBe(2);
+    expect(qtyOf("0.500")).toBe(0);
+  });
+  it("resta lo vencido, igual que la disponibilidad", () => {
+    const lots = [{ qty: 3, expiryDate: new Date("2020-01-01") }];
+    expect(qtyOf(10, lots, true)).toBe(7);
+    expect(qtyOf(3, lots, true)).toBe(0);
+  });
+  it("la cantidad es siempre un entero 0..99 aunque la fila traiga basura", () => {
+    for (const bad of [Number.NaN, "1e9", "-1e9"]) {
+      const q = qtyOf(bad as any);
+      expect(Number.isInteger(q)).toBe(true);
+      expect(q).toBeGreaterThanOrEqual(0);
+      expect(q).toBeLessThanOrEqual(99);
+    }
+  });
+  it("una fila sucia no cuela campos extra: solo las 6 claves de la variante", () => {
+    const r = dirty(row({}, 5)) as any;
+    r.variants[0].quantity = 777; // el POS jamás debe poder imponer la cantidad
+    r.variants[0].qty = 5;
+    r.variants[0].lots = [{ qty: 5, expiryDate: null, cost: 9 }];
+    const v = toPublicItem(r, unsellable)!.variants[0];
+    expect(Object.keys(v).sort()).toEqual(
+      ["attributes", "availability", "id", "label", "price", "quantity"].sort(),
+    );
+    expect(v.quantity).toBe(5);
+  });
+  it("availability y quantity no se contradicen (agotado <=> 0, salvo fracciones)", () => {
+    for (const s of [0, 1, 3, 4, 50]) {
+      const v = toPublicItem(row({}, s), unsellable)!.variants[0];
+      expect(v.availability === "agotado").toBe(v.quantity === 0);
     }
   });
 });

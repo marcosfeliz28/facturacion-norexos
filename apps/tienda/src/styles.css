@@ -763,3 +763,7 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 .venta-faq dt { font-weight: 700; margin-top: 16px; }
 .venta-faq dd { margin: 4px 0 0; }
 .venta-foot { padding-left: 0; padding-right: 0; }
+
+/* Cantidades en vivo (30-nov): el diseño final lo decide Dot. */
+.variant-quantity { margin-left: .5rem; font-size: .9em; }
+.card-quantity { margin: .15rem 0 0; font-size: .9em; }
