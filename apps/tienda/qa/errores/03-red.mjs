@@ -57,17 +57,17 @@ for (const vp of VIEWPORTS) {
   }
 }
 
-// catalog.json colgado (nunca responde): ¿qué ve la persona a los 12 s?
+// catalog.json colgado (nunca responde): ¿qué ve la persona a los 17 s (tope de lectura estática: 15 s desde E-03)?
 for (const vp of VIEWPORTS) {
   const ctx = await newCtx(browser, vp); const page = await ctx.newPage(); const log = watch(page);
   await page.route("**/catalog.json", () => { /* no responde jamás */ });
-  await step(A, `catalog.json-colgado-12s-${vp.tag}`, async () => {
+  await step(A, `catalog.json-colgado-17s-${vp.tag}`, async () => {
     await page.goto(`${BASE}/maquillaje`);
-    await page.waitForTimeout(12000);
+    await page.waitForTimeout(17000);
     const s = await state(page);
     const live = await page.locator("[role=status]").first().innerText().catch(() => "");
     if (s.loading && !s.error) await shot(page, `err-red-colgado-${vp.tag}`);
-    return { ok: s.error, ev: `a los 12 s: cargando=${s.loading} error=${s.error}; texto de estado=«${live.trim()}» (sin tiempo máximo en la lectura estática)` };
+    return { ok: s.error, ev: `a los 17 s: cargando=${s.loading} error=${s.error}; texto de estado=«${live.trim()}»` };
   });
   await ctx.close();
 }
@@ -214,8 +214,8 @@ await setMode("ok");
   const ctx = await newCtx(browser, VIEWPORTS[0]); const page = await ctx.newPage();
   await setMode("hang");
   await page.route("**/catalog.json", () => {});
-  await step(A, "api-colgada-y-estatico-colgado-a-los-12s", async () => {
-    await page.goto(`${BASE_LIVE}/`); await page.waitForTimeout(12000);
+  await step(A, "api-colgada-y-estatico-colgado-a-los-17s", async () => {
+    await page.goto(`${BASE_LIVE}/`); await page.waitForTimeout(17000);
     const s = await state(page);
     return { ok: s.error, ev: `cargando=${s.loading} error=${s.error}` };
   });

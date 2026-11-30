@@ -32,36 +32,63 @@ Pruebas por área (script entre paréntesis):
 
 Las áreas 1 a 3 del encargo se cubrieron en maquillaje, suplementos y fajas y tenis, a 1440 y 390 px. Variantes (el catálogo real no trae ningún producto con más de una variante) se probaron con 4 productos sintéticos servidos por la API falsa.
 
+## Correcciones (rama `claude/qa-fixes-tienda-30nov`, base `web-fusion-30nov`)
+
+Cambios mínimos en `apps/tienda/src`, con pruebas vitest nuevas (`cart.test.ts`, `revalidate.test.ts`, `qa-fixes.test.tsx`, y ampliaciones de `whatsapp.test.ts` y `catalogo-vivo.test.ts`). Reproducción antes y después con los mismos scripts (puertos 4274 a 4276 y 4280 en lugar de los del README, para no chocar con otros servidores). Evidencia: `apps/tienda/qa/errores/resultados.jsonl` (antes) y `resultados-despues.jsonl` (después).
+
+| Resultado de los scripts | Antes | Después |
+| --- | --- | --- |
+| Registros | 614 corridos (01 a 05, 07, 08, 10; sin 06) con 34 en falla | 695 (incluye 06 y el nuevo `11-verificacion-fixes`) con 8 en falla |
+| Fallas que quedan | | E-11 (3, texto al 200 %: pendiente de diseño), E-16 (4, de `vite preview`), observación de Dot «sin buscador de cabecera en escritorio» (1) |
+
+Fallas del «antes» que pasan a verde: E-01 (1 prueba), E-02 (2), E-04 (1), E-05/E-15 (5), E-06 (1), E-07 (4), E-08 (2), E-09 (2), E-10 (2), E-13 (2), E-14 (1) y E-03 (3, con criterio cambiado, ver abajo). Cambios de criterio de los propios scripts: `carrito-cambiar-cantidad-limites-y-quitar` (01) ya no espera que `-3` borre la línea (cambio pedido en E-01: se conserva la cantidad válida anterior y se quita con «Quitar»), y las pruebas de `catalog.json` colgado (03) miran a los 17 s en vez de 12 s porque el tope nuevo es de 15 s.
+
+| Error | Qué cambió | Prueba |
+| --- | --- | --- |
+| E-01 | El campo de cantidad guarda su texto mientras se edita: vacío o inválido no toca el carrito; al salir vuelve a la última cantidad válida (1..99). Botón «Quitar» por línea (único modo de quitar una línea; 0 y negativos ya no la borran). | vitest `parseQtyDraft`; script 11 `E-01-campo-vacio...`; 01 actualizado |
+| E-02 | Oyente de `storage`; cada cambio parte de lo último guardado (`add`, `changeQty`, `removeLine`, `clearAreaCart`) y, si guardar falla, se conserva el estado en memoria. | vitest `cart.test.ts`; 08 `dos-pestanas-*` |
+| E-03 | Tope de 15 s (`STATIC_TIMEOUT_MS`, AbortController) a `catalog.json`; la pantalla de error con «Intentar de nuevo» ya existía. | vitest en `catalogo-vivo.test.ts`; 03 y 11 a los 17 s (error y el reintento recupera, 1440 y 390) |
+| E-04 | `revalidate.ts` contrasta cada línea con el catálogo cargado: aviso de precio cambiado (antes/ahora) y de agotado o retirado; carrito y cotización usan el precio vigente y la cotización excluye lo no disponible (total y mensaje de WhatsApp). No reescribe lo guardado. | vitest `revalidate.test.ts` y `qa-fixes.test.tsx`; 03 `carrito-revalida...`; 11 `E-04...` |
+| E-05, E-15 | Solo espacio: `scroll-padding` de `html` con la altura medida de cabecera y barra inferior (variables `--sticky-top` y `--bottom-bar` calculadas en `Shell`) y relleno inferior de `main` en móvil donde no hay pie. El `scroll-margin-top: 130px` de los títulos del carrito pasa a 0 porque el padding ya lo cubre. Sin cambio de estilo visual: **el diseño final lo decide Dot.** | 05 `teclado-recorrido-*` (los 5 que fallaban pasan) |
+| E-06 | Límites 80 (nombre), 30 (teléfono) y 500 (nota) en formulario, validación y mensaje; el enlace de WhatsApp nunca pasa de ~1840 caracteres (recorta nota, luego nombre, luego producto) y la pantalla final avisa si se recortó. | vitest `whatsapp.test.ts`; 02 `nombre-de-10000-caracteres...` |
+| E-07 | `foldText` (sin acentos ni mayúsculas) en `/buscar` y en el filtro de cada área; el orden sigue siendo el del catálogo. | vitest; 10-busqueda-acentos (4 de 4) |
+| E-08, E-09 | La consulta de `/buscar` se corta a 120 caracteres (`overflow-wrap:anywhere`) y los resultados se montan de 12 en 12 con «Cargar más» y aviso final (igual que el catálogo). | vitest; 02 `buscar-largo10000-*`; 04 `buscar-termino-comun-*` |
+| E-10 | `NotFoundPage` con h1, título propio y foco (por `focusAfterNavigation`); también «Producto no encontrado». | vitest; 05 `estructura-no-encontrada-*`; 11 `E-10...` |
+| E-13 | `sanitizeCarts` al leer: cantidad entera 1..99, precio finito >= 0, textos obligatorios y acotados, sin variantes repetidas; el precio guardado solo es respaldo (se contrasta con el catálogo, E-04). | vitest; 02 `qtyEnorme-*` |
+| E-14 | `<noscript>` en español dentro de `index.html`. **Parcial:** no incluye teléfono ni correo porque los números del repo son de prueba; decide el dueño qué dato público de contacto se muestra. | vitest; 11 `E-14...` |
+
+Pendientes (no se tocaron): E-11 (texto al 200 %, diseño), E-12 (marca vacía, datos del catálogo), E-16 (solo `vite preview`) y las observaciones para Dot. Sin cobertura nueva: Firefox, WebKit, producción real (CSP y rewrites de Render), lectores de pantalla, WhatsApp real.
+
 ## Errores
 
 ### Media
 
-**E-01. Vaciar el campo de cantidad con Backspace elimina la línea del carrito**
+**E-01. Vaciar el campo de cantidad con Backspace elimina la línea del carrito** · CORREGIDO @ 62ad2f87
 - Pasos: en Maquillaje pulsa «Añadir a plataforma» en cualquier tarjeta, ve a `/carrito`, haz clic en el campo de cantidad, Ctrl+A, Backspace.
 - Esperado: el campo queda vacío para escribir el nuevo número (o se conserva 1) y la línea sigue en el carrito.
 - Obtenido: la línea desaparece al instante (sección «Maquillaje (0)»), así que no se puede escribir otra cantidad. Causa por inspección: `Number(e.target.value) || 0` en `pages.tsx`, y `setQty` quita las líneas con cantidad 0. Reproducido en 1440; el mismo input se usa en 390.
 - Evidencia: `capturas/err-borrar-campo-cantidad-1-antes.jpg` y `...-2-despues.jpg`; prueba `cantidades / teclado-borrar-campo...`.
 - Sí funcionan: 999 se limita a 99, 2.7 pasa a 2, -3 y 0 eliminan la línea, 1e2 pasa a 99.
 
-**E-02. Dos pestañas pisan el carrito una de otra y no se actualizan**
+**E-02. Dos pestañas pisan el carrito una de otra y no se actualizan** · CORREGIDO @ 970e5f95 y 57092596
 - Pasos: en una misma ventana abre la ficha de un producto de maquillaje (pestaña A) y la de un suplemento (pestaña B). En A pulsa «Añadir a plataforma»; después en B pulsa «Añadir a plataforma». Revisa `localStorage['tienda.carts.v1']`. Aparte: deja `/carrito` abierto en X, añade un producto en Y y mira X.
 - Esperado: el carrito tiene los 2 productos; X muestra el producto nuevo.
 - Obtenido: queda 1 solo producto (el de B pisó al de A; no se unen) y X sigue en «Fajas y tenis (0)» hasta recargar. No hay oyente del evento `storage` (`cart.ts` guarda una copia en memoria por pestaña y escribe todo el estado).
 - Evidencia: pruebas `extra / dos-pestanas-no-se-pierden-...` y `...-el-contador-se-actualiza-...` (salida en `resultados.jsonl`). Sin captura útil: es un estado de datos.
 
-**E-03. Si `catalog.json` no responde (conexión colgada), la pantalla queda cargando para siempre**
+**E-03. Si `catalog.json` no responde (conexión colgada), la pantalla queda cargando para siempre** · CORREGIDO @ 406426b8
 - Pasos: bloquear la respuesta de `/catalog.json` sin cerrarla (en Playwright `page.route('**/catalog.json', () => {})`) y abrir `/maquillaje` o `/`. Mirar a los 12 s.
 - Esperado: pasado un tiempo máximo, el panel «No pudimos mostrar los productos» con «Intentar de nuevo» (como con 503, 429, 404, JSON corrupto, vacío, `{}`, `[]`, HTML, catálogo sin productos, sin conexión y conexión rechazada: esos 11 casos x 3 páginas x 2 anchos pasan y el reintento recupera).
 - Obtenido: esqueleto y «Cargando catálogo» sin límite, sin botón de reintento. La API en vivo sí tiene tope de 4 s (cae al respaldo en 4.4 s medidos); la lectura estática no tiene tope (`catalog-live.ts`: `getJson(f, o.staticUrl)` sin `timeoutMs`). Con API y estático colgados también queda cargando.
 - Evidencia: `capturas/err-red-colgado-390.jpg`; pruebas `red / catalog.json-colgado-12s-*` y `api-colgada-y-estatico-colgado-a-los-12s`.
 
-**E-04. El carrito no revalida precio ni disponibilidad: la cotización sale con datos viejos**
+**E-04. El carrito no revalida precio ni disponibilidad: la cotización sale con datos viejos** · CORREGIDO @ 62ad2f87
 - Pasos (build con API en vivo): añadir la variante «Vainilla» (RD$ 2,500, disponible) de «QA Proteína sabores»; hacer que la API responda esa variante a RD$ 9,999 y «agotado»; abrir `/cotizacion/suplementos`.
 - Esperado: aviso de que cambió el precio o ya no está disponible (el contrato dice que un agotado no se añade; el texto legal dice «sujeto a disponibilidad»), o recálculo.
 - Obtenido: la cotización muestra RD$ 2,500.00, total RD$ 2,500.00, sin aviso, y deja pedir por WhatsApp un artículo agotado. La línea guarda `price`, `name`, `label` al añadir y nunca se compara con el catálogo.
 - Evidencia: `capturas/err-carrito-precio-obsoleto.jpg` (cotización) frente a `...-ficha-vigente.jpg` (catálogo vigente); prueba `red / carrito-revalida-...`. Con solo `catalog.json` el desfase aparece cuando se republica el catálogo y la persona conserva el carrito (localStorage persiste).
 
-**E-05. El foco del teclado queda tapado por la barra inferior fija en móvil**
+**E-05. El foco del teclado queda tapado por la barra inferior fija en móvil** · CORREGIDO (solo espacio de desplazamiento) @ 62ad2f87 y 62a53868; diseño final: Dot
 - Pasos: a 390 px abre `/maquillaje`, pulsa Tab hasta «Añadir a plataforma» de la 2.ª tarjeta (parada 14).
 - Esperado: el elemento enfocado se ve (WCAG 2.2, 2.4.11 Foco no oculto: no debe quedar oculto por completo).
 - Obtenido, medido con los rectángulos de cada parada (barra inferior = y 774..844):
@@ -72,36 +99,36 @@ Las áreas 1 a 3 del encargo se cubrieron en maquillaje, suplementos y fajas y t
 
 ### Baja
 
-**E-08. `/buscar` con 10 000 caracteres seguidos desborda la página (90 048 px de ancho)**
+**E-08. `/buscar` con 10 000 caracteres seguidos desborda la página (90 048 px de ancho)** · CORREGIDO @ 62ad2f87
 - Pasos: abrir `/buscar?q=` + «a» x 10 000 a 390 o 1440 px. Esperado: el texto «0 productos para «…»» se parte o se recorta. Obtenido: `scrollWidth` 90 048 (1440) y 89 878 (390); el texto sale de la pantalla. Solo se llega con una URL fabricada o texto pegado. El resto de entradas hostiles (emoji, comillas, `<script>`, `<img onerror>`, `'; DROP TABLE`, solo espacios, MAYÚSCULAS, bytes de control, `%` roto) no producen XSS, desborde ni errores (ver `hostiles / buscar-*`, `filtro-area-*`).
 - Evidencia: `capturas/err-buscar-largo10000-390.jpg` y `-1440.jpg`.
 
-**E-09. `/buscar` monta todos los resultados sin paginar**
+**E-09. `/buscar` monta todos los resultados sin paginar** · CORREGIDO @ 62ad2f87
 - Pasos: `/buscar?q=a` (o cualquier letra común). Esperado: tandas como en las áreas (12 y +12). Obtenido: 960 tarjetas y 16 141 nodos DOM de golpe (un área completa de 404 productos son 6 711 nodos). En esta máquina tarda ~380 ms y no se nota, pero en un móvil lento sí pesará.
 - Evidencia: `capturas/err-buscar-sin-paginar-1440.jpg`; prueba `carga / buscar-termino-comun-...`.
 
-**E-10. La pantalla «Página no encontrada» no tiene h1 ni título propio**
+**E-10. La pantalla «Página no encontrada» no tiene h1 ni título propio** · CORREGIDO @ 62ad2f87
 - Pasos: abrir `/foo`. Obtenido: 0 `<h1>` (todas las demás pantallas tienen 1) y `document.title` queda «Tienda». Esperado: h1 y título «Página no encontrada». `focusAfterNavigation` cae a `#main`. Evidencia: `capturas/err-a11y-no-encontrada-390.jpg`; prueba `a11y / estructura-no-encontrada-*`.
 
-**E-11. Con texto al 200 % hay desborde horizontal a 390 px**
+**E-11. Con texto al 200 % hay desborde horizontal a 390 px** · PENDIENTE (no se tocó, decisión de diseño)
 - Pasos: a 390 px poner `html{font-size:200%}` (equivale a agrandar el texto del sistema) y abrir Inicio, `/maquillaje` o `/cotizacion/maquillaje`. Obtenido: Inicio +20 px, Maquillaje: el campo «Buscar» llega a 529 px, Cotización +26 px (precios de línea). Esperado: sin desplazamiento horizontal (WCAG 1.4.4/1.4.10). A 320 px con tamaño normal no hay desborde en ninguna de las 6 rutas, y los anchos 320 a 1920 px no desbordan en 8 rutas.
 - Evidencia: `capturas/err-texto200-maquillaje.jpg`, `err-texto200-cotizacion.jpg`.
 
-**E-12. 424 de 963 productos tienen la marca vacía y la tarjeta muestra «· Maquillaje»**
+**E-12. 424 de 963 productos tienen la marca vacía y la tarjeta muestra «· Maquillaje»** · PENDIENTE (es de datos)
 - Pasos: abrir `/maquillaje` (342 de sus 404 productos). Se ve un punto medio inicial sin marca; igual en la ficha. Además `description` está vacía en los 963, así que la ficha deja un párrafo vacío. Es un tema de datos y de la plantilla (`{p.brand} · {p.category}`); no se tocó el catálogo.
 - Evidencia: se ve en `capturas/err-foco-tapado-maquillaje-390.jpg` (tarjetas «· Maquillaje»); conteo en `catalog.json`.
 
-**E-13. Un carrito alterado en localStorage no se sanea**
+**E-13. Un carrito alterado en localStorage no se sanea** · CORREGIDO @ 970e5f95
 - Pasos: guardar en `tienda.carts.v1` una línea con `qty: 1e15`, `price: -500`, o sin `name`/`slug`. Obtenido: total «RD$ 10,000,000,000,000,000.00» con desborde horizontal en la cotización (cuando se sobrepasa el ancho); total negativo «RD$ -1,500.00»; la línea sin nombre se pinta. No hubo caída ni XSS (el nombre `<img onerror>` se muestra como texto; JSON roto, `null`, `[]`, áreas ausentes y líneas nulas se manejan bien). Esperado: acotar cantidad a 1..99 y precio >= 0 al leer (`loadCarts` solo filtra `price` numérico y `qty > 0`). Solo afecta a quien edita su propio navegador.
 - Evidencia: `capturas/err-ls-qtyEnorme-390.jpg`; pruebas `localstorage / *`.
 
-**E-14. Sin JavaScript la página queda en blanco y sin aviso**
+**E-14. Sin JavaScript la página queda en blanco y sin aviso** · CORREGIDO PARCIAL @ 62ad2f87 (mensaje sí; datos de contacto: decisión del dueño)
 - Pasos: abrir `/` con JavaScript desactivado. Obtenido: cuerpo vacío; no hay `<noscript>`. Esperado: un mensaje. Evidencia: `capturas/err-sin-js.jpg`.
 
-**E-15. En escritorio, el anillo de foco de las tarjetas de `/buscar` queda parcialmente bajo la cabecera fija (parcial, 7 a 20 %)**
+**E-15. En escritorio, el anillo de foco de las tarjetas de `/buscar` queda parcialmente bajo la cabecera fija (parcial, 7 a 20 %)** · CORREGIDO (solo espacio de desplazamiento) @ 62ad2f87 y 62a53868
 - Pasos: 1440 px, `/buscar?q=nike`, Tab hasta la 22.ª parada («Nike Free Crema Size 6.5»). Obtenido: la tarjeta queda en y=35..240 y la cabecera ocupa y=0..76, así que el borde superior del anillo (y el inicio de la foto) se cortan. Esperado: foco visible completo. `/maquillaje` a 1440 no lo reproduce en 60 paradas. Evidencia: `capturas/err-foco-tapado-buscar-1440.jpg`.
 
-**E-16. Una URL con `%` mal formado (`/p/%E0%A4%A`, `/%E0%A4%A`) devuelve 404 con cuerpo vacío (no concluyente)**
+**E-16. Una URL con `%` mal formado (`/p/%E0%A4%A`, `/%E0%A4%A`) devuelve 404 con cuerpo vacío (no concluyente)** · NO APLICA (es de `vite preview`)
 - Pasos: abrir `/%E0%A4%A`. Obtenido: HTTP 404, página vacía, un error de red en la consola. Es el comportamiento de `vite preview` (decodifica la ruta antes del reescrito a `index.html`). En producción (Render con `/* -> /index.html`) puede ser distinto: NO probado allí. Evidencia: `capturas/err-slug-percentRoto-390.jpg`.
 
 ## Observaciones para Dot (diseño; no se cuentan como errores)

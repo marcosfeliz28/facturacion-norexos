@@ -120,7 +120,13 @@ for (const vp of VIEWPORTS) {
           await page.goto(`${BASE}/carrito`); await waitReady(page);
         }
       }
-      const ok = res["5"] === 5 && res["999"] === 99 && res["2.7"] === 2 && res["-3"] === "linea eliminada";
+      // Tras E-01: un valor inválido (-3, 0, vacío) ya no elimina la línea; se conserva la última cantidad válida y «Quitar» la elimina.
+      await page.getByRole("button", { name: /^Quitar/ }).first().click();
+      res["quitar"] = (await cartOf(page))[area].length === 0 ? "linea eliminada" : "sigue";
+      await page.goto(`${BASE}/p/${avail[0].slug}`); await waitReady(page); // reponer para los pasos siguientes
+      await page.getByRole("button", { name: /Añadir a plataforma/ }).click();
+      await page.goto(`${BASE}/carrito`); await waitReady(page);
+      const ok = res["5"] === 5 && res["999"] === 99 && res["2.7"] === 2 && res["-3"] === 2 && res["quitar"] === "linea eliminada";
       return { ok, ev: JSON.stringify(res) };
     });
     await step(A, "carrito-persiste-al-recargar", async () => {
