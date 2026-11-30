@@ -474,6 +474,53 @@ describe("loyaltyLineDiscount", () => {
     const r = loyaltyLineDiscount(input({ unitCost: 800, currentPercent: 8 }));
     expect(r).toMatchObject({ percent: 0, status: "manual_higher" });
   });
+  // B1: con ITBIS NO incluido el margen se mide contra el importe ANTES del
+  // ITBIS (el ITBIS sumado no es ganancia). Regla de la dueña: sin restar ITBIS.
+  it("ITBIS no incluido: precio 1,000 y costo 900 (margen real 0 %) no recibe descuento", () => {
+    const r = loyaltyLineDiscount(input({ unitCost: 900, taxIncluded: false }));
+    expect(r).toMatchObject({ percent: 0, status: "margin_floor" });
+  });
+  it("ITBIS no incluido: precio 1,000 y costo 800 se topa donde el margen real queda en 15 %", () => {
+    const r = loyaltyLineDiscount(input({ unitCost: 800, taxIncluded: false }));
+    expect(r.status).toBe("applied");
+    expect(r.capped).toBe(true);
+    expect(r.percent).toBeCloseTo(5.88, 1);
+    const t = lineTotals(1, 1000, r.percent, 18, false);
+    expect(marginOf(t.net, 800)).toBeGreaterThanOrEqual(15);
+    const over = lineTotals(1, 1000, r.percent + 0.01, 18, false);
+    expect(marginOf(over.net, 800)).toBeLessThan(15 + 1e-9);
+  });
+  it("ITBIS incluido: resultados idénticos a los de siempre", () => {
+    const at = (unitCost: number) =>
+      loyaltyLineDiscount(input({ unitCost, taxIncluded: true })).percent;
+    expect(at(500)).toBe(10);
+    expect(at(850)).toBe(0);
+    expect(at(820)).toBeCloseTo(3.52, 2);
+    expect(at(800)).toBeCloseTo(5.88, 2);
+  });
+  it("ITBIS no incluido: nunca baja del 15 % medido antes del ITBIS (barrido)", () => {
+    for (const qty of [1, 3, 0.5, 12.25])
+      for (const unitCost of [100, 333.33, 640, 700, 799.99, 849.99, 900])
+        for (const taxRate of [0, 18]) {
+          const r = loyaltyLineDiscount(
+            input({
+              qty,
+              unitCost,
+              taxRate,
+              taxIncluded: false,
+              unitPrice: 999.99,
+            }),
+          );
+          if (r.percent > 0) {
+            const t = lineTotals(qty, 999.99, r.percent, taxRate, false);
+            const cents = Math.round(t.net * 100);
+            const costCents = Math.round(unitCost * qty * 100);
+            expect((cents - costCents) * 100).toBeGreaterThanOrEqual(
+              15 * cents,
+            );
+          }
+        }
+  });
   it("cantidades, ITBIS no incluido y redondeo nunca bajan del 15 %", () => {
     for (const qty of [1, 2, 3, 7, 0.5, 12.25])
       for (const unitCost of [100, 333.33, 499.99, 640, 700, 799.99, 849.99])

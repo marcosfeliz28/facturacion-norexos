@@ -1436,8 +1436,10 @@ export type LoyaltyLineStatus =
   "applied" | "excluded" | "no_cost" | "margin_floor" | "manual_higher";
 /**
  * Porcentaje de fidelidad de UNA línea. Nunca deja la línea bajo el 15 % de
- * margen, medido como lo mide la caja: cobrado de la línea (`lineTotals().total`,
- * el mismo número que paga el cliente) frente a su costo, en centavos enteros.
+ * margen, medido como pide la dueña (precio − costo) / precio SIN restar ITBIS,
+ * en centavos enteros: con ITBIS incluido, lo cobrado de la línea
+ * (`lineTotals().total`); con ITBIS no incluido, el importe antes del ITBIS
+ * (`lineTotals().net`), porque el ITBIS sumado no es ganancia.
  * No se suma a otro descuento: si el que ya lleva la línea es igual o mayor,
  * devuelve 0 y la línea queda como estaba.
  */
@@ -1458,15 +1460,16 @@ export function loyaltyLineDiscount(input: LoyaltyLineInput): {
   if (input.missingCost) return none("no_cost");
   const costCents = centsOf(money(d(input.unitCost).times(input.qty)));
   const ok = (percent: number) => {
-    const charged = centsOf(
-      lineTotals(
-        input.qty,
-        input.unitPrice,
-        percent,
-        input.taxRate,
-        input.taxIncluded,
-      ).total,
+    // Sin restar ITBIS: con ITBIS incluido el cobrado es el total; con ITBIS
+    // sumado aparte, el ITBIS no es ganancia y se mide el importe antes de él.
+    const t = lineTotals(
+      input.qty,
+      input.unitPrice,
+      percent,
+      input.taxRate,
+      input.taxIncluded,
     );
+    const charged = centsOf(input.taxIncluded ? t.total : t.net);
     return (
       charged > 0 && (charged - costCents) * 100 >= LOYALTY_MIN_MARGIN * charged
     );
