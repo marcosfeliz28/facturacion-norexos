@@ -950,3 +950,18 @@ La pasada horaria intentó priorizar las tres mediciones Lighthouse móviles de 
 Como avance verificable se cotejó únicamente la evidencia autorizada de `ab35f3828182c8727d817a15f3d29fd364548b80` y se documentó la decisión segura para las siete excepciones en [CONCILIACION_EXCEPCIONES_FOTOS_29NOV.md](https://github.com/marcosfeliz28/facturacion-norexos/blob/nexora-cloud/docs/coordinacion/tienda-online/CONCILIACION_EXCEPCIONES_FOTOS_29NOV.md), commit `118190f8aec2ecdc92b6023ed6cbd9fb11c617a3`.
 
 Resultado: INV-1269 queda sin miniatura frontal apta; INV-1300/1301 no pueden distinguir tonos porque comparten exactamente el SHA-256; INV-1534 no demuestra equivalencia Hair Potion/Serum; INV-1549 coincide en identidad pero su original 600×600 no alcanza el criterio editorial; INV-1566 diverge Black Cow/Black Out; INV-2010 diverge sabor y presentación. Ninguno se corrige o sustituye por inferencia. Se definió la evidencia exacta necesaria para desbloquear cada caso. No se modificaron fotos, catálogo, productos, precios, existencias, API, POS, pedidos, pagos, facturación, la tienda vigente ni la demo; no hubo despliegue ni `submitQuote`.
+
+### D-154 · 29 nov 2026, 22:49 AST · Lighthouse móvil de la demo exacta
+
+[Inicio de la demo](https://macgen-demo-validacion.onrender.com/), commit `b6238428e757b72b4e27b5970c6694039678cefe`, deploy Render `dep-dc69q1p7lnhs73ef8310` verificado como live. Tres pasadas secuenciales con perfiles nuevos aislados, Lighthouse 12.8.2 y Chromium 141, emulación móvil 412 × 823, reducción simulada de CPU 4× y la misma configuración de red. URL final idéntica, documento HTTP 200, sin errores ni advertencias de Lighthouse en las tres.
+
+| Pasada | Rendimiento | LCP | TBT | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 96 | 1.831 s | 0 ms | 0 |
+| 2 | 94 | 1.767 s | 0 ms | 0 |
+| 3 | 97 | 1.742 s | 0 ms | 0 |
+| **Mediana** | **96** | **1.767 s** | **0 ms** | **0** |
+
+Artefactos: archivo `MACGEN-Lighthouse-movil-b6238428.zip`, preservado en la Biblioteca de Marcos, con `run-1.report.html/json`, `run-2.report.html/json`, `run-3.report.html/json` y `SHA256SUMS.txt`. SHA-256 del ZIP: `442c02e5cb26f996450752b36b21c3d0ae45a390ccbb02ea52540b55184cf690`. Se excluyeron dos intentos no medibles por configuración de red/TLS del navegador de pruebas.
+
+Cumple los objetivos de laboratorio de Inicio móvil (≥90; LCP ≤2.5 s; CLS ≤0.1). No representa tráfico real, medición de escritorio ni aprobación de capturas o publicación. No se tocaron tienda, demo, POS, catálogo, precios, seguridad ni flujos transaccionales.
