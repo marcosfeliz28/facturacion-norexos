@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { loadCatalog, mergeImages, sanitizeCatalog } from "./catalog-live";
+import { STATIC_TIMEOUT_MS, loadCatalog, mergeImages, sanitizeCatalog } from "./catalog-live";
 import { availabilityStamp } from "./format";
 import type { Catalog } from "./types";
 
@@ -152,5 +152,29 @@ describe("lista blanca de lo que llega a la tienda", () => {
   it("mergeImages no añade campos", () => {
     const c = mergeImages(sanitizeCatalog(dirty)!, stat);
     expect(Object.keys(c.items[0]!).sort()).toEqual(ITEM_KEYS);
+  });
+});
+
+describe("E-03: catalog.json colgado no deja la pantalla cargando para siempre", () => {
+  // fetch que respeta la señal de aborto y, si no, nunca responde (conexión colgada).
+  const hanging = () => vi.fn((_url: string | URL | Request, init: RequestInit = {}) => new Promise<Response>((_res, rej) => {
+    init.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")));
+  })) as unknown as typeof fetch;
+
+  it("sin API: la copia estática colgada falla al llegar al tope", async () => {
+    await expect(loadCatalog({ staticUrl: STATIC, staticTimeoutMs: 40, fetchImpl: hanging() })).rejects.toThrow("Catálogo no disponible");
+  });
+  it("con API y estático colgados: también falla (la pantalla ofrece reintentar)", async () => {
+    await expect(loadCatalog({ apiUrl: API, staticUrl: STATIC, timeoutMs: 20, staticTimeoutMs: 60, fetchImpl: hanging() })).rejects.toThrow();
+  });
+  it("API colgada pero estático sano: cae al respaldo", async () => {
+    const f = vi.fn((url: string | URL | Request, init: RequestInit = {}) =>
+      String(url) === STATIC ? Promise.resolve(json(stat)) : new Promise<Response>((_r, rej) => init.signal?.addEventListener("abort", () => rej(new Error("abort"))))) as unknown as typeof fetch;
+    expect((await loadCatalog({ apiUrl: API, staticUrl: STATIC, timeoutMs: 20, staticTimeoutMs: 500, fetchImpl: f })).items.length).toBeGreaterThan(0);
+  });
+  it("un estático lento pero dentro del tope se acepta, y el tope por defecto es de 15 s", async () => {
+    const slow = vi.fn(() => new Promise<Response>((res) => setTimeout(() => res(json(stat)), 30))) as unknown as typeof fetch;
+    expect((await loadCatalog({ staticUrl: STATIC, staticTimeoutMs: 500, fetchImpl: slow })).items.length).toBeGreaterThan(0);
+    expect(STATIC_TIMEOUT_MS).toBe(15000);
   });
 });
