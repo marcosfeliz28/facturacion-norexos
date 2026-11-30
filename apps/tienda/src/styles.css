@@ -781,7 +781,8 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
    Dot decide el diseño final de la barra inferior y la cabecera.
    --sticky-top y --bottom-bar los mide Shell (App.tsx); los valores de abajo son el respaldo antes de medir. */
 html { scroll-padding-top: calc(var(--sticky-top, 76px) + 16px); scroll-padding-bottom: calc(var(--bottom-bar, 0px) + 16px); }
-.card, [id^="h-"] { scroll-margin-top: calc(var(--sticky-top, 76px) + 16px); scroll-margin-bottom: calc(var(--bottom-bar, 0px) + 16px); }
+/* El margen fijo de 130px pasa a scroll-padding (medido), para no sumar dos desplazamientos en los saltos a #ancla. */
+.cart-group h2, .my-space h1 { scroll-margin-top: 0; }
 .search-summary { overflow-wrap: anywhere; }
 @media (max-width: 767px) {
   html { scroll-padding-top: calc(var(--sticky-top, 100px) + 16px); scroll-padding-bottom: calc(var(--bottom-bar, 70px) + 16px); }
