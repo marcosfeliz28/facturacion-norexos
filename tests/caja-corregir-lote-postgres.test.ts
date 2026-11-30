@@ -138,6 +138,15 @@ beforeAll(async () => {
   await person(MANAGER3, "Gerente Tres", MANAGER_ROLE, MANAGER3_PIN);
   await person(ADMIN2, "Admin Dos", ["*"], "222222");
   await person(ADMIN3, "Admin Tres", ["*"], "333333");
+  await t.q(
+    `INSERT INTO "Settings" (id,data,"updatedAt") VALUES ('main',$1::jsonb,now())`,
+    JSON.stringify({
+      name: "Negocio Lote",
+      currency: "DOP",
+      taxIncluded: true,
+      cashDifferenceLimit: 100,
+    }),
+  );
 }, 180_000);
 afterAll(async () => {
   await t?.stop();
