@@ -67,17 +67,77 @@ export function groupTotal(lines: CartLine[]): number {
 }
 export const groupCount = (lines: CartLine[]): number => lines.reduce((s, l) => s + l.qty, 0);
 
+// --- saneamiento de lo guardado ---
+const MAX_TEXT = 200;
+const text = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
+
+/**
+ * Convierte lo que haya en el almacenamiento en líneas válidas: cantidad entera 1..99,
+ * precio finito y no negativo, textos presentes (acotados). Lo que no sirve se descarta.
+ * El precio guardado es solo un respaldo: al mostrar el carrito se contrasta con el catálogo.
+ */
+export function sanitizeLine(raw: unknown): CartLine | null {
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return null;
+  const l = raw as Record<string, unknown>;
+  if (!text(l.variantId) || !text(l.productId) || !text(l.slug) || !text(l.name)) return null;
+  if (typeof l.price !== "number" || !Number.isFinite(l.price) || l.price < 0) return null;
+  if (typeof l.qty !== "number" || !Number.isFinite(l.qty)) return null;
+  const qty = Math.min(MAX_QTY, Math.floor(l.qty));
+  if (qty < 1) return null;
+  const clip = (s: string) => s.slice(0, MAX_TEXT);
+  return {
+    variantId: clip(l.variantId), productId: clip(l.productId), slug: clip(l.slug), name: clip(l.name),
+    label: typeof l.label === "string" ? clip(l.label) : "", price: l.price, qty,
+  };
+}
+
+export function sanitizeCarts(raw: unknown): Carts {
+  const out = emptyCarts();
+  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return out;
+  const p = raw as Record<string, unknown>;
+  for (const a of AREAS) {
+    if (!Array.isArray(p[a])) continue;
+    const seen = new Set<string>();
+    for (const item of p[a] as unknown[]) {
+      const line = sanitizeLine(item);
+      if (!line || seen.has(line.variantId)) continue;
+      seen.add(line.variantId);
+      out[a].push(line);
+    }
+  }
+  return limitSelection(out);
+}
+
+/**
+ * Texto del campo de cantidad → cantidad válida (entero 1..99) o null si todavía no lo es
+ * (vacío, 0, negativo, no numérico). Con null el carrito conserva la cantidad anterior:
+ * el campo puede quedar vacío mientras se escribe y la línea no desaparece.
+ */
+export function parseQtyDraft(raw: string): number | null {
+  if (raw.trim() === "") return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n)) return null;
+  const qty = Math.min(MAX_QTY, Math.floor(n));
+  return qty >= 1 ? qty : null;
+}
+
 // --- persistencia y store ---
 const KEY = "tienda.carts.v1";
+
+/** Lee y sanea el almacenamiento. null = no se pudo leer (no se debe tomar por «carrito vacío»). */
+function readStored(storage?: Pick<Storage, "getItem">): Carts | null {
+  try {
+    const raw = (storage ?? localStorage).getItem(KEY);
+    return raw ? sanitizeCarts(JSON.parse(raw)) : emptyCarts();
+  } catch {
+    return null;
+  }
+}
 
 export function loadCarts(storage?: Pick<Storage, "getItem">): Carts {
   try {
     const raw = (storage ?? localStorage).getItem(KEY);
-    if (!raw) return emptyCarts();
-    const p = JSON.parse(raw) as Partial<Carts>;
-    const out = emptyCarts();
-    for (const a of AREAS) if (Array.isArray(p[a])) out[a] = p[a]!.filter((l) => l && typeof l.price === "number" && l.qty > 0);
-    return limitSelection(out);
+    return raw ? sanitizeCarts(JSON.parse(raw)) : emptyCarts();
   } catch {
     return emptyCarts();
   }
@@ -93,16 +153,59 @@ function saveCarts(c: Carts) {
 let state: Carts | null = null;
 const listeners = new Set<() => void>();
 const get = (): Carts => (state ??= loadCarts());
+export const getCartsSnapshot = get;
+const notify = () => listeners.forEach((l) => l());
+
+/**
+ * Toma el carrito guardado (lo que escribió otra pestaña) y avisa si cambió.
+ * Si el almacenamiento no se puede leer conserva el de memoria.
+ */
+export function syncFromStorage(): boolean {
+  const stored = readStored();
+  if (!stored) return false;
+  if (state && JSON.stringify(stored) === JSON.stringify(state)) return false;
+  state = stored;
+  notify();
+  return true;
+}
+function onStorage(e: StorageEvent) {
+  if (e.key === null || e.key === KEY) syncFromStorage();
+}
+export function subscribeCarts(cb: () => void): () => void {
+  if (listeners.size === 0 && typeof window !== "undefined") window.addEventListener("storage", onStorage);
+  listeners.add(cb);
+  return () => {
+    listeners.delete(cb);
+    if (listeners.size === 0 && typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+  };
+}
+
 export function setCarts(c: Carts) {
   state = limitSelection(c);
   saveCarts(state);
-  listeners.forEach((l) => l());
+  notify();
 }
 export function useCarts(): Carts {
-  return useSyncExternalStore((cb) => (listeners.add(cb), () => listeners.delete(cb)), get, emptyCarts);
+  return useSyncExternalStore(subscribeCarts, get, emptyCarts);
+}
+/** Cada cambio parte de lo último guardado, para no pisar lo que otra pestaña haya escrito. */
+function fresh(): Carts {
+  const stored = readStored();
+  if (stored) state = stored;
+  return get();
 }
 export function add(group: Area, product: Product, variantId: string, qty = 1): AddResult {
-  const r = addToCart(get(), group, product, variantId, qty);
+  const r = addToCart(fresh(), group, product, variantId, qty);
   if (r.ok) setCarts(r.carts);
   return r;
+}
+/** Cambia la cantidad de una línea (entero 1..99). Para quitarla se usa `removeLine`. */
+export function changeQty(group: Area, variantId: string, qty: number) {
+  if (qty >= 1) setCarts(setQty(fresh(), group, variantId, qty));
+}
+export function removeLine(group: Area, variantId: string) {
+  setCarts(setQty(fresh(), group, variantId, 0));
+}
+export function clearAreaCart(group: Area) {
+  setCarts(clearGroup(fresh(), group));
 }
