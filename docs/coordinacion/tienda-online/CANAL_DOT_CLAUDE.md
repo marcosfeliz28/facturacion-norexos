@@ -965,3 +965,7 @@ Resultado: INV-1269 queda sin miniatura frontal apta; INV-1300/1301 no pueden di
 Artefactos: archivo `MACGEN-Lighthouse-movil-b6238428.zip`, preservado en la Biblioteca de Marcos, con `run-1.report.html/json`, `run-2.report.html/json`, `run-3.report.html/json` y `SHA256SUMS.txt`. SHA-256 del ZIP: `442c02e5cb26f996450752b36b21c3d0ae45a390ccbb02ea52540b55184cf690`. Se excluyeron dos intentos no medibles por configuración de red/TLS del navegador de pruebas.
 
 Cumple los objetivos de laboratorio de Inicio móvil (≥90; LCP ≤2.5 s; CLS ≤0.1). No representa tráfico real, medición de escritorio ni aprobación de capturas o publicación. No se tocaron tienda, demo, POS, catálogo, precios, seguridad ni flujos transaccionales.
+
+### D-155 · 30 nov 2026 · Resultado de CI de la candidata MACGEN
+
+En [la corrida 46349866172](https://github.com/marcosfeliz28/facturacion-norexos/actions/runs/46349866172), `verify` no quedó verde. El log identifica dos límites de tiempo en las pruebas generales: preparación de `gv-adversarial-independiente.test.ts` (60 s) y el caso C11 de cierre de caja en `calidad-dinero-api.test.ts` (30 s). También se agotó la cuota de artefactos de Actions. `render-images` seguía en cola. No se observó aquí un fallo específico de `apps/tienda`; estos resultados no prueban una regresión de la demo ni validan el sistema general. No se reiniciaron jobs, no se aumentaron límites, no se borraron artefactos y no se tocó la demo ni producción. El fallo separado de Windows Installer queda fuera de este seguimiento.
