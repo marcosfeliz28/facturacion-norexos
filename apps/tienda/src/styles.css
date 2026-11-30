@@ -115,7 +115,7 @@ main:has(.macgen-hero) > .grid { padding: 0 16px 28px; grid-template-columns: re
 .card { display: flex; flex-direction: column; border-color: color-mix(in srgb, var(--color-primary) 23%, #fff); border-radius: 17px; box-shadow: 0 7px 18px #11182718; }
 .card .photo { max-width: none; height: auto; object-fit: contain; padding: 10%; }
 .card .photo-empty { min-height: 180px; }
-.card h2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; font-size: 1rem; }
+.card h2, .card h3 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; min-height: 2.5em; font-size: 1rem; }
 .card .price { margin-top: auto; }
 .card-select { width: 100%; margin: 0; font-size: .8rem; cursor: pointer; text-align: center; }
 .card-message { min-height: 1.2em; margin: 5px 0 0; font-size: .72rem; color: #244d33; }
@@ -763,3 +763,10 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 .venta-faq dt { font-weight: 700; margin-top: 16px; }
 .venta-faq dd { margin: 4px 0 0; }
 .venta-foot { padding-left: 0; padding-right: 0; }
+/* Especiales: estilo mínimo con los tokens existentes; el acabado final lo decide Dot. */
+.especiales { display: grid; gap: 28px; }
+.especial { display: grid; gap: 8px; }
+.especial-foto { display: block; width: 100%; max-width: 1200px; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius); background: #f1f3f6; }
+.especial h2 { margin: 8px 0 0; }
+.especial-nota { margin: 0; }
+.especiales-vacio { padding: 24px 0; }

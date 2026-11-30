@@ -5,3 +5,6 @@ dist
 # Si algún día superan 50 MB, descomenta y genera en el build de Render:
 # public/catalog.json
 # public/products/
+
+# Originales de especiales (se convierten con scripts/build-especiales.mjs)
+incoming/

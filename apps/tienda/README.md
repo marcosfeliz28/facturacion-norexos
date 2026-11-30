@@ -51,3 +51,6 @@ Requisitos para activarlo (dominio de la tienda POR CONFIRMAR):
 - En la API: `PUBLIC_CATALOG_ORIGINS=https://<dominio-tienda>` (lista exacta, sin `*`; ver `docs/tienda/API_PUBLICA_CATALOGO.md`). Sin eso el navegador bloquea la lectura y la tienda cae al respaldo.
 - En `render.tienda.yaml`: la CSP actual tiene `connect-src 'self'`; hay que añadir el origen de la API (`connect-src 'self' https://<api>`) o el navegador bloquea la llamada. No se cambió aquí porque el dominio no está definido.
 - Poner `VITE_CATALOG_API_URL=https://<api>/api/public/catalog` en Render (se hornea en el build).
+
+## Especiales (`/especiales`)
+`src/especiales.ts` + `src/especiales-page.tsx`. Datos en `public/especiales/especiales.json` (sin precios: el precio y la disponibilidad salen del catálogo por slug). El enlace «Especiales» del menú solo aparece si hay uno vigente. Carga de fotos: `scripts/ESPECIALES.md`.

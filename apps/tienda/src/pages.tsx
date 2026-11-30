@@ -25,7 +25,7 @@ export function Photo({ product, decorative = false }: { product: Product; decor
   );
 }
 
-export function ProductCard({ p }: { p: Product }) {
+export function ProductCard({ p, heading: Heading = "h2" }: { p: Product; heading?: "h2" | "h3" }) {
   const from = fromPrice(p);
   const [message, setMessage] = useState("");
   const firstAvailable = p.variants.find((variant) => variant.availability !== "agotado");
@@ -42,7 +42,7 @@ export function ProductCard({ p }: { p: Product }) {
     <li className="card" data-product-id={p.id}>
       <Link to={`/p/${p.slug}`}>
         <Photo product={p} decorative />
-        <h2>{p.name}</h2>
+        <Heading>{p.name}</Heading>
       </Link>
       <p className="muted">{p.brand} · {p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>

@@ -5,6 +5,8 @@ import { ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./rou
 import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { NorexosPage } from "./norexos";
+import { EspecialesPage } from "./especiales-page";
+import { hayEspecialesVigentes, useEspeciales } from "./especiales";
 import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage, SearchPage } from "./pages";
 
 function useCatalog() {
@@ -58,7 +60,7 @@ function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos"
   </svg>;
 }
 
-export function Shell({ children, hideFooter = false }: { children: ReactNode; hideFooter?: boolean }) {
+export function Shell({ children, hideFooter = false, showEspeciales = false }: { children: ReactNode; hideFooter?: boolean; showEspeciales?: boolean }) {
   const carts = useCarts();
   const path = usePath();
   const total = selectionCount(carts);
@@ -88,6 +90,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
             {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
+            {showEspeciales && <Link to="/especiales" ariaCurrent={path === "/especiales" ? "page" : undefined}>Especiales</Link>}
             <Link to="/carrito">Revisar compra ({total})</Link>
           </nav>
           <ThemePicker />
@@ -162,11 +165,13 @@ function CatalogError({ onRetry, focusRetry }: { onRetry: () => void; focusRetry
 export function App() {
   const path = usePath();
   const { catalog, error, retry, hasRetried } = useCatalog();
+  const especiales = useEspeciales();
+  const showEspeciales = !!especiales && hayEspecialesVigentes(especiales, new Date());
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
   useRouteFocus(!!catalog || seg[0] === "mi-espacio" || seg[0] === "norexos");
   // La página de venta de Norexos no depende del catálogo de la tienda.
-  if (seg.length === 1 && seg[0] === "norexos") return <Shell hideFooter><NorexosPage /></Shell>;
+  if (seg.length === 1 && seg[0] === "norexos") return <Shell hideFooter showEspeciales={showEspeciales}><NorexosPage /></Shell>;
   if (seg[0] === "mi-espacio" && seg.length === 1) page = <MySpacePage />;
   else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
@@ -174,8 +179,9 @@ export function App() {
   else if (seg[0] === "buscar") page = <SearchPage catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
   else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage key={seg[0]} catalog={catalog} area={seg[0] as Area} />;
   else if (seg[0] === "p" && seg[1]) page = <ProductPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
+  else if (seg[0] === "especiales" && seg.length === 1) page = <EspecialesPage catalog={catalog} especiales={especiales} />;
   else if (seg[0] === "carrito") page = <CartPage />;
   else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
   else page = <p>Página no encontrada. <Link to="/">Ir al inicio</Link></p>;
-  return <Shell hideFooter={!catalog && path === "/"}>{page}</Shell>;
+  return <Shell hideFooter={!catalog && path === "/"} showEspeciales={showEspeciales}>{page}</Shell>;
 }
