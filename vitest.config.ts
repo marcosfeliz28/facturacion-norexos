@@ -68,6 +68,8 @@ export default defineConfig({
       "tests/buscador-palabras.test.ts",
       "tests/rutas-permiso.test.ts",
       "tests/public-catalog.test.ts",
+      "tests/stock-alerts-core.test.ts",
+      "tests/mailer.test.ts",
       "packages/shared/**/*.test.ts",
       "tests/invoice.test.ts",
       "tests/merchandise-template.test.ts",
