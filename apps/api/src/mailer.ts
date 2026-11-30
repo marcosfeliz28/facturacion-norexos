@@ -106,8 +106,8 @@ export class ResendMailer implements Mailer {
 }
 
 /**
- * Elige el proveedor con MAIL_PROVIDER (o, por compatibilidad con los avisos,
- * STOCK_ALERT_MAILER); `outbox` por defecto. `resend` necesita RESEND_API_KEY y
+ * Elige el proveedor con MAIL_PROVIDER o STOCK_ALERT_MAILER (alias de los
+ * avisos; basta que una diga `resend`); `outbox` por defecto. `resend` necesita RESEND_API_KEY y
  * el remitente (MAIL_FROM o STOCK_ALERT_FROM); si falta algo se queda en outbox
  * (nunca impide arrancar la API). En pruebas, sin un fetch inyectado, jamás se
  * construye un proveedor que pueda enviar correo real.
@@ -116,9 +116,13 @@ export function createMailer(
   env: Record<string, string | undefined> = process.env,
   fetchImpl?: typeof fetch,
 ): Mailer {
-  const provider = (env.MAIL_PROVIDER || env.STOCK_ALERT_MAILER || "outbox")
-    .trim()
-    .toLowerCase();
+  // `resend` en CUALQUIERA de las dos variables lo enciende (MAIL_PROVIDER=outbox
+  // por defecto en .env.example no anula STOCK_ALERT_MAILER=resend de los avisos).
+  // El proveedor es único: encenderlo para una función lo enciende para la otra.
+  const wanted = [env.MAIL_PROVIDER, env.STOCK_ALERT_MAILER].map((v) =>
+    (v ?? "").trim().toLowerCase(),
+  );
+  const provider = wanted.includes("resend") ? "resend" : "outbox";
   const key = (env.RESEND_API_KEY ?? "").trim();
   const from = (env.MAIL_FROM || env.STOCK_ALERT_FROM || "").trim();
   if (provider !== "resend" || !key || !from) return new OutboxMailer();

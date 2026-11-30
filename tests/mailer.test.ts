@@ -119,6 +119,22 @@ describe("createMailer", () => {
     expect(createMailer(env).name).toBe("outbox");
     expect(createMailer(env, vi.fn() as any).name).toBe("resend");
   });
+  it("MAIL_PROVIDER=outbox (valor de .env.example) no anula STOCK_ALERT_MAILER=resend", () => {
+    const f = vi.fn();
+    const env = {
+      MAIL_PROVIDER: "outbox",
+      STOCK_ALERT_MAILER: "resend",
+      RESEND_API_KEY: "k",
+      STOCK_ALERT_FROM: "a@b.com",
+    };
+    expect(createMailer(env, f as any).name).toBe("resend");
+    expect(
+      createMailer(
+        { MAIL_PROVIDER: "resend", RESEND_API_KEY: "k", MAIL_FROM: "a@b.com" },
+        f as any,
+      ).name,
+    ).toBe("resend");
+  });
   it("proveedor desconocido: outbox", () => {
     expect(createMailer({ STOCK_ALERT_MAILER: "smtp" }).name).toBe("outbox");
   });

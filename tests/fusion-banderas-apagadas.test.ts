@@ -77,6 +77,17 @@ describe("fusión · banderas apagadas (por defecto)", () => {
       (await t.http.post("/api/public/stock-alerts/confirm/" + TOKEN)).status,
     ).toBe(404);
   });
+  it("EXCEPCIÓN heredada de la rama de avisos: la baja (GET/POST unsubscribe) existe aun apagada, para poder darse de baja siempre", async () => {
+    const g = await t.http.get("/api/public/stock-alerts/unsubscribe/" + TOKEN);
+    expect(g.status).not.toBe(404);
+    expect(g.status).toBe(200);
+    // POST con un token que no existe: página HTML de «enlace no válido» (la
+    // ruta existe), no el 404 JSON de una ruta ausente.
+    const p = await t.http.post(
+      "/api/public/stock-alerts/unsubscribe/" + TOKEN,
+    );
+    expect(String(p.headers["content-type"])).toMatch(/text\/html/);
+  });
   it("lo demás sigue igual: el catálogo público y la salud responden", async () => {
     expect((await t.http.get("/api/health")).status).toBe(200);
   });
