@@ -1,7 +1,8 @@
 # Blueprint SOLO de la tienda pública (sitio estático, aparte de la caja).
 # No se crea nada hasta que Claude nube lo apruebe en Render. Catálogo y fotos
 # salen de apps/tienda/public (generados con scripts/build-catalog-snapshot.mjs).
-# Cuando exista la API pública, basta VITE_CATALOG_URL=https://.../api/public/catalog.
+# Catálogo en vivo: VITE_CATALOG_API_URL=https://<api>/api/public/catalog (catalog.json queda de respaldo)
+# y añadir ese origen a connect-src de la CSP de abajo (POR CONFIRMAR el dominio).
 services:
   - type: web
     runtime: static
