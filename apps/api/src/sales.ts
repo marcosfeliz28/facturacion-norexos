@@ -85,6 +85,7 @@ import {
   loyaltyLineDecision,
   loyaltyRuleFrom,
   type LoyaltyContext,
+  type LoyaltyLineDecision,
 } from "./loyalty";
 import { captureApiException } from "./monitoring";
 import {
@@ -715,6 +716,102 @@ export function promotionDiscount(promo: any, variant: any, qty: number) {
   return 0;
 }
 
+/**
+ * Precio de UNA línea de venta: descuento manual + global, promoción y, si el
+ * cliente tiene el beneficio, el 10 % de fidelidad (el mayor de los tres; no se
+ * suman). Lo usan la venta (`complete`) y la vista previa de la caja
+ * (`/loyalty/preview`) para que den el mismo total al centavo. Los errores son
+ * 400 limpios; nunca un TypeError.
+ */
+export function priceSaleLine(args: {
+  item: {
+    variantId: string;
+    qty: number;
+    discountPercent: number;
+    discountAmount?: number;
+  };
+  globalDiscount: number;
+  /** Variantes por id: las vendidas y los componentes de sus combos. */
+  variants: Map<string, any>;
+  components: { kitVariantId: string; componentVariantId: string; qty: any }[];
+  promos: any[];
+  taxIncluded: boolean;
+  /** Cliente con el beneficio y venta que lo pide. */
+  loyalty: boolean;
+  loyaltyRule: ReturnType<typeof loyaltyRuleFrom>;
+}): {
+  variant: any;
+  kit: { kitVariantId: string; componentVariantId: string; qty: any }[];
+  cost: ReturnType<typeof d>;
+  promotionName: string | null;
+  loyaltyLine: LoyaltyLineDecision | null;
+  totals: ReturnType<typeof lineTotals>;
+} {
+  const { item, variants } = args;
+  const variant = variants.get(item.variantId);
+  if (!variant) bad("Producto no encontrado.");
+  const gross = Number(variant.price) * item.qty;
+  if ((item.discountAmount ?? 0) > gross)
+    bad("El descuento por monto supera el importe de la línea.");
+  const lineDiscount = Math.max(
+    item.discountPercent,
+    gross ? ((item.discountAmount ?? 0) / gross) * 100 : 0,
+  );
+  const manual =
+    100 - ((100 - lineDiscount) * (100 - args.globalDiscount)) / 100;
+  let promo = 0,
+    promotionName: string | null = null;
+  for (const p of args.promos) {
+    const off = promotionDiscount(p, variant, item.qty);
+    if (off > promo) [promo, promotionName] = [off, p.name];
+  }
+  // G15: se nombra sólo si la promoción es lo que se aplicó (supera
+  // al descuento manual de la línea).
+  if (!(promo > manual)) promotionName = null;
+  const kit = args.components.filter((c) => c.kitVariantId === variant.id);
+  const parts = kit.length
+    ? kit.map((c) => variants.get(c.componentVariantId))
+    : [variant];
+  if (parts.some((p) => !p))
+    bad("Falta un componente del combo " + variant.product.name + ".");
+  const cost: ReturnType<typeof d> = kit.length
+    ? kit.reduce(
+        (a, c) =>
+          a.plus(d(variants.get(c.componentVariantId).costAvg).times(c.qty)),
+        d(0),
+      )
+    : d(variant.costAvg);
+  // Fidelidad (30-nov): el 10 % del cliente con beneficio es un descuento de
+  // LÍNEA calculado aquí, nunca un cambio de precio. Se aplica el mayor entre
+  // descuento manual, promoción y fidelidad (no se suman) y jamás deja la
+  // línea bajo el 15 % de margen.
+  const loyaltyLine = args.loyalty
+    ? loyaltyLineDecision({
+        variant,
+        qty: item.qty,
+        unitPrice: Number(variant.price),
+        unitCost: cost.toNumber(),
+        taxRate: Number(variant.product.taxRate),
+        taxIncluded: args.taxIncluded,
+        currentPercent: Math.max(manual, promo),
+        missingCost: parts.some(
+          (v) => !isService(v.product) && !d(v.costAvg ?? 0).gt(0),
+        ),
+        rule: args.loyaltyRule,
+      })
+    : null;
+  const loyaltyPercent = loyaltyLine?.percent ?? 0;
+  if (loyaltyPercent > 0) promotionName = null;
+  const totals = lineTotals(
+    item.qty,
+    Number(variant.price),
+    Math.max(manual, promo, loyaltyPercent),
+    Number(variant.product.taxRate),
+    args.taxIncluded,
+  );
+  return { variant, kit, cost, promotionName, loyaltyLine, totals };
+}
+
 import { cashExpected, closedCashChanged, refreshClosedCash } from "./cash";
 import { unusualDiscountAlerts } from "./alerts";
 import {
@@ -1096,66 +1193,17 @@ export class SalesController {
           },
         });
         const lines = input.items.map((item) => {
-          const variant = variants.get(item.variantId)!;
-          const gross = Number(variant.price) * item.qty;
-          if ((item.discountAmount ?? 0) > gross)
-            bad("El descuento por monto supera el importe de la línea.");
-          const lineDiscount = Math.max(
-            item.discountPercent,
-            gross ? ((item.discountAmount ?? 0) / gross) * 100 : 0,
-          );
-          const manual =
-            100 - ((100 - lineDiscount) * (100 - input.globalDiscount)) / 100;
-          let promo = 0,
-            promotionName: string | null = null;
-          for (const p of promos) {
-            const off = promotionDiscount(p, variant, item.qty);
-            if (off > promo) [promo, promotionName] = [off, p.name];
-          }
-          // G15: se nombra sólo si la promoción es lo que se aplicó (supera
-          // al descuento manual de la línea).
-          if (!(promo > manual)) promotionName = null;
-          const kit = components.filter((c) => c.kitVariantId === variant.id);
-          const cost = kit.length
-            ? kit.reduce(
-                (a, c) =>
-                  a.plus(
-                    d(variants.get(c.componentVariantId)!.costAvg).times(c.qty),
-                  ),
-                d(0),
-              )
-            : d(variant.costAvg);
-          // Fidelidad (30-nov): el 10 % del cliente con beneficio es un
-          // descuento de LÍNEA calculado aquí, nunca un cambio de precio. Se
-          // aplica el mayor entre descuento manual, promoción y fidelidad (no
-          // se suman) y jamás deja la línea bajo el 15 % de margen.
-          const loyaltyLine = loyalty
-            ? loyaltyLineDecision({
-                variant,
-                qty: item.qty,
-                unitPrice: Number(variant.price),
-                unitCost: cost.toNumber(),
-                taxRate: Number(variant.product.taxRate),
-                taxIncluded: config?.taxIncluded !== false,
-                currentPercent: Math.max(manual, promo),
-                missingCost: (kit.length
-                  ? kit.map((c) => variants.get(c.componentVariantId)!)
-                  : [variant]
-                ).some(
-                  (v) => !isService(v.product) && !d(v.costAvg ?? 0).gt(0),
-                ),
-                rule: loyaltyRule,
-              })
-            : null;
-          const loyaltyPercent = loyaltyLine?.percent ?? 0;
-          if (loyaltyPercent > 0) promotionName = null;
-          const totals = lineTotals(
-            item.qty,
-            Number(variant.price),
-            Math.max(manual, promo, loyaltyPercent),
-            Number(variant.product.taxRate),
-            config?.taxIncluded !== false,
-          );
+          const { variant, kit, cost, promotionName, loyaltyLine, totals } =
+            priceSaleLine({
+              item,
+              globalDiscount: input.globalDiscount,
+              variants,
+              components,
+              promos,
+              taxIncluded: config?.taxIncluded !== false,
+              loyalty: !!loyalty,
+              loyaltyRule,
+            });
           // Combos (R6-01): se venden por unidades enteras y cada consumo
           // derivado debe ser exacto antes de cobrar; nunca se redondea.
           if (kit.length && !Number.isInteger(item.qty))
@@ -1377,6 +1425,15 @@ export class SalesController {
         const loyaltyDiscount = lines
           .filter((l) => (l.loyaltyLine?.percent ?? 0) > 0)
           .reduce((a, l) => a.plus(l.totals.discount), d(0));
+        // «loyalty» solo si TODO el descuento de la venta es de fidelidad. Si
+        // otras líneas llevan promoción o descuento manual, esa parte debe
+        // contar para «muchos descuentos del día» (no se oculta) y la venta se
+        // cuenta una sola vez (no se infla).
+        const loyaltyOnly =
+          loyaltyApplied &&
+          d(lines.reduce((a, l) => a.plus(l.totals.discount), d(0)))
+            .minus(loyaltyDiscount)
+            .lte(0);
         const sale = await tx.sale.create({
           data: {
             number: "FS-" + String(counter.value).padStart(7, "0"),
@@ -1400,11 +1457,13 @@ export class SalesController {
             discountReason: requestsDiscount
               ? input.discountReason
               : loyaltyApplied
-                ? "Beneficio de fidelidad (10 %)"
+                ? loyaltyOnly
+                  ? "Beneficio de fidelidad (10 %)"
+                  : "Beneficio de fidelidad (10 %) y otros descuentos"
                 : null,
             discountRule: requestsDiscount
               ? discountRule
-              : loyaltyApplied
+              : loyaltyOnly
                 ? "loyalty"
                 : null,
             discountApprovedBy: requestsDiscount

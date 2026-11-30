@@ -8,21 +8,9 @@ import {
   parse,
   uuid,
 } from "./common";
-import {
-  d,
-  isService,
-  LOYALTY_DISCOUNT_PERCENT,
-  lineTotals,
-  money,
-  z,
-} from "@fitstore/shared";
-import {
-  loyaltyContextFor,
-  loyaltyEnabled,
-  loyaltyLineDecision,
-  loyaltyRuleFrom,
-} from "./loyalty";
-import { promotionDiscount } from "./sales";
+import { d, LOYALTY_DISCOUNT_PERCENT, money, z } from "@fitstore/shared";
+import { loyaltyContextFor, loyaltyEnabled, loyaltyRuleFrom } from "./loyalty";
+import { priceSaleLine } from "./sales";
 
 // Lo que la caja necesita para el beneficio de fidelidad: el avance del cliente
 // (etiqueta «Cliente con 10 %») y el cálculo del servidor por línea, con el
@@ -104,7 +92,7 @@ export class LoyaltyController {
       },
       include: { product: { include: { category: true } } },
     });
-    const byId = new Map(all.map((v) => [v.id, v]));
+    const byId = new Map<string, any>(all.map((v) => [v.id, v]));
     const promos = await this.db.promotion.findMany({
       where: {
         branchId: actor.branchId,
@@ -117,52 +105,22 @@ export class LoyaltyController {
     const taxIncluded = config?.taxIncluded !== false;
     let total = d(0);
     const lines = input.items.map((item) => {
-      const variant = byId.get(item.variantId);
-      if (!variant) bad("Producto no encontrado.");
-      const v = variant!;
-      const gross = Number(v.price) * item.qty;
-      const lineDiscount = Math.max(
-        item.discountPercent,
-        gross ? ((item.discountAmount ?? 0) / gross) * 100 : 0,
-      );
-      const manual =
-        100 - ((100 - lineDiscount) * (100 - input.globalDiscount)) / 100;
-      let promo = 0;
-      for (const p of promos) {
-        const off = promotionDiscount(p, v, item.qty);
-        if (off > promo) promo = off;
-      }
-      const kit = components.filter((c) => c.kitVariantId === v.id);
-      const parts = kit.length
-        ? kit.map((c) => byId.get(c.componentVariantId)!)
-        : [v];
-      const cost = kit.length
-        ? kit.reduce(
-            (a, c) =>
-              a.plus(d(byId.get(c.componentVariantId)!.costAvg).times(c.qty)),
-            d(0),
-          )
-        : d(v.costAvg);
-      const decision = loyaltyLineDecision({
-        variant: v as any,
-        qty: item.qty,
-        unitPrice: Number(v.price),
-        unitCost: cost.toNumber(),
-        taxRate: Number(v.product.taxRate),
+      // Mismo cálculo que la venta (`priceSaleLine`), una sola fuente.
+      const {
+        variant: v,
+        loyaltyLine,
+        totals,
+      } = priceSaleLine({
+        item,
+        globalDiscount: input.globalDiscount,
+        variants: byId,
+        components,
+        promos,
         taxIncluded,
-        currentPercent: Math.max(manual, promo),
-        missingCost: parts.some(
-          (p) => !p || (!isService(p.product) && !d(p.costAvg ?? 0).gt(0)),
-        ),
-        rule,
+        loyalty: true,
+        loyaltyRule: rule,
       });
-      const totals = lineTotals(
-        item.qty,
-        Number(v.price),
-        Math.max(manual, promo, decision.percent),
-        Number(v.product.taxRate),
-        taxIncluded,
-      );
+      const decision = loyaltyLine!;
       total = total.plus(totals.total);
       return {
         variantId: v.id,

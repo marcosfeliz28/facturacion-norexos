@@ -119,6 +119,8 @@ export default defineConfig({
       "tests/ventas-caja-ciega-postgres.test.ts",
       "tests/antirrobo-postgres.test.ts",
       "tests/fidelidad-postgres.test.ts",
+      "tests/fidelidad-vista-venta-postgres.test.ts",
+      "tests/fidelidad-bandera-valores.test.ts",
       "tests/cuentas-tienda-postgres.test.ts",
       "tests/fidelidad-reporte.test.ts",
       "tests/telegram-render.test.ts",
