@@ -75,15 +75,15 @@ Configurable en Ajustes (`loyaltyRule`, solo la dueña, `PUT /settings`): `prote
 
 ## Variables de entorno nuevas
 
-| Variable                | Dónde  | Por defecto                               | Para qué                            |
-| ----------------------- | ------ | ----------------------------------------- | ----------------------------------- |
-| `LOYALTY_ENABLED`       | API    | `false`                                   | Interruptor de cuentas y fidelidad  |
-| `LOYALTY_BRANCH_ID`     | API    | `main`                                    | Sucursal de las cuentas             |
-| `LOYALTY_TENANT_ID`     | API    | `main`                                    | Empresa (`tenantId`) de las cuentas |
-| `MAIL_PROVIDER`         | API    | `outbox`                                  | Solo `outbox` (no envía nada)       |
-| `STORE_PUBLIC_URL`      | API    | primer origen de `PUBLIC_CATALOG_ORIGINS` | Base de los enlaces del correo      |
-| `VITE_ACCOUNTS_ENABLED` | tienda | apagado                                   | Muestra las cuentas en Mi espacio   |
-| `VITE_ACCOUNTS_API_URL` | tienda | hermana de `VITE_CATALOG_API_URL`         | URL de `/api/public/accounts`       |
+| Variable                | Dónde  | Por defecto                               | Para qué                                                                                                                                                                                                                          |
+| ----------------------- | ------ | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LOYALTY_ENABLED`       | API    | `false`                                   | Interruptor de cuentas y fidelidad                                                                                                                                                                                                |
+| `LOYALTY_BRANCH_ID`     | API    | `main`                                    | Sucursal de las cuentas                                                                                                                                                                                                           |
+| `LOYALTY_TENANT_ID`     | API    | `main`                                    | Empresa (`tenantId`) de las cuentas                                                                                                                                                                                               |
+| `MAIL_PROVIDER`         | API    | `outbox`                                  | `outbox` (no envía nada) o `resend` (con `RESEND_API_KEY` y `MAIL_FROM` del entorno; mismo proveedor que los avisos de reposición). Si el envío falla, el registro responde igual y no se escribe el correo ni el enlace en logs. |
+| `STORE_PUBLIC_URL`      | API    | primer origen de `PUBLIC_CATALOG_ORIGINS` | Base de los enlaces del correo                                                                                                                                                                                                    |
+| `VITE_ACCOUNTS_ENABLED` | tienda | apagado                                   | Muestra las cuentas en Mi espacio                                                                                                                                                                                                 |
+| `VITE_ACCOUNTS_API_URL` | tienda | hermana de `VITE_CATALOG_API_URL`         | URL de `/api/public/accounts`                                                                                                                                                                                                     |
 
 Ya existente y necesaria: `PUBLIC_CATALOG_ORIGINS` (el origen de la tienda debe estar ahí para el CORS de las cuentas).
 

@@ -48,16 +48,16 @@ Validación estricta del correo (sin saltos de línea, ≤ 254, TLD de letras) y
 
 ## Variables de entorno nuevas
 
-| Variable                                                                                     | Por defecto                            | Efecto                                                                                |
-| -------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------- |
-| `STOCK_ALERTS_ENABLED`                                                                       | `false`                                | Interruptor general.                                                                  |
-| `STOCK_ALERT_TENANT_ID`                                                                      | `00000000-0000-0000-0000-000000000001` | `tenantId` de las filas (uuid).                                                       |
-| `STOCK_ALERT_API_URL`                                                                        | —                                      | Base pública de esta API para los enlaces de los correos. Obligatoria si se enciende. |
-| `STOCK_ALERT_STORE_URL`                                                                      | —                                      | Base de la tienda para el enlace al producto.                                         |
-| `STOCK_ALERT_MAILER`                                                                         | `outbox`                               | `outbox` o `resend`.                                                                  |
-| `RESEND_API_KEY`, `STOCK_ALERT_FROM`                                                         | —                                      | Solo con `resend`. Secretos: solo en el entorno.                                      |
-| `STOCK_ALERT_IP_RATE_LIMIT`, `STOCK_ALERT_IP_HOURLY_LIMIT`, `STOCK_ALERT_EMAIL_HOURLY_LIMIT` | 10 / 30 / 3                            | Topes.                                                                                |
-| `VITE_FEATURE_STOCK_ALERTS` (tienda)                                                         | apagado                                | Interruptor de la tienda.                                                             |
+| Variable                                                                                     | Por defecto                            | Efecto                                                                                                            |
+| -------------------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `STOCK_ALERTS_ENABLED`                                                                       | `false`                                | Interruptor general.                                                                                              |
+| `STOCK_ALERT_TENANT_ID`                                                                      | `00000000-0000-0000-0000-000000000001` | `tenantId` de las filas (uuid).                                                                                   |
+| `STOCK_ALERT_API_URL`                                                                        | —                                      | Base pública de esta API para los enlaces de los correos. Obligatoria si se enciende.                             |
+| `STOCK_ALERT_STORE_URL`                                                                      | —                                      | Base de la tienda para el enlace al producto.                                                                     |
+| `STOCK_ALERT_MAILER`                                                                         | `outbox`                               | `outbox` o `resend` (alias de `MAIL_PROVIDER`: el proveedor es único y también sirve a las cuentas de la tienda). |
+| `RESEND_API_KEY`, `STOCK_ALERT_FROM`                                                         | —                                      | Solo con `resend`. Secretos: solo en el entorno.                                                                  |
+| `STOCK_ALERT_IP_RATE_LIMIT`, `STOCK_ALERT_IP_HOURLY_LIMIT`, `STOCK_ALERT_EMAIL_HOURLY_LIMIT` | 10 / 30 / 3                            | Topes.                                                                                                            |
+| `VITE_FEATURE_STOCK_ALERTS` (tienda)                                                         | apagado                                | Interruptor de la tienda.                                                                                         |
 
 ## Límites conocidos y decisiones pendientes de Marcos
 
