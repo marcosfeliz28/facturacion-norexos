@@ -1,13 +1,16 @@
 import { defineConfig } from "vitest/config";
+import { tiempos } from "./vitest.timeouts";
 export default defineConfig({
   test: {
     // 5 s (el valor por defecto) se agotaban con la máquina ocupada (F-3).
-    testTimeout: 30000,
+    // 30 s, o 120 s en el runner propio (vitest.timeouts.ts).
+    testTimeout: tiempos().testTimeout,
     // Cada suite PostgreSQL inicia varios procesos propios. Abrir docenas de
     // bases a la vez agota CPU/IO también en los workers Linux del CI y puede
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
     maxWorkers: 4,
     include: [
+      "tests/vitest-tiempos.test.ts",
       "apps/web/src/premiumWorkspace.test.ts",
       "tests/operaciones-language.test.ts",
       "tests/purchase-editors-language.test.ts",
