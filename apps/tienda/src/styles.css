@@ -776,3 +776,15 @@ main:has(.quote-review) { max-width: 1440px; padding: 20px 24px 100px; }
 .stock-alert-consent { display: flex; gap: .5rem; align-items: flex-start; }
 .stock-alert-consent input { margin-top: .2rem; min-height: 0; }
 .stock-alert-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* QA 30-nov (E-05, E-15, E-08): solo espacio de desplazamiento y partido de texto; el diseño visual no cambia.
+   Dot decide el diseño final de la barra inferior y la cabecera.
+   --sticky-top y --bottom-bar los mide Shell (App.tsx); los valores de abajo son el respaldo antes de medir. */
+html { scroll-padding-top: calc(var(--sticky-top, 76px) + 16px); scroll-padding-bottom: calc(var(--bottom-bar, 0px) + 16px); }
+.card, [id^="h-"] { scroll-margin-top: calc(var(--sticky-top, 76px) + 16px); scroll-margin-bottom: calc(var(--bottom-bar, 0px) + 16px); }
+.search-summary { overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  html { scroll-padding-top: calc(var(--sticky-top, 100px) + 16px); scroll-padding-bottom: calc(var(--bottom-bar, 70px) + 16px); }
+  /* El contenido termina por encima de la barra inferior fija donde no hay pie de página (el pie ya reserva 100px). */
+  main:not(:has(+ .foot)) { padding-bottom: calc(var(--bottom-bar, 70px) + var(--gutter)); }
+}

@@ -5,7 +5,7 @@ import { ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./rou
 import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { NorexosPage } from "./norexos";
-import { CartPage, CatalogPage, HomePage, ProductPage, QuotePage, SearchPage } from "./pages";
+import { CartPage, CatalogPage, HomePage, NotFoundPage, ProductPage, QuotePage, SearchPage } from "./pages";
 
 function useCatalog() {
   const [state, set] = useState<{ catalog?: Catalog; error?: string }>({});
@@ -65,6 +65,22 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMenuOpen(false); }, [path]);
+  // Alturas de la cabecera fija y de la barra inferior, para que el foco y los anclas no queden tapados (E-05, E-15).
+  useEffect(() => {
+    const root = document.documentElement;
+    const measure = () => {
+      let top = 0;
+      document.querySelectorAll<HTMLElement>(".top, .mobile-search").forEach((el) => { top += el.getBoundingClientRect().height; });
+      const bar = document.querySelector<HTMLElement>(".mobile-bottom-nav");
+      root.style.setProperty("--sticky-top", `${Math.ceil(top)}px`);
+      root.style.setProperty("--bottom-bar", `${Math.ceil(bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0)}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    document.querySelectorAll(".top, .mobile-search, .mobile-bottom-nav").forEach((el) => observer?.observe(el));
+    return () => { window.removeEventListener("resize", measure); observer?.disconnect(); };
+  }, []);
   useEffect(() => {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -95,7 +111,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
       </header>
       <form className="mobile-search" action="/buscar" method="get" role="search">
         <label className="sr-only" htmlFor="site-search">Buscar productos</label>
-        <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" required />
+        <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
         <button type="submit" aria-label="Buscar">⌕</button>
       </form>
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
@@ -171,11 +187,11 @@ export function App() {
   else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
-  else if (seg[0] === "buscar") page = <SearchPage catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
+  else if (seg[0] === "buscar") page = <SearchPage key={(new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 120)} catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
   else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage key={seg[0]} catalog={catalog} area={seg[0] as Area} />;
   else if (seg[0] === "p" && seg[1]) page = <ProductPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
-  else if (seg[0] === "carrito") page = <CartPage />;
+  else if (seg[0] === "carrito") page = <CartPage catalog={catalog} />;
   else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
-  else page = <p>Página no encontrada. <Link to="/">Ir al inicio</Link></p>;
+  else page = <NotFoundPage />;
   return <Shell hideFooter={!catalog && path === "/"}>{page}</Shell>;
 }

@@ -27,10 +27,17 @@ export function filtersToSearch(filters: CatalogFilters): string {
   return text ? `?${text}` : "";
 }
 
-/** Mismo criterio de filtrado que tenía el listado; el total sale SIEMPRE de este resultado. */
+/** Texto para comparar al buscar: sin mayúsculas ni acentos («Génesis» = «genesis»). */
+export const foldText = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("es").normalize("NFC");
+
+/** Máximo de caracteres de una búsqueda: lo que pase de aquí se recorta. */
+export const MAX_QUERY = 120;
+export const clampQuery = (q: string): string => q.slice(0, MAX_QUERY);
+
+/** Mismo criterio de filtrado que tenía el listado (orden del catálogo); sin distinguir acentos ni mayúsculas. */
 export function filterProducts(items: readonly Product[], filters: CatalogFilters): Product[] {
-  const term = filters.q.trim().toLowerCase();
-  return items.filter((p) => (!filters.cat || p.category === filters.cat) && `${p.name} ${p.brand}`.toLowerCase().includes(term));
+  const term = foldText(clampQuery(filters.q).trim());
+  return items.filter((p) => (!filters.cat || p.category === filters.cat) && foldText(`${p.name} ${p.brand}`).includes(term));
 }
 
 /** Cuántas tarjetas montar: lo pedido, mínimo 12 y nunca más que el total filtrado. */
