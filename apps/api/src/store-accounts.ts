@@ -287,6 +287,24 @@ export class StoreAccountsController {
         const linked = await linkCustomer(tx, account);
         customerId = linked.id;
         linkedBy = linked.by;
+        // El teléfono no vincula solo: si hay UN cliente del POS con ese
+        // teléfono, queda una marca para que gerencia confirme (o no) que es
+        // la misma persona. Ver docs/operacion/FIDELIDAD_CUENTAS.md.
+        if (linked.phoneCandidate)
+          await tx.auditLog.create({
+            data: {
+              userId: "store-account:" + account.id,
+              action: "store_account_phone_match_pending",
+              entity: "store_account",
+              entityId: account.id,
+              after: {
+                accountId: account.id,
+                candidateCustomerId: linked.phoneCandidate,
+                newCustomerId: linked.id,
+              },
+              branchId: account.branchId,
+            },
+          });
       }
       await tx.storeAccount.update({
         where: { id: account.id },
@@ -460,7 +478,13 @@ export class StoreAccountsController {
     const passwordHash = await hash(data.password, 12);
     await this.db.$transaction(async (tx) => {
       const claimed = await tx.storeAccountToken.updateMany({
-        where: { tokenHash, purpose: "reset", usedAt: null },
+        where: {
+          tokenHash,
+          purpose: "reset",
+          usedAt: null,
+          // También aquí: el hash de la clave tarda y el enlace pudo vencer.
+          expiresAt: { gt: new Date() },
+        },
         data: { usedAt: new Date() },
       });
       if (claimed.count !== 1) bad("El enlace no es válido o ya venció.");
@@ -513,10 +537,11 @@ export class StoreAccountsController {
 /**
  * Vincula la cuenta a un cliente del POS. Solo después de verificar el correo:
  *  1. cliente activo con el MISMO correo (la persona lo demostró) y sin cuenta;
- *  2. si no, cliente activo con el mismo teléfono (últimos 10 dígitos), sin
- *     cuenta y sin otro correo guardado: el teléfono no se puede verificar, así
- *     que nunca se toma un cliente que ya tiene un correo distinto;
- *  3. con cero o varias coincidencias, se crea un cliente nuevo.
+ *  2. con cero o varias coincidencias, se crea un cliente nuevo.
+ * El teléfono NO vincula: no se puede verificar y quien conozca el número de
+ * otra persona se quedaría con su historial y su beneficio. Si hay exactamente
+ * un cliente activo, sin cuenta y sin otro correo con ese teléfono, se devuelve
+ * como `phoneCandidate` para dejar la marca pendiente de gerencia.
  */
 async function linkCustomer(
   tx: any,
@@ -528,13 +553,14 @@ async function linkCustomer(
     phone: string | null;
     phoneKey: string | null;
   },
-): Promise<{ id: string; by: string }> {
+): Promise<{ id: string; by: string; phoneCandidate?: string }> {
   const byEmail: { id: string }[] = await tx.$queryRaw`
     SELECT c.id FROM "Customer" c
      WHERE c."branchId" = ${account.branchId} AND c.active AND c."anonymizedAt" IS NULL
        AND lower(btrim(c.email)) = ${account.email}
        AND NOT EXISTS (SELECT 1 FROM "StoreAccount" a WHERE a."customerId" = c.id)`;
   if (byEmail.length === 1) return { id: byEmail[0].id, by: "email" };
+  let phoneCandidate: string | undefined;
   if (byEmail.length === 0 && account.phoneKey) {
     const byPhone: { id: string }[] = await tx.$queryRaw`
       SELECT c.id FROM "Customer" c
@@ -542,7 +568,7 @@ async function linkCustomer(
          AND right(regexp_replace(coalesce(c.phone, ''), '\\D', '', 'g'), 10) = ${account.phoneKey}
          AND coalesce(btrim(c.email), '') IN ('', ${account.email})
          AND NOT EXISTS (SELECT 1 FROM "StoreAccount" a WHERE a."customerId" = c.id)`;
-    if (byPhone.length === 1) return { id: byPhone[0].id, by: "phone" };
+    if (byPhone.length === 1) phoneCandidate = byPhone[0].id;
   }
   const created = await tx.customer.create({
     data: {
@@ -552,5 +578,5 @@ async function linkCustomer(
       branchId: account.branchId,
     },
   });
-  return { id: created.id, by: "new" };
+  return { id: created.id, by: "new", phoneCandidate };
 }

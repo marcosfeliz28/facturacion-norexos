@@ -312,16 +312,38 @@ describe("registro y verificación", () => {
     );
   });
 
-  it("por teléfono solo toma un cliente sin otro correo; con varios o con otro correo crea uno nuevo", async () => {
-    // Cliente solo con teléfono: se vincula.
+  // M6: el teléfono no se puede verificar; quien conozca el número de una
+  // clienta podría quedarse con su historial y su beneficio. Solo vincula solo
+  // el correo verificado; el teléfono se guarda y deja una marca para gerencia.
+  it("el teléfono NO vincula solo: crea un cliente nuevo y deja la marca pendiente para gerencia", async () => {
+    const pendientes = async (accountId: string) =>
+      t.q(
+        `SELECT "entityId", after FROM "AuditLog" WHERE action='store_account_phone_match_pending' AND "entityId"=$1`,
+        accountId,
+      );
+    // Cliente solo con teléfono: ya no se toma, aunque sea la única coincidencia.
     const sin = randomUUID();
     await t.q(
       `INSERT INTO "Customer" (id,name,phone,"updatedAt") VALUES ($1::uuid,'Solo teléfono','(809) 555-0202',now())`,
       sin,
     );
     const a = await verified({ phone: "+1 809 555 0202" });
-    expect((await accountRow(a)).customerId).toBe(sin);
-    // Cliente con teléfono pero con OTRO correo: no se toma.
+    const rowA = await accountRow(a);
+    expect(rowA.customerId).not.toBe(sin);
+    expect(rowA.phoneKey).toBe("8095550202"); // el teléfono sí se guarda
+    const markA = await pendientes(rowA.id);
+    expect(markA).toHaveLength(1);
+    expect((markA[0].after as any).candidateCustomerId).toBe(sin);
+    // El cliente del POS queda intacto y sin cuenta.
+    expect(
+      (
+        await t.q(
+          `SELECT count(*)::int n FROM "StoreAccount" WHERE "customerId"=$1::uuid`,
+          sin,
+        )
+      )[0].n,
+    ).toBe(0);
+    // Cliente con teléfono y con OTRO correo: tampoco, y sin marca (no es candidato).
     const otro = randomUUID();
     await t.q(
       `INSERT INTO "Customer" (id,name,phone,email,"updatedAt") VALUES ($1::uuid,'Con otro correo','8095550303','otra@example.test',now())`,
@@ -329,7 +351,8 @@ describe("registro y verificación", () => {
     );
     const b = await verified({ phone: "809-555-0303" });
     expect((await accountRow(b)).customerId).not.toBe(otro);
-    // Dos clientes con el mismo teléfono: ambiguo, se crea uno nuevo.
+    expect(await pendientes((await accountRow(b)).id)).toHaveLength(0);
+    // Dos clientes con el mismo teléfono: ambiguo, nada vincula ni se marca.
     const dos = [randomUUID(), randomUUID()];
     for (const c of dos)
       await t.q(
@@ -338,9 +361,36 @@ describe("registro y verificación", () => {
       );
     const c = await verified({ phone: "809-555-0404" });
     expect(dos).not.toContain((await accountRow(c)).customerId);
-    // Una segunda cuenta no puede quedarse con un cliente ya vinculado.
-    const d2 = await verified({ phone: "809-555-0202" });
-    expect((await accountRow(d2)).customerId).not.toBe(sin);
+    expect(await pendientes((await accountRow(c)).id)).toHaveLength(0);
+    // Con el mismo correo verificado sí vincula, aunque el teléfono sea otro.
+    const conCorreo = randomUUID();
+    const e = email();
+    await t.q(
+      `INSERT INTO "Customer" (id,name,phone,email,"updatedAt") VALUES ($1::uuid,'Mismo correo','8095550505',$2,now())`,
+      conCorreo,
+      e,
+    );
+    await verified({ email: e, phone: "809-555-0999" });
+    expect((await accountRow(e)).customerId).toBe(conCorreo);
+    expect(await pendientes((await accountRow(e)).id)).toHaveLength(0);
+  });
+
+  it("la respuesta de verificar es igual haya o no coincidencia por teléfono (no permite enumerar teléfonos)", async () => {
+    await t.q(
+      `INSERT INTO "Customer" (id,name,phone,"updatedAt") VALUES ($1::uuid,'Con coincidencia','8095550606',now())`,
+      randomUUID(),
+    );
+    const bodies: unknown[] = [];
+    for (const phone of ["809-555-0606", "809-555-0707"]) {
+      outbox();
+      const { r } = await register({ phone });
+      expect(r.status).toBe(202);
+      const mail = outbox().find((m) => m.kind === "verify")!;
+      const v = await api("post", "/verify").send({ token: tokenOf(mail) });
+      expect(v.status).toBe(200);
+      bodies.push(v.body);
+    }
+    expect(bodies[0]).toEqual(bodies[1]);
   });
 });
 
@@ -448,6 +498,26 @@ describe("recuperación y supresión", () => {
     );
     expect((await login(e)).status).toBe(401);
     expect((await login(e, nueva)).status).toBe(200);
+  });
+
+  it("el enlace que vence mientras se calcula la clave nueva ya no sirve (se comprueba dentro de la transacción)", async () => {
+    const e = await verified();
+    outbox();
+    expect((await api("post", "/forgot").send({ email: e })).status).toBe(202);
+    const reset = tokenOf(outbox().find((m) => m.kind === "reset")!);
+    // Vale al empezar la petición pero vence antes de que termine el hash
+    // bcrypt de costo 12 (unos 300 ms): el updateMany ya no debe aceptarlo.
+    await t.q(
+      `UPDATE "StoreAccountToken" SET "expiresAt" = now() + interval '200 milliseconds' WHERE purpose='reset' AND "accountId"=$1::uuid`,
+      (await accountRow(e)).id,
+    );
+    const r = await api("post", "/reset").send({
+      token: reset,
+      password: "Clave-Que-No-Debe-Entrar-9",
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(400);
+    expect((await login(e, "Clave-Que-No-Debe-Entrar-9")).status).toBe(401);
+    expect((await login(e)).status).toBe(200); // la clave anterior sigue
   });
 
   it("un correo sin verificar no recibe enlace de recuperación", async () => {
