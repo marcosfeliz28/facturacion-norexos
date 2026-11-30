@@ -63,6 +63,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
   const total = selectionCount(carts);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { setMenuOpen(false); }, [path]);
   useEffect(() => {
     if (!menuOpen) return;
     const closeOnEscape = (event: KeyboardEvent) => {
