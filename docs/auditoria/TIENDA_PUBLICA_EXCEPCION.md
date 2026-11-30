@@ -47,3 +47,24 @@ Requisitos y avisos que no se resuelven en código; marcar cada uno antes de pub
 - **Señal de fallos:** la falla de la base en la ruta pública ya deja un `console.warn` de una línea por minuto (solo `name`/`code`, nunca `message`) y va a Sentry solo al empezar a servir el valor viejo y al quedarse sin él (503), a lo más una vez por minuto. Un error que no sea de Prisma/conexión (p. ej. `TypeError` por una fila rara) se captura en Sentry (máx. una vez por minuto) aunque haya valor viejo.
 - **Una consulta vieja** (más de 60 s) que termina tarde ya no pisa un valor más nuevo.
 - **`updatedAt` y el ETag (hallazgo A4).** El ETag se calcula sin `updatedAt` a propósito (para que el 304 sirva entre renovaciones del snapshot). Consecuencia: `updatedAt` puede cambiar sin que cambie el ETag, y un cliente que reciba 304 conserva el `updatedAt` viejo. **La tienda NO debe mostrar `updatedAt` como «actualizado a las…»**; no es la hora de la última verificación, solo la de construcción del snapshot que generó esa respuesta. Se decidió documentarlo y no volver a incluirlo, para no perder el 304.
+
+## Segunda excepción: cuentas de la tienda (30-nov-2026, orden de Marcos)
+
+A diferencia del catálogo, estas rutas **escriben** y manejan datos personales. Solo existen con `LOYALTY_ENABLED=true`; apagado, todas dan 404 (ni CORS ni cupo).
+
+Rutas `@Public()` bajo `/api/public/accounts` (la lista exacta está fijada en `tests/cuentas-tienda-postgres.test.ts`): `POST register`, `POST verify`, `POST login`, `POST logout`, `POST forgot`, `POST reset`, `GET me`, `DELETE me`.
+
+**Controles que la compensan**
+
+1. Sesión = token Bearer propio (256 bits, solo la huella SHA-256 en la base, 14 días). No es cookie (sin CSRF) y no abre ninguna ruta de personal: probado (`GET /api/customers` con ese token da 401).
+2. Contraseña: mínimo 10 caracteres, máximo 72 bytes (límite real de bcrypt, no se recorta en silencio), bcrypt coste 12 con la utilidad `password-hash`; sin contraseñas comunes, repetitivas ni iguales al correo.
+3. Correo verificado por enlace de un solo uso (24 h; el token va tras `#`, no llega a ningún servidor ni a logs; el enlace se borra de la barra del navegador al usarlo). Recuperación: 1 h, un solo uso, cierra todas las sesiones.
+4. Sin enumeración: registro y recuperación contestan lo mismo exista o no el correo (mismo estado, mismo cuerpo, mismo trabajo de bcrypt); el inicio de sesión da el mismo error y hace el mismo trabajo con un hash señuelo; el cupo por correo es el mismo para correos que no existen. Un correo ya registrado recibe un aviso, nunca un token.
+5. Tope de tasa en memoria (por proceso): registro 5/min/IP y 3/hora/correo; inicio de sesión 10/min/IP y 10 por 15 min/correo; recuperación 5/min/IP y 3/hora/correo; verificar/restablecer 20/min/IP; 300/min/IP en total. Además, bloqueo en la base: 5 fallos seguidos bloquean la cuenta 15 minutos (aun con la clave correcta). Límite: el cupo es por proceso y de memoria; con varias instancias o con quien reinicia el servicio, el bloqueo de la cuenta en la base es el respaldo. **El límite de borde (Cloudflare/nginx) sobre `/api/public/` sigue siendo requisito.**
+6. Ningún correo, contraseña ni token se escribe en logs ni en la bitácora (prueba que espía `console.*`). La bitácora guarda solo identificadores internos.
+7. CORS propio solo para estas rutas (`corsOptionsFor`): origen = `PUBLIC_CATALOG_ORIGINS`, sin credenciales, solo `Content-Type` y `Authorization`; el resto de la API conserva su CORS.
+8. Correo: interfaz `MailSender` con proveedor `outbox` por defecto, que **no envía nada** (memoria acotada, sin claves). Mientras no se enchufe un proveedor real nadie puede verificar su correo: es decisión de Marcos antes de encender.
+9. Derecho de supresión: `DELETE me` borra la cuenta; anonimizar un cliente en el POS borra su cuenta; la baja de sucursal la cubre por `branchId` (y sus hashes están en `SENSIBLES`).
+10. Tablas nuevas con `tenantId` + `branchId` y RLS (`app.tenant_id`); ver `docs/operacion/FIDELIDAD_CUENTAS.md`, sección RLS.
+
+**Pendiente antes de encender:** proveedor de correo real, límite de borde y aprobación de Marcos (ver el documento de fidelidad).

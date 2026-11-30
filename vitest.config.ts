@@ -114,6 +114,7 @@ export default defineConfig({
       "tests/antirrobo-postgres.test.ts",
       "tests/fidelidad-postgres.test.ts",
       "tests/cuentas-tienda-postgres.test.ts",
+      "tests/fidelidad-reporte.test.ts",
       "tests/telegram-render.test.ts",
       "tests/correo-avisos.test.ts",
       "tests/web-privacy.test.ts",
