@@ -12,4 +12,5 @@ interface ImportMetaEnv {
   readonly VITE_FEATURE_PAGO_INTERNET?: string;
   readonly VITE_ACCOUNTS_ENABLED?: string;
   readonly VITE_ACCOUNTS_API_URL?: string;
+  readonly VITE_FEATURE_STOCK_ALERTS?: string;
 }

@@ -24,8 +24,11 @@ export function corsOptionsFor(
   webOrigin: string | undefined,
   nodeEnv: string | undefined,
   publicOrigins: string | undefined = process.env.PUBLIC_CATALOG_ORIGINS,
+  // Apagadas las cuentas (LOYALTY_ENABLED), sus rutas no existen y el CORS es
+  // exactamente el de siempre.
+  accountsEnabled = true,
 ) {
-  if (PUBLIC_ACCOUNTS_PATH.test(url ?? ""))
+  if (accountsEnabled && PUBLIC_ACCOUNTS_PATH.test(url ?? ""))
     return {
       origin: parseOrigins(publicOrigins),
       credentials: false,

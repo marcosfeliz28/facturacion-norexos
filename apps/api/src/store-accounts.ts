@@ -23,7 +23,7 @@ import { compare, hash } from "./password-hash";
 import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
 import { applyPublicCors } from "./public-catalog";
 import { limitKey, parseOrigins } from "./public-catalog-core";
-import { mailer } from "./mailer";
+import { deliverAccountMail } from "./mailer";
 import {
   loyaltyBranchId,
   loyaltyContextFor,
@@ -167,7 +167,7 @@ export class StoreAccountsController {
     });
     const fragment = purpose === "verify" ? "verificar" : "recuperar";
     const link = `${storeUrl()}/mi-espacio#${fragment}=${token}`;
-    await mailer().send({
+    await deliverAccountMail({
       kind: purpose,
       to: email,
       subject:
@@ -246,7 +246,7 @@ export class StoreAccountsController {
       });
       await this.sendToken(existing.id, email, "verify");
     } else {
-      await mailer().send({
+      await deliverAccountMail({
         kind: "already_registered",
         to: email,
         subject: "Ya tienes una cuenta en MACGEN",

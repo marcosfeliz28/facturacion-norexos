@@ -245,6 +245,29 @@ async function sembrar(b: string) {
     },
   });
   await prisma.counter.create({ data: { key: "sale:" + b, value: 1 } });
+  // Avisos de reposición de la tienda (tablas con tenantId y sin branchId).
+  const aviso = await prisma.stockAlertRequest.create({
+    data: {
+      tenantId: "00000000-0000-0000-0000-000000000001",
+      email: `cliente-${b}@correo.test`,
+      productId: product.id,
+      variantId: variant.id,
+      consentAt: new Date(),
+      confirmToken: "ct-" + b,
+      unsubscribeToken: "ut-" + b,
+    },
+  });
+  await prisma.stockAlertNotice.create({
+    data: {
+      tenantId: "00000000-0000-0000-0000-000000000001",
+      requestId: aviso.id,
+      kind: "confirm",
+      toEmail: `cliente-${b}@correo.test`,
+      subject: "s",
+      body: "enlace-secreto-" + b,
+      unsubscribeUrl: "https://x.test/u/ut-" + b,
+    },
+  });
   await prisma.refreshToken.create({
     data: {
       userId: user.id,
@@ -345,6 +368,8 @@ describe("baja de cliente", () => {
     expect(contA.Payment).toBe(1);
     expect(contA.Settings).toBe(1);
     expect(contA.Counter).toBe(1);
+    expect(contA.StockAlertRequest).toBe(1);
+    expect(contA.StockAlertNotice).toBe(1);
 
     // (2) terminar: bloquea; repetir no cambia la fecha.
     const t0 = new Date("2026-01-10T12:00:00Z");
@@ -422,6 +447,18 @@ describe("baja de cliente", () => {
         (await descifrar(join(dir, "Terminal.jsonl.enc"))).trim(),
       );
       expect(terminal).not.toHaveProperty("secretHash");
+      // Avisos de reposición: van en el paquete, sin tokens ni cuerpos con enlaces.
+      const solicitud = JSON.parse(
+        (await descifrar(join(dir, "StockAlertRequest.jsonl.enc"))).trim(),
+      );
+      expect(solicitud.email).toBe("cliente-cliente-a@correo.test");
+      expect(solicitud).not.toHaveProperty("confirmToken");
+      expect(solicitud).not.toHaveProperty("unsubscribeToken");
+      const aviso = JSON.parse(
+        (await descifrar(join(dir, "StockAlertNotice.jsonl.enc"))).trim(),
+      );
+      expect(aviso).not.toHaveProperty("body");
+      expect(aviso).not.toHaveProperty("unsubscribeUrl");
       const ventas = (await descifrar(join(dir, "Sale.jsonl.enc"))).trim();
       expect(JSON.parse(ventas).number).toBe("S-cliente-a");
       // Nada de otra sucursal en el paquete ni datos en claro.

@@ -1,3 +1,4 @@
+import { alertsBaseFrom } from "./avisos";
 import type { Area } from "./types";
 
 const env = import.meta.env as Record<string, string | undefined>;
@@ -27,6 +28,9 @@ export const FEATURES = {
   // con los botones «Próximamente». Encenderlo es decisión de Marcos y exige que
   // el servidor tenga LOYALTY_ENABLED=true.
   accounts: ["1", "true"].includes(String(env.VITE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase()),
+  // «Avísame cuando llegue». Dos interruptores: este (tienda) y STOCK_ALERTS_ENABLED
+  // en la API (apagada responde 404 y el formulario no se muestra).
+  avisos: env.VITE_FEATURE_STOCK_ALERTS === "1",
 } as const;
 
 /** API de cuentas: VITE_ACCOUNTS_API_URL o, si no, la hermana de VITE_CATALOG_API_URL (…/public/catalog → …/public/accounts). */
@@ -37,3 +41,5 @@ export function accountsApiUrl(accountsUrl: string | undefined, catalogUrl: stri
   return /\/catalog$/.test(catalog) ? catalog.replace(/\/catalog$/, "/accounts") : "";
 }
 export const ACCOUNTS_API_URL = accountsApiUrl(env.VITE_ACCOUNTS_API_URL, env.VITE_CATALOG_API_URL);
+/** Base de la API de avisos (derivada de VITE_CATALOG_API_URL); vacía = sin avisos. */
+export const STOCK_ALERTS_BASE = alertsBaseFrom((env.VITE_CATALOG_API_URL ?? "").trim());

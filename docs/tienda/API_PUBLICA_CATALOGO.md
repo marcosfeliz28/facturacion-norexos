@@ -9,7 +9,7 @@ Estado: **preparada, NO desplegada** (rama `claude/tienda-api-final`, 29-nov-202
 | GET (y HEAD) | `/api/public/catalog` | Lista de productos publicados. Filtros: `?area=maquillaje\|suplementos\|fajas-tenis`, `?q=texto` (máx. 6 palabras / 60 caracteres). |
 | GET (y HEAD) | `/api/public/catalog/:slug` | Un producto con todas sus variantes y su disponibilidad. |
 
-- No existe ninguna ruta POST/PUT/PATCH/DELETE bajo `/api/public/` (responden 404; hay prueba). Son `@Public()`: no pasan por `AuthGuard` ni por la sesión de caja ni dejan cookies.
+- Las rutas del catálogo (`/api/public/catalog…`) no aceptan POST/PUT/PATCH/DELETE (responden 404; hay prueba). La ÚNICA escritura pública es `POST /api/public/stock-alerts` («Avísame cuando llegue», decisión de Marcos, 30-nov-2026), apagada por defecto (404): ver `docs/tienda/AVISOS_REPOSICION.md`. Son `@Public()`: no pasan por `AuthGuard` ni por la sesión de caja ni dejan cookies.
 - Publicados = los que hoy entran a la tienda: producto activo, no kit, no servicio, sucursal `main` (`PUBLIC_CATALOG_BRANCH`), con al menos una variante activa y categoría mapeada (Maquillaje, Suplementos, Fajas, Tenis, Calzado). Categoría no mapeada = no se publica.
 - Los precios salen tal cual del POS, en RD$, **ITBIS incluido**, con 2 decimales. Esta API no calcula ni modifica dinero.
 
@@ -18,22 +18,23 @@ Estado: **preparada, NO desplegada** (rama `claude/tienda-api-final`, 29-nov-202
 ```
 { "updatedAt": "ISO", "items": [ {
   "id", "slug", "name", "brand", "description", "area", "category", "imageUrl",
-  "variants": [ { "id", "label", "attributes": {texto: texto}, "price": 2500, "availability": "disponible|pocas|agotado" } ]
+  "variants": [ { "id", "label", "attributes": {texto: texto}, "price": 2500, "availability": "disponible|pocas|agotado", "quantity": 7 } ]
 } ] }
 ```
 La ficha devuelve un item suelto (sin envoltorio).
 
 ### Disponibilidad
 
-Se calcula de lo **vendible** (existencia de almacenes vendibles menos lotes vencidos, igual que el POS): `<= 0` → `agotado`; `1..3` → `pocas`; `> 3` → `disponible`. La cantidad exacta nunca sale.
+Se calcula de lo **vendible** (existencia de almacenes vendibles menos lotes vencidos, igual que el POS): `<= 0` → `agotado`; `1..3` → `pocas`; `> 3` → `disponible`. 
+**Cantidades (decisión de Marcos, 30-nov-2026):** cada variante lleva `quantity`, un entero con la existencia vendible (la misma de arriba, redondeada hacia abajo), mínimo 0 y **tope 99** (la tienda muestra «99+»). Es lo ÚNICO de inventario que sale: ni costos, ni SKU, ni proveedores, ni lotes. El respaldo estático (`catalog.json`) NO trae `quantity` (`assertWhitelist` lo rechaza): si la API en vivo cae, la tienda muestra solo disponible/pocas/agotado, sin inventar números.
 
 ### Lo que NUNCA sale
 
-Costo, margen, precio mayorista, proveedor, SKU interno (ni en el slug), código de barras, existencias exactas, lotes, mínimos/máximos, sucursal, y ningún dato de clientes, ventas ni usuarios. Defensa en capas:
+Costo, margen, precio mayorista, proveedor, SKU interno (ni en el slug), código de barras, existencias por encima de 99 (el tope de `quantity`), lotes, mínimos/máximos, sucursal, y ningún dato de clientes, ventas ni usuarios. Defensa en capas:
 1. El `select` de Prisma es lista blanca (no lee costos, SKU, proveedor ni stock mínimo).
 2. El item público se construye campo por campo (sin copiar la fila).
 3. Filtro de textos internos por LISTA BLANCA / lista negra ampliada: `attributes` solo publica claves permitidas (tono, color, talla, tamaño, size, sabor, flavor, presentación, peso, volumen, modelo, material, variante y equivalentes en inglés) con valores de ≤ 40 caracteres, sin `%`, `$`, «RD», «stock», «lote», «quedan N», «N unidades» ni palabras de dinero/inventario; lo que no pase se omite y el producto se publica. La descripción se omite si trae palabras internas (margen, ganancia, compra/comprado/compramos, mayorista, cost/costo, stock, existencia, quedan, lote, vence, sku, cta/«cuenta de…», banco, «precio de», utilidad, proveedor…), cifras de dinero (`$`, «RD 300», «300 pesos») o de inventario («14 unidades»); si hay duda, no se publica la descripción (efecto lateral aceptado: «Set de 3 piezas» tampoco sale). Nombre o marca que fallen el mismo filtro: el producto se omite del catálogo (el log solo cuenta, sin texto).
-4. Prueba `tests/public-catalog.test.ts`: recorre el JSON real (lista y ficha) y falla ante **cualquier clave fuera de la lista blanca** o prohibida, y ante valores como el SKU o costos; además falla si la ruta toca otra tabla o abre una transacción.
+4. Prueba `tests/public-catalog.test.ts` (incluye que `quantity` sea siempre entero 0..99 y que una fila sucia no cuele campos): recorre el JSON real (lista y ficha) y falla ante **cualquier clave fuera de la lista blanca** o prohibida, y ante valores como el SKU o costos; además falla si la ruta toca otra tabla o abre una transacción.
 
 **Slug:** nombre + últimos 6 caracteres del id (p. ej. `proteina-whey-111111`). Cambió respecto al borrador anterior, que incluía el SKU. Se mantiene estable mientras no cambie el nombre.
 

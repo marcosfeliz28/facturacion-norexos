@@ -1,3 +1,4 @@
+import { QUANTITY_CAP } from "./existencias";
 import { AREAS, type Area, type Availability, type Catalog, type Product, type Variant } from "./types";
 
 // Lectura en vivo del catálogo público (solo GET). Todo lo que llega de la red
@@ -18,7 +19,7 @@ const str = (v: unknown): v is string => typeof v === "string";
 
 function cleanVariant(raw: unknown): Variant | null {
   if (!isObj(raw)) return null;
-  const { id, label, attributes, price, availability } = raw;
+  const { id, label, attributes, price, availability, quantity } = raw;
   if (!str(id) || !id || !str(label) || !label.trim()) return null;
   if (typeof price !== "number" || !Number.isFinite(price) || price < 0) return null;
   if (!AVAILABILITIES.includes(availability as Availability)) return null;
@@ -26,7 +27,12 @@ function cleanVariant(raw: unknown): Variant | null {
   if (isObj(attributes))
     for (const [k, v] of Object.entries(attributes))
       if (str(v) && v.trim() && ATTR_KEYS.has(fold(k))) attrs[k] = v;
-  return { id, label, attributes: attrs, price, availability: availability as Availability };
+  const out: Variant = { id, label, attributes: attrs, price, availability: availability as Availability };
+  // Cantidad: solo entero 0..99 y coherente con la disponibilidad. Si no, se
+  // descarta únicamente el número (nunca la variante) y no se inventa otro.
+  if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0 && quantity <= QUANTITY_CAP && (quantity === 0) === (availability === "agotado"))
+    out.quantity = quantity;
+  return out;
 }
 
 function cleanProduct(raw: unknown): Product | null {

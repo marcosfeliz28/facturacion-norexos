@@ -69,6 +69,8 @@ export type PublicVariant = {
   attributes: Record<string, string>;
   price: number;
   availability: PublicAvailability;
+  /** Existencia vendible: entero 0..99 (la tienda muestra «99+» en el tope). */
+  quantity: number;
 };
 export type PublicItem = {
   id: string;
@@ -120,6 +122,20 @@ export const sellableQty = (
   Number(
     quantity(d(String(v.stock)).minus(String(unsellable(v.lots, category)))),
   );
+
+/** Tope de visualización de `quantity` (decisión de Marcos, 30-nov-2026). */
+export const QUANTITY_CAP = 99;
+
+/**
+ * Único dato de existencias que sale a la tienda: la cantidad vendible como
+ * entero (hacia abajo, nunca promete una unidad que no hay), mínimo 0 y tope
+ * QUANTITY_CAP. Valor no finito = 0. Costos, SKU, proveedores y lotes siguen
+ * sin salir.
+ */
+export const quantityOf = (sellable: number) =>
+  Number.isFinite(sellable)
+    ? Math.min(QUANTITY_CAP, Math.max(0, Math.floor(sellable)))
+    : 0;
 
 const safeImage = (url: string | null) =>
   url && /^(https?:\/\/[^\s\\]{1,990}|\/[^\s/\\][^\s\\]{0,989})$/i.test(url)
@@ -187,12 +203,14 @@ export function toPublicItem(
   }
   const variants = p.variants.map((v): PublicVariant => {
     const attributes = cleanAttributes(v.attributes, filter, stats);
+    const sellable = sellableQty(v, p.category, unsellable);
     return {
       id: v.id,
       label: Object.values(attributes).join(" · ") || "Único",
       attributes,
       price: Number(Number(String(v.price)).toFixed(2)),
-      availability: availabilityOf(sellableQty(v, p.category, unsellable)),
+      availability: availabilityOf(sellable),
+      quantity: quantityOf(sellable),
     };
   });
   if (!variants.length) return null;
