@@ -6,6 +6,7 @@ const structuredData = readFileSync(
   "apps/web/public/venta/datos-estructurados.js",
   "utf8",
 );
+const nginx = readFileSync("deploy/render/nginx.conf.template", "utf8");
 
 it("presenta el recorrido comercial del lote 1 en español e inglés", () => {
   expect(html).toContain('id="como-funciona"');
@@ -206,4 +207,11 @@ it("carga el parallax desde archivo externo y respeta reducir movimiento", () =>
   expect(css).toContain(".whatsapp-float.is-hero-visible");
   expect(css).toContain(".media-dialog");
   expect(css).toContain("@media (prefers-reduced-motion: reduce)");
+});
+
+it("sirve la portada comercial fuera del fallback de la SPA", () => {
+  expect(nginx).toContain("location = /venta {");
+  expect(nginx).toContain("return 301 /venta/;");
+  expect(nginx).toContain("location = /venta/ {");
+  expect(nginx).toContain("try_files /venta/index.html =404;");
 });

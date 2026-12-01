@@ -205,6 +205,18 @@ server {
         try_files $uri =404;
     }
 
+    # La portada comercial es un documento estático separado de la SPA. Sin
+    # estas dos rutas exactas, `/venta/` cae en el fallback de la aplicación y
+    # muestra el panel interno en lugar de su propio index.html.
+    location = /venta {
+        return 301 /venta/;
+    }
+
+    location = /venta/ {
+        include /etc/nginx/snippets/nexora-security-headers.conf;
+        try_files /venta/index.html =404;
+    }
+
     # `types {}` vacía la tabla de tipos de esta ubicación para que el tipo
     # no dependa de la versión de mime.types de la imagen.
     location = /manifest.webmanifest {
