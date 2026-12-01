@@ -1,0 +1,1018 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Norexos organiza ventas, inventario y decisiones con IA. Compara cuatro planes mensuales y prueba 7 días gratis."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:title"
+      content="Norexos | Punto de venta, inventario e IA"
+    />
+    <meta
+      property="og:description"
+      content="Compara cuatro planes mensuales de Norexos y prueba 7 días gratis."
+    />
+    <meta
+      property="og:image"
+      content="https://nexora-saas-web.onrender.com/venta/og.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="theme-color" content="#0a0812" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <title>Norexos | Punto de venta, inventario e IA</title>
+    <link rel="stylesheet" href="/venta/venta.css" />
+  </head>
+  <body>
+    <a
+      class="skip-link"
+      href="#contenido"
+      data-es="Saltar al contenido"
+      data-en="Skip to content"
+      >Saltar al contenido</a
+    >
+    <header class="site-header">
+      <div class="container header-inner">
+        <a
+          class="brand"
+          href="#inicio"
+          aria-label="Norexos, inicio"
+          data-aria-es="Norexos, inicio"
+          data-aria-en="Norexos, home"
+          >NOREXOS</a
+        >
+        <nav
+          class="desktop-nav"
+          aria-label="Secciones"
+          data-aria-es="Secciones"
+          data-aria-en="Sections"
+        >
+          <a href="#planes" data-es="Planes" data-en="Plans">Planes</a
+          ><a href="#paquetes-ia" data-es="Paquetes IA" data-en="AI packs"
+            >Paquetes IA</a
+          ><a href="#pagos" data-es="Pagos" data-en="Payments">Pagos</a
+          ><a href="#preguntas" data-es="Preguntas" data-en="Questions"
+            >Preguntas</a
+          ><a href="#contacto" data-es="Contacto" data-en="Contact">Contacto</a>
+        </nav>
+        <div class="header-actions">
+          <button
+            class="lang-button"
+            data-idioma="es"
+            aria-label="Español"
+            aria-pressed="true"
+          >
+            ES</button
+          ><button
+            class="lang-button"
+            data-idioma="en"
+            aria-label="English"
+            aria-pressed="false"
+          >
+            EN
+          </button>
+        </div>
+      </div>
+    </header>
+    <main id="contenido">
+      <section class="hero" id="inicio">
+        <div class="container hero-grid">
+          <div>
+            <p
+              class="eyebrow"
+              data-es="Operación clara, decisiones rápidas"
+              data-en="Clear operations, faster decisions"
+            >
+              Operación clara, decisiones rápidas
+            </p>
+            <h1
+              data-es="Vende con control. Crece con datos."
+              data-en="Sell with clarity. Decide with data."
+            >
+              Vende con control. Crece con datos.
+            </h1>
+            <p
+              class="hero-copy"
+              data-es="Norexos reúne ventas, inventario y asistencia de IA en una experiencia profesional y fácil de usar."
+              data-en="Norexos brings sales, inventory and AI assistance together in one professional, easy-to-use experience."
+            >
+              Norexos reúne ventas, inventario y asistencia de IA en una
+              experiencia profesional y fácil de usar.
+            </p>
+            <div class="hero-actions">
+              <a
+                class="button"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20probar%20Norexos%207%20d%C3%ADas%20gratis."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Probar 7 días gratis"
+                data-en="Try it free for 7 days"
+                >Probar 7 días gratis</a
+              ><a
+                class="button button-secondary"
+                href="#planes"
+                data-es="Comparar planes"
+                data-en="Compare plans"
+                >Comparar planes</a
+              >
+            </div>
+            <p
+              class="helper"
+              data-es="Prueba por invitación. Coordinamos la activación contigo."
+              data-en="Trial by invitation. We arrange activation with you."
+            >
+              Prueba por invitación. Coordinamos la activación contigo.
+            </p>
+          </div>
+          <div class="hero-object" data-hero-object>
+            <div class="browser-frame browser-frame--3d">
+              <div class="browser-bar" aria-hidden="true">
+                <span class="dot"></span><span class="dot"></span
+                ><span class="dot"></span>
+                <span class="address">Norexos / Inicio</span>
+              </div>
+              <div class="dashboard-preview">
+                <img
+                  class="dashboard-image"
+                  src="/venta/dashboard-demo-2880.svg"
+                  srcset="
+                    /venta/dashboard-demo-2880.svg 2x,
+                    /venta/dashboard-demo-2880.svg 3x
+                  "
+                  width="2880"
+                  height="1800"
+                  alt="Captura del tablero de Norexos con datos de demostración"
+                  data-alt-es="Captura del tablero de Norexos con datos de demostración"
+                  data-alt-en="Screenshot of the Norexos dashboard with demonstration data"
+                  fetchpriority="high"
+                  decoding="async"
+                />
+                <span
+                  class="demo-badge"
+                  data-es="Datos de demostración"
+                  data-en="Demo data"
+                  >Datos de demostración</span
+                >
+              </div>
+            </div>
+            <nav
+              class="media-orbit"
+              aria-label="Explorar material de Norexos"
+              data-aria-es="Explorar material de Norexos"
+              data-aria-en="Explore Norexos media"
+            >
+              <button
+                class="media-orbit__item media-orbit__item--featured"
+                type="button"
+                data-media-open
+                data-media-mode="3d"
+                aria-haspopup="dialog"
+                aria-controls="media-dialog"
+                aria-expanded="false"
+              >
+                <span class="media-orbit__icon" aria-hidden="true">▶</span
+                ><span
+                  class="media-orbit__label"
+                  data-es="Vista 3D"
+                  data-en="3D view"
+                  >Vista 3D</span
+                >
+              </button>
+              <button
+                class="media-orbit__item"
+                type="button"
+                data-media-open
+                data-media-mode="screens"
+                aria-haspopup="dialog"
+                aria-controls="media-dialog"
+                aria-expanded="false"
+              >
+                <span class="media-orbit__icon" aria-hidden="true">◫</span
+                ><span
+                  class="media-orbit__label"
+                  data-es="Explorar pantallas"
+                  data-en="Explore screens"
+                  >Explorar pantallas</span
+                >
+              </button>
+            </nav>
+          </div>
+        </div>
+      </section>
+      <section id="como-funciona">
+        <div class="container">
+          <div class="section-heading">
+            <p class="eyebrow" data-es="Cómo funciona" data-en="How it works">
+              Cómo funciona
+            </p>
+            <h2
+              data-es="Lo importante, visible y accionable"
+              data-en="What matters, visible and actionable"
+            >
+              Lo importante, visible y accionable
+            </h2>
+          </div>
+          <div class="bento">
+            <article class="step-card">
+              <h3 data-es="Ticket claro" data-en="Clear receipt">
+                Ticket claro
+              </h3>
+              <p
+                data-es="Cobra y revisa cada línea sin perder contexto."
+                data-en="Charge and review each line without losing context."
+              >
+                Cobra y revisa cada línea sin perder contexto.
+              </p>
+              <div class="ticket">
+                <div class="ticket-line">
+                  <span>Producto</span><strong>RD$</strong>
+                </div>
+                <div class="ticket-line">
+                  <span>Total</span><strong>—</strong>
+                </div>
+              </div>
+            </article>
+            <article class="step-card">
+              <h3 data-es="Tendencia de ventas" data-en="Sales trend">
+                Tendencia de ventas
+              </h3>
+              <div class="bars">
+                <span class="bar-1"></span><span class="bar-2"></span
+                ><span class="bar-3"></span><span class="bar-4"></span
+                ><span class="bar-5"></span>
+              </div>
+            </article>
+            <article class="step-card">
+              <h3 data-es="Margen bajo, a tiempo" data-en="Low margin, on time">
+                Margen bajo, a tiempo
+              </h3>
+              <div
+                class="alert-preview"
+                data-es="Revisa el margen antes de decidir."
+                data-en="Review margin before deciding."
+              >
+                Revisa el margen antes de decidir.
+              </div>
+            </article>
+            <article class="bento-card">
+              <h3 data-es="Inventario legible" data-en="Readable inventory">
+                Inventario legible
+              </h3>
+              <div class="inventory-row">
+                <span class="product-thumb"></span><span>Producto A</span
+                ><span class="status" data-es="Disponible" data-en="Available"
+                  >Disponible</span
+                >
+              </div>
+              <div class="inventory-row">
+                <span class="product-thumb"></span><span>Producto B</span
+                ><span class="status" data-es="Revisar" data-en="Review"
+                  >Revisar</span
+                >
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="planes-titulo">
+        <div class="container" id="planes">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Precios en RD$, mensuales"
+              data-en="Monthly prices in RD$"
+            >
+              Precios en RD$, mensuales
+            </p>
+            <h2
+              id="planes-titulo"
+              data-es="Capacidad para cada etapa"
+              data-en="Capacity for every stage"
+            >
+              Capacidad para cada etapa
+            </h2>
+          </div>
+          <div class="plans">
+            <article class="plan-card">
+              <h3>Autoservicio</h3>
+              <p
+                class="plan-line"
+                data-es="Para empezar con lo esencial."
+                data-en="Start with the essentials."
+              >
+                Para empezar con lo esencial.
+              </p>
+              <p class="price">
+                RD$1,250 <small data-es="/ mes" data-en="/ month">/ mes</small>
+              </p>
+              <ul>
+                <li
+                  data-es="1 sucursal · 1 caja · 2 usuarios"
+                  data-en="1 branch · 1 register · 2 users"
+                >
+                  1 sucursal · 1 caja · 2 usuarios
+                </li>
+                <li
+                  data-es="100 preguntas de IA al mes"
+                  data-en="100 AI questions per month"
+                >
+                  100 preguntas de IA al mes
+                </li>
+              </ul>
+              <a
+                class="button button-secondary"
+                data-plan="Autoservicio"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20Autoservicio%20de%20RD%241%2C250%20mensuales."
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Probar gratis el plan Autoservicio"
+                data-aria-es="Probar gratis el plan Autoservicio"
+                data-aria-en="Try the Autoservicio plan for free"
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
+              >
+            </article>
+            <article class="plan-card">
+              <h3>Básico</h3>
+              <p
+                class="plan-line"
+                data-es="Más cajas para el ritmo diario."
+                data-en="More registers for daily operations."
+              >
+                Más cajas para el ritmo diario.
+              </p>
+              <p class="price">
+                RD$2,000 <small data-es="/ mes" data-en="/ month">/ mes</small>
+              </p>
+              <ul>
+                <li
+                  data-es="1 sucursal · 2 cajas · 3 usuarios"
+                  data-en="1 branch · 2 registers · 3 users"
+                >
+                  1 sucursal · 2 cajas · 3 usuarios
+                </li>
+                <li
+                  data-es="250 preguntas de IA al mes"
+                  data-en="250 AI questions per month"
+                >
+                  250 preguntas de IA al mes
+                </li>
+              </ul>
+              <a
+                class="button button-secondary"
+                data-plan="Básico"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20B%C3%A1sico%20de%20RD%242%2C000%20mensuales."
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Probar gratis el plan Básico"
+                data-aria-es="Probar gratis el plan Básico"
+                data-aria-en="Try the Básico plan for free"
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
+              >
+            </article>
+            <article class="plan-card featured">
+              <span
+                class="popular-badge"
+                data-es="Recomendado"
+                data-en="Recommended"
+                >Recomendado</span
+              >
+              <h3>Pro</h3>
+              <p
+                class="plan-line"
+                data-es="Equipos que coordinan más de una sucursal."
+                data-en="Teams coordinating more than one branch."
+              >
+                Equipos que coordinan más de una sucursal.
+              </p>
+              <p class="price">
+                RD$4,000 <small data-es="/ mes" data-en="/ month">/ mes</small>
+              </p>
+              <ul>
+                <li
+                  data-es="2 sucursales · 6 cajas · 10 usuarios"
+                  data-en="2 branches · 6 registers · 10 users"
+                >
+                  2 sucursales · 6 cajas · 10 usuarios
+                </li>
+                <li
+                  data-es="600 preguntas de IA al mes"
+                  data-en="600 AI questions per month"
+                >
+                  600 preguntas de IA al mes
+                </li>
+              </ul>
+              <a
+                class="button"
+                data-plan="Pro"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20Pro%20de%20RD%244%2C000%20mensuales."
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Probar gratis el plan Pro"
+                data-aria-es="Probar gratis el plan Pro"
+                data-aria-en="Try the Pro plan for free"
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
+              >
+            </article>
+            <article class="plan-card">
+              <h3>Premium</h3>
+              <p
+                class="plan-line"
+                data-es="Mayor escala y capacidad operativa."
+                data-en="Greater scale and operating capacity."
+              >
+                Mayor escala y capacidad operativa.
+              </p>
+              <p class="price">
+                RD$7,000 <small data-es="/ mes" data-en="/ month">/ mes</small>
+              </p>
+              <ul>
+                <li
+                  data-es="5 sucursales · 20 cajas · 30 usuarios"
+                  data-en="5 branches · 20 registers · 30 users"
+                >
+                  5 sucursales · 20 cajas · 30 usuarios
+                </li>
+                <li
+                  data-es="1,500 preguntas de IA al mes"
+                  data-en="1,500 AI questions per month"
+                >
+                  1,500 preguntas de IA al mes
+                </li>
+              </ul>
+              <a
+                class="button button-secondary"
+                data-plan="Premium"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20probar%207%20d%C3%ADas%20el%20plan%20Premium%20de%20RD%247%2C000%20mensuales."
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Probar gratis el plan Premium"
+                data-aria-es="Probar gratis el plan Premium"
+                data-aria-en="Try the Premium plan for free"
+                data-es="Probar 7 días gratis"
+                data-en="Try free for 7 days"
+                >Probar 7 días gratis</a
+              >
+            </article>
+          </div>
+        </div>
+      </section>
+      <section aria-labelledby="extras-titulo">
+        <div class="container" id="paquetes-ia">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Capacidad adicional"
+              data-en="Extra capacity"
+            >
+              Capacidad adicional
+            </p>
+            <h2
+              id="extras-titulo"
+              data-es="Paquetes extra de IA"
+              data-en="Extra AI packs"
+            >
+              Paquetes extra de IA
+            </h2>
+            <p
+              data-es="Si llegas al límite, te avisamos. El resto del sistema sigue funcionando y puedes pedir un paquete."
+              data-en="If you reach the limit, we notify you. The rest of the system keeps working and you can request a pack."
+            >
+              Si llegas al límite, te avisamos. El resto del sistema sigue
+              funcionando y puedes pedir un paquete.
+            </p>
+          </div>
+          <div class="packs">
+            <article class="pack-card">
+              <h3><span class="pack-price">RD$399</span> · 100</h3>
+              <p data-es="RD$3.99 por pregunta" data-en="RD$3.99 per question">
+                RD$3.99 por pregunta
+              </p>
+              <a
+                class="button button-secondary"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20pedir%20el%20paquete%20de%20100%20preguntas%20de%20IA%20por%20RD%24399."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Pedir paquete"
+                data-en="Request pack"
+                >Pedir paquete</a
+              >
+            </article>
+            <article class="pack-card">
+              <span class="save-badge" data-es="Ahorra 17%" data-en="Save 17%"
+                >Ahorra 17%</span
+              >
+              <h3><span class="pack-price">RD$999</span> · 300</h3>
+              <p data-es="RD$3.33 por pregunta" data-en="RD$3.33 per question">
+                RD$3.33 por pregunta
+              </p>
+              <a
+                class="button"
+                href="https://wa.me/18296101655?text=Hola%2C%20quiero%20pedir%20el%20paquete%20de%20300%20preguntas%20de%20IA%20por%20RD%24999."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Pedir paquete"
+                data-en="Request pack"
+                >Pedir paquete</a
+              >
+            </article>
+          </div>
+          <p
+            class="section-note"
+            data-es="Solo son válidas durante el mes en que se acreditan."
+            data-en="Extra questions are valid only during the month in which they are credited."
+          >
+            Solo son válidas durante el mes en que se acreditan.
+          </p>
+          <div class="ai-status">
+            <strong
+              data-es="Tu operación no se detiene"
+              data-en="Your operation does not stop"
+              >Tu operación no se detiene</strong
+            >
+            <p
+              data-es="Al agotarse las preguntas, la IA se pausa y recibes una notificación; ventas, inventario y el resto del sistema siguen funcionando."
+              data-en="When questions run out, AI pauses and you receive a notification; sales, inventory and the rest of the system keep working."
+            >
+              Al agotarse las preguntas, la IA se pausa y recibes una
+              notificación; ventas, inventario y el resto del sistema siguen
+              funcionando.
+            </p>
+          </div>
+          <div class="ai-examples">
+            <article class="ai-example">
+              <h3 data-es="Producto más vendido" data-en="Top-selling product">
+                Producto más vendido
+              </h3>
+              <p
+                data-es="Consulta qué producto lidera el período."
+                data-en="Ask which product leads the period."
+              >
+                Consulta qué producto lidera el período.
+              </p>
+            </article>
+            <article class="ai-example">
+              <h3 data-es="Resumen diario" data-en="Daily summary">
+                Resumen diario
+              </h3>
+              <p
+                data-es="Obtén una lectura breve del día."
+                data-en="Get a concise reading of the day."
+              >
+                Obtén una lectura breve del día.
+              </p>
+            </article>
+            <article class="ai-example">
+              <h3 data-es="Alerta de margen bajo" data-en="Low-margin alert">
+                Alerta de margen bajo
+              </h3>
+              <p
+                data-es="Identifica qué merece revisión."
+                data-en="Identify what needs review."
+              >
+                Identifica qué merece revisión.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="pagos">
+        <div class="container">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Elige cómo pagar"
+              data-en="Choose how to pay"
+            >
+              Elige cómo pagar
+            </p>
+            <h2 data-es="Tres formas sencillas" data-en="Three simple options">
+              Tres formas sencillas
+            </h2>
+            <p
+              data-es="Coordinamos contigo y confirmamos el pago antes de activar el servicio."
+              data-en="We coordinate with you and confirm payment before activating service."
+            >
+              Coordinamos contigo y confirmamos el pago antes de activar el
+              servicio.
+            </p>
+          </div>
+          <div class="payments" id="pago-pasos">
+            <article class="payment-card">
+              <div class="payment-step">
+                <h3 data-es="Transferencia" data-en="Bank transfer">
+                  Transferencia
+                </h3>
+                <p
+                  data-es="Recibe los datos y envía tu comprobante para validación."
+                  data-en="Receive the details and send your receipt for validation."
+                >
+                  Recibe los datos y envía tu comprobante para validación.
+                </p>
+              </div>
+            </article>
+            <article class="payment-card">
+              <div class="payment-step">
+                <h3 data-es="Efectivo" data-en="Cash">Efectivo</h3>
+                <p
+                  data-es="Coordina el pago directamente con nuestro equipo."
+                  data-en="Arrange payment directly with our team."
+                >
+                  Coordina el pago directamente con nuestro equipo.
+                </p>
+              </div>
+            </article>
+            <article class="payment-card">
+              <div class="payment-step">
+                <h3 data-es="Tarjeta en el local" data-en="Card in store">
+                  Tarjeta en el local
+                </h3>
+                <p
+                  data-es="Paga con tarjeta de forma presencial en el punto acordado."
+                  data-en="Pay by card in person at the agreed location."
+                >
+                  Paga con tarjeta de forma presencial en el punto acordado.
+                </p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+      <section id="preguntas">
+        <div class="container">
+          <div class="section-heading">
+            <p
+              class="eyebrow"
+              data-es="Respuestas claras"
+              data-en="Clear answers"
+            >
+              Respuestas claras
+            </p>
+            <h2
+              data-en="Frequently asked questions"
+              data-es="Preguntas frecuentes"
+            >
+              Preguntas frecuentes
+            </h2>
+          </div>
+          <div class="faq-list">
+            <details>
+              <summary data-es="Precios y planes" data-en="Prices and plans">
+                Precios y planes
+              </summary>
+              <p
+                data-es="Hay cuatro planes mensuales en RD$: Autoservicio, Básico, Pro y Premium. La prueba gratis de 7 días se activa por invitación."
+                data-en="There are four monthly plans in RD$: Autoservicio, Básico, Pro and Premium. The free 7-day trial is activated by invitation."
+              >
+                Hay cuatro planes mensuales en RD$: Autoservicio, Básico, Pro y
+                Premium. La prueba gratis de 7 días se activa por invitación.
+              </p>
+            </details>
+            <details>
+              <summary
+                data-es="Inteligencia artificial"
+                data-en="Artificial intelligence"
+              >
+                Inteligencia artificial
+              </summary>
+              <p
+                data-es="Cada plan incluye una cuota mensual y hay paquetes adicionales."
+                data-en="Each plan includes a monthly allowance and extra packs are available."
+              >
+                Cada plan incluye una cuota mensual y hay paquetes adicionales.
+              </p>
+            </details>
+            <details>
+              <summary data-es="Formas de pago" data-en="Payment methods">
+                Formas de pago
+              </summary>
+              <p
+                data-es="Puedes coordinar transferencia, efectivo o tarjeta en el local."
+                data-en="You can arrange bank transfer, cash or card in store."
+              >
+                Puedes coordinar transferencia, efectivo o tarjeta en el local.
+              </p>
+            </details>
+            <details>
+              <summary data-es="Soporte" data-en="Support">Soporte</summary>
+              <p
+                data-es="Confirmamos canal y horario antes de activar el servicio."
+                data-en="We confirm the channel and schedule before activating service."
+              >
+                Confirmamos canal y horario antes de activar el servicio.
+              </p>
+            </details>
+            <details>
+              <summary data-es="Migración" data-en="Migration">
+                Migración
+              </summary>
+              <p
+                data-es="Revisamos el sistema de origen y el alcance antes de confirmar ayuda."
+                data-en="We review the source system and scope before confirming assistance."
+              >
+                Revisamos el sistema de origen y el alcance antes de confirmar
+                ayuda.
+              </p>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section id="contacto">
+        <div class="container">
+          <div class="custom-card">
+            <h2
+              data-es="¿Necesitas más sucursales o integración?"
+              data-en="Need more branches or an integration?"
+            >
+              ¿Necesitas más sucursales o integración?
+            </h2>
+            <p
+              data-es="Habla con ventas y cuéntanos qué requiere tu operación."
+              data-en="Talk to sales and tell us what your operation requires."
+            >
+              Habla con ventas y cuéntanos qué requiere tu operación.
+            </p>
+            <div class="contact-actions">
+              <a
+                class="button"
+                href="https://wa.me/18296101655?text=Hola%2C%20necesito%20m%C3%A1s%20sucursales%20o%20una%20integraci%C3%B3n%20para%20Norexos."
+                target="_blank"
+                rel="noopener noreferrer"
+                data-es="Hablar con ventas"
+                data-en="Talk to sales"
+                >Hablar con ventas</a
+              ><a
+                class="button button-secondary"
+                href="#planes"
+                data-es="Ver planes"
+                data-en="See plans"
+                >Ver planes</a
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="container footer-grid">
+        <div class="footer-column">
+          <h3>NOREXOS</h3>
+          <p
+            data-es="Ventas, inventario y decisiones en una experiencia conectada."
+            data-en="Sales, inventory and decisions in one connected experience."
+          >
+            Ventas, inventario y decisiones en una experiencia conectada.
+          </p>
+        </div>
+        <div class="footer-column">
+          <h3 data-es="Secciones" data-en="Sections">Secciones</h3>
+          <div class="footer-links">
+            <a href="#planes" data-es="Planes" data-en="Plans">Planes</a
+            ><a href="#paquetes-ia" data-es="Paquetes IA" data-en="AI packs"
+              >Paquetes IA</a
+            ><a href="#pagos" data-es="Pagos" data-en="Payments">Pagos</a>
+          </div>
+        </div>
+        <div class="footer-column">
+          <h3 data-es="Contacto" data-en="Contact">Contacto</h3>
+          <div class="footer-links">
+            <a
+              href="https://wa.me/18296101655?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20Norexos."
+              target="_blank"
+              rel="noopener noreferrer"
+              >WhatsApp</a
+            ><a href="#preguntas" data-es="Preguntas" data-en="Questions"
+              >Preguntas</a
+            >
+          </div>
+        </div>
+        <div class="footer-column">
+          <h3>Legal</h3>
+          <div class="footer-links">
+            <a
+              href="#preguntas"
+              data-es="Información comercial"
+              data-en="Commercial information"
+              >Información comercial</a
+            >
+          </div>
+        </div>
+      </div>
+    </footer>
+    <dialog
+      id="media-dialog"
+      class="media-dialog"
+      data-media-dialog
+      aria-labelledby="media-dialog-title"
+    >
+      <div class="media-dialog__topbar">
+        <div>
+          <p class="eyebrow" data-es="Vista de producto" data-en="Product view">
+            Vista de producto
+          </p>
+          <h2
+            id="media-dialog-title"
+            data-es="Norexos en 3D"
+            data-en="Norexos in 3D"
+          >
+            Norexos en 3D
+          </h2>
+        </div>
+        <button
+          class="media-dialog__close"
+          type="button"
+          data-media-close
+          aria-label="Cerrar vista 3D"
+          data-aria-es="Cerrar vista 3D"
+          data-aria-en="Close 3D view"
+        >
+          ×
+        </button>
+      </div>
+      <p
+        class="media-dialog__copy"
+        data-es="Explora la dirección visual de Norexos. La interfaz y los datos finales se muestran siempre dentro del producto."
+        data-en="Explore Norexos visual direction. The final interface and data are always shown inside the product."
+      >
+        Explora la dirección visual de Norexos. La interfaz y los datos finales
+        se muestran siempre dentro del producto.
+      </p>
+      <div
+        class="media-dialog__tabs"
+        role="tablist"
+        aria-label="Contenido multimedia"
+        data-aria-es="Contenido multimedia"
+        data-aria-en="Media content"
+      >
+        <button
+          id="media-tab-3d"
+          type="button"
+          role="tab"
+          data-media-tab="3d"
+          aria-controls="media-panel-3d"
+          aria-selected="true"
+          tabindex="0"
+          data-es="Vista 3D"
+          data-en="3D view"
+        >
+          Vista 3D
+        </button>
+        <button
+          id="media-tab-screens"
+          type="button"
+          role="tab"
+          data-media-tab="screens"
+          aria-controls="media-panel-screens"
+          aria-selected="false"
+          tabindex="-1"
+          data-es="Pantallas"
+          data-en="Screens"
+        >
+          Pantallas
+        </button>
+      </div>
+      <section
+        id="media-panel-3d"
+        data-media-panel="3d"
+        role="tabpanel"
+        aria-labelledby="media-tab-3d"
+      >
+        <ul
+          class="media-dialog__legend"
+          aria-label="Detalles de la vista"
+          data-aria-es="Detalles de la vista"
+          data-aria-en="View details"
+        >
+          <li data-es="Tendencia 3D" data-en="3D trend">Tendencia 3D</li>
+          <li data-es="Caja y pagos" data-en="Checkout and payments">
+            Caja y pagos
+          </li>
+          <li data-es="Ventas e inventario" data-en="Sales and inventory">
+            Ventas e inventario
+          </li>
+        </ul>
+        <img
+          src="/venta/multimedia-3d-norexos.png"
+          width="1696"
+          height="944"
+          loading="lazy"
+          decoding="async"
+          alt="Concepto 3D de Norexos con paneles de contenido visual"
+          data-alt-es="Concepto 3D de Norexos con paneles de contenido visual"
+          data-alt-en="Norexos 3D concept with visual-content panels"
+        />
+        <details class="media-motion">
+          <summary
+            data-es="Ver la vista en movimiento"
+            data-en="Watch the view in motion"
+          >
+            Ver la vista en movimiento
+          </summary>
+          <video controls preload="none">
+            <source
+              data-src="/venta/media/recorrido-3d.webm"
+              type="video/webm"
+            />
+            <span
+              data-es="Tu navegador no puede mostrar este video."
+              data-en="Your browser cannot show this video."
+              >Tu navegador no puede mostrar este video.</span
+            >
+          </video>
+        </details>
+      </section>
+      <section
+        id="media-panel-screens"
+        data-media-panel="screens"
+        role="tabpanel"
+        aria-labelledby="media-tab-screens"
+        hidden
+      >
+        <div class="screen-gallery">
+          <figure class="screen-gallery__card screen-gallery__card--wide">
+            <img
+              data-src="/venta/dashboard-demo-2880.svg"
+              width="2880"
+              height="1800"
+              loading="lazy"
+              alt="Tablero de demostración de Norexos"
+              data-alt-es="Tablero de demostración de Norexos"
+              data-alt-en="Norexos demonstration dashboard"
+            />
+            <figcaption>
+              <strong data-es="Resumen" data-en="Summary">Resumen</strong
+              ><span
+                data-es="Indicadores y tendencia de demostración."
+                data-en="Demonstration indicators and trend."
+                >Indicadores y tendencia de demostración.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="screen-gallery__card">
+            <img
+              data-src="/venta/media/caja-demo.png"
+              width="390"
+              height="844"
+              loading="lazy"
+              alt="Pantalla de caja de demostración"
+              data-alt-es="Pantalla de caja de demostración"
+              data-alt-en="Demonstration cash screen"
+            />
+            <figcaption>
+              <strong data-es="Caja" data-en="Cash">Caja</strong
+              ><span
+                data-es="Una apertura de demostración, sin movimientos reales."
+                data-en="A demonstration opening, with no real movements."
+                >Una apertura de demostración, sin movimientos reales.</span
+              >
+            </figcaption>
+          </figure>
+          <figure class="screen-gallery__card">
+            <img
+              data-src="/venta/media/resumen-demo.png"
+              width="390"
+              height="844"
+              loading="lazy"
+              alt="Resumen de demostración"
+              data-alt-es="Resumen de demostración"
+              data-alt-en="Demonstration summary"
+            />
+            <figcaption>
+              <strong data-es="Reportes" data-en="Reports">Reportes</strong
+              ><span
+                data-es="Una lectura rápida del negocio en datos ficticios."
+                data-en="A quick business read with fictional data."
+                >Una lectura rápida del negocio en datos ficticios.</span
+              >
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+    </dialog>
+    <a
+      class="whatsapp-float"
+      href="https://wa.me/18296101655?text=Hola%2C%20quiero%20informaci%C3%B3n%20sobre%20Norexos."
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="Contactar ventas por WhatsApp"
+      data-aria-es="Contactar ventas por WhatsApp"
+      data-aria-en="Contact sales on WhatsApp"
+      >WhatsApp</a
+    >
+    <script src="/venta/whatsapp.js" defer></script>
+    <script src="/venta/idioma.js" defer></script>
+    <script src="/venta/revelado.js" defer></script>
+    <script src="/venta/movimiento-3d.js" defer></script>
+    <script src="/venta/multimedia.js" defer></script>
+    <script src="/venta/datos-estructurados.js" defer></script>
+  </body>
+</html>
