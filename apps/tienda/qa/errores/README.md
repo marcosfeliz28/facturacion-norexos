@@ -18,14 +18,9 @@ VITE_WHATSAPP_MAQUILLAJE="+1 809 555 0111" VITE_WHATSAPP_SUPLEMENTOS="+1 809 555
   npx vite build --outDir $OUT/dist-live --emptyOutDir
 cp -r public/products $OUT/dist-live/ 2>/dev/null || true
 
-# Build con contacto de ventas de Norexos de prueba
-VITE_NOREXOS_WHATSAPP="+1 809 555 0199" VITE_NOREXOS_CORREO="ventas@example.com" \
-  npx vite build --outDir $OUT/dist-nx --emptyOutDir
-
 # Servidores (strictPort: si el puerto está ocupado, falla en vez de moverse a otro build)
 npx vite preview --port 4174 --strictPort &                        # build por defecto
 npx vite preview --outDir $OUT/dist-live --port 4175 --strictPort &
-npx vite preview --outDir $OUT/dist-nx   --port 4176 --strictPort &
 node qa/errores/fake-api.mjs &                                     # API falsa en 4180 (modos: /__mode/<ok|503|429|500|slow|hang|corrupt|empty|obj|html|badshape>)
 ```
 
@@ -38,7 +33,7 @@ bash qa/errores/run-all.sh      # reinicia resultados.jsonl, corre 01..08 y impr
 node qa/errores/01-flujos.mjs   # o un script suelto (añade a resultados.jsonl)
 ```
 
-Variables: `QA_BASE` (4174), `QA_BASE_LIVE` (4175), `QA_BASE_NX` (4176), `QA_API` (4180), `QA_OUT` (capturas), `QA_RESULTS`.
+Variables: `QA_BASE` (4174), `QA_BASE_LIVE` (4175), `QA_API` (4180), `QA_OUT` (capturas), `QA_RESULTS`.
 
 | Script | Área |
 | --- | --- |
@@ -48,7 +43,6 @@ Variables: `QA_BASE` (4174), `QA_BASE_LIVE` (4175), `QA_BASE_NX` (4176), `QA_API
 | 04-carga | 963 productos, memoria, desplazamiento, Inicio en móvil con CPU lenta y 3G |
 | 05-teclado-a11y | Teclado, foco, nombres, contraste, movimiento reducido, alto contraste, reflow |
 | 06-consola-barrido | Consola en todas las pantallas y en las 963 fichas |
-| 07-norexos | Página /norexos |
 | 08-extra | Varias pestañas, almacenamiento bloqueado, sin JS, anchos intermedios, apaisado |
 | 09-evidencias | Solo capturas enfocadas (precio obsoleto, borrado de cantidad); no suma pruebas |
 | 10-busqueda-acentos | Búsqueda con y sin tildes y mayúsculas |

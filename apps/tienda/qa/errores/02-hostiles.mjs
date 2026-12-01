@@ -137,7 +137,7 @@ for (const vp of VIEWPORTS) {
     });
     await ctx.close();
   }
-  const routeCases = ["/foo", "/maquillaje/extra", "/MAQUILLAJE", "/Maquillaje/", "/cotizacion/xyz", "/cotizacion", "/cotizacion/maquillaje/x", "/carrito/x", "//", "/mi-espacio/x", "/norexos/x", "/buscar/x", "/p", "/index.html", "/catalog.json/x", "/%E0%A4%A", "/products/no-existe.webp"];
+  const routeCases = ["/foo", "/maquillaje/extra", "/MAQUILLAJE", "/Maquillaje/", "/cotizacion/xyz", "/cotizacion", "/cotizacion/maquillaje/x", "/carrito/x", "//", "/mi-espacio/x", "/buscar/x", "/p", "/index.html", "/catalog.json/x", "/%E0%A4%A", "/products/no-existe.webp"];
   for (const r of routeCases) {
     const ctx = await newCtx(browser, vp); const page = await ctx.newPage(); const log = watch(page, /404|favicon|products\//);
     await step(A, `ruta-${r}-${vp.tag}`, async () => {

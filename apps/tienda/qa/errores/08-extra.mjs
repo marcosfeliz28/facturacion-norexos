@@ -319,7 +319,6 @@ for (const w of widths) {
     "/carrito",
     "/cotizacion/maquillaje",
     "/mi-espacio",
-    "/norexos",
     "/buscar?q=nike",
   ]) {
     await page.goto(`${BASE}${r}`);
