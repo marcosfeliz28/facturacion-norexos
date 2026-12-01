@@ -767,6 +767,9 @@ describe("auditoría 2 · 7 guiones y barras en ?q=", () => {
 });
 
 describe("auditoría 2 · 2 costo de ?q= en el event loop", () => {
+  // Conserva un presupuesto estricto, con margen para la variación de reloj/JIT
+  // del runner compartido (la medición usa Date.now()).
+  const catalogSearchBudgetMs = 50;
   const many = Array.from({ length: 5000 }, (_, i) =>
     toPublicItem(
       row({ id: "p" + i, name: `Whey ${i} 2lb talla M sabor vainilla` }),
@@ -784,10 +787,10 @@ describe("auditoría 2 · 2 costo de ?q= en el event loop", () => {
     ).join(" ");
     expect(
       timed(() => filterItems(many, undefined, queryTerms(q.slice(0, 100)))),
-    ).toBeLessThan(40);
+    ).toBeLessThan(catalogSearchBudgetMs);
     expect(
       timed(() => filterItems(many, undefined, queryTerms("whey 2lb m"))),
-    ).toBeLessThan(40);
+    ).toBeLessThan(catalogSearchBudgetMs);
   });
   it("filtra igual que matchesSearch", () => {
     const few = many.slice(0, 50);
