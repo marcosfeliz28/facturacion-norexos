@@ -34,11 +34,6 @@ node scripts/build-catalog-snapshot.mjs      # --no-images para solo el JSON
 ```
 Env: `NEXORA_TOK_FILE` (def. `/tmp/nexora_tok`), `NEXORA_API`, `NEXORA_IMG_BASE`. Lista blanca estricta (sin costos, SKU, existencias exactas); excluye GV, inactivos y textos internos. Pesa ~14 MB (<50 MB), por eso se versiona; si pasara de 50 MB, ignorarlo en `.gitignore` y generarlo en el build de Render. Despliegue: `render.tienda.yaml` en la raíz.
 
-## Página de venta de Norexos (`/norexos`)
-`src/norexos.tsx`. No depende del catálogo. Texto sacado de `docs/venta/` (lo que no tiene documento dice «POR CONFIRMAR»).
-- `VITE_NOREXOS_WHATSAPP` y `VITE_NOREXOS_CORREO`: contacto para «Solicitar piloto». Sin ellos (hoy son `[COMPLETAR]` en `docs/venta/HOJA_DE_PRECIOS.md`) los botones salen deshabilitados.
-- «Descargar instalador» está deshabilitado a propósito (`DOWNLOAD_ENABLED = false`): `.exe` sin firma, sin licencia, acentos rotos y Cancelar deshabilitado. Activarlo es decisión de Marcos.
-
 ## Catálogo en vivo (solo lectura)
 `src/catalog-live.ts` + `src/api.ts`. Con `VITE_CATALOG_API_URL` definida, al cargar la tienda:
 1. Pide la API pública (GET, sin cookies, tope de 4 s) y `catalog.json` a la vez.

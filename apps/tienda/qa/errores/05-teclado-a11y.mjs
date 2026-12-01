@@ -14,7 +14,7 @@ const seedCart = (page) => page.addInitScript((p) => {
   if (!localStorage.getItem("tienda.carts.v1")) localStorage.setItem("tienda.carts.v1", JSON.stringify({ maquillaje: [{ variantId: p.v, productId: p.id, slug: p.slug, name: p.name, label: "Único", price: p.price, qty: 2 }], suplementos: [], "fajas-tenis": [] }));
 }, { v: prod.variants[0].id, id: prod.id, slug: prod.slug, name: prod.name, price: prod.variants[0].price });
 
-const PAGES = [["inicio", "/"], ["maquillaje", "/maquillaje"], ["ficha", `/p/${prod.slug}`], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["mi-espacio", "/mi-espacio"], ["buscar", "/buscar?q=nike"], ["norexos", "/norexos"], ["no-encontrada", "/xyz"]];
+const PAGES = [["inicio", "/"], ["maquillaje", "/maquillaje"], ["ficha", `/p/${prod.slug}`], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["mi-espacio", "/mi-espacio"], ["buscar", "/buscar?q=nike"], ["no-encontrada", "/xyz"]];
 
 // Nombre accesible aproximado + comprobaciones estáticas por página
 const audit = () => {
@@ -176,7 +176,7 @@ for (const vp of VIEWPORTS) {
 
 // Alto contraste forzado (Windows) y preferencia de más contraste
 for (const vp of VIEWPORTS) {
-  for (const [name, path] of [["inicio", "/"], ["maquillaje", "/maquillaje"], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["mi-espacio", "/mi-espacio"], ["norexos", "/norexos"]]) {
+  for (const [name, path] of [["inicio", "/"], ["maquillaje", "/maquillaje"], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["mi-espacio", "/mi-espacio"]]) {
     const ctx = await newCtx(browser, vp, { forcedColors: "active", colorScheme: "dark" }); const page = await ctx.newPage();
     await seedCart(page);
     await page.goto(`${BASE}${path}`); await waitReady(page); await page.waitForTimeout(600);
@@ -222,7 +222,7 @@ for (const accent of ["violeta", "esmeralda", "cobalto", "ambar"]) {
     const ctx = await newCtx(browser, vp); const page = await ctx.newPage();
     await page.addInitScript((a) => localStorage.setItem("macgen-accent", a), accent);
     await seedCart(page);
-    for (const [name, path] of [["inicio", "/"], ["maquillaje", "/maquillaje"], ["ficha", `/p/${prod.slug}`], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["mi-espacio", "/mi-espacio"], ["norexos", "/norexos"]]) {
+    for (const [name, path] of [["inicio", "/"], ["maquillaje", "/maquillaje"], ["ficha", `/p/${prod.slug}`], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["mi-espacio", "/mi-espacio"]]) {
       await step(A, `contraste-${accent}-${name}-${vp.tag}`, async () => {
         await page.goto(`${BASE}${path}`); await waitReady(page); await page.waitForTimeout(400);
         const r = await page.evaluate(contrastJS);
@@ -234,7 +234,7 @@ for (const accent of ["violeta", "esmeralda", "cobalto", "ambar"]) {
   }
 }
 // Reflow a 320 px y zoom de texto 200 % (WCAG 1.4.4 / 1.4.10)
-for (const [name, path] of [["inicio", "/"], ["maquillaje", "/maquillaje"], ["ficha", `/p/${prod.slug}`], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"], ["norexos", "/norexos"]]) {
+for (const [name, path] of [["inicio", "/"], ["maquillaje", "/maquillaje"], ["ficha", `/p/${prod.slug}`], ["carrito", "/carrito"], ["cotizacion", "/cotizacion/maquillaje"]]) {
   const ctx = await newCtx(browser, { w: 320, h: 640 }); const page = await ctx.newPage(); await seedCart(page);
   await page.goto(`${BASE}${path}`); await waitReady(page); await page.waitForTimeout(400);
   await step(A, `reflow-320px-${name}`, async () => {

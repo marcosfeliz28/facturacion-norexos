@@ -204,6 +204,7 @@ export default defineConfig({
       "tests/pago-usd-reemplazo-postgres.test.ts",
       "tests/seguridad-19nov.test.ts",
       "tests/decisiones-20nov-postgres.test.ts",
+      "tests/venta-lote1-21nov.test.ts",
     ],
   },
 });
