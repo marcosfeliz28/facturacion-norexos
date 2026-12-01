@@ -126,7 +126,12 @@ try {
       await lastTheme.scrollIntoViewIfNeeded();
       assert.ok(await lastTheme.evaluate((node) => {
         const rect = node.getBoundingClientRect();
-        return rect.top >= 0 && rect.bottom <= globalThis.innerHeight;
+        const bottomNav = document.querySelector(".mobile-bottom-nav");
+        const navTop = bottomNav?.getBoundingClientRect().top ?? globalThis.innerHeight;
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const hit = document.elementFromPoint(centerX, centerY);
+        return rect.top >= 0 && rect.bottom <= navTop && (hit === node || node.contains(hit));
       }), `${label}: el último tema no es alcanzable`);
       await assertNoHorizontalOverflow(page, label);
       await assertVisibleTargets(page, label);
