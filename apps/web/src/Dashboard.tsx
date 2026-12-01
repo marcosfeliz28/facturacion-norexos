@@ -472,6 +472,10 @@ export function Dashboard({ go }: { go: (page: string) => void }) {
                     stroke="var(--fi-accent, #8b5cf6)"
                     strokeWidth={3}
                     fill="url(#salesFill)"
+                    // Al pasar el puntero, la gráfica pinta encima un punto
+                    // activo que se llevaba el clic: el punto del día (que sí
+                    // abre el desglose) quedaba tapado. Que no capte el puntero.
+                    activeDot={{ style: { pointerEvents: "none" } }}
                     dot={(point: {
                       cx?: number;
                       cy?: number;
