@@ -57,10 +57,15 @@ async function assertVisibleTargets(page, label) {
 async function assertProductsDoNotOverlap(page, label) {
   const overlaps = await page.locator(".selection-product").evaluateAll((items) =>
     items.flatMap((item, index) => {
-      const photo = item.querySelector(".selection-product-photo")?.getBoundingClientRect();
+      const photoNode = item.querySelector(".selection-product-photo");
+      const photo = photoNode?.getBoundingClientRect();
       const name = item.querySelector(".selection-product-name")?.getBoundingClientRect();
-      if (!photo || !name || photo.bottom <= name.top + 0.01) return [];
-      return [`${index}: foto ${photo.bottom.toFixed(1)} > nombre ${name.top.toFixed(1)}`];
+      if (!photoNode || !photo || !name) return [];
+      const after = globalThis.getComputedStyle(photoNode, "::after");
+      const decorationExtension = after.content === "none" ? 0 : Math.max(0, -(Number.parseFloat(after.bottom) || 0));
+      const visualBottom = photo.bottom + decorationExtension;
+      if (visualBottom <= name.top + 0.01) return [];
+      return [`${index}: foto y relieve ${visualBottom.toFixed(1)} > nombre ${name.top.toFixed(1)}`];
     }),
   );
   assert.deepEqual(overlaps, [], `${label}: foto y nombre se solapan: ${overlaps.join(", ")}`);

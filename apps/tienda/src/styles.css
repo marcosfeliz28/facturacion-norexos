@@ -207,7 +207,7 @@ main:has(.macgen-hero) > .grid { padding: 0 16px 28px; grid-template-columns: re
   .selection-scene .selection-product {
     display: grid;
     grid-template-rows: 44px 68px 38px;
-    row-gap: 4px;
+    row-gap: 12px;
     justify-items: center;
     max-width: none;
   }
@@ -273,7 +273,7 @@ main:has(.macgen-hero) > .grid { padding: 0 16px 28px; grid-template-columns: re
   .selection-scene--many .selection-product {
     display: grid;
     grid-template-rows: 44px 92px 28px;
-    row-gap: 4px;
+    row-gap: 12px;
   }
   .selection-scene--many .selection-remove {
     grid-row: 1;
