@@ -1,0 +1,140 @@
+import { ACCOUNTS_API_URL } from "./config";
+
+/** Cliente de las cuentas de la tienda (API pública /api/public/accounts). La sesión es un token Bearer propio. */
+export interface Loyalty {
+  counted: number;
+  required: number;
+  remaining: number;
+  eligible: boolean;
+  percent: number;
+}
+export interface Me {
+  name: string;
+  email: string;
+  emailVerified: boolean;
+  loyalty: Loyalty;
+}
+
+export class AccountError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+type Fetcher = (url: string, init?: RequestInit) => Promise<Response>;
+export interface AccountsClientOptions {
+  base?: string;
+  fetcher?: Fetcher;
+}
+
+const STORAGE_KEY = "macgen-cuenta-sesion";
+/** localStorage puede faltar o fallar (modo privado, datos bloqueados): la cuenta sigue funcionando sin guardar la sesión. */
+export const sessionStore = {
+  get(): string | null {
+    try {
+      return window.localStorage.getItem(STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set(token: string) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, token);
+    } catch {
+      /* sin almacenamiento */
+    }
+  },
+  clear() {
+    try {
+      window.localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* sin almacenamiento */
+    }
+  },
+};
+
+export function accountsClient({
+  base = ACCOUNTS_API_URL,
+  fetcher,
+}: AccountsClientOptions = {}) {
+  const call = async <T>(
+    path: string,
+    method: string,
+    body?: unknown,
+    token?: string | null,
+  ): Promise<T> => {
+    if (!base)
+      throw new AccountError("Las cuentas no están disponibles por ahora.", 0);
+    const f: Fetcher = fetcher ?? ((url, init) => fetch(url, init));
+    let res: Response;
+    try {
+      res = await f(base + path, {
+        method,
+        headers: {
+          ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      throw new AccountError(
+        "No pudimos conectar. Revisa tu internet e inténtalo de nuevo.",
+        0,
+      );
+    }
+    const data = (await res.json().catch(() => ({}))) as { message?: unknown };
+    if (!res.ok) {
+      const message =
+        typeof data.message === "string"
+          ? data.message
+          : "No se pudo completar. Inténtalo de nuevo.";
+      throw new AccountError(message, res.status);
+    }
+    return data as T;
+  };
+  return {
+    register: (b: {
+      name: string;
+      email: string;
+      password: string;
+      phone?: string;
+    }) => call<{ message: string }>("/register", "POST", b),
+    verify: (token: string) => call<{ ok: true }>("/verify", "POST", { token }),
+    login: (email: string, password: string) =>
+      call<{ token: string; expiresAt: string }>("/login", "POST", {
+        email,
+        password,
+      }),
+    me: (token: string) => call<Me>("/me", "GET", undefined, token),
+    logout: (token: string) => call<{ ok: true }>("/logout", "POST", {}, token),
+    forgot: (email: string) =>
+      call<{ message: string }>("/forgot", "POST", { email }),
+    reset: (token: string, password: string) =>
+      call<{ ok: true }>("/reset", "POST", { token, password }),
+    remove: (token: string, password: string) =>
+      call<{ ok: true }>("/me", "DELETE", { password }, token),
+  };
+}
+export type AccountsClient = ReturnType<typeof accountsClient>;
+
+/** Lee `#verificar=<token>` o `#recuperar=<token>` del ancla (el token viaja en el fragmento, no llega a ningún servidor). */
+export function tokenFromHash(
+  hash: string,
+): { kind: "verificar" | "recuperar"; token: string } | null {
+  const m = /^#(verificar|recuperar)=([A-Za-z0-9_-]{20,200})$/.exec(hash);
+  return m ? { kind: m[1] as "verificar" | "recuperar", token: m[2]! } : null;
+}
+
+/** Texto de avance: «3 de 5 compras» o, con el beneficio, «Tienes 10 % en tus compras». */
+export function loyaltyHeadline(l: Loyalty): string {
+  return l.eligible
+    ? `Tienes ${l.percent} % en tus compras`
+    : `${Math.min(l.counted, l.required)} de ${l.required} compras`;
+}
+export const LOYALTY_EXCEPTIONS_NOTE =
+  "El descuento no aplica a las proteínas de 5 libras.";
+export const LOYALTY_HOW_NOTE =
+  "Cuentan las compras de más de RD$ 5,000 pagadas completas en efectivo o por transferencia, hechas en la tienda después de crear tu cuenta. Las compras se hacen en la caja: aquí solo ves tu avance.";

@@ -307,6 +307,8 @@ model Customer {
   // borra: se anonimiza).
   sales        Sale[]
   creditNotes  CreditNote[]
+  // Cuenta de la tienda en línea (migración 202611300001_cuentas_fidelidad).
+  storeAccount StoreAccount?
 }
 
 model Sale {
@@ -1293,4 +1295,112 @@ model BranchTermination {
   actaSha256   String?
   actaTexto    String?
   updatedAt    DateTime  @default(now()) @updatedAt
+}
+
+// Cuentas de la tienda en línea y fidelidad (migración 202611300001). Todas
+// llevan tenantId (RLS por `app.tenant_id`, ver la migración) y branchId. Los
+// tokens y sesiones se guardan SOLO como huella SHA-256; la contraseña, con
+// bcrypt (coste 12). La cuenta se vincula a un Customer del POS al verificar
+// el correo; las compras cuentan desde `createdAt` (no es retroactivo).
+model StoreAccount {
+  id              String    @id @default(uuid()) @db.Uuid
+  tenantId        String    @default("main")
+  branchId        String    @default("main")
+  email           String
+  name            String
+  phone           String?
+  phoneKey        String?
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  customerId      String?   @unique @db.Uuid
+  customer        Customer? @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  failedAttempts  Int       @default(0)
+  lockedUntil     DateTime?
+  lastLoginAt     DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  tokens          StoreAccountToken[]
+  sessions        StoreAccountSession[]
+
+  @@unique([tenantId, email])
+  @@index([phoneKey])
+}
+
+model StoreAccountToken {
+  id        String       @id @default(uuid()) @db.Uuid
+  tenantId  String       @default("main")
+  branchId  String       @default("main")
+  accountId String       @db.Uuid
+  account   StoreAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  purpose   String
+  tokenHash String       @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([accountId, purpose])
+}
+
+model StoreAccountSession {
+  id         String       @id @default(uuid()) @db.Uuid
+  tenantId   String       @default("main")
+  branchId   String       @default("main")
+  accountId  String       @db.Uuid
+  account    StoreAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  tokenHash  String       @unique
+  expiresAt  DateTime
+  createdAt  DateTime     @default(now())
+  lastUsedAt DateTime     @default(now())
+
+  @@index([accountId])
+}
+
+// Avisos de reposición de la tienda (migración 202611300002_stock_alerts).
+// tenantId lo fija el servidor (STOCK_ALERT_TENANT_ID); RLS por app.tenant_id.
+model StockAlertRequest {
+  id               String    @id @default(uuid()) @db.Uuid
+  tenantId         String    @db.Uuid
+  email            String
+  productId        String    @db.Uuid
+  variantId        String    @db.Uuid
+  status           String    @default("pendiente")
+  consentAt        DateTime
+  consentVersion   String    @default("v1")
+  confirmToken     String    @unique
+  unsubscribeToken String    @unique
+  cycle            Int       @default(1)
+  confirmSentAt    DateTime?
+  confirmedAt      DateTime?
+  sentAt           DateTime?
+  unsubscribedAt   DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @default(now()) @updatedAt
+  notices          StockAlertNotice[]
+
+  @@unique([tenantId, email, variantId], map: "StockAlertRequest_tenant_email_variant_key")
+  @@index([tenantId])
+  @@index([variantId, status], map: "StockAlertRequest_variant_status_idx")
+}
+
+model StockAlertNotice {
+  id             String    @id @default(uuid()) @db.Uuid
+  tenantId       String    @db.Uuid
+  requestId      String    @db.Uuid
+  request        StockAlertRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  kind           String
+  cycle          Int       @default(1)
+  toEmail        String
+  subject        String
+  body           String
+  unsubscribeUrl String?
+  status         String    @default("queued")
+  attempts       Int       @default(0)
+  nextAttemptAt  DateTime  @default(now())
+  lastError      String?
+  createdAt      DateTime  @default(now())
+  sentAt         DateTime?
+
+  @@unique([requestId, kind, cycle], map: "StockAlertNotice_request_kind_cycle_key")
+  @@index([tenantId])
+  @@index([status, nextAttemptAt], map: "StockAlertNotice_status_next_idx")
 }

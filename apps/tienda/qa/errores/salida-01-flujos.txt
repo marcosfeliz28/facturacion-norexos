@@ -1,0 +1,128 @@
+OK    [flujo-maquillaje-1440] lista-inicial-12 :: 12 tarjetas; «Mostrando 1–12 de 404 productos»
+OK    [flujo-maquillaje-1440] sin-desborde-horizontal-lista :: {"scrollWidth":1440,"clientWidth":1440,"over":false,"wide":[]}
+OK    [flujo-maquillaje-1440] cargar-mas :: 24 tarjetas tras Cargar más; url http://localhost:4174/maquillaje
+OK    [flujo-maquillaje-1440] cargar-mas-hasta-el-final :: 404/404; foco en muted|P; Llegaste al final: viste los 404 productos.
+OK    [flujo-maquillaje-1440] ninguna-tarjeta-duplicada :: 404 ids, 404 únicos
+OK    [flujo-maquillaje-1440] filtro-categoria-Maquillaje :: esperado 404; «Mostrando 1–12 de 404 productos»; 12 tarjetas; http://localhost:4174/maquillaje?cat=Maquillaje
+OK    [flujo-maquillaje-1440] busqueda-sin-resultados :: Maquillaje | Buscar | Categoría | Todas | Maquillaje |  | 0 productos con este filtro |  | No hay productos con ese filtro.
+OK    [flujo-maquillaje-1440] retorno-de-ficha-con-foco-y-posicion :: antes y=1373 pid=aaf9fee9-6996-428b-a7a5-ebb852e6c1ec; después y=1373 foco pid=aaf9fee9-6996-428b-a7a5-ebb852e6c1ec tarjetas=36
+OK    [flujo-maquillaje-1440] ficha-y-anadir-al-carrito :: msg=«Añadido a la plataforma.» carrito=[["Aceites de labios pH",1]] header=1
+OK    [flujo-maquillaje-1440] anadir-mismo-producto-suma-cantidad :: qty=2 header=1
+OK    [flujo-maquillaje-1440] anadir-desde-tarjeta-lista :: Añadido a la plataforma.
+OK    [flujo-maquillaje-1440] carrito-cambiar-cantidad-limites-y-quitar :: {"5":5,"999":99,"2.7":2,"-3":"linea eliminada"}
+OK    [flujo-maquillaje-1440] carrito-persiste-al-recargar :: Maquillaje (1)
+OK    [flujo-maquillaje-1440] cotizacion-ir-y-volver-con-ancla :: foco tras volver=h-maquillaje; overflow={"scrollWidth":1440,"clientWidth":1440,"over":false,"wide":[]}
+OK    [flujo-maquillaje-1440] cotizacion-validacion-sin-envio :: Escribe tu nombre. | Teléfono no válido.
+OK    [flujo-maquillaje-1440] cotizacion-numero-de-prueba-config-pendiente :: Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.
+OK    [flujo-maquillaje-1440] mi-espacio-abrir-y-cerrar-devuelve-foco :: foco=account-link url=http://localhost:4174/maquillaje overflow=false
+OK    [flujo-maquillaje-1440] consola-limpia-en-el-flujo :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [flujo-suplementos-1440] lista-inicial-12 :: 12 tarjetas; «Mostrando 1–12 de 280 productos»
+OK    [flujo-suplementos-1440] sin-desborde-horizontal-lista :: {"scrollWidth":1440,"clientWidth":1440,"over":false,"wide":[]}
+OK    [flujo-suplementos-1440] cargar-mas :: 24 tarjetas tras Cargar más; url http://localhost:4174/suplementos
+OK    [flujo-suplementos-1440] cargar-mas-hasta-el-final :: 280/280; foco en muted|P; Llegaste al final: viste los 280 productos.
+OK    [flujo-suplementos-1440] ninguna-tarjeta-duplicada :: 280 ids, 280 únicos
+OK    [flujo-suplementos-1440] filtro-categoria-Suplementos :: esperado 280; «Mostrando 1–12 de 280 productos»; 12 tarjetas; http://localhost:4174/suplementos?cat=Suplementos
+OK    [flujo-suplementos-1440] busqueda-sin-resultados :: Suplementos | Buscar | Categoría | Todas | Suplementos |  | 0 productos con este filtro |  | No hay productos con ese filtro.
+OK    [flujo-suplementos-1440] retorno-de-ficha-con-foco-y-posicion :: antes y=1494 pid=93f8a61f-7129-4c62-990e-c639b842c811; después y=1494 foco pid=93f8a61f-7129-4c62-990e-c639b842c811 tarjetas=36
+OK    [flujo-suplementos-1440] ficha-y-anadir-al-carrito :: msg=«Añadido a la plataforma.» carrito=[["100 Billion Probioti",1]] header=1
+OK    [flujo-suplementos-1440] anadir-mismo-producto-suma-cantidad :: qty=2 header=1
+OK    [flujo-suplementos-1440] anadir-desde-tarjeta-lista :: Añadido a la plataforma.
+OK    [flujo-suplementos-1440] carrito-cambiar-cantidad-limites-y-quitar :: {"5":5,"999":99,"2.7":2,"-3":"linea eliminada"}
+OK    [flujo-suplementos-1440] carrito-persiste-al-recargar :: Suplementos (1)
+OK    [flujo-suplementos-1440] cotizacion-ir-y-volver-con-ancla :: foco tras volver=h-suplementos; overflow={"scrollWidth":1440,"clientWidth":1440,"over":false,"wide":[]}
+OK    [flujo-suplementos-1440] cotizacion-validacion-sin-envio :: Escribe tu nombre. | Teléfono no válido.
+OK    [flujo-suplementos-1440] cotizacion-numero-de-prueba-config-pendiente :: Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.
+OK    [flujo-suplementos-1440] mi-espacio-abrir-y-cerrar-devuelve-foco :: foco=account-link url=http://localhost:4174/suplementos overflow=false
+OK    [flujo-suplementos-1440] consola-limpia-en-el-flujo :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [flujo-fajas-tenis-1440] lista-inicial-12 :: 12 tarjetas; «Mostrando 1–12 de 279 productos»
+OK    [flujo-fajas-tenis-1440] sin-desborde-horizontal-lista :: {"scrollWidth":1440,"clientWidth":1440,"over":false,"wide":[]}
+OK    [flujo-fajas-tenis-1440] cargar-mas :: 24 tarjetas tras Cargar más; url http://localhost:4174/fajas-tenis
+OK    [flujo-fajas-tenis-1440] cargar-mas-hasta-el-final :: 279/279; foco en muted|P; Llegaste al final: viste los 279 productos.
+OK    [flujo-fajas-tenis-1440] ninguna-tarjeta-duplicada :: 279 ids, 279 únicos
+OK    [flujo-fajas-tenis-1440] filtro-categoria-Tenis :: esperado 238; «Mostrando 1–12 de 238 productos»; 12 tarjetas; http://localhost:4174/fajas-tenis?cat=Tenis
+OK    [flujo-fajas-tenis-1440] filtro-categoria-Fajas :: esperado 41; «Mostrando 1–12 de 41 productos»; 12 tarjetas; http://localhost:4174/fajas-tenis?cat=Fajas
+OK    [flujo-fajas-tenis-1440] busqueda-sin-resultados :: Fajas y tenis | Buscar | Categoría | Todas | Fajas | Tenis |  | 0 productos con este filtro |  | No hay productos con ese filtro.
+OK    [flujo-fajas-tenis-1440] retorno-de-ficha-con-foco-y-posicion :: antes y=1440 pid=957904ed-d533-4ec0-852c-fb4d7e3f1459; después y=1440 foco pid=957904ed-d533-4ec0-852c-fb4d7e3f1459 tarjetas=36
+OK    [flujo-fajas-tenis-1440] ficha-y-anadir-al-carrito :: msg=«Añadido a la plataforma.» carrito=[["Adidas Campus Gris S",1]] header=1
+OK    [flujo-fajas-tenis-1440] anadir-mismo-producto-suma-cantidad :: qty=2 header=1
+OK    [flujo-fajas-tenis-1440] anadir-desde-tarjeta-lista :: Añadido a la plataforma.
+OK    [flujo-fajas-tenis-1440] carrito-cambiar-cantidad-limites-y-quitar :: {"5":5,"999":99,"2.7":2,"-3":"linea eliminada"}
+OK    [flujo-fajas-tenis-1440] carrito-persiste-al-recargar :: Fajas y tenis (1)
+OK    [flujo-fajas-tenis-1440] cotizacion-ir-y-volver-con-ancla :: foco tras volver=h-fajas-tenis; overflow={"scrollWidth":1440,"clientWidth":1440,"over":false,"wide":[]}
+OK    [flujo-fajas-tenis-1440] cotizacion-validacion-sin-envio :: Escribe tu nombre. | Teléfono no válido.
+OK    [flujo-fajas-tenis-1440] cotizacion-numero-de-prueba-config-pendiente :: Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.
+OK    [flujo-fajas-tenis-1440] mi-espacio-abrir-y-cerrar-devuelve-foco :: foco=account-link url=http://localhost:4174/fajas-tenis overflow=false
+OK    [flujo-fajas-tenis-1440] consola-limpia-en-el-flujo :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [flujo-maquillaje-390] lista-inicial-12 :: 12 tarjetas; «Mostrando 1–12 de 404 productos»
+OK    [flujo-maquillaje-390] sin-desborde-horizontal-lista :: {"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [flujo-maquillaje-390] cargar-mas :: 24 tarjetas tras Cargar más; url http://localhost:4174/maquillaje
+OK    [flujo-maquillaje-390] cargar-mas-hasta-el-final :: 404/404; foco en muted|P; Llegaste al final: viste los 404 productos.
+OK    [flujo-maquillaje-390] ninguna-tarjeta-duplicada :: 404 ids, 404 únicos
+OK    [flujo-maquillaje-390] filtro-categoria-Maquillaje :: esperado 404; «Mostrando 1–12 de 404 productos»; 12 tarjetas; http://localhost:4174/maquillaje?cat=Maquillaje
+OK    [flujo-maquillaje-390] busqueda-sin-resultados :: Maquillaje | Buscar | Categoría | Todas | Maquillaje |  | 0 productos con este filtro |  | No hay productos con ese filtro.
+OK    [flujo-maquillaje-390] retorno-de-ficha-con-foco-y-posicion :: antes y=5091 pid=aaf9fee9-6996-428b-a7a5-ebb852e6c1ec; después y=5091 foco pid=aaf9fee9-6996-428b-a7a5-ebb852e6c1ec tarjetas=36
+OK    [flujo-maquillaje-390] ficha-y-anadir-al-carrito :: msg=«Añadido a la plataforma.» carrito=[["Aceites de labios pH",1]] header=1
+OK    [flujo-maquillaje-390] anadir-mismo-producto-suma-cantidad :: qty=2 header=1
+OK    [flujo-maquillaje-390] anadir-desde-tarjeta-lista :: Añadido a la plataforma.
+OK    [flujo-maquillaje-390] carrito-cambiar-cantidad-limites-y-quitar :: {"5":5,"999":99,"2.7":2,"-3":"linea eliminada"}
+OK    [flujo-maquillaje-390] carrito-persiste-al-recargar :: Maquillaje (1)
+OK    [flujo-maquillaje-390] cotizacion-ir-y-volver-con-ancla :: foco tras volver=h-maquillaje; overflow={"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [flujo-maquillaje-390] cotizacion-validacion-sin-envio :: Escribe tu nombre. | Teléfono no válido.
+OK    [flujo-maquillaje-390] cotizacion-numero-de-prueba-config-pendiente :: Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.
+OK    [flujo-maquillaje-390] mi-espacio-abrir-y-cerrar-devuelve-foco :: foco=account-link url=http://localhost:4174/maquillaje overflow=false
+OK    [flujo-maquillaje-390] consola-limpia-en-el-flujo :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [flujo-suplementos-390] lista-inicial-12 :: 12 tarjetas; «Mostrando 1–12 de 280 productos»
+OK    [flujo-suplementos-390] sin-desborde-horizontal-lista :: {"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [flujo-suplementos-390] cargar-mas :: 24 tarjetas tras Cargar más; url http://localhost:4174/suplementos
+OK    [flujo-suplementos-390] cargar-mas-hasta-el-final :: 280/280; foco en muted|P; Llegaste al final: viste los 280 productos.
+OK    [flujo-suplementos-390] ninguna-tarjeta-duplicada :: 280 ids, 280 únicos
+OK    [flujo-suplementos-390] filtro-categoria-Suplementos :: esperado 280; «Mostrando 1–12 de 280 productos»; 12 tarjetas; http://localhost:4174/suplementos?cat=Suplementos
+OK    [flujo-suplementos-390] busqueda-sin-resultados :: Suplementos | Buscar | Categoría | Todas | Suplementos |  | 0 productos con este filtro |  | No hay productos con ese filtro.
+OK    [flujo-suplementos-390] retorno-de-ficha-con-foco-y-posicion :: antes y=5288 pid=93f8a61f-7129-4c62-990e-c639b842c811; después y=5288 foco pid=93f8a61f-7129-4c62-990e-c639b842c811 tarjetas=36
+OK    [flujo-suplementos-390] ficha-y-anadir-al-carrito :: msg=«Añadido a la plataforma.» carrito=[["100 Billion Probioti",1]] header=1
+OK    [flujo-suplementos-390] anadir-mismo-producto-suma-cantidad :: qty=2 header=1
+OK    [flujo-suplementos-390] anadir-desde-tarjeta-lista :: Añadido a la plataforma.
+OK    [flujo-suplementos-390] carrito-cambiar-cantidad-limites-y-quitar :: {"5":5,"999":99,"2.7":2,"-3":"linea eliminada"}
+OK    [flujo-suplementos-390] carrito-persiste-al-recargar :: Suplementos (1)
+OK    [flujo-suplementos-390] cotizacion-ir-y-volver-con-ancla :: foco tras volver=h-suplementos; overflow={"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [flujo-suplementos-390] cotizacion-validacion-sin-envio :: Escribe tu nombre. | Teléfono no válido.
+OK    [flujo-suplementos-390] cotizacion-numero-de-prueba-config-pendiente :: Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.
+OK    [flujo-suplementos-390] mi-espacio-abrir-y-cerrar-devuelve-foco :: foco=account-link url=http://localhost:4174/suplementos overflow=false
+OK    [flujo-suplementos-390] consola-limpia-en-el-flujo :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [flujo-fajas-tenis-390] lista-inicial-12 :: 12 tarjetas; «Mostrando 1–12 de 279 productos»
+OK    [flujo-fajas-tenis-390] sin-desborde-horizontal-lista :: {"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [flujo-fajas-tenis-390] cargar-mas :: 24 tarjetas tras Cargar más; url http://localhost:4174/fajas-tenis
+OK    [flujo-fajas-tenis-390] cargar-mas-hasta-el-final :: 279/279; foco en muted|P; Llegaste al final: viste los 279 productos.
+OK    [flujo-fajas-tenis-390] ninguna-tarjeta-duplicada :: 279 ids, 279 únicos
+OK    [flujo-fajas-tenis-390] filtro-categoria-Tenis :: esperado 238; «Mostrando 1–12 de 238 productos»; 12 tarjetas; http://localhost:4174/fajas-tenis?cat=Tenis
+OK    [flujo-fajas-tenis-390] filtro-categoria-Fajas :: esperado 41; «Mostrando 1–12 de 41 productos»; 12 tarjetas; http://localhost:4174/fajas-tenis?cat=Fajas
+OK    [flujo-fajas-tenis-390] busqueda-sin-resultados :: Fajas y tenis | Buscar | Categoría | Todas | Fajas | Tenis |  | 0 productos con este filtro |  | No hay productos con ese filtro.
+OK    [flujo-fajas-tenis-390] retorno-de-ficha-con-foco-y-posicion :: antes y=5085 pid=957904ed-d533-4ec0-852c-fb4d7e3f1459; después y=5085 foco pid=957904ed-d533-4ec0-852c-fb4d7e3f1459 tarjetas=36
+OK    [flujo-fajas-tenis-390] ficha-y-anadir-al-carrito :: msg=«Añadido a la plataforma.» carrito=[["Adidas Campus Gris S",1]] header=1
+OK    [flujo-fajas-tenis-390] anadir-mismo-producto-suma-cantidad :: qty=2 header=1
+OK    [flujo-fajas-tenis-390] anadir-desde-tarjeta-lista :: Añadido a la plataforma.
+OK    [flujo-fajas-tenis-390] carrito-cambiar-cantidad-limites-y-quitar :: {"5":5,"999":99,"2.7":2,"-3":"linea eliminada"}
+OK    [flujo-fajas-tenis-390] carrito-persiste-al-recargar :: Fajas y tenis (1)
+OK    [flujo-fajas-tenis-390] cotizacion-ir-y-volver-con-ancla :: foco tras volver=h-fajas-tenis; overflow={"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [flujo-fajas-tenis-390] cotizacion-validacion-sin-envio :: Escribe tu nombre. | Teléfono no válido.
+OK    [flujo-fajas-tenis-390] cotizacion-numero-de-prueba-config-pendiente :: Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.
+OK    [flujo-fajas-tenis-390] mi-espacio-abrir-y-cerrar-devuelve-foco :: foco=account-link url=http://localhost:4174/fajas-tenis overflow=false
+OK    [flujo-fajas-tenis-390] consola-limpia-en-el-flujo :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [variantes-1440] control-positivo-api-en-vivo-visible :: producto sintético presente en lista: true
+OK    [variantes-1440] tarjeta-multivariante-pide-elegir :: Sin foto | QA Labial multitono |  | QA · Maquillaje |  | Desde RD$ 500.00 |  | Elegir opción
+OK    [variantes-1440] ficha-boton-deshabilitado-hasta-elegir :: Elige una opción
+OK    [variantes-1440] variante-agotada-no-se-agrega :: Agotado
+OK    [variantes-1440] variante-ok-agrega-y-precio-centinela :: RD$ 123,456.78 ITBIS incluido / [["Rojo",123456.78,1]]
+OK    [variantes-1440] dos-variantes-del-mismo-producto-son-lineas-distintas :: lineas=2 header(productos distintos)=1
+OK    [variantes-1440] otra-area-sintetica-suplementos-tenis-faja :: sup=1 fajas-tenis=2
+OK    [variantes-1440] limite-20-productos-distintos-y-rechazo-del-21 :: header tras cargar 25 manipulados=20; mensaje 21º=«La plataforma admite hasta 20 productos distintos.»
+OK    [variantes-1440] consola-limpia-variantes :: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [variantes-390] control-positivo-api-en-vivo-visible :: producto sintético presente en lista: true
+OK    [variantes-390] tarjeta-multivariante-pide-elegir :: Sin foto | QA Labial multitono |  | QA · Maquillaje |  | Desde RD$ 500.00 |  | Elegir opción
+OK    [variantes-390] ficha-boton-deshabilitado-hasta-elegir :: Elige una opción
+OK    [variantes-390] variante-agotada-no-se-agrega :: Agotado
+OK    [variantes-390] variante-ok-agrega-y-precio-centinela :: RD$ 123,456.78 ITBIS incluido / [["Rojo",123456.78,1]]
+OK    [variantes-390] dos-variantes-del-mismo-producto-son-lineas-distintas :: lineas=2 header(productos distintos)=1
+OK    [variantes-390] otra-area-sintetica-suplementos-tenis-faja :: sup=1 fajas-tenis=2
+OK    [variantes-390] limite-20-productos-distintos-y-rechazo-del-21 :: header tras cargar 25 manipulados=20; mensaje 21º=«La plataforma admite hasta 20 productos distintos.»
+OK    [variantes-390] consola-limpia-variantes :: {"console":[],"pageerror":[],"failed":[],"http":[]}

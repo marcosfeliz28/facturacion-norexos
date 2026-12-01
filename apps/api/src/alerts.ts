@@ -181,6 +181,9 @@ export async function unusualDiscountAlerts(
       sellerId: sale.sellerId,
       status: "completed",
       discountTotal: { gt: 0 },
+      // Fidelidad (30-nov): el 10 % automático no es un descuento dado por la
+      // cajera y no cuenta para «muchos descuentos en el día».
+      OR: [{ discountRule: null }, { discountRule: { not: "loyalty" } }],
       createdAt: {
         gte: new Date(day + "T00:00:00-04:00"),
         lte: new Date(day + "T23:59:59.999-04:00"),
@@ -463,6 +466,8 @@ export class AlertEngine {
             status: "completed",
             createdAt: { gte: todayStart, lte: todayEnd },
             discountTotal: { gt: 0 },
+            // Fidelidad: no es un descuento dado por la cajera.
+            OR: [{ discountRule: null }, { discountRule: { not: "loyalty" } }],
           },
           select: {
             id: true,

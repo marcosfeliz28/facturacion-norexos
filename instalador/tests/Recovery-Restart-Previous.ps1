@@ -1,4 +1,4 @@
-param([string]$PgBin='C:/Program Files/PostgreSQL/18/bin',[int]$Port=55617)
+param([string]$PgBin='C:/Program Files/PostgreSQL/18/bin',[int]$Port=45617)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $rollbackPath=Join-Path $PSScriptRoot '..\scripts\Rollback-FitStoreUpdate.ps1'

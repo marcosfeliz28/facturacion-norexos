@@ -1,4 +1,4 @@
-param([string]$PgBin, [int]$Port=55611, [string]$RecoverySource)
+param([string]$PgBin, [int]$Port=45611, [string]$RecoverySource)
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $signatureTokens=$null;$signatureErrors=$null

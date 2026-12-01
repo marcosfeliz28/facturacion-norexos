@@ -411,7 +411,13 @@ describe("Render · proxy público", () => {
       nginx.match(
         /include \/etc\/nginx\/snippets\/nexora-security-headers.conf;/g,
       ),
-    ).toHaveLength(13);
+    ).toHaveLength(15);
+    expect(nginx).toMatch(
+      /location = \/venta \{\s*include \/etc\/nginx\/snippets\/nexora-security-headers\.conf;\s*try_files \/venta\/index\.html =404;/s,
+    );
+    expect(nginx).toMatch(
+      /location = \/venta\/ \{\s*include \/etc\/nginx\/snippets\/nexora-security-headers\.conf;\s*try_files \/venta\/index\.html =404;/s,
+    );
     // HSTS cubre subdominios.
     expect(headers).toContain(
       'Strict-Transport-Security "max-age=31536000; includeSubDomains"',

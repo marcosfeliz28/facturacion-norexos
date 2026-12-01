@@ -1,0 +1,294 @@
+[
+  {
+    "width": 320,
+    "before": {
+      "t": 740,
+      "rootText": "Cargando catálogo",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 56,
+        "top": 0,
+        "right": 320,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 320,
+        "height": 1258,
+        "top": 100,
+        "right": 320,
+        "bottom": 1358,
+        "left": 0
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 2229,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 320,
+        "height": 56,
+        "top": 0,
+        "right": 320,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 320,
+        "height": 2413.625,
+        "top": 100,
+        "right": 320,
+        "bottom": 2513.625,
+        "left": 0
+      },
+      "footerDisplay": "block",
+      "footer": {
+        "x": 0,
+        "y": 2529.625,
+        "width": 320,
+        "height": 152,
+        "top": 2529.625,
+        "right": 320,
+        "bottom": 2681.625,
+        "left": 0
+      },
+      "fontStatus": "loaded",
+      "loadingCount": 0,
+      "footerText": "Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.",
+      "footerOffset": [
+        320,
+        152
+      ],
+      "bodyHas": false,
+      "shifts": []
+    },
+    "errors": []
+  },
+  {
+    "width": 390,
+    "before": {
+      "t": 235,
+      "rootText": "Cargando catálogo",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 56,
+        "top": 0,
+        "right": 390,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 390,
+        "height": 1328,
+        "top": 100,
+        "right": 390,
+        "bottom": 1428,
+        "left": 0
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 1416,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 390,
+        "height": 56,
+        "top": 0,
+        "right": 390,
+        "bottom": 56,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 100,
+        "width": 390,
+        "height": 2532.625,
+        "top": 100,
+        "right": 390,
+        "bottom": 2632.625,
+        "left": 0
+      },
+      "footerDisplay": "block",
+      "footer": {
+        "x": 0,
+        "y": 2648.625,
+        "width": 390,
+        "height": 152,
+        "top": 2648.625,
+        "right": 390,
+        "bottom": 2800.625,
+        "left": 0
+      },
+      "fontStatus": "loaded",
+      "loadingCount": 0,
+      "footerText": "Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.",
+      "footerOffset": [
+        390,
+        152
+      ],
+      "bodyHas": false,
+      "shifts": []
+    },
+    "errors": []
+  },
+  {
+    "width": 768,
+    "before": {
+      "t": 296,
+      "rootText": "Cargando catálogo",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 136,
+        "top": 0,
+        "right": 768,
+        "bottom": 136,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 136,
+        "width": 768,
+        "height": 816,
+        "top": 136,
+        "right": 768,
+        "bottom": 952,
+        "left": 0
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 923,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 768,
+        "height": 136,
+        "top": 0,
+        "right": 768,
+        "bottom": 136,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 136,
+        "width": 768,
+        "height": 1486.40625,
+        "top": 136,
+        "right": 768,
+        "bottom": 1622.40625,
+        "left": 0
+      },
+      "footerDisplay": "block",
+      "footer": {
+        "x": 0,
+        "y": 1638.40625,
+        "width": 768,
+        "height": 50,
+        "top": 1638.40625,
+        "right": 768,
+        "bottom": 1688.40625,
+        "left": 0
+      },
+      "fontStatus": "loaded",
+      "loadingCount": 0,
+      "footerText": "Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.",
+      "footerOffset": [
+        768,
+        50
+      ],
+      "bodyHas": false,
+      "shifts": []
+    },
+    "errors": []
+  },
+  {
+    "width": 1440,
+    "before": {
+      "t": 254,
+      "rootText": "Cargando catálogo",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 76,
+        "top": 0,
+        "right": 1440,
+        "bottom": 76,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 76,
+        "width": 1440,
+        "height": 944,
+        "top": 76,
+        "right": 1440,
+        "bottom": 1020,
+        "left": 0
+      },
+      "fontStatus": "loaded"
+    },
+    "after": {
+      "t": 877,
+      "rootText": "MACGEN · CATÁLOGOPotencia tu mejor versión.Maquillaje, suplementos, fajas y teni",
+      "top": {
+        "x": 0,
+        "y": 0,
+        "width": 1440,
+        "height": 76,
+        "top": 0,
+        "right": 1440,
+        "bottom": 76,
+        "left": 0
+      },
+      "main": {
+        "x": 0,
+        "y": 76,
+        "width": 1440,
+        "height": 1679.40625,
+        "top": 76,
+        "right": 1440,
+        "bottom": 1755.40625,
+        "left": 0
+      },
+      "footerDisplay": "block",
+      "footer": {
+        "x": 170,
+        "y": 1771.40625,
+        "width": 1100,
+        "height": 50,
+        "top": 1771.40625,
+        "right": 1270,
+        "bottom": 1821.40625,
+        "left": 170
+      },
+      "fontStatus": "loaded",
+      "loadingCount": 0,
+      "footerText": "Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.",
+      "footerOffset": [
+        1100,
+        50
+      ],
+      "bodyHas": false,
+      "shifts": []
+    },
+    "errors": []
+  }
+]

@@ -47,9 +47,9 @@ import { managerPinApproval } from "./security";
 const CLOSE_ATTEMPTS = 2;
 // Lote «basura» (4.ª auditoría): se normaliza (sin espacios, puntos, barras,
 // guiones, guion bajo ni mayúsculas) y valen como «SIN LOTE» las variantes de
-// «no hay» y todo lote sin al menos 2 caracteres alfanuméricos distintos de
-// cero (por ejemplo «0», «00», «-», «.», «x», «xx»). Un lote real es el que
-// los tiene: «12», «A7», «4081234».
+// «no hay» y todo lote sin al menos 2 caracteres alfanuméricos distintos
+// (por ejemplo «0», «00», «-», «.», «x», «xx»). Un lote real es el que
+// los tiene: «12», «A7», «030», «4081234».
 const NO_BATCH_WORDS = new Set([
   "sinlote",
   "sl",
@@ -66,11 +66,39 @@ export function isNoBatch(raw: string): boolean {
   // de signos («-», «.», «/»): es basura.
   if (!text) return raw.trim() !== "";
   if (NO_BATCH_WORDS.has(text)) return true;
-  const meaningful = new Set(
-    text.replace(/[^\p{L}\p{N}]/gu, "").replace(/0/g, ""),
-  );
+  // 29-nov: el cero cuenta como carácter. Antes se quitaban los ceros y
+  // lotes reales del verifón como «030», «30», «100» o «300» quedaban con
+  // un solo carácter distinto y se trataban como SIN LOTE. Siguen siendo
+  // basura los de un solo carácter repetido: «0», «00», «x», «xx», «11».
+  const meaningful = new Set(text.replace(/[^\p{L}\p{N}]/gu, ""));
   return meaningful.size < 2;
 }
+// 30-nov: clave con la que se compara un lote contra el de otra caja: la misma
+// normalización de isNoBatch (sin espacios, puntos, barras, guiones ni
+// mayúsculas). «030» y «30» siguen siendo lotes distintos.
+export const batchKey = (raw: string) =>
+  raw.toLowerCase().replace(/[\s./\\_-]/g, "");
+// Corrección del lote de una caja ya cerrada (la cajera escribió «029» y el
+// voucher decía «030»). Mismo criterio de motivo que «SIN LOTE»: 10 letras.
+export const cashBatchCorrectionSchema = z.object({
+  batchNumber: z
+    .string()
+    .trim()
+    .min(1, "Escribe el número de lote correcto del verifón.")
+    .max(40),
+  reason: z
+    .string()
+    .trim()
+    .max(500)
+    .refine((v) => v.replace(/\s/g, "").length >= 10, {
+      message:
+        "Escribe el motivo de la corrección: al menos 10 letras (qué se escribió mal y qué dice el voucher).",
+    }),
+  managerPin: z
+    .string()
+    .regex(/^\d{4,6}$/, "El PIN son de 4 a 6 dígitos.")
+    .optional(),
+});
 const NO_BATCH_MESSAGE =
   "«SIN LOTE» solo vale si hubo cobros con tarjeta y pide una justificación de al menos 10 letras y el PIN de un gerente (la dueña, solo la justificación).";
 const CLOSE_ATTEMPTS_MESSAGE =
@@ -1823,6 +1851,107 @@ export class CashController {
         differenceResolution,
       );
       return row;
+    });
+  }
+  // 30-nov: corrige SOLO el número de lote del verifón de una caja ya cerrada.
+  // Gerencia (sale:manage) o la dueña. Un gerente necesita el PIN de OTRA
+  // persona con permiso (ni el suyo ni el de la dueña de la caja); la dueña
+  // («*»), solo el motivo, igual que en el cierre. No toca montos, esperados,
+  // diferencias, alertas ni pagos: reescribe closeDetails.batchNumber y añade
+  // la línea a closeDetails.batchCorrections (el valor anterior no se pierde).
+  @Post(":id/correct-batch")
+  @Permit("sale:manage")
+  async correctBatch(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @CurrentUser() actor: Actor,
+  ) {
+    const input = parse(cashBatchCorrectionSchema, body);
+    const sessionId = parse(uuid, id);
+    const found = await this.db.cashSession.findFirstOrThrow({
+      where: { id: sessionId, branchId: actor.branchId },
+      select: { id: true, userId: true, closedAt: true, closeDetails: true },
+    });
+    if (!found.closedAt)
+      bad("La caja sigue abierta: el lote se escribe al cerrarla.");
+    if ((found.closeDetails as any)?.noBatch)
+      bad(
+        "Este cierre se hizo con «SIN LOTE» justificado: no se corrige por aquí.",
+      );
+    if (!input.batchNumber || isNoBatch(input.batchNumber))
+      bad("Escribe un número de lote real del verifón (no «SIN LOTE» ni 0).");
+    const ownerOfAction = can(actor.permissions, "*");
+    let approvedBy: string | null = null;
+    if (!ownerOfAction) {
+      if (!input.managerPin)
+        bad(
+          "Corregir el lote requiere el PIN de otro gerente (la dueña, solo el motivo).",
+        );
+      approvedBy = await managerPinApproval(this.db, actor, input.managerPin, [
+        found.userId,
+      ]);
+    }
+    return this.db.$transaction(async (tx) => {
+      // La caja y las correcciones de la sucursal se serializan: dos
+      // correcciones a la vez no pueden dejar el mismo lote en dos cajas.
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"cash-batch-correction:" + actor.branchId}))::text AS locked`;
+      await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id = ${sessionId}::uuid FOR UPDATE`;
+      const session = await tx.cashSession.findFirstOrThrow({
+        where: { id: sessionId, branchId: actor.branchId },
+      });
+      if (!session.closedAt)
+        bad("La caja sigue abierta: el lote se escribe al cerrarla.");
+      const details = (session.closeDetails ?? {}) as Record<string, any>;
+      if (details.noBatch)
+        bad(
+          "Este cierre se hizo con «SIN LOTE» justificado: no se corrige por aquí.",
+        );
+      const from = (details.batchNumber ?? null) as string | null;
+      const to = input.batchNumber;
+      if (from !== null && batchKey(String(from)) === batchKey(to))
+        bad("La caja ya tiene ese número de lote.");
+      const others = (await tx.$queryRaw`
+        SELECT "closeDetails"->>'batchNumber' AS batch FROM "CashSession"
+        WHERE "branchId" = ${actor.branchId} AND "closedAt" IS NOT NULL
+          AND id <> ${sessionId}::uuid AND "closeDetails"->>'batchNumber' IS NOT NULL
+      `) as { batch: string }[];
+      if (others.some((o) => batchKey(String(o.batch)) === batchKey(to)))
+        bad(
+          "Ese número de lote ya está registrado en otra caja cerrada de este comercio. Revisa el voucher del verifón.",
+        );
+      const at = new Date().toISOString();
+      const entry = {
+        from,
+        to,
+        reason: input.reason,
+        at,
+        byUserId: actor.id,
+        byName: actor.name,
+        approvedBy: ownerOfAction ? actor.id : approvedBy,
+      };
+      const history = Array.isArray(details.batchCorrections)
+        ? details.batchCorrections
+        : [];
+      await tx.cashSession.update({
+        where: { id: session.id },
+        data: {
+          closeDetails: {
+            ...details,
+            batchNumber: to,
+            batchCorrections: [...history, entry],
+          } as any,
+        },
+      });
+      await audit(
+        tx,
+        actor,
+        "batch_corrected",
+        "cash",
+        session.id,
+        { batchNumber: from },
+        { batchNumber: to, reason: input.reason, approvedBy: entry.approvedBy },
+      );
+      return { id: session.id, batchNumber: to, previousBatchNumber: from, at };
     });
   }
   @Get(":id/cuadre")

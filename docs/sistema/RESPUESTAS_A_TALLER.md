@@ -8,7 +8,7 @@ Rama `cola-n26` (= `nexora-cloud`, la tienda en vivo). Cada respuesta lleva su c
 
 Son **dos pasos en dos pantallas**:
 
-1. **Entrar**: usuario y contraseña, botón **«Entrar a mi tienda»** (`apps/web/src/App.tsx:490`, `:512`). Una cajera (`seller`) no tiene permiso de «Resumen» ni de «Mercancía», así que el sistema la lleva sola a **«Punto de venta»**, la primera pantalla del menú que sí puede ver (`apps/web/src/App.tsx:824-831`; permisos de `seller` en `packages/shared/src/index.ts:835`).
+1. **Entrar**: usuario y contraseña, botón **«Entrar a mi tienda»** (`apps/web/src/App.tsx:490`, `:512`). Una cajera (`seller`) no tiene permiso de «Resumen» ni de «Mercancía», así que el sistema la lleva sola a **«Punto de venta»**, la primera pantalla del menú que sí puede ver (`apps/web/src/App.tsx:824-831`; permisos de `seller` en `packages/shared/src/index.ts:840`).
 2. **Abrir la caja**: menú lateral › **Caja** › botón **«Abrir caja»** (o «Abrir mi caja» en el centro) › en la ventana **«Abrir mi caja»** escribe **«Efectivo inicial»** (el sistema sugiere lo que ella misma dejó al cerrar la última vez) › confirma (`apps/web/src/Management.tsx:1770-1774`, `:1738-1745`, `:2015-2055`). Si el fondo es menor que lo sugerido debe escribir **«Nota si el fondo es menor que el sugerido»** (`:2029-2039`).
 3. Desde el Punto de venta, si no hay caja abierta, aparece el enlace **«Abre tu caja para comenzar»** que lleva a Caja (`apps/web/src/POS.tsx:1316-1319`), y el estado dice «Caja sin abrir» → «Caja abierta» (`:1024-1028`). Intentar cobrar sin caja: «Abre tu caja antes de cobrar.» (`:523`).
 
@@ -39,7 +39,7 @@ Detalle: `FLUJO_CAJA_POS.md` §3.
 
 ## 4. ¿Elige cuenta/banco en transferencia o tarjeta? ¿Cuál es el nombre visible?
 
-- **Transferencia:** sí. Campo **«Cuenta donde cayó»**, una **lista desplegable** («Elige la cuenta…») con las cuentas que la administración cargó en Configuración › «Cuentas de banco para transferencias (una por línea)». Si esa lista está vacía, se escribe el banco a mano. Además **«Referencia»** (obligatoria) (`apps/web/src/POS.tsx:2915-2955`; lista en `:2023`; campo de Configuración `apps/web/src/Management.tsx:4592-4600`). En la base el valor se guarda en `Payment.bank` (`apps/api/prisma/schema.prisma` modelo `Payment`) y el servidor exige banco y referencia (`apps/api/src/sales.ts:1185-1186`).
+- **Transferencia:** sí. Campo **«Cuenta donde cayó»**, una **lista desplegable** («Elige la cuenta…») con las cuentas que la administración cargó en Configuración › «Cuentas de banco para transferencias (una por línea)». Si esa lista está vacía, se escribe el banco a mano. Además **«Referencia»** (obligatoria) (`apps/web/src/POS.tsx:2915-2955`; lista en `:2023`; campo de Configuración `apps/web/src/Management.tsx:4592-4600`). En la base el valor se guarda en `Payment.bank` (`apps/api/prisma/schema.prisma` modelo `Payment`) y el servidor exige banco y referencia (`apps/api/src/sales.ts:1280-1281`).
 - **Tarjeta:** pide **«Últimos 4 dígitos»**, **«Número de aprobación»**, **«Marca»** (Visa/Mastercard/Amex) y **«Tipo de tarjeta»** (Crédito/Débito); y, si Configuración tiene lista de «Terminales de tarjeta», un campo **«Terminal»** obligatorio («Elige el terminal…») (`apps/web/src/POS.tsx:2844-2914`, lista `:2024`). El terminal elegido se guarda también en `bank` (`:1970-1971`).
 - **Los nombres de los bancos y terminales** (lo que ve la cajera en la lista) **no están en el código**: son datos de Configuración. NO ENCONTRADO en el código; hay que mirar Configuración › Negocio y reglas › Editar configuración, o `GET /settings` entrando con `entrar.py`. (En GV se agrupan en «Grupo Génesis» y «Grupo Macgen» según si el nombre contiene «génesis»: `apps/web/src/Gv.tsx:1073-1086`.)
 
@@ -47,9 +47,9 @@ Detalle: `FLUJO_CAJA_POS.md` §3.
 
 ## 5. La nota de crédito: ¿se imprime, cómo y dónde?
 
-- Una nota de crédito nace al **devolver** una venta con método de reembolso **«Nota de crédito»** (Ventas › fila › **«Devolver»**, solo `sale:manage`, con caja propia abierta) (`apps/web/src/Management.tsx:3604-3621`, `:3639-3690`). El número de la devolución es **NC-000000** (`apps/api/src/sales.ts:4402`).
+- Una nota de crédito nace al **devolver** una venta con método de reembolso **«Nota de crédito»** (Ventas › fila › **«Devolver»**, solo `sale:manage`, con caja propia abierta) (`apps/web/src/Management.tsx:3604-3621`, `:3639-3690`). El número de la devolución es **NC-000000** (`apps/api/src/sales.ts:4562`).
 - **No se imprime sola al devolver.** Se imprime a mano: **Ventas** › abrir la venta (ícono del ojo) › botón **«Imprimir nota NC-…»** (solo `sale:manage`) (`apps/web/src/Management.tsx:3676-3690`).
-- Lo que sale es un **PDF tamaño A4** (no ticket térmico): «Nota de crédito · NC-…», «Nota interna de crédito · no fiscal», fecha, importe, saldo, motivo y el **«Código para presentar en caja»** (32 caracteres) con las condiciones de uso (`apps/api/src/sales.ts:4521-4574`, ruta `GET /returns/:id/credit-note.pdf`). Se descarga y se imprime desde el visor de PDF.
+- Lo que sale es un **PDF tamaño A4** (no ticket térmico): «Nota de crédito · NC-…», «Nota interna de crédito · no fiscal», fecha, importe, saldo, motivo y el **«Código para presentar en caja»** (32 caracteres) con las condiciones de uso (`apps/api/src/sales.ts:4681-4734`, ruta `GET /returns/:id/credit-note.pdf`). Se descarga y se imprime desde el visor de PDF.
 - Para usarla después: en el cobro, método **Nota de crédito**, escribir el código y elegir la nota (`apps/web/src/POS.tsx:2751-2793`). Si la cajera no escribe el código, necesita el PIN de un gerente (`:1872-1884`).
 
 ---

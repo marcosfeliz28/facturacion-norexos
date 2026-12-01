@@ -1,0 +1,197 @@
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { fetchCatalog } from "./api";
+import { selectionCount, useCarts } from "./cart";
+import { ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
+import { MySpacePage } from "./mi-espacio";
+import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
+import { NorexosPage } from "./norexos";
+import { CartPage, CatalogPage, HomePage, NotFoundPage, ProductPage, QuotePage, SearchPage } from "./pages";
+
+function useCatalog() {
+  const [state, set] = useState<{ catalog?: Catalog; error?: string }>({});
+  const [attempt, setAttempt] = useState(0);
+  const retrying = useRef(false);
+  useEffect(() => {
+    let live = true;
+    fetchCatalog().then(
+      (catalog) => { if (live) { retrying.current = false; set({ catalog }); } },
+      () => { if (live) { retrying.current = false; set({ error: "No se pudo cargar el catálogo." }); } },
+    );
+    return () => { live = false; };
+  }, [attempt]);
+  const retry = () => {
+    if (!state.error || retrying.current) return;
+    retrying.current = true;
+    set({});
+    setAttempt((current) => current + 1);
+  };
+  return { ...state, retry, hasRetried: attempt > 0 };
+}
+
+const themes = [
+  { id: "violeta", label: "Violeta", color: "#6d28d9" },
+  { id: "esmeralda", label: "Esmeralda", color: "#0c8564" },
+  { id: "cobalto", label: "Cobalto", color: "#1767c5" },
+  { id: "ambar", label: "Ámbar", color: "#a76608" },
+] as const;
+
+function ThemePicker() {
+  const [theme, setTheme] = useState<string>(() => {
+    try { const saved = localStorage.getItem("macgen-accent"); return themes.some((item) => item.id === saved) ? saved! : "violeta"; } catch { return "violeta"; }
+  });
+  useEffect(() => {
+    document.documentElement.dataset.accent = themes.some((item) => item.id === theme) ? theme : "violeta";
+    try { localStorage.setItem("macgen-accent", theme); } catch { /* preferencia solo en memoria */ }
+  }, [theme]);
+  return <div className="theme-picker" role="group" aria-label="Cambiar color de la pantalla">
+    <span>Color: {themes.find((item) => item.id === theme)?.label ?? "Violeta"}</span>
+    {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)} />)}
+  </div>;
+}
+
+function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos" | "fajas" }) {
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {kind === "inicio" && <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>}
+    {kind === "maquillaje" && <><path d="M8 4h8v4H8zM7 8h10v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" /><path d="M10 4V2h4v2M9 13h6" /></>}
+    {kind === "suplementos" && <><rect x="3" y="7" width="18" height="10" rx="5" /><path d="M12 7v10" /></>}
+    {kind === "fajas" && <><path d="m7 4-4 3 2 4 2-1v10h10V10l2 1 2-4-4-3-2 2H9z" /><path d="M9 6h6" /></>}
+  </svg>;
+}
+
+export function Shell({ children, hideFooter = false }: { children: ReactNode; hideFooter?: boolean }) {
+  const carts = useCarts();
+  const path = usePath();
+  const total = selectionCount(carts);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { setMenuOpen(false); }, [path]);
+  // Alturas de la cabecera fija y de la barra inferior, para que el foco y los anclas no queden tapados (E-05, E-15).
+  useEffect(() => {
+    const root = document.documentElement;
+    const measure = () => {
+      let top = 0;
+      document.querySelectorAll<HTMLElement>(".top, .mobile-search").forEach((el) => { top += el.getBoundingClientRect().height; });
+      const bar = document.querySelector<HTMLElement>(".mobile-bottom-nav");
+      root.style.setProperty("--sticky-top", `${Math.ceil(top)}px`);
+      root.style.setProperty("--bottom-bar", `${Math.ceil(bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0)}px`);
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    document.querySelectorAll(".top, .mobile-search, .mobile-bottom-nav").forEach((el) => observer?.observe(el));
+    return () => { window.removeEventListener("resize", measure); observer?.disconnect(); };
+  }, []);
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      setMenuOpen(false);
+      menuButton.current?.focus({ preventScroll: true });
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [menuOpen]);
+  return (
+    <>
+      <a className="skip" href="#main">Saltar al contenido</a>
+      <header className="top">
+        <Link to="/" className="brand">MACGEN</Link>
+        <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="header-panel" onClick={() => setMenuOpen(!menuOpen)}>☰ <span className="sr-only">Menú</span></button>
+        <Link to={SPACE_PATH} id={ACCOUNT_TRIGGER.slice(1)} className="header-account" ariaLabel="Mi espacio" ariaCurrent={path === SPACE_PATH ? "page" : undefined}>
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+        </Link>
+        <Link to="/carrito" className="header-cart" ariaLabel={`Revisar compra, ${total} productos`}>▣ <span>{total}</span></Link>
+        <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
+          <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
+            {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
+            <Link to="/carrito">Revisar compra ({total})</Link>
+          </nav>
+          <ThemePicker />
+        </div>
+      </header>
+      <form className="mobile-search" action="/buscar" method="get" role="search">
+        <label className="sr-only" htmlFor="site-search">Buscar productos</label>
+        <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
+        <button type="submit" aria-label="Buscar">⌕</button>
+      </form>
+      <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
+        <Link to="/" ariaCurrent={path === "/" ? "page" : undefined}><MobileNavIcon kind="inicio" /><span>Inicio</span></Link>
+        <Link to="/maquillaje" ariaCurrent={path === "/maquillaje" ? "page" : undefined}><MobileNavIcon kind="maquillaje" /><span>Maquillaje</span></Link>
+        <Link to="/suplementos" ariaCurrent={path === "/suplementos" ? "page" : undefined}><MobileNavIcon kind="suplementos" /><span>Suplementos</span></Link>
+        <Link to="/fajas-tenis" ariaCurrent={path === "/fajas-tenis" ? "page" : undefined}><MobileNavIcon kind="fajas" /><span>Fajas y tenis</span></Link>
+      </nav>
+      <main id="main">{children}</main>
+      {!hideFooter && <footer className="foot">Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</footer>}
+    </>
+  );
+}
+
+function HomeLoading() {
+  return <div className="home-loading" role="status" aria-live="polite">
+    <span className="sr-only">Cargando catálogo</span>
+    <section className="macgen-hero loading-hero" aria-hidden="true">
+      <div className="loading-copy">
+        <div className="loading-bar loading-eyebrow" />
+        <div className="loading-bar loading-title" />
+        <div className="loading-bar loading-title loading-title-short" />
+        <div className="loading-bar loading-description" />
+        <div className="loading-bar loading-action" />
+      </div>
+      <div className="loading-stage">
+        <div className="loading-grid">{Array.from({ length: 8 }, (_, i) => <div className="loading-product" key={i} />)}</div>
+        <div className="loading-platform" />
+      </div>
+    </section>
+    <div className="loading-areas" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <div className="loading-area" key={i} />)}</div>
+    <div className="loading-featured" aria-hidden="true">
+      <div className="loading-featured-title" />
+      <div className="loading-featured-grid">{Array.from({ length: 4 }, (_, i) => <div className="loading-featured-card" key={i}><div className="loading-featured-photo" /><div className="loading-featured-line" /><div className="loading-featured-line short" /></div>)}</div>
+    </div>
+  </div>;
+}
+
+function CatalogLoading() {
+  return <section className="catalog-loading" role="status" aria-live="polite" aria-busy="true">
+    <span className="sr-only">Cargando catálogo</span>
+    <div className="catalog-loading-heading" aria-hidden="true"><div /><div /></div>
+    <div className="catalog-loading-grid" aria-hidden="true">{Array.from({ length: 6 }, (_, i) =>
+      <div className="catalog-loading-card" key={i}><div /><span /><span /></div>
+    )}</div>
+  </section>;
+}
+
+function CatalogError({ onRetry, focusRetry }: { onRetry: () => void; focusRetry: boolean }) {
+  const retryButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (focusRetry) retryButton.current?.focus(); }, [focusRetry]);
+  return <section className="catalog-error" role="alert">
+    <div className="catalog-error-panel">
+      <p className="catalog-error-kicker">MACGEN · Catálogo</p>
+      <h1>No pudimos mostrar los productos</h1>
+      <p>El catálogo no terminó de cargar. Reintentar no borra los productos que ya seleccionaste.</p>
+      <button ref={retryButton} type="button" className="catalog-error-retry" onClick={onRetry}>Intentar de nuevo</button>
+      <p className="catalog-error-note">Puedes volver a intentarlo. Las áreas se mostrarán cuando cargue el catálogo.</p>
+    </div>
+    <div className="catalog-error-visual" aria-hidden="true"><div className="catalog-error-disc"><span>MACGEN</span></div></div>
+  </section>;
+}
+
+export function App() {
+  const path = usePath();
+  const { catalog, error, retry, hasRetried } = useCatalog();
+  let page: ReactNode;
+  const seg = path.split("/").filter(Boolean);
+  useRouteFocus(!!catalog || seg[0] === "mi-espacio" || seg[0] === "norexos");
+  // La página de venta de Norexos no depende del catálogo de la tienda.
+  if (seg.length === 1 && seg[0] === "norexos") return <Shell hideFooter><NorexosPage /></Shell>;
+  if (seg[0] === "mi-espacio" && seg.length === 1) page = <MySpacePage />;
+  else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
+  else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
+  else if (seg.length === 0) page = <HomePage catalog={catalog} />;
+  else if (seg[0] === "buscar") page = <SearchPage key={(new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 120)} catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
+  else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage key={seg[0]} catalog={catalog} area={seg[0] as Area} />;
+  else if (seg[0] === "p" && seg[1]) page = <ProductPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
+  else if (seg[0] === "carrito") page = <CartPage catalog={catalog} />;
+  else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
+  else page = <NotFoundPage />;
+  return <Shell hideFooter={!catalog && path === "/"}>{page}</Shell>;
+}

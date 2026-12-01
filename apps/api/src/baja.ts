@@ -61,6 +61,11 @@ export const HIJAS: Record<string, (b: string) => Sql> = {
     Prisma.sql`"sessionId" IN ${enSucursal("CashSession", b)}`,
   GvProof: (b) =>
     Prisma.sql`("paymentId" IN ${enSucursal("GvPayment", b)} OR "cashSessionId" IN ${enSucursal("GvCashSession", b)})`,
+  // Avisos de reposición de la tienda: pertenecen a la sucursal por su variante.
+  StockAlertRequest: (b) =>
+    Prisma.sql`"variantId" IN ${enSucursal("Variant", b)}`,
+  StockAlertNotice: (b) =>
+    Prisma.sql`"requestId" IN (SELECT id FROM "StockAlertRequest" WHERE "variantId" IN ${enSucursal("Variant", b)})`,
   Settings: (b) => Prisma.sql`id = ${b}`,
   // Contadores por sucursal (sales.ts, gv-money.ts); «purchase» es global.
   Counter: (b) =>
@@ -104,6 +109,13 @@ export const SENSIBLES: Record<string, string[]> = {
   RefreshToken: ["hash"],
   Terminal: ["secretHash"],
   DriveBackup: ["refreshTokenEnc"],
+  // Cuentas de la tienda en línea: contraseña y huellas de tokens y sesiones.
+  StoreAccount: ["passwordHash"],
+  StoreAccountToken: ["tokenHash"],
+  StoreAccountSession: ["tokenHash"],
+  // Avisos de reposición: tokens de confirmar/baja y cuerpos con enlaces.
+  StockAlertRequest: ["confirmToken", "unsubscribeToken"],
+  StockAlertNotice: ["body", "unsubscribeUrl"],
 };
 
 /** Plazo mínimo fijo entre terminar y suprimir (decisión de la dueña, 9-nov). */

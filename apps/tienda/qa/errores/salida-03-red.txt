@@ -1,0 +1,124 @@
+OK    [red] catalog.json-404-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-404-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-404-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-429-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-429-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-429-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-503-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-503-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-503-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-json-corrupto-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-json-corrupto-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-json-corrupto-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-vacio-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-vacio-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-vacio-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-objeto-vacio-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-objeto-vacio-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-objeto-vacio-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-array-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-array-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-array-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-html-en-vez-de-json-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-html-en-vez-de-json-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-html-en-vez-de-json-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-items-vacios-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-items-vacios-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-items-vacios-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-sin-conexion-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-sin-conexion-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-sin-conexion-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-conexion-rechazada-inicio-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-conexion-rechazada-area-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-conexion-rechazada-ficha-1440 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-404-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-404-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-404-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-429-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-429-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-429-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-503-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-503-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-503-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-json-corrupto-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-json-corrupto-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-json-corrupto-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-vacio-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-vacio-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-vacio-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-objeto-vacio-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-objeto-vacio-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-objeto-vacio-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-array-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-array-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-array-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-html-en-vez-de-json-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-html-en-vez-de-json-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-html-en-vez-de-json-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-items-vacios-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=0
+OK    [red] catalog.json-items-vacios-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=0
+OK    [red] catalog.json-items-vacios-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=0
+OK    [red] catalog.json-sin-conexion-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-sin-conexion-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-sin-conexion-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+OK    [red] catalog.json-conexion-rechazada-inicio-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=8 h1=Potencia tu
+mejor versión.; consola=1
+OK    [red] catalog.json-conexion-rechazada-area-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=12 h1=Maquillaje; consola=1
+OK    [red] catalog.json-conexion-rechazada-ficha-390 :: error=true blank=false overflow=false; tras reparar+reintentar: error=false tarjetas=0 h1=Adidas Campus Crema Size 7; consola=1
+FALLA [red] catalog.json-colgado-12s-1440 :: a los 12 s: cargando=true error=false; texto de estado=«Cargando catálogo» (sin tiempo máximo en la lectura estática)
+FALLA [red] catalog.json-colgado-12s-390 :: a los 12 s: cargando=true error=false; texto de estado=«Cargando catálogo» (sin tiempo máximo en la lectura estática)
+OK    [red] catalog.json-lento-6s-muestra-esqueleto-y-luego-contenido :: a 1.5 s cargando=true; luego tarjetas=8
+OK    [red] offline-con-catalogo-ya-cargado-navegar-spa-sigue-funcionando :: ficha y carrito operan con la copia en memoria
+OK    [red] offline-recarga-muestra-error-no-pantalla-en-blanco :: recarga offline sin service worker: el navegador muestra su propia página de error (); la tienda no tiene modo sin conexión (PWA/service worker) [observación]
+OK    [red] offline-intenta-de-nuevo-sigue-offline-y-luego-vuelve :: error1=true error2(tras reintento fallido)=true foco=catalog-error-retry; error3=false tarjetas=8
+OK    [red] reintento-conserva-el-carrito :: carrito intacto (localStorage) = null
+OK    [red] fotos-404-lista-y-ficha-y-cotizacion-1440 :: inicio: «Sin foto»=8, <img> rotas visibles=0; ficha con respaldo=1; cotización con respaldo=1; overflow=false
+OK    [red] fotos-404-lista-y-ficha-y-cotizacion-390 :: inicio: «Sin foto»=8, <img> rotas visibles=0; ficha con respaldo=1; cotización con respaldo=1; overflow=false
+OK    [red] fotos-colgadas-no-bloquean-la-interaccion :: con todas las fotos sin respuesta: 24 tarjetas tras Cargar más
+OK    [red] api-ok-1440 :: 135 ms hasta contenido; sintético=true; «Mostrando 1–12 de 405 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-503-1440 :: 155 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=1: {"console":["error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"],"pageerror":[],"failed":[],"h
+OK    [red] api-429-1440 :: 140 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=1: {"console":["error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"],"pageerror":[],"failed":[],"htt
+OK    [red] api-500-1440 :: 124 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=1: {"console":["error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"],"pageerror":[],"failed":[],
+OK    [red] api-slow-1440 :: 4396 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":["http://localhost:4180/api/public/catalog net::ERR_ABORTED"],"http":[]}
+OK    [red] api-hang-1440 :: 4406 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":["http://localhost:4180/api/public/catalog net::ERR_ABORTED"],"http":[]}
+OK    [red] api-corrupt-1440 :: 120 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-empty-1440 :: 152 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-obj-1440 :: 124 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-html-1440 :: 137 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-badshape-1440 :: 138 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-ok-390 :: 206 ms hasta contenido; sintético=true; «Mostrando 1–12 de 405 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-503-390 :: 157 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=1: {"console":["error: Failed to load resource: the server responded with a status of 503 (Service Unavailable)"],"pageerror":[],"failed":[],"h
+OK    [red] api-429-390 :: 125 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=1: {"console":["error: Failed to load resource: the server responded with a status of 429 (Too Many Requests)"],"pageerror":[],"failed":[],"htt
+OK    [red] api-500-390 :: 126 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=1: {"console":["error: Failed to load resource: the server responded with a status of 500 (Internal Server Error)"],"pageerror":[],"failed":[],
+OK    [red] api-slow-390 :: 4409 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":["http://localhost:4180/api/public/catalog net::ERR_ABORTED"],"http":[]}
+OK    [red] api-hang-390 :: 4421 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":["http://localhost:4180/api/public/catalog net::ERR_ABORTED"],"http":[]}
+OK    [red] api-corrupt-390 :: 135 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-empty-390 :: 129 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-obj-390 :: 128 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-html-390 :: 145 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-badshape-390 :: 137 ms hasta contenido; sintético=false; «Mostrando 1–12 de 404 productos»; error=false; consola=0: {"console":[],"pageerror":[],"failed":[],"http":[]}
+OK    [red] api-503-y-estatico-503-muestra-error-y-reintento-recupera :: error=true; tras reintento tarjetas=8
+FALLA [red] api-colgada-y-estatico-colgado-a-los-12s :: cargando=true error=false
+OK    [red] api-inalcanzable-cae-al-respaldo-estatico :: tarjetas=12; consola={"console":["error: Failed to load resource: net::ERR_CONNECTION_REFUSED"],"pageerror":[],"failed":["http://localhost:4180/api/public/catalog net::ERR_CONNECTION_REFUSED"],"http":[]}
+FALLA [red] carrito-revalida-precio-y-disponibilidad-contra-catalogo-vigente :: línea guardada «Sin foto | QA Proteína sabores | Variante: Vainilla | Cantidad: 1 | RD$ 2,500.00»; total «Total de Suplementos RD$ 2,500.00»; catálogo vigente: agotado y RD$ 9,999 — la cotización muestra el precio guardado sin aviso

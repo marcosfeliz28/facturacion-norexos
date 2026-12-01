@@ -1,13 +1,16 @@
 import { defineConfig } from "vitest/config";
+import { tiempos } from "./vitest.timeouts";
 export default defineConfig({
   test: {
     // 5 s (el valor por defecto) se agotaban con la máquina ocupada (F-3).
-    testTimeout: 30000,
+    // 30 s, o 120 s en el runner propio (vitest.timeouts.ts).
+    testTimeout: tiempos().testTimeout,
     // Cada suite PostgreSQL inicia varios procesos propios. Abrir docenas de
     // bases a la vez agota CPU/IO también en los workers Linux del CI y puede
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
     maxWorkers: 4,
     include: [
+      "tests/vitest-tiempos.test.ts",
       "apps/web/src/premiumWorkspace.test.ts",
       "tests/operaciones-language.test.ts",
       "tests/purchase-editors-language.test.ts",
@@ -67,6 +70,13 @@ export default defineConfig({
       "tests/descuadre-banner.test.ts",
       "tests/buscador-palabras.test.ts",
       "tests/rutas-permiso.test.ts",
+      "tests/public-catalog.test.ts",
+      "tests/stock-alerts-core.test.ts",
+      "tests/mailer.test.ts",
+      "tests/stock-alerts-http.test.ts",
+      "tests/stock-alerts-signal.test.ts",
+      "tests/stock-alerts-postgres.test.ts",
+      "tests/fusion-banderas-apagadas.test.ts",
       "packages/shared/**/*.test.ts",
       "tests/invoice.test.ts",
       "tests/merchandise-template.test.ts",
@@ -111,6 +121,11 @@ export default defineConfig({
       "tests/reports-memory-postgres.test.ts",
       "tests/ventas-caja-ciega-postgres.test.ts",
       "tests/antirrobo-postgres.test.ts",
+      "tests/fidelidad-postgres.test.ts",
+      "tests/fidelidad-vista-venta-postgres.test.ts",
+      "tests/fidelidad-bandera-valores.test.ts",
+      "tests/cuentas-tienda-postgres.test.ts",
+      "tests/fidelidad-reporte.test.ts",
       "tests/telegram-render.test.ts",
       "tests/correo-avisos.test.ts",
       "tests/web-privacy.test.ts",
@@ -171,6 +186,9 @@ export default defineConfig({
       "tests/config-ai-drive-language.test.ts",
       "tests/store-settings-language.test.ts",
       "tests/cash-language.test.ts",
+      "tests/cash-isnobatch-unit.test.ts",
+      "tests/cash-batch-correction-unit.test.ts",
+      "tests/caja-corregir-lote-postgres.test.ts",
       "tests/credit-account-plural.test.ts",
       "tests/dashboard-category-color.test.ts",
       "tests/uc07-users-mobile.test.ts",

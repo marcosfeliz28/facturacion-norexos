@@ -1,0 +1,127 @@
+OK    [a11y] estructura-inicio-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Tienda | Maquillaje, suplementos, fajas y tenis»
+OK    [a11y] estructura-maquillaje-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Maquillaje | Tienda»
+OK    [a11y] estructura-ficha-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=["input. 20x20 «Único · RD$ 600.00Di»"] idsDup=[] overflow=false lang=es título=«Alleva Beauty Bright Gloss - mentol y vitamina E, 5 ml Cristal | Maquillaje»
+OK    [a11y] estructura-carrito-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Carrito | Tienda»
+OK    [a11y] estructura-cotizacion-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Cotización Maquillaje | MACGEN»
+OK    [a11y] estructura-mi-espacio-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Mi espacio | MACGEN»
+OK    [a11y] estructura-buscar-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Buscar nike | MACGEN»
+OK    [a11y] estructura-norexos-1440 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Norexos: venta y descarga»
+FALLA [a11y] estructura-no-encontrada-1440 :: h1=0 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Tienda»
+OK    [a11y] estructura-inicio-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Tienda | Maquillaje, suplementos, fajas y tenis»
+OK    [a11y] estructura-maquillaje-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Maquillaje | Tienda»
+OK    [a11y] estructura-ficha-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=["input. 20x20 «Único · RD$ 600.00Di»"] idsDup=[] overflow=false lang=es título=«Alleva Beauty Bright Gloss - mentol y vitamina E, 5 ml Cristal | Maquillaje»
+OK    [a11y] estructura-carrito-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Carrito | Tienda»
+OK    [a11y] estructura-cotizacion-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Cotización Maquillaje | MACGEN»
+OK    [a11y] estructura-mi-espacio-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Mi espacio | MACGEN»
+OK    [a11y] estructura-buscar-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Buscar nike | MACGEN»
+OK    [a11y] estructura-norexos-390 :: h1=1 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Norexos: venta y descarga»
+FALLA [a11y] estructura-no-encontrada-390 :: h1=0 sinNombre=[] imgSinAlt=0 saltosNivel=[] landmarksRepetidos=[] <24px=[] idsDup=[] overflow=false lang=es título=«Tienda»
+OK    [a11y] teclado-recorrido-inicio-1440 :: 34 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+OK    [a11y] teclado-recorrido-maquillaje-1440 :: 32 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+OK    [a11y] teclado-recorrido-ficha-1440 :: 13 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+OK    [a11y] teclado-recorrido-carrito-1440 :: 17 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+OK    [a11y] teclado-recorrido-cotizacion-1440 :: 17 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+OK    [a11y] teclado-recorrido-mi-espacio-1440 :: 18 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+FALLA [a11y] teclado-recorrido-buscar-1440 :: 60 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=["a. «Nike Free Crema Size 6.5»","a. «Nike Free Crema Size 7»","a. «Nike Free Negro Size 9.5»","a. «Nike Free Negro y Blanco Siz»"]; ruta sin ca
+OK    [a11y] teclado-recorrido-norexos-1440 :: 11 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > Mi espacio > Maquillaje > Suplementos > Fajas y tenis > Revisar compra (1) > Viol
+FALLA [a11y] teclado-recorrido-inicio-390 :: 34 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=["a.area-tile «Maquillaje»","a.area-tile «Suplementos»","a.area-tile «Fajas y tenis»","a. «100 Billion Probiotic - Natu»"]; ruta sin cambio=true
+FALLA [a11y] teclado-recorrido-maquillaje-390 :: 32 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=["button.card-select availability- «Añadir a plataforma»","a. «Sin fotoAlikka Makeup Glitte»"]; ruta sin cambio=true; orden=Saltar al contenido 
+OK    [a11y] teclado-recorrido-ficha-390 :: 13 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > ☰ Menú > Mi espacio > Revisar compra, 1 productos > input > Buscar > Inicio > Maq
+OK    [a11y] teclado-recorrido-carrito-390 :: 17 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > ☰ Menú > Mi espacio > Revisar compra, 1 productos > input > Buscar > Inicio > Maq
+OK    [a11y] teclado-recorrido-cotizacion-390 :: 17 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > ☰ Menú > Mi espacio > Revisar compra, 1 productos > input > Buscar > Inicio > Maq
+FALLA [a11y] teclado-recorrido-mi-espacio-390 :: 18 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=["button. «Cerrar Mi espacio»"]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > ☰ Menú > Mi espacio > Revisar compra, 1 productos > 
+FALLA [a11y] teclado-recorrido-buscar-390 :: 60 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=["a. «Sin fotoJordan Nike 1 Negro,»","a. «Sin fotoJordan Nike 1 Negro,»","a. «Nike Free Crema Size 7»","a. «Nike Free Crema Size 8.5»"]; ruta si
+OK    [a11y] teclado-recorrido-norexos-390 :: 11 paradas; primero=Saltar al contenido; sin anillo visible=[]; tapados por cabecera/barra fija=[]; ruta sin cambio=true; orden=Saltar al contenido > MACGEN > ☰ Menú > Mi espacio > Revisar compra, 1 productos > input > Buscar > Inicio > Maq
+OK    [a11y] menu-movil-abre-con-teclado-escape-cierra-y-devuelve-foco :: abierto=true, panel=flex, siguiente Tab=«», tras Escape aria-expanded=false, foco=menu-toggle
+OK    [a11y] menu-movil-cerrado-no-deja-enlaces-tabulables-ocultos :: controles visibles del panel cerrado = 0
+OK    [a11y] navegar-con-enter-mueve-foco-al-h1-y-anuncia-pagina :: {"t":"H1","txt":"Suplementos","title":"Suplementos | Tienda"}
+OK    [a11y] variantes-con-teclado-flechas-y-boton-anadir :: flecha abajo=«Nude · RD$ 500.00!Pocas unidad», arriba=«Rojo · RD$ 123,456.78Disponibl», Tab→buy availability-action, Space→«Añadido a la plataforma.», {"legend":"Opción","radios":3}
+OK    [a11y] movimiento-reducido-inicio-1440 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-carrito-1440 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-cotizacion-1440 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-error-catalogo-1440 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-inicio-390 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-carrito-390 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-cotizacion-390 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] movimiento-reducido-error-catalogo-390 :: animaciones en curso=0 infinitas=[] scroll-behavior=auto
+OK    [a11y] referencia-animaciones-infinitas-sin-reduccion :: infinitas con movimiento normal: ["platform-glow"]
+OK    [a11y] alto-contraste-forzado-inicio-1440 :: forced-colors=true; controles sin borde=0 []; texto invisible=0
+OK    [a11y] alto-contraste-forzado-maquillaje-1440 :: forced-colors=true; controles sin borde=0 []; texto invisible=0
+OK    [a11y] alto-contraste-forzado-carrito-1440 :: forced-colors=true; controles sin borde=0 []; texto invisible=0
+OK    [a11y] alto-contraste-forzado-cotizacion-1440 :: forced-colors=true; controles sin borde=0 []; texto invisible=0
+OK    [a11y] alto-contraste-forzado-mi-espacio-1440 :: forced-colors=true; controles sin borde=0 []; texto invisible=0
+OK    [a11y] alto-contraste-forzado-norexos-1440 :: forced-colors=true; controles sin borde=0 []; texto invisible=0
+OK    [a11y] alto-contraste-forzado-inicio-390 :: forced-colors=true; controles sin borde=3 ["input.","button.","button.selection-remove"]; texto invisible=0
+OK    [a11y] alto-contraste-forzado-maquillaje-390 :: forced-colors=true; controles sin borde=2 ["input.","button."]; texto invisible=0
+OK    [a11y] alto-contraste-forzado-carrito-390 :: forced-colors=true; controles sin borde=2 ["input.","button."]; texto invisible=0
+OK    [a11y] alto-contraste-forzado-cotizacion-390 :: forced-colors=true; controles sin borde=2 ["input.","button."]; texto invisible=0
+OK    [a11y] alto-contraste-forzado-mi-espacio-390 :: forced-colors=true; controles sin borde=2 ["input.","button."]; texto invisible=0
+OK    [a11y] alto-contraste-forzado-norexos-390 :: forced-colors=true; controles sin borde=2 ["input.","button."]; texto invisible=0
+OK    [a11y] contraste-violeta-inicio-1440 :: medidos=54 (fondo con imagen/degradado no medible=7); bajo umbral=0: []
+OK    [a11y] contraste-violeta-maquillaje-1440 :: medidos=63 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-ficha-1440 :: medidos=17 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-violeta-carrito-1440 :: medidos=22 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-cotizacion-1440 :: medidos=24 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-violeta-mi-espacio-1440 :: medidos=27 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-norexos-1440 :: medidos=77 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-inicio-390 :: medidos=56 (fondo con imagen/degradado no medible=8); bajo umbral=0: []
+OK    [a11y] contraste-violeta-maquillaje-390 :: medidos=66 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-ficha-390 :: medidos=20 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-violeta-carrito-390 :: medidos=25 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-cotizacion-390 :: medidos=27 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-violeta-mi-espacio-390 :: medidos=30 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-violeta-norexos-390 :: medidos=80 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-inicio-1440 :: medidos=54 (fondo con imagen/degradado no medible=7); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-maquillaje-1440 :: medidos=63 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-ficha-1440 :: medidos=17 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-carrito-1440 :: medidos=22 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-cotizacion-1440 :: medidos=24 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-mi-espacio-1440 :: medidos=27 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-norexos-1440 :: medidos=77 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-inicio-390 :: medidos=56 (fondo con imagen/degradado no medible=8); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-maquillaje-390 :: medidos=66 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-ficha-390 :: medidos=20 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-carrito-390 :: medidos=25 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-cotizacion-390 :: medidos=27 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-mi-espacio-390 :: medidos=30 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-esmeralda-norexos-390 :: medidos=80 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-inicio-1440 :: medidos=54 (fondo con imagen/degradado no medible=7); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-maquillaje-1440 :: medidos=63 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-ficha-1440 :: medidos=17 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-carrito-1440 :: medidos=22 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-cotizacion-1440 :: medidos=24 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-mi-espacio-1440 :: medidos=27 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-norexos-1440 :: medidos=77 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-inicio-390 :: medidos=56 (fondo con imagen/degradado no medible=8); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-maquillaje-390 :: medidos=66 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-ficha-390 :: medidos=20 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-carrito-390 :: medidos=25 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-cotizacion-390 :: medidos=27 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-mi-espacio-390 :: medidos=30 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-cobalto-norexos-390 :: medidos=80 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-inicio-1440 :: medidos=54 (fondo con imagen/degradado no medible=7); bajo umbral=0: []
+OK    [a11y] contraste-ambar-maquillaje-1440 :: medidos=63 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-ficha-1440 :: medidos=17 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-ambar-carrito-1440 :: medidos=22 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-cotizacion-1440 :: medidos=24 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-ambar-mi-espacio-1440 :: medidos=27 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-norexos-1440 :: medidos=77 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-inicio-390 :: medidos=56 (fondo con imagen/degradado no medible=8); bajo umbral=0: []
+OK    [a11y] contraste-ambar-maquillaje-390 :: medidos=66 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-ficha-390 :: medidos=20 (fondo con imagen/degradado no medible=3); bajo umbral=0: []
+OK    [a11y] contraste-ambar-carrito-390 :: medidos=25 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-cotizacion-390 :: medidos=27 (fondo con imagen/degradado no medible=19); bajo umbral=0: []
+OK    [a11y] contraste-ambar-mi-espacio-390 :: medidos=30 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] contraste-ambar-norexos-390 :: medidos=80 (fondo con imagen/degradado no medible=0); bajo umbral=0: []
+OK    [a11y] reflow-320px-inicio :: {"scrollWidth":320,"clientWidth":320,"over":false,"wide":[]}
+FALLA [a11y] texto-200pct-inicio-390 :: {"scrollWidth":410,"clientWidth":390,"over":true,"wide":[]}
+OK    [a11y] reflow-320px-maquillaje :: {"scrollWidth":320,"clientWidth":320,"over":false,"wide":[]}
+FALLA [a11y] texto-200pct-maquillaje-390 :: {"scrollWidth":529,"clientWidth":390,"over":true,"wide":["label. right=529","input. right=529"]}
+OK    [a11y] reflow-320px-ficha :: {"scrollWidth":320,"clientWidth":320,"over":false,"wide":[]}
+OK    [a11y] texto-200pct-ficha-390 :: {"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [a11y] reflow-320px-carrito :: {"scrollWidth":320,"clientWidth":320,"over":false,"wide":[]}
+OK    [a11y] texto-200pct-carrito-390 :: {"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}
+OK    [a11y] reflow-320px-cotizacion :: {"scrollWidth":320,"clientWidth":320,"over":false,"wide":[]}
+FALLA [a11y] texto-200pct-cotizacion-390 :: {"scrollWidth":416,"clientWidth":390,"over":true,"wide":["strong. right=451","strong. right=416"]}
+OK    [a11y] reflow-320px-norexos :: {"scrollWidth":320,"clientWidth":320,"over":false,"wide":[]}
+OK    [a11y] texto-200pct-norexos-390 :: {"scrollWidth":390,"clientWidth":390,"over":false,"wide":[]}

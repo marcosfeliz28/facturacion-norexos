@@ -46,6 +46,11 @@ export const REQUEST_RATE_LIMITS = {
     process.env.INVENTORY_IMPORT_SESSION_RATE_LIMIT,
     20,
   ), // IA de ventas: por USUARIO (no por sesión), además del tope diario del plan.
+  // Corregir el lote de una caja cerrada: es excepcional y toca el cierre.
+  batchCorrectionSession: positiveLimit(
+    process.env.BATCH_CORRECTION_SESSION_RATE_LIMIT,
+    10,
+  ),
   assistantUser: positiveLimit(process.env.ASSISTANT_USER_RATE_LIMIT, 6),
 };
 
@@ -228,6 +233,15 @@ export class AuthenticatedRateLimitGuard implements CanActivate {
         "assistant-user",
         [String(actor.id)],
         REQUEST_RATE_LIMITS.assistantUser,
+      );
+    else if (
+      method === "POST" &&
+      /^(\/api)?\/cash-sessions\/[^/]+\/correct-batch$/.test(path)
+    )
+      this.limits.assert(
+        "cash-batch-correction-session",
+        identity,
+        REQUEST_RATE_LIMITS.batchCorrectionSession,
       );
     // Un solo cubo para todos los */import (catálogo y facturas): alternar
     // entre importadores no multiplica el cupo.
