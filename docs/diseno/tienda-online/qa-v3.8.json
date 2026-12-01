@@ -1,0 +1,1692 @@
+{
+  "source": "Inicio V3.8 copia privada de V3.7",
+  "catalogItems": 956,
+  "photoUrls": [
+    "/products/fotos/maquillaje/alleva-bright-gloss.webp",
+    "/products/fotos/maquillaje/amave-compact-powder.webp",
+    "/products/fotos/maquillaje/amave-contorno-2en1.webp",
+    "/products/fotos/maquillaje/amave-full-coverage-concealer.webp",
+    "/products/fotos/maquillaje/amave-liquid-concealer.webp",
+    "/products/fotos/INV-1028.webp",
+    "/products/fotos/INV-1187.webp",
+    "/products/fotos/INV-1186.webp",
+    "/products/fotos/INV-1073.webp",
+    "/products/fotos/INV-1103.webp",
+    "/products/fotos/fajas/chaleco-genesis.webp",
+    "/products/fotos/fajas/cinturilla-tipo-corset.webp",
+    "/products/fotos/fajas/faja-tipo-chaleco.webp",
+    "/products/fotos/fajas/panty-negro.webp",
+    "/products/fotos/fajas/short-broche-negro.webp",
+    "/products/fotos/tenis/adidas-campus-gris-real.webp",
+    "/products/fotos/tenis/adidas-samba-blancos-real.webp",
+    "/products/fotos/tenis/adidas-samba-negros.webp",
+    "/products/fotos/tenis/asics-ak-crema.webp",
+    "/products/fotos/tenis/asics-ak-negro-gris.webp"
+  ],
+  "rows": [
+    {
+      "theme": "violeta",
+      "width": 320,
+      "n": 0,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1782,
+        "scrollHeight": 2682
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 320,
+      "n": 20,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2474,
+        "scrollHeight": 3374
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 390,
+      "n": 0,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1901,
+        "scrollHeight": 2801
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 390,
+      "n": 20,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2593,
+        "scrollHeight": 3493
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 768,
+      "n": 0,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 768,
+      "n": 20,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 1440,
+      "n": 0,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "violeta",
+      "width": 1440,
+      "n": 20,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 320,
+      "n": 0,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1782,
+        "scrollHeight": 2682
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 320,
+      "n": 20,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2474,
+        "scrollHeight": 3374
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 390,
+      "n": 0,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1901,
+        "scrollHeight": 2801
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 390,
+      "n": 20,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2593,
+        "scrollHeight": 3493
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 768,
+      "n": 0,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 768,
+      "n": 20,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 1440,
+      "n": 0,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "esmeralda",
+      "width": 1440,
+      "n": 20,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 320,
+      "n": 0,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1782,
+        "scrollHeight": 2682
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 320,
+      "n": 20,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2474,
+        "scrollHeight": 3374
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 390,
+      "n": 0,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1901,
+        "scrollHeight": 2801
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 390,
+      "n": 20,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2593,
+        "scrollHeight": 3493
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 768,
+      "n": 0,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 768,
+      "n": 20,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 1440,
+      "n": 0,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "cobalto",
+      "width": 1440,
+      "n": 20,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 320,
+      "n": 0,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1782,
+        "scrollHeight": 2682
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 320,
+      "n": 20,
+      "scrollWidth": 320,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 75.5,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2474,
+        "scrollHeight": 3374
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 390,
+      "n": 0,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 1901,
+        "scrollHeight": 2801
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 390,
+      "n": 20,
+      "scrollWidth": 390,
+      "navDisplay": "grid",
+      "navRect": {
+        "top": 830,
+        "bottom": 900,
+        "height": 70
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 93,
+          "height": 54,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "focus": {
+        "visible": true,
+        "outline": "3px"
+      },
+      "bottom": {
+        "footerBottom": 899.625,
+        "footerTop": 747.625,
+        "navTop": 830,
+        "scrollY": 2593,
+        "scrollHeight": 3493
+      },
+      "route": "http://127.0.0.1:5193/maquillaje",
+      "routeCurrent": "page",
+      "cartRetained": true,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 768,
+      "n": 0,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 768,
+      "n": 20,
+      "scrollWidth": 768,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 1440,
+      "n": 0,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 8,
+      "loaded": 8,
+      "errors": []
+    },
+    {
+      "theme": "ambar",
+      "width": 1440,
+      "n": 20,
+      "scrollWidth": 1440,
+      "navDisplay": "none",
+      "navRect": {
+        "top": 0,
+        "bottom": 0,
+        "height": 0
+      },
+      "links": [
+        {
+          "text": "Inicio",
+          "href": "/",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": "page"
+        },
+        {
+          "text": "Maquillaje",
+          "href": "/maquillaje",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Suplementos",
+          "href": "/suplementos",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        },
+        {
+          "text": "Fajas y tenis",
+          "href": "/fajas-tenis",
+          "width": 0,
+          "height": 0,
+          "ariaCurrent": null
+        }
+      ],
+      "images": 28,
+      "loaded": 28,
+      "errors": []
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+sku,imageUrl,fuente,coincidencia,motivo,producto
+1709,/products/fotos/tenis/nb-530-blanco-azul.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 884x452 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Azul Size 10
+1912,/products/fotos/tenis/nb-530-blanco-azul.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 884x452 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Azul Size 7
+1706,/products/fotos/tenis/nb-530-blanco-azul.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 884x452 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Azul Size 8
+1707,/products/fotos/tenis/nb-530-blanco-azul.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 884x452 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Azul Size 8.5
+1786,/products/fotos/tenis/new-balance-530-blanco-y-negro.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 878x437 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Negro Size 10
+1931,/products/fotos/tenis/new-balance-530-blanco-y-negro.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 878x437 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Negro Size 7
+1791,/products/fotos/tenis/new-balance-530-blanco-y-negro.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 878x437 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Negro Size 8
+1704,/products/fotos/tenis/new-balance-530-blanco-y-negro.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 878x437 (lado corto<500); misma foto ya publicada en otras tallas,New Balance 530 Blanco y Negro Size 8.5
+1697,/products/fotos/tenis/nike-p6000-azul.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 900x438 (lado corto<500); misma foto ya publicada en otras tallas,Nike P6000 Blanco Negro y Azul Size 10
+1776,/products/fotos/tenis/nike-p6000-gris-plateado.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 900x413 (lado corto<500); misma foto ya publicada en otras tallas,Nike P6000 Gris Plateado Size 10
+1914,/products/fotos/tenis/nike-p6000-gris-plateado.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 900x413 (lado corto<500); misma foto ya publicada en otras tallas,Nike P6000 Gris Plateado Size 8.5
+1702,/products/fotos/tenis/ocloud-negro-blanco.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 900x464 (lado corto<500); misma foto ya publicada en otras tallas,Ocloud Negro y Blanco Size 10
+1698,/products/fotos/tenis/ocloud-negro-blanco.webp,tienda-mismo-modelo-color-otra-talla,exacta,baja-resolucion 900x464 (lado corto<500); misma foto ya publicada en otras tallas,Ocloud Negro y Blanco Size 7.5
+INV-1994,origen: rama claude/zealous-pascal-92z3jo apps/web/public/products/fotos/INV-1994.webp,lote22-24nov (fabricante/distribuidor),dudosa,Carnivor Shred Chocolate: etiqueta 2.18 lb vs catalogo 2 lb,
+INV-1995,origen: rama claude/zealous-pascal-92z3jo apps/web/public/products/fotos/INV-1995.webp,lote22-24nov (fabricante/distribuidor),dudosa,"etiqueta Vanilla Caramel vs catalogo Vanilla Cream, 1.91 lb",
+INV-1996,origen: rama claude/zealous-pascal-92z3jo apps/web/public/products/fotos/INV-1996.webp,lote22-24nov (fabricante/distribuidor),dudosa,etiqueta Vanilla Caramel vs catalogo Vanilla Cream (3.8 lb ok),
+INV-1999,origen: rama claude/zealous-pascal-92z3jo apps/web/public/products/fotos/INV-1999.webp,lote22-24nov (fabricante/distribuidor),dudosa,Cookies & Cream: etiqueta 1.85 lb vs catalogo 2 lb,
+INV-1991,origen: rama claude/zealous-pascal-92z3jo apps/web/public/products/fotos/INV-1991.webp,lote22-24nov (fabricante/distribuidor),dudosa,Fudge Brownie: etiqueta 1.45 lb vs catalogo 1.34 lb,
+INV-1993,origen: rama claude/zealous-pascal-92z3jo apps/web/public/products/fotos/INV-1993.webp,lote22-24nov (fabricante/distribuidor),dudosa,Cookies & Cream: etiqueta 1.36 lb vs catalogo 1.34 lb,
+1659,/products/fotos/web-bc-tease-me-allyours.webp,"foto de ""Beauty Creations Tease Me Soft Matte Lipstick All Yours"" (otro tono)",linea,"misma linea, otro tono; no es el tono exacto",Beauty Creations Tease Me Soft Matte Lipstick Strings Attached
+1305,/products/fotos/web-maybelline-vinyl-ink-25.webp,"foto de ""Maybelline Super Stay Vinyl Ink 25"" (otro tono)",linea,"misma linea, otro tono; no es el tono exacto",Maybelline Super Stay Vinyl Ink 30
+INV-1401,/products/fotos/maquillaje/alikka-polvo-facial.webp,sistema (imageUrl) pero en foto-quitar.csv,linea,foto generica del polvo; tono no identificable,
+INV-1402,/products/fotos/maquillaje/alikka-polvo-facial.webp,sistema (imageUrl) pero en foto-quitar.csv,linea,foto generica del polvo; tono no identificable,

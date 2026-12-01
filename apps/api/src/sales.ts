@@ -26,6 +26,7 @@ import {
   SaleInput,
   saleSchema,
   lineTotals,
+  LOYALTY_DISCOUNT_PERCENT,
   paymentTotals,
   usdToDop,
   largeForeignPayment,
@@ -78,6 +79,14 @@ import {
   canViewCashExpected,
 } from "./common";
 import { lockVariant, takeStock, stockChange } from "./inventory";
+import {
+  loyaltyContextFor,
+  loyaltyEnabled,
+  loyaltyLineDecision,
+  loyaltyRuleFrom,
+  type LoyaltyContext,
+  type LoyaltyLineDecision,
+} from "./loyalty";
 import { captureApiException } from "./monitoring";
 import {
   databaseUnavailable,
@@ -684,7 +693,7 @@ export async function terminalNames(tx: any, registerIds: string[]) {
       ? (names.get(registerId) ?? "otro equipo")
       : registerId;
 }
-function promotionDiscount(promo: any, variant: any, qty: number) {
+export function promotionDiscount(promo: any, variant: any, qty: number) {
   const scope = promo.scope as any;
   if (scope.variantId && scope.variantId !== variant.id) return 0;
   if (scope.productId && scope.productId !== variant.productId) return 0;
@@ -705,6 +714,102 @@ function promotionDiscount(promo: any, variant: any, qty: number) {
   if (promo.type === "second_half")
     return ((Math.floor(qty / 2) * 0.5) / qty) * 100;
   return 0;
+}
+
+/**
+ * Precio de UNA línea de venta: descuento manual + global, promoción y, si el
+ * cliente tiene el beneficio, el 10 % de fidelidad (el mayor de los tres; no se
+ * suman). Lo usan la venta (`complete`) y la vista previa de la caja
+ * (`/loyalty/preview`) para que den el mismo total al centavo. Los errores son
+ * 400 limpios; nunca un TypeError.
+ */
+export function priceSaleLine(args: {
+  item: {
+    variantId: string;
+    qty: number;
+    discountPercent: number;
+    discountAmount?: number;
+  };
+  globalDiscount: number;
+  /** Variantes por id: las vendidas y los componentes de sus combos. */
+  variants: Map<string, any>;
+  components: { kitVariantId: string; componentVariantId: string; qty: any }[];
+  promos: any[];
+  taxIncluded: boolean;
+  /** Cliente con el beneficio y venta que lo pide. */
+  loyalty: boolean;
+  loyaltyRule: ReturnType<typeof loyaltyRuleFrom>;
+}): {
+  variant: any;
+  kit: { kitVariantId: string; componentVariantId: string; qty: any }[];
+  cost: ReturnType<typeof d>;
+  promotionName: string | null;
+  loyaltyLine: LoyaltyLineDecision | null;
+  totals: ReturnType<typeof lineTotals>;
+} {
+  const { item, variants } = args;
+  const variant = variants.get(item.variantId);
+  if (!variant) bad("Producto no encontrado.");
+  const gross = Number(variant.price) * item.qty;
+  if ((item.discountAmount ?? 0) > gross)
+    bad("El descuento por monto supera el importe de la línea.");
+  const lineDiscount = Math.max(
+    item.discountPercent,
+    gross ? ((item.discountAmount ?? 0) / gross) * 100 : 0,
+  );
+  const manual =
+    100 - ((100 - lineDiscount) * (100 - args.globalDiscount)) / 100;
+  let promo = 0,
+    promotionName: string | null = null;
+  for (const p of args.promos) {
+    const off = promotionDiscount(p, variant, item.qty);
+    if (off > promo) [promo, promotionName] = [off, p.name];
+  }
+  // G15: se nombra sólo si la promoción es lo que se aplicó (supera
+  // al descuento manual de la línea).
+  if (!(promo > manual)) promotionName = null;
+  const kit = args.components.filter((c) => c.kitVariantId === variant.id);
+  const parts = kit.length
+    ? kit.map((c) => variants.get(c.componentVariantId))
+    : [variant];
+  if (parts.some((p) => !p))
+    bad("Falta un componente del combo " + variant.product.name + ".");
+  const cost: ReturnType<typeof d> = kit.length
+    ? kit.reduce(
+        (a, c) =>
+          a.plus(d(variants.get(c.componentVariantId).costAvg).times(c.qty)),
+        d(0),
+      )
+    : d(variant.costAvg);
+  // Fidelidad (30-nov): el 10 % del cliente con beneficio es un descuento de
+  // LÍNEA calculado aquí, nunca un cambio de precio. Se aplica el mayor entre
+  // descuento manual, promoción y fidelidad (no se suman) y jamás deja la
+  // línea bajo el 15 % de margen.
+  const loyaltyLine = args.loyalty
+    ? loyaltyLineDecision({
+        variant,
+        qty: item.qty,
+        unitPrice: Number(variant.price),
+        unitCost: cost.toNumber(),
+        taxRate: Number(variant.product.taxRate),
+        taxIncluded: args.taxIncluded,
+        currentPercent: Math.max(manual, promo),
+        missingCost: parts.some(
+          (v) => !isService(v.product) && !d(v.costAvg ?? 0).gt(0),
+        ),
+        rule: args.loyaltyRule,
+      })
+    : null;
+  const loyaltyPercent = loyaltyLine?.percent ?? 0;
+  if (loyaltyPercent > 0) promotionName = null;
+  const totals = lineTotals(
+    item.qty,
+    Number(variant.price),
+    Math.max(manual, promo, loyaltyPercent),
+    Number(variant.product.taxRate),
+    args.taxIncluded,
+  );
+  return { variant, kit, cost, promotionName, loyaltyLine, totals };
 }
 
 import { cashExpected, closedCashChanged, refreshClosedCash } from "./cash";
@@ -1053,6 +1158,20 @@ export class SalesController {
           payments: usdCashPayments(input.payments, config?.usdRate, offline),
         };
         if (!customer) bad("Selecciona o crea un cliente antes de vender.");
+        // Fidelidad: solo si la caja lo declara (applyLoyalty), el interruptor
+        // está encendido y el cliente tiene el beneficio. Una venta sin
+        // conexión no lo recibe: no hay forma de comprobarlo al capturarla.
+        const loyaltyRule = loyaltyRuleFrom(config);
+        let loyalty: LoyaltyContext | null = null;
+        if (input.applyLoyalty === true) {
+          if (!loyaltyEnabled() || offline)
+            bad(
+              "El beneficio de fidelidad no está disponible para esta venta.",
+            );
+          loyalty = await loyaltyContextFor(tx, customer.id, actor.branchId);
+          if (!loyalty.eligible)
+            bad("Este cliente todavía no tiene el beneficio de fidelidad.");
+        }
         const components = await tx.kitComponent.findMany({
           where: { kitVariantId: { in: input.items.map((i) => i.variantId) } },
         });
@@ -1074,33 +1193,17 @@ export class SalesController {
           },
         });
         const lines = input.items.map((item) => {
-          const variant = variants.get(item.variantId)!;
-          const gross = Number(variant.price) * item.qty;
-          if ((item.discountAmount ?? 0) > gross)
-            bad("El descuento por monto supera el importe de la línea.");
-          const lineDiscount = Math.max(
-            item.discountPercent,
-            gross ? ((item.discountAmount ?? 0) / gross) * 100 : 0,
-          );
-          const manual =
-            100 - ((100 - lineDiscount) * (100 - input.globalDiscount)) / 100;
-          let promo = 0,
-            promotionName: string | null = null;
-          for (const p of promos) {
-            const off = promotionDiscount(p, variant, item.qty);
-            if (off > promo) [promo, promotionName] = [off, p.name];
-          }
-          // G15: se nombra sólo si la promoción es lo que se aplicó (supera
-          // al descuento manual de la línea).
-          if (!(promo > manual)) promotionName = null;
-          const totals = lineTotals(
-            item.qty,
-            Number(variant.price),
-            Math.max(manual, promo),
-            Number(variant.product.taxRate),
-            config?.taxIncluded !== false,
-          );
-          const kit = components.filter((c) => c.kitVariantId === variant.id);
+          const { variant, kit, cost, promotionName, loyaltyLine, totals } =
+            priceSaleLine({
+              item,
+              globalDiscount: input.globalDiscount,
+              variants,
+              components,
+              promos,
+              taxIncluded: config?.taxIncluded !== false,
+              loyalty: !!loyalty,
+              loyaltyRule,
+            });
           // Combos (R6-01): se venden por unidades enteras y cada consumo
           // derivado debe ser exacto antes de cobrar; nunca se redondea.
           if (kit.length && !Number.isInteger(item.qty))
@@ -1119,15 +1222,6 @@ export class SalesController {
               );
             return { component: c, qty };
           });
-          const cost = kit.length
-            ? kit.reduce(
-                (a, c) =>
-                  a.plus(
-                    d(variants.get(c.componentVariantId)!.costAvg).times(c.qty),
-                  ),
-                d(0),
-              )
-            : d(variant.costAvg);
           return {
             item,
             variant,
@@ -1136,6 +1230,7 @@ export class SalesController {
             consumption,
             cost,
             promotionName,
+            loyaltyLine,
           };
         });
         // Venta sin costo (dueña, 8-nov): un costo 0 inflaba la ganancia del
@@ -1323,6 +1418,22 @@ export class SalesController {
           : can(actor.permissions, "sale:manage")
             ? "administrator"
             : "cashier_limit";
+        // Parte del descuento que es de fidelidad (líneas donde ganó el 10 %).
+        const loyaltyApplied = lines.some(
+          (l) => (l.loyaltyLine?.percent ?? 0) > 0,
+        );
+        const loyaltyDiscount = lines
+          .filter((l) => (l.loyaltyLine?.percent ?? 0) > 0)
+          .reduce((a, l) => a.plus(l.totals.discount), d(0));
+        // «loyalty» solo si TODO el descuento de la venta es de fidelidad. Si
+        // otras líneas llevan promoción o descuento manual, esa parte debe
+        // contar para «muchos descuentos del día» (no se oculta) y la venta se
+        // cuenta una sola vez (no se infla).
+        const loyaltyOnly =
+          loyaltyApplied &&
+          d(lines.reduce((a, l) => a.plus(l.totals.discount), d(0)))
+            .minus(loyaltyDiscount)
+            .lte(0);
         const sale = await tx.sale.create({
           data: {
             number: "FS-" + String(counter.value).padStart(7, "0"),
@@ -1343,8 +1454,18 @@ export class SalesController {
             discountTotal: money(
               lines.reduce((a, l) => a.plus(l.totals.discount), d(0)),
             ),
-            discountReason: requestsDiscount ? input.discountReason : null,
-            discountRule: requestsDiscount ? discountRule : null,
+            discountReason: requestsDiscount
+              ? input.discountReason
+              : loyaltyApplied
+                ? loyaltyOnly
+                  ? "Beneficio de fidelidad (10 %)"
+                  : "Beneficio de fidelidad (10 %) y otros descuentos"
+                : null,
+            discountRule: requestsDiscount
+              ? discountRule
+              : loyaltyOnly
+                ? "loyalty"
+                : null,
             discountApprovedBy: requestsDiscount
               ? (approvedBy ?? actor.id)
               : null,
@@ -1752,8 +1873,47 @@ export class SalesController {
         });
         if (credit || cod)
           await refreshReceivableAlert(tx, sale.id, actor.branchId);
-        if (Number(sale.discountTotal) > 0) {
-          await unusualDiscountAlerts(tx, sale);
+        // Fidelidad: queda en la bitácora línea por línea (pedido, aplicado,
+        // causa del tope o de la exclusión). No es un descuento «inusual» ni
+        // manual, así que no entra en las alertas de descuento.
+        if (loyalty) {
+          await audit(
+            tx,
+            actor,
+            "loyalty_discount",
+            "sale",
+            sale.id,
+            undefined,
+            {
+              number: sale.number,
+              customerId: customer.id,
+              purchasesCounted: loyalty.counted,
+              purchasesRequired: loyalty.required,
+              percentRequested: LOYALTY_DISCOUNT_PERCENT,
+              discount: money(loyaltyDiscount),
+              lines: lines.map((l) => ({
+                variantId: l.variant.id,
+                sku: l.variant.sku,
+                status: l.loyaltyLine?.status,
+                percent: l.loyaltyLine?.percent ?? 0,
+                capped: l.loyaltyLine?.capped ?? false,
+                excludedByRule: l.loyaltyLine?.excludedByRule ?? false,
+                discount: l.totals.discount,
+              })),
+            },
+          );
+        }
+        const otherDiscount = money(
+          d(sale.discountTotal).minus(loyaltyDiscount),
+        );
+        if (
+          otherDiscount > 0 ||
+          (requestsDiscount && Number(sale.discountTotal) > 0)
+        ) {
+          await unusualDiscountAlerts(tx, {
+            ...sale,
+            discountTotal: otherDiscount,
+          });
           await audit(
             tx,
             actor,

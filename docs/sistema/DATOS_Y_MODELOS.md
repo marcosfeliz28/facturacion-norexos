@@ -21,7 +21,7 @@ Convenciones: dinero en `Decimal(14,2)` (centavos exactos, nunca decimales flota
 
 | Modelo                               | Qué es                                                                              | Notas                                                                                                                                                                                                           | Línea          |
 | ------------------------------------ | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| `Category`                           | Categoría.                                                                          | `requiresLot` y `requiresExpiry` (lote y vencimiento obligatorios), `color`. Categorías de fábrica: Suplementos, Ropa deportiva, Fajas, Accesorios de gym, Maquillaje (`packages/shared/src/index.ts:845-851`). | `:60`          |
+| `Category`                           | Categoría.                                                                          | `requiresLot` y `requiresExpiry` (lote y vencimiento obligatorios), `color`. Categorías de fábrica: Suplementos, Ropa deportiva, Fajas, Accesorios de gym, Maquillaje (`packages/shared/src/index.ts:850-856`). | `:60`          |
 | `Product`                            | Producto (la ficha).                                                                | `sku`, `brand`, `taxRate` (18), `minStock`, `unit` (si es `"servicio"` no tiene existencia: `packages/shared/src/index.ts` `isService`), `isKit`                                                                | `:94`          |
 | `Variant`                            | **Lo que realmente se vende**: una variante concreta (talla, color, sabor).         | `sku`, `barcode`, `attributes` (JSON), `costAvg` (costo promedio), `price`, `wholesalePrice`, **`stock` = existencia en Tienda**                                                                                | `:120`         |
 | `KitComponent`                       | Componentes de un combo.                                                            | `qty`                                                                                                                                                                                                           | `:158`         |
@@ -33,7 +33,7 @@ Convenciones: dinero en `Decimal(14,2)` (centavos exactos, nunca decimales flota
 | `InventoryCount`                     | Conteo físico (`items` JSON).                                                       | `status`: `pending` → `applied`                                                                                                                                                                                 | `:661`         |
 | `Promotion`                          | Oferta automática que aplica la caja (no cambia el precio).                         | `type`: `percent`, `amount`, `special_price`, `nxm`, `second_half`; `scope` (variante, producto, categoría o marca), `startsAt`/`endsAt`, `isClearance`                                                         | `:750`         |
 
-**Tipos de movimiento de kardex** (`InventoryMovement.type`) que escribe el código: `sale` (venta; `apps/api/src/sales.ts:1394`), `void` (anulación; `sales.ts:3524`), `return` y `return_waste` (devolución al stock o a merma; `sales.ts:4289`, `:3250`), `purchase` (recepción de compra; `apps/api/src/inventory.ts:1380`), `count` (conteo aplicado; `inventory.ts:452`, `:1648`), `adjustment`/`waste`/`supplier_return` (ajustes manuales; `inventory.ts:909`, tipos en `Management.tsx:1151`), `transfer_out` y `transfer_in` (`apps/api/src/warehouses.ts:326-358`). Las entradas y salidas de la pantalla «Mercancía» las guarda `apps/api/src/merchandise.ts:346` con el motivo elegido. DUDOSO: no se enumeró cada literal de `type`; confirmar con `grep -rn "stockChange(" apps/api/src` antes de citar uno nuevo.
+**Tipos de movimiento de kardex** (`InventoryMovement.type`) que escribe el código: `sale` (venta; `apps/api/src/sales.ts:1515`), `void` (anulación; `sales.ts:3684`), `return` y `return_waste` (devolución al stock o a merma; `sales.ts:4449`, `:3250`), `purchase` (recepción de compra; `apps/api/src/inventory.ts:1385`), `count` (conteo aplicado; `inventory.ts:453`, `:1648`), `adjustment`/`waste`/`supplier_return` (ajustes manuales; `inventory.ts:914`, tipos en `Management.tsx:1151`), `transfer_out` y `transfer_in` (`apps/api/src/warehouses.ts:326-358`). Las entradas y salidas de la pantalla «Mercancía» las guarda `apps/api/src/merchandise.ts:346` con el motivo elegido. DUDOSO: no se enumeró cada literal de `type`; confirmar con `grep -rn "stockChange(" apps/api/src` antes de citar uno nuevo.
 
 ## 3. Clientes y ventas
 
@@ -58,18 +58,18 @@ Estado de fiscal: `fiscalStatus` empieza en `"not_issued"`; el sistema **no emit
 
 `Payment` (`schema.prisma:458`):
 
-- **`method`** (cómo se pagó): `cash` (efectivo; con `currency = "USD"` si fue en dólares), `card`, `transfer`, `credit_note`, `cod` (crédito y contraentrega) y `credit` (crédito puro, no lo envía la pantalla de caja) (`packages/shared/src/index.ts:607-614`). En reportes y recibos, `cod` y `credit` se muestran como «Crédito / contraentrega» (`apps/web/src/Prints.tsx:498-505`).
+- **`method`** (cómo se pagó): `cash` (efectivo; con `currency = "USD"` si fue en dólares), `card`, `transfer`, `credit_note`, `cod` (crédito y contraentrega) y `credit` (crédito puro, no lo envía la pantalla de caja) (`packages/shared/src/index.ts:612-619`). En reportes y recibos, `cod` y `credit` se muestran como «Crédito / contraentrega» (`apps/web/src/Prints.tsx:498-505`).
 - **`status`** (en qué punto está):
   - **`ok`** — válido y aplicado (efectivo, tarjeta, transferencia verificada, abono aplicado).
   - **`pending_verification`** — **transferencia que nadie ha comprobado en el banco** (venta o abono).
   - **`rejected`** — transferencia que no llegó; no cuenta en caja ni descuenta deuda.
   - **`pending`** — deuda por cobrar (el pago `cod`/`credit` de una venta a crédito).
-    Fuente: `apps/api/src/sales.ts:1451-1457`, `:2263-2270`, `:4424-4429`.
+    Fuente: `apps/api/src/sales.ts:1572-1578`, `:2263-2270`, `:4424-4429`.
 - **`entryType`** (de dónde viene el pago):
   - **`sale`** — pago hecho **al vender**.
-  - **`installment`** — **abono o cobro posterior** de un crédito/contraentrega (`sales.ts:4829`).
-    Un abono `pending_verification` no descuenta `Sale.creditBalance` hasta verificarse (`sales.ts:4925-4935`, `:2775-2790`).
-- Otros campos: `amount` (lo **aplicado** a la venta, ya sin cambio), `tendered` (lo **entregado** por el cliente), `change` (vuelto en pesos), `bank` (cuenta o terminal), `reference`, `cardBrand`/`cardLast4`/`approvalCode`/`cardType`, `feeAmount` (comisión de tarjeta: `cardFeePercent`, 2.5 % si no hay configuración, `sales.ts:1684-1690`), `proofUrl` (foto de evidencia), `receivedById` (quién recibió un cobro), `currency`/`amountUsd`/`usdRate` (dólares), `cashSessionId` (a qué caja pertenece), `creditNoteId`.
+  - **`installment`** — **abono o cobro posterior** de un crédito/contraentrega (`sales.ts:4989`).
+    Un abono `pending_verification` no descuenta `Sale.creditBalance` hasta verificarse (`sales.ts:5085-5095`, `:2775-2790`).
+- Otros campos: `amount` (lo **aplicado** a la venta, ya sin cambio), `tendered` (lo **entregado** por el cliente), `change` (vuelto en pesos), `bank` (cuenta o terminal), `reference`, `cardBrand`/`cardLast4`/`approvalCode`/`cardType`, `feeAmount` (comisión de tarjeta: `cardFeePercent`, 2.5 % si no hay configuración, `sales.ts:1805-1811`), `proofUrl` (foto de evidencia), `receivedById` (quién recibió un cobro), `currency`/`amountUsd`/`usdRate` (dólares), `cashSessionId` (a qué caja pertenece), `creditNoteId`.
 
 ## 5. Caja
 
@@ -85,7 +85,7 @@ Reglas: una persona solo puede tener **una caja abierta** (índice único parcia
 | Modelo                                  | Qué es                                                                                                                                            | Línea          |
 | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | `Supplier`                              | Proveedor (nombre, RNC, plazo de pago, tiempo de entrega).                                                                                        | `:79`          |
-| `PurchaseOrder`, `PurchaseItem`         | Orden de compra. `status`: `ordered` → `partial` → `received` (`apps/api/src/inventory.ts:1398-1402`).                                            | `:571`, `:593` |
+| `PurchaseOrder`, `PurchaseItem`         | Orden de compra. `status`: `ordered` → `partial` → `received` (`apps/api/src/inventory.ts:1403-1407`).                                            | `:571`, `:593` |
 | `GoodsReceipt`                          | **Recepción** de mercancía (de una orden o de una factura): flete, otros costos, `damagedCost`, `invoiceTotal`, `supplierInvoice`, `supplierNcf`. | `:611`         |
 | `SupplierPayment`                       | Pago a un proveedor.                                                                                                                              | `:648`         |
 | `InvoiceDraft`, `InvoiceAttachment`     | Factura de proveedor subida y su revisión antes de confirmar.                                                                                     | `:903`, `:915` |
@@ -131,7 +131,7 @@ PurchaseOrder >─< PurchaseItem · GoodsReceipt · Supplier
 ## 10. Cosas que se calculan (no se guardan como están)
 
 - **Total esperado de caja** (`cashExpected`, `apps/api/src/cash.ts:85-143`).
-- **Deuda de un cliente** = suma de `creditBalance` de sus ventas completadas (`apps/api/src/sales.ts:352` `customerOpenDebt`).
+- **Deuda de un cliente** = suma de `creditBalance` de sus ventas completadas (`apps/api/src/sales.ts:361` `customerOpenDebt`).
 - **Margen** = `(precio − costo) / precio × 100` sin restar ITBIS (`packages/shared/src/index.ts:488-491`).
 - **Pendiente de GV**, ver §8.
 - **Costo promedio** (`Variant.costAvg`) lo actualiza cada entrada con costo y flete repartido (`apps/api/src/inventory.ts:165` `receiptCosts`, `:450-520` `stockChange`).

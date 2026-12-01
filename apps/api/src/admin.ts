@@ -168,6 +168,24 @@ const configSchema = z.object({
     .max(20)
     .optional(),
   cardTerminals: z.array(z.string().trim().min(3).max(80)).max(20).optional(),
+  // Fidelidad (30-nov): regla configurable de la excepción «proteína de 5 lb».
+  // Sin la clave se conserva la guardada. Ver packages/shared (isLoyaltyExcluded).
+  loyaltyRule: z
+    .object({
+      proteinWords: z
+        .array(z.string().trim().min(2).max(60))
+        .max(100)
+        .optional(),
+      excludeIds: z
+        .array(z.string().trim().min(1).max(100))
+        .max(500)
+        .optional(),
+      includeIds: z
+        .array(z.string().trim().min(1).max(100))
+        .max(500)
+        .optional(),
+    })
+    .optional(),
 });
 const cashMovementLimit = (data: Record<string, unknown> | undefined) =>
   typeof data?.cashMovementApprovalLimit === "number"
@@ -414,6 +432,9 @@ export class AdminController {
             "No se puede anonimizar: el cliente tiene crédito, contraentrega o una nota de crédito pendiente.",
           );
 
+        // Cuenta de la tienda en línea (correo, contraseña, sesiones y
+        // tokens): se borra por completo; sin ella no queda dato personal.
+        await tx.storeAccount?.deleteMany({ where: { customerId } });
         const marker = { customerId, anonymized: true };
         await tx.auditLog.updateMany({
           where: {
@@ -958,6 +979,9 @@ export class AdminController {
           : previous?.blockZeroCostSales === true,
         blindCashCount:
           config.blindCashCount ?? previous?.blindCashCount !== false,
+        loyaltyRule:
+          config.loyaltyRule ??
+          (previous?.loyaltyRule as typeof config.loyaltyRule),
         // Una PWA anterior no envía el límite: no se afloja ni se endurece.
         cashMovementApprovalLimit:
           config.cashMovementApprovalLimit ?? cashMovementLimit(previous),
