@@ -103,7 +103,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
         <Link to="/suplementos" ariaCurrent={path === "/suplementos" ? "page" : undefined}><MobileNavIcon kind="suplementos" /><span>Suplementos</span></Link>
         <Link to="/fajas-tenis" ariaCurrent={path === "/fajas-tenis" ? "page" : undefined}><MobileNavIcon kind="fajas" /><span>Fajas y tenis</span></Link>
       </nav>
-      <main id="main">{children}</main>
+      <main id="main" tabIndex={-1}>{children}</main>
       {!hideFooter && <footer className="foot">Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</footer>}
     </>
   );
