@@ -411,7 +411,10 @@ describe("Render · proxy público", () => {
       nginx.match(
         /include \/etc\/nginx\/snippets\/nexora-security-headers.conf;/g,
       ),
-    ).toHaveLength(14);
+    ).toHaveLength(15);
+    expect(nginx).toMatch(
+      /location = \/venta \{\s*include \/etc\/nginx\/snippets\/nexora-security-headers\.conf;\s*try_files \/venta\/index\.html =404;/s,
+    );
     expect(nginx).toMatch(
       /location = \/venta\/ \{\s*include \/etc\/nginx\/snippets\/nexora-security-headers\.conf;\s*try_files \/venta\/index\.html =404;/s,
     );

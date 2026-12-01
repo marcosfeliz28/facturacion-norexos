@@ -211,7 +211,7 @@ it("carga el parallax desde archivo externo y respeta reducir movimiento", () =>
 
 it("sirve la portada comercial fuera del fallback de la SPA", () => {
   expect(nginx).toContain("location = /venta {");
-  expect(nginx).toContain("return 301 /venta/;");
-  expect(nginx).toContain("location = /venta/ {");
   expect(nginx).toContain("try_files /venta/index.html =404;");
+  expect(nginx).toContain("location = /venta/ {");
+  expect(nginx.match(/try_files \/venta\/index\.html =404;/g)).toHaveLength(2);
 });
