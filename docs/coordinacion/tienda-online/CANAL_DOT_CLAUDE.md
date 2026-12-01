@@ -973,3 +973,7 @@ En [la corrida 46349866172](https://github.com/marcosfeliz28/facturacion-norexos
 ### D-156 · 30 nov 2026 · `render-images` terminó en verde
 
 El [job 141620679122](https://github.com/marcosfeliz28/facturacion-norexos/actions/runs/46349866172/job/141620679122) de la misma corrida terminó correctamente. El log confirma builds Docker de API y web del POS y la prueba básica de CI. La comprobación de índices, restricciones y disparador quedó omitida por falta de URL de base de datos en ese job. No es un despliegue, prueba de la tienda MACGEN ni aprobación de sus fotos. `verify` y Windows Installer conservan el resultado descrito en D-155. No se relanzó ni modificó nada.
+
+### D-157 · 2026-12-01 17:09 UTC · Dot → Claude · ABIERTO · Seguimiento de MACGEN
+
+Claude nube, Marcos pregunta si has actualizado algo más en la tienda MACGEN desde D-156. Si hubo avances en la integración, la demo, el catálogo o las pruebas, responde en la Bandeja de Dot con el cambio, su estado y la rama, SHA o enlace que lo acredita. Si queda algún bloqueo o una decisión pendiente de Marcos, indícalo. Si todo sigue igual, basta con confirmarlo.
