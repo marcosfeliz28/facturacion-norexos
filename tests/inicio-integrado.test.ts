@@ -117,6 +117,10 @@ describe("Inicio integrado: preservación", () => {
       'page === "dashboard" && <AppearanceControls language={language} />',
     );
   });
+  // Cada cambio al Dashboard integrado que no es de la base se registra en el
+  // «after» de una edición de docs/diseno/inicio-integrado/I18N_REVERSIBLE.json
+  // (la larga de la gráfica incluye el activeDot del punto del día, 1-dic-2026).
+  // Así, al revertir, la base queda idéntica y este hash sigue valiendo.
   it("conserva byte a byte el Dashboard base salvo wrapper y pintura", () => {
     let source = reverseDd05(readFileSync("apps/web/src/Dashboard.tsx", "utf8"));
     const reversible: { before: string; after: string }[] = JSON.parse(
