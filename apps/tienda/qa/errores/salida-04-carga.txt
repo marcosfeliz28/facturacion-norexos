@@ -1,0 +1,20 @@
+OK    [carga] montar-todo-maquillaje-1440 :: 33 clics en 2351 ms; heap 4.4->17.2 MB; nodos DOM 401->6711; <img>=269 (cargadas 269, lazy)
+OK    [carga] montar-todo-suplementos-1440 :: 23 clics en 1816 ms; heap 4.4->13.8 MB; nodos DOM 408->4855; <img>=274 (cargadas 274, lazy)
+OK    [carga] montar-todo-fajas-tenis-1440 :: 23 clics en 1369 ms; heap 4->8.2 MB; nodos DOM 421->5102; <img>=230 (cargadas 230, lazy)
+OK    [carga] montar-todo-maquillaje-390 :: 33 clics en 2301 ms; heap 4.4->17.1 MB; nodos DOM 401->6711; <img>=269 (cargadas 269, lazy)
+OK    [carga] montar-todo-suplementos-390 :: 23 clics en 1525 ms; heap 4.1->6.6 MB; nodos DOM 408->4855; <img>=274 (cargadas 274, lazy)
+OK    [carga] montar-todo-fajas-tenis-390 :: 23 clics en 1313 ms; heap 4->8.8 MB; nodos DOM 421->5102; <img>=230 (cargadas 230, lazy)
+FALLA [carga] buscar-termino-comun-monta-todos-los-resultados-1440 :: /buscar?q=a monta 960 tarjetas sin paginar (el área pagina de 12 en 12); 376 ms; nodos DOM=16141; heap=10.8 MB; fotos pedidas=14
+FALLA [carga] buscar-termino-comun-monta-todos-los-resultados-390 :: /buscar?q=a monta 960 tarjetas sin paginar (el área pagina de 12 en 12); 385 ms; nodos DOM=16141; heap=10.8 MB; fotos pedidas=4
+OK    [carga] desplazamiento-rapido-lista-completa-1440 :: alto 34351px recorrido ida y vuelta en 1398 ms; fotogramas: n=75 p50=16.7 ms p95=33.4 ms máx=67 ms; consola=0
+OK    [carga] desplazamiento-rapido-lista-completa-390 :: alto 97902px recorrido ida y vuelta en 3550 ms; fotogramas: n=213 p50=16.7 ms p95=16.7 ms máx=17 ms; consola=0
+OK    [carga] rafaga-de-clics-cargar-mas-y-cambio-de-categoria :: «Mostrando 1–12 de 238 productos» tarjetas=12 consola=0
+OK    [carga] inicio-movil-sin-throttle-cpu1x :: mediana de 3: tarjetas visibles 154 ms; FCP 104 ms; LCP 152 ms; TBT aprox 0 ms; CLS 0; transferido 707 KB (JS+CSS+catalog.json+fotos); corridas=[151,154,191]
+OK    [carga] inicio-movil-sin-throttle-cpu4x :: mediana de 3: tarjetas visibles 588 ms; FCP 360 ms; LCP 532 ms; TBT aprox 69 ms; CLS 0; transferido 707 KB (JS+CSS+catalog.json+fotos); corridas=[471,588,637]
+OK    [carga] inicio-movil-fast3g-cpu1x :: mediana de 3: tarjetas visibles 1482 ms; FCP 864 ms; LCP 1428 ms; TBT aprox 0 ms; CLS 0; transferido 314 KB (JS+CSS+catalog.json+fotos); corridas=[1482,1482,1475]
+OK    [carga] inicio-movil-fast3g-cpu4x :: mediana de 3: tarjetas visibles 1737 ms; FCP 1092 ms; LCP 1700 ms; TBT aprox 94 ms; CLS 0; transferido 314 KB (JS+CSS+catalog.json+fotos); corridas=[1706,1737,2116]
+OK    [carga] inicio-movil-fast3g-cpu6x :: mediana de 3: tarjetas visibles 2233 ms; FCP 1208 ms; LCP 1912 ms; TBT aprox 148 ms; CLS 0; transferido 433 KB (JS+CSS+catalog.json+fotos); corridas=[2224,2233,2276]
+OK    [carga] inicio-movil-slow3g-cpu1x :: mediana de 3: tarjetas visibles 4777 ms; FCP 2808 ms; LCP 4772 ms; TBT aprox 0 ms; CLS 0; transferido 172 KB (JS+CSS+catalog.json+fotos); corridas=[4775,4777,4782]
+OK    [carga] inicio-movil-slow3g-cpu4x :: mediana de 3: tarjetas visibles 5389 ms; FCP 2952 ms; LCP 4968 ms; TBT aprox 53 ms; CLS 0; transferido 172 KB (JS+CSS+catalog.json+fotos); corridas=[5412,4974,5389]
+OK    [carga] inicio-movil-slow3g-cpu6x :: mediana de 3: tarjetas visibles 5519 ms; FCP 3120 ms; LCP 5236 ms; TBT aprox 119 ms; CLS 0; transferido 172 KB (JS+CSS+catalog.json+fotos); corridas=[5508,5519,5665]
+OK    [carga] inicio-movil-scroll-rapido-cpu4x :: p95 fotograma 16.8 ms, máx 17 ms

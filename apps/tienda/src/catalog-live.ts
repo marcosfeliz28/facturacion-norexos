@@ -106,10 +106,13 @@ export interface LoadOptions {
   staticUrl: string;
   /** Tiempo máximo de la API en vivo antes de caer al respaldo. */
   timeoutMs?: number;
+  /** Tiempo máximo de la copia estática: pasado esto falla y la pantalla ofrece reintentar. */
+  staticTimeoutMs?: number;
   fetchImpl?: typeof fetch;
 }
 
 export const LIVE_TIMEOUT_MS = 4000;
+export const STATIC_TIMEOUT_MS = 15000;
 
 async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number): Promise<unknown> {
   const ctl = timeoutMs ? new AbortController() : null;
@@ -131,7 +134,7 @@ async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number)
  */
 export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   const f = o.fetchImpl ?? fetch;
-  const staticP = getJson(f, o.staticUrl).then(sanitizeCatalog, () => null);
+  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(sanitizeCatalog, () => null);
   if (o.apiUrl) {
     const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
     if (live) return mergeImages(live, await staticP);

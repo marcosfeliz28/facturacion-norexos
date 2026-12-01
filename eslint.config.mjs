@@ -9,6 +9,8 @@ export default tseslint.config(
       "instalador/build/**",
       ".local-db/**",
       "playwright-report/**",
+      // Guiones de evidencia de QA de la tienda (Playwright suelto, con codigo inyectado al navegador); no son codigo de la app.
+      "apps/tienda/qa/errores/**",
       "test-results/**",
       "apps/web/src-tauri/target/**",
       // Reproducciones externas de ChatGPT, guardadas tal cual como evidencia.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSummary, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
+import { buildSummary, buildSummaryDetailed, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
 import { robotsMeta, robotsTxt } from "../scripts/robots";
 import { FEATURES, WHATSAPP_BY_AREA } from "./config";
 
@@ -51,5 +51,32 @@ describe("robots", () => {
     expect(robotsTxt(true, "https://x.com/")).toContain("Sitemap: https://x.com/sitemap.xml");
     expect(robotsTxt(true)).not.toContain("Sitemap");
     expect(robotsMeta(true)).toContain("index,follow");
+  });
+});
+
+describe("E-06: límites de la cotización y del enlace de WhatsApp", () => {
+  const heavy = (n: number) => ({ ...cust, name: "Ñ".repeat(n), note: "😀".repeat(n) });
+  it("recorta nombre (80) y nota (500) aunque lleguen más largos y avisa", () => {
+    const r = buildSummaryDetailed("maquillaje", [line(1)], { name: "a".repeat(300), phone: "8095550100", note: "b".repeat(2000) }, "WEB-1");
+    expect(r.trimmed).toBe(true);
+    expect(r.text).not.toContain("a".repeat(81));
+    expect(r.text).not.toContain("b".repeat(501));
+  });
+  it("un mensaje normal no se marca como recortado", () => {
+    expect(buildSummaryDetailed("maquillaje", [line(1)], cust, "WEB-1").trimmed).toBe(false);
+  });
+  it("la URL completa nunca pasa de 2000 caracteres, ni con emojis ni con 80 productos", () => {
+    const many = Array.from({ length: 80 }, (_, i) => line(i, "Producto 😀 largo número " + i));
+    for (const [lines, customer] of [[[line(1)], heavy(5000)], [many, heavy(5000)], [[line(1, "🧴".repeat(500))], heavy(80)]] as const) {
+      const r = buildSummaryDetailed("suplementos", [...lines], customer, "WEB-1");
+      const url = buildWhatsAppUrl("+1 809 555 0100", r.text);
+      expect(url.length).toBeLessThanOrEqual(2000);
+      expect(r.trimmed).toBe(true);
+    }
+  });
+  it("conserva el total y el aviso legal aunque recorte", () => {
+    const r = buildSummaryDetailed("maquillaje", [line(1)], heavy(5000), "WEB-1");
+    expect(r.text).toContain("Total: RD$ 2,469.00");
+    expect(r.text).toContain("sujeto a disponibilidad");
   });
 });

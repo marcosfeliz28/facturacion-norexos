@@ -1,13 +1,14 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { add, clearGroup, groupCount, groupTotal, selectionCount, setCarts, setQty, useCarts, MAX_SELECTION, type CartLine, type Carts } from "./cart";
+import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
+import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
-import { submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
+import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { claimCatalogReturnFocus, Link } from "./router";
-import { PAGE_SIZE, filterProducts, filtersToSearch, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
+import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, useHead } from "./seo";
@@ -107,14 +108,41 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
 }
 
 export function SearchPage({ catalog, query }: { catalog: Catalog; query: string }) {
-  const term = query.trim().toLocaleLowerCase("es");
-  const shown = term ? catalog.items.filter((p) => `${p.name} ${p.brand} ${p.category}`.toLocaleLowerCase("es").includes(term)) : [];
-  useHead(term ? `Buscar ${query} | MACGEN` : "Buscar | MACGEN", "Busca productos del catálogo MACGEN.");
+  // La consulta se recorta (una URL fabricada puede traer miles de caracteres) y no distingue acentos ni mayúsculas.
+  const shownQuery = clampQuery(query).trim();
+  const term = foldText(shownQuery);
+  const matches = useMemo(() => (term ? catalog.items.filter((p) => foldText(`${p.name} ${p.brand} ${p.category}`).includes(term)) : []), [catalog, term]);
+  const [requested, setRequested] = useState(PAGE_SIZE);
+  const endNote = useRef<HTMLParagraphElement>(null);
+  const loadedMore = useRef(false);
+  const total = matches.length;
+  const count = visibleCount(total, requested);
+  const atEnd = count >= total;
+  useHead(term ? `Buscar ${shownQuery} | MACGEN` : "Buscar | MACGEN", "Busca productos del catálogo MACGEN.");
+  useEffect(() => { setRequested(PAGE_SIZE); }, [term]);
+  // Igual que el catálogo: si «Cargar más» desaparece al llegar al final, el foco pasa al aviso final.
+  useEffect(() => {
+    if (loadedMore.current && atEnd) endNote.current?.focus({ preventScroll: true });
+    loadedMore.current = false;
+  }, [count, atEnd]);
   return <>
     <h1>Resultados de búsqueda</h1>
-    <p className="muted">{term ? `${shown.length} productos para «${query}»` : "Escribe un producto, marca o categoría en el buscador."}</p>
-    {term && (shown.length ? <ul className="grid">{shown.map((p) => <ProductCard key={p.id} p={p} />)}</ul> : <p>No hay productos con ese nombre.</p>)}
+    <p className="muted search-summary">{term ? `${total} productos para «${shownQuery}»` : "Escribe un producto, marca o categoría en el buscador."}</p>
+    {term && (total ? <>
+      <p className="muted catalog-count" role="status" aria-live="polite">{rangeLabel(count, total)}</p>
+      <ul className="grid">{matches.slice(0, count).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+      <div className="catalog-more">
+        {atEnd
+          ? <p className="muted" ref={endNote} tabIndex={-1}>Llegaste al final: viste los {total} {total === 1 ? "producto" : "productos"}.</p>
+          : <button type="button" className="btn" onClick={() => { loadedMore.current = true; setRequested(count + PAGE_SIZE); }}>Cargar más <span className="sr-only">({Math.min(PAGE_SIZE, total - count)} más, quedan {total - count})</span></button>}
+      </div>
+    </> : <p>No hay productos con ese nombre.</p>)}
   </>;
+}
+
+export function NotFoundPage({ title = "Página no encontrada" }: { title?: string }) {
+  useHead(`${title} | Tienda`, "La página que buscas no existe.");
+  return <><h1>{title}</h1><p><Link to="/">Ir al inicio</Link></p></>;
 }
 
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
@@ -178,7 +206,7 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
       <h1>{AREA_LABEL[area]}</h1>
       <div className="filters">
         <label>Buscar
-          <input type="search" value={filters.q} onChange={(e) => update({ ...filters, q: e.target.value })} />
+          <input type="search" value={filters.q} maxLength={MAX_QUERY} onChange={(e) => update({ ...filters, q: e.target.value })} />
         </label>
         <label>Categoría
           <select value={filters.cat} onChange={(e) => update({ ...filters, cat: e.target.value })}>
@@ -209,7 +237,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const stamp = availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
-  if (!p) return <p>Producto no encontrado. <Link to="/">Ir al inicio</Link></p>;
+  if (!p) return <NotFoundPage title="Producto no encontrado" />;
   const variant = p.variants.find((v) => v.id === variantId);
   const noOptions = p.variants.length === 0;
   const needsChoice = p.variants.length > 1 && !variant;
@@ -254,13 +282,31 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   );
 }
 
-export function CartPage() {
-  return <CartView carts={useCarts()} />;
+export function CartPage({ catalog }: { catalog?: Catalog }) {
+  return <CartView carts={useCarts()} catalog={catalog} />;
 }
 
-export function CartView({ carts }: { carts: Carts }) {
+/**
+ * Cantidad de una línea. El campo puede quedar vacío mientras se escribe: la línea solo cambia
+ * con una cantidad válida (1..99) y se quita únicamente con el botón «Quitar».
+ */
+function QtyInput({ area, line }: { area: Area; line: CartLine }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return <input aria-label={`Cantidad de ${line.name} ${line.label}`} type="number" inputMode="numeric" min={1} max={MAX_QTY} value={draft ?? String(line.qty)}
+    onChange={(e) => {
+      const qty = parseQtyDraft(e.target.value);
+      if (qty === null) return setDraft(e.target.value);
+      setDraft(String(qty));
+      changeQty(area, line.variantId, qty);
+    }}
+    onBlur={() => setDraft(null)} />;
+}
+
+export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }) {
   const any = AREAS.some((a) => carts[a].length);
   const distinct = selectionCount(carts);
+  // Precio y disponibilidad vigentes: lo guardado en el carrito puede estar desactualizado.
+  const checked = useMemo(() => Object.fromEntries(AREAS.map((a) => [a, checkLines(carts[a], catalog)])) as Record<Area, ReturnType<typeof checkLines>>, [carts, catalog]);
   useHead("Carrito | Tienda", "Tus carritos por área.");
   return (
     <>
@@ -288,17 +334,22 @@ export function CartView({ carts }: { carts: Carts }) {
           <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
           {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
             <ul>
-              {carts[a].map((l) => (
-                <li key={l.variantId}>
-                  <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
-                  <input aria-label={`Cantidad de ${l.name} ${l.label}`} type="number" min={0} max={99} value={l.qty}
-                    onChange={(e) => setCarts(setQty(carts, a, l.variantId, Number(e.target.value) || 0))} />
-                </li>
-              ))}
+              {checked[a]!.map((c) => {
+                const l = c.line;
+                const notice = noticeFor(c, formatRD);
+                return (
+                  <li key={l.variantId}>
+                    <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
+                    <QtyInput area={a} line={l} />
+                    <button type="button" onClick={() => removeLine(a, l.variantId)} aria-label={`Quitar ${l.name} ${l.label}`}>Quitar</button>
+                    {notice && <p className="error" role="status">{notice}</p>}
+                  </li>
+                );
+              })}
             </ul>
-            <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(carts[a]))} <span className="muted">ITBIS incluido</span></p>
+            <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(checked[a]!.filter(isQuotable).map((c) => c.line)))} <span className="muted">ITBIS incluido</span></p>
             <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
-            <button type="button" onClick={() => setCarts(clearGroup(carts, a))}>Vaciar</button>
+            <button type="button" onClick={() => clearAreaCart(a)}>Vaciar</button>
           </>}
         </section>
       ))}
@@ -315,21 +366,30 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
   const [pending, setPending] = useState(false);
+  const [trimmed, setTrimmed] = useState(false);
+  // La cotización usa el precio vigente del catálogo y deja fuera lo agotado o retirado.
+  const checked = useMemo(() => checkLines(lines, catalog), [lines, catalog]);
+  const quotable = useMemo(() => checked.filter(isQuotable).map((x) => x.line), [checked]);
+  const [noItems, setNoItems] = useState(false);
   useHead(`Cotización ${AREA_LABEL[group]} | MACGEN`, "Revisa tu selección antes de solicitar una cotización.");
   const send = async (e: FormEvent, channel: Channel) => {
     e.preventDefault();
     const er = validateCustomer(c);
     setErrors(er);
     if (Object.keys(er).length || !lines.length) return;
-    const r = await submitQuote(group, lines, c, channel);
+    setNoItems(!quotable.length);
+    if (!quotable.length) return;
+    const r = await submitQuote(group, quotable, c, channel);
     if (r.configPending) return setPending(true);
     setPending(false);
     if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");
+    setTrimmed(!!r.trimmed);
     setDone(r.orderNumber);
   };
-  if (done) return <p role="status">Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>;
+  if (done) return <div role="status"><p>Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>{trimmed && <p>El mensaje era demasiado largo para WhatsApp y se recortó (nota o productos). La vendedora te confirmará el detalle completo.</p>}</div>;
   if (!lines.length) return <div><h1 tabIndex={-1}>Cotización de {AREA_LABEL[group]}</h1><p>No hay productos en este carrito.</p><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></div>;
-  const distinct = new Set(lines.map((line) => line.productId)).size;
+  const distinct = new Set(quotable.map((line) => line.productId)).size;
+  const total = groupTotal(quotable);
   return <div className="quote-review">
     <nav className="quote-back" aria-label="Regreso al carrito"><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></nav>
     <section className="quote-hero" aria-labelledby="quote-title">
@@ -346,31 +406,34 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
     <div className="quote-layout">
       <section className="quote-group" id="quote-detail" aria-labelledby="quote-group-title">
         <header className="quote-group-header"><span className="quote-group-number">01</span><div><small>ÁREA DE SELECCIÓN</small><h3 id="quote-group-title">{AREA_LABEL[group]}</h3></div><strong>{distinct} {distinct === 1 ? "producto" : "productos"}</strong></header>
-        <ul className="quote-products">{lines.map((line) => {
+        <ul className="quote-products">{checked.map((entry) => {
+          const line = entry.line;
+          const notice = noticeFor(entry, formatRD);
           const product = catalog.items.find((item) => item.id === line.productId);
           return <li key={line.variantId} className="quote-product">
             <div className="quote-product-image">{product ? <Photo product={product} /> : <div className="quote-missing-photo" role="img" aria-label={`${line.name}, sin foto`}>Sin foto</div>}</div>
-            <div className="quote-product-copy"><strong>{line.name}</strong><span>Variante: {line.label}</span><span>Cantidad: {line.qty}</span></div>
+            <div className="quote-product-copy"><strong>{line.name}</strong><span>Variante: {line.label}</span><span>Cantidad: {line.qty}</span>{notice && <span className="error" role="status">{notice}</span>}</div>
             <strong className="quote-product-price">{formatRD(line.price * line.qty)}</strong>
           </li>;
         })}</ul>
-        <div className="quote-group-total"><span>Total de {AREA_LABEL[group]}</span><strong>{formatRD(groupTotal(lines))}</strong></div>
+        <div className="quote-group-total"><span>Total de {AREA_LABEL[group]}</span><strong>{formatRD(total)}</strong></div>
       </section>
       <aside className="quote-sidebar" aria-labelledby="quote-sidebar-title">
         <span className="quote-overline">ANTES DE CONTINUAR</span><h3 id="quote-sidebar-title">Todo a la vista.</h3>
         <p>Confirma tus datos para solicitar una cotización. La disponibilidad se verifica con la vendedora.</p>
         <div className="quote-stat"><span>Productos distintos</span><strong>{distinct}</strong></div>
-        <div className="quote-stat quote-stat-total"><span>Total de referencia</span><strong>{formatRD(groupTotal(lines))}</strong></div>
+        <div className="quote-stat quote-stat-total"><span>Total de referencia</span><strong>{formatRD(total)}</strong></div>
         <p className="quote-legal">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
         <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
-          <label>Nombre<input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
+          <label>Nombre<input value={c.name} maxLength={MAX_NAME} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
           {errors.name && <p role="alert" className="error">{errors.name}</p>}
-          <label>Teléfono<input type="tel" value={c.phone} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
+          <label>Teléfono<input type="tel" value={c.phone} maxLength={MAX_PHONE} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
           {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
-          <label>Nota (opcional)<textarea value={c.note} maxLength={500} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
+          <label>Nota (opcional)<textarea value={c.note} maxLength={MAX_NOTE} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
           {errors.note && <p role="alert" className="error">{errors.note}</p>}
           {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
           {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
+          {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
           {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>
       </aside>
