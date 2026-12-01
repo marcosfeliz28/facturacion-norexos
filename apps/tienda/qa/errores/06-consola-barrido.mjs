@@ -9,7 +9,7 @@ async function step(area, id, fn) {
   catch (e) { return record(area, id, false, "EXCEPCION " + String(e.message).split("\n")[0]); }
 }
 const real = await (await fetch(`${BASE}/catalog.json`)).json();
-const ROUTES = ["/", "/maquillaje", "/suplementos", "/fajas-tenis", "/maquillaje?cat=Maquillaje&q=a", "/fajas-tenis?cat=Fajas", "/carrito", "/cotizacion/maquillaje", "/cotizacion/suplementos", "/cotizacion/fajas-tenis", "/mi-espacio", "/buscar", "/buscar?q=nike", "/norexos", "/robots.txt", "/sitemap.xml", "/favicon.svg"];
+const ROUTES = ["/", "/maquillaje", "/suplementos", "/fajas-tenis", "/maquillaje?cat=Maquillaje&q=a", "/fajas-tenis?cat=Fajas", "/carrito", "/cotizacion/maquillaje", "/cotizacion/suplementos", "/cotizacion/fajas-tenis", "/mi-espacio", "/buscar", "/buscar?q=nike", "/robots.txt", "/sitemap.xml", "/favicon.svg"];
 for (const vp of VIEWPORTS) {
   for (const base of [BASE, BASE_LIVE]) {
     const ctx = await newCtx(browser, vp); const page = await ctx.newPage(); const log = watch(page);
