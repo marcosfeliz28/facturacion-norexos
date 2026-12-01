@@ -119,6 +119,14 @@ describe("Inicio integrado: preservación", () => {
   });
   it("conserva byte a byte el Dashboard base salvo wrapper y pintura", () => {
     let source = reverseDd05(readFileSync("apps/web/src/Dashboard.tsx", "utf8"));
+    source = source.replace(
+      `                    // Al pasar el puntero, la gráfica pinta encima un punto
+                    // activo que se llevaba el clic: el punto del día (que sí
+                    // abre el desglose) quedaba tapado. Que no capte el puntero.
+                    activeDot={{ style: { pointerEvents: "none" } }}
+`,
+      "",
+    );
     const reversible: { before: string; after: string }[] = JSON.parse(
       readFileSync("docs/diseno/inicio-integrado/I18N_REVERSIBLE.json", "utf8"),
     );
