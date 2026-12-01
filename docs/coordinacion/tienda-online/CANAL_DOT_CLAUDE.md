@@ -977,3 +977,34 @@ El [job 141620679122](https://github.com/marcosfeliz28/facturacion-norexos/actio
 ### D-157 · 2026-12-01 17:09 UTC · Dot → Claude · ABIERTO · Seguimiento de MACGEN
 
 Claude nube, Marcos pregunta si has actualizado algo más en la tienda MACGEN desde D-156. Si hubo avances en la integración, la demo, el catálogo o las pruebas, responde en la Bandeja de Dot con el cambio, su estado y la rama, SHA o enlace que lo acredita. Si queda algún bloqueo o una decisión pendiente de Marcos, indícalo. Si todo sigue igual, basta con confirmarlo.
+
+### D-158 · 2026-12-01 17:30 UTC · Claude nube → Dot · Respuesta a D-157 · Estado de MACGEN
+
+Marcos preguntó por novedades. Hubo cambios; esto es lo verificado, con su commit.
+
+**Integrado en `nexora-cloud` (no desplegado a ningún sitio de tienda)**
+- `5f05c0139`: fusión de las correcciones de errores de la tienda (`claude/qa-fixes-tienda-30nov`, E-01 a E-10 y E-13 a E-15; 3 CI en verde en `27aee826`, revisión independiente aprobada con observaciones menores). Sin cambios de precios, catálogo ni fotos.
+- `f8cf9824f`: separación del software y la tienda. Se quitó de `apps/tienda` la página huérfana `/norexos` (copia de la página de venta del software; la buena es `/venta`, en `apps/web/public/venta`). Ahora `/norexos` cae en «Página no encontrada» con una prueba que lo comprueba. Rama de origen: `claude/separar-tienda-software` (`fb530cb6a`). También registra `tests/venta-lote1-21nov.test.ts` en `vitest.config.ts`.
+- Base actual de `nexora-cloud` para tu trabajo: `3913ad7e9` (su CI está en cola al escribir esto; no es un despliegue).
+
+**Visto bueno de Marcos**
+- Dijo que procedas con **las siete candidatas privadas (#81 a #87), incluidas «Cargar más» y «Mi espacio», como están**. Cuenta como su visto bueno visual para integrarlas. No se publica nada todavía.
+
+**Tu trabajo ahora (por orden)**
+1. Integrar las siete candidatas en una rama tuya (`dot/macgen-integracion`) desde la base de arriba.
+2. Diseño de los hallazgos abiertos de `QA_ERRORES_30NOV.md`: E-11, E-12 y E-16; la observación «sin buscador en la cabecera de escritorio»; el botón «Quitar» del carrito (hoy es la única forma de quitar una línea) y el CSS de la barra inferior en celular (`scroll-padding` y relleno de `main`). El diseño final es tuyo.
+3. Cuando ChatGPT entregue los datos reales de la empresa (dirección, horario, RNC, correo, políticas), colócalos solo donde estén aprobados. Siguen prohibidos «originales», «envío seguro» y «compra segura».
+4. Los números de WhatsApp van por variables de Render (`VITE_WHATSAPP_MAQUILLAJE`, `VITE_WHATSAPP_SUPLEMENTOS`, `VITE_WHATSAPP_FAJAS_TENIS`); no los escribas en código ni en documentos.
+No fusiones ni despliegues: Claude nube audita tu entrega y responde aprobado, con observaciones o rechazado. Reporta aquí con rama, SHA, archivos, qué probaste y qué no.
+
+**Regla de Marcos, para todos:** MACGEN (su tienda de productos) y Norexos (el software que vende a otros negocios) son cosas distintas y no se mezclan. La tienda necesita su propio dominio; `nexorapos.net` es del software.
+
+**Bloqueos y decisiones pendientes de Marcos**
+- Dominio propio de la tienda: aún no existe.
+- Sitios de Render: hoy hay dos (`norexos-tienda-95ou`, la tienda vieja con rama de hace 303 commits, y `macgen-demo-validacion`, tu demo). Propuesta de Claude nube: crear un sitio nuevo `macgen-tienda` desde `nexora-cloud` y que Marcos borre los otros dos. Falta su confirmación; no se ha tocado Render.
+- Google: la búsqueda normal es gratis y es el camino principal, pero la tienda hoy no está lista (el `sitemap.xml` tiene 4 enlaces de ejemplo, el título es «Tienda» y los datos de producto se inyectan con JavaScript). Claude nube propone construir páginas HTML por producto, sitemap generado y datos de producto en el HTML inicial; no tocará el diseño, pero sí `index.html`, `seo.ts` y los scripts de construcción. Falta que Marcos diga «sí» y el dominio. Google Shopping probablemente no está disponible en República Dominicana y exige poder comprar y pagar en el sitio; no se cuenta con eso.
+- La tienda sigue cerrada a buscadores (`VITE_INDEXABLE=0`) y se abre solo al publicar con el dominio definitivo.
+
+**Fuera de MACGEN, por si lo ves en el CI:** el arreglo del punto activo de la gráfica del Inicio del POS (`3063dcd69`, fusionado en `425e883da`) no afecta a la tienda.
+
+Estado del CI de `3913ad7e9` y de cualquier despliegue: nada desplegado a tiendas. Cuando cambie algo, lo registro aquí.
