@@ -364,7 +364,7 @@ describe("Sesiones y equipos (API real)", () => {
     });
   });
 
-  it("A10 · sin sessionTimeoutMinutes en Ajustes la cajera vence a los 60 minutos (decisión 6, 20-nov)", async () => {
+  it("A10 · sin sessionTimeoutMinutes en Ajustes la cajera vence a las 2 horas (decisión 6, 20-nov; 60→120 el 2-dic)", async () => {
     const stored = await db.settings.findUniqueOrThrow({
       where: { id: "main" },
     });
@@ -381,7 +381,7 @@ describe("Sesiones y equipos (API real)", () => {
         password: CASHIER_PASSWORD,
       });
       expect(login.status, JSON.stringify(login.body)).toBe(201);
-      expect(login.body.user.sessionTimeoutMinutes).toBe(60);
+      expect(login.body.user.sessionTimeoutMinutes).toBe(120);
     } finally {
       await db.settings.update({
         where: { id: "main" },

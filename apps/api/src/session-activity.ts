@@ -37,8 +37,8 @@ export const sessionActivityGraceMs = (timeoutMs: number) =>
  */
 export const TERMINAL_ONLINE_MS = ACTIVITY_WRITE_INTERVAL_MS + 30_000;
 
-/** Decisión 6 (20-nov): inactividad de la cajera/vendedora. */
-export const SELLER_IDLE_MINUTES = 60;
+/** Decisión 6 (20-nov), cambiada por Marcos el 2-dic de 60 a 120: inactividad de la cajera/vendedora. */
+export const SELLER_IDLE_MINUTES = 120;
 /**
  * Gerencia y dueña no salen por inactividad: su plazo es la vida del token de
  * renovación (7 días, auth.ts), que no cambia.
@@ -48,7 +48,7 @@ export const MANAGER_IDLE_MINUTES = 7 * 24 * 60;
 /**
  * Minutos de inactividad que vencen la sesión según el rol (decisión 6,
  * 20-nov): gerencia y dueña (`sale:manage` / `*`) nunca por inactividad;
- * quien vende sin gerencia (`sale:write`), 60; los demás roles, el ajuste
+ * quien vende sin gerencia (`sale:write`), 120 (antes 60); los demás roles, el ajuste
  * `sessionTimeoutMinutes` de Configuración (30 si no hay), como antes.
  */
 export function sessionTimeoutMinutesFor(

@@ -271,16 +271,16 @@ describe("AuthGuard · actividad de sesión y equipo como mucho una vez por minu
     expect(expired.writes.session).toBe(0);
   });
 
-  it("decisión 6: la cajera vence a los 60 minutos aunque el ajuste diga otra cosa", async () => {
+  it("decisión 6: la cajera vence a las 2 horas (120 min) aunque el ajuste diga otra cosa", async () => {
     const seller = ["sale:write", "cash:write"];
     const ok = tracked({
-      idleMs: 59 * 60_000,
+      idleMs: 119 * 60_000,
       timeoutMinutes: 1,
       permissions: seller,
     });
     await expect(run(ok.db)).resolves.toBe(true);
     const expired = tracked({
-      idleMs: 61 * 60_000 + 1_000,
+      idleMs: 121 * 60_000 + 1_000,
       timeoutMinutes: 480,
       permissions: seller,
     });
