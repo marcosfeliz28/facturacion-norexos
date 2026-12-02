@@ -1,7 +1,7 @@
 // INC: cálculo puro de los incentivos por cajera (sin base de datos). La
 // integración por rol, la idempotencia offline y el cierre de mes están en
 // tests/incentives-api.test.ts.
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { saleSchema } from "../packages/shared/src/index";
 import {
   businessMonth,
@@ -244,6 +244,11 @@ describe("regla de precio bajo (2-dic-2026): <= RD$ 350 paga 17.50 por unidad", 
     expect(effectiveRate(50, 350)).toBe(17.5);
     expect(effectiveRate(50, "350.00")).toBe(17.5);
     expect(effectiveRate(50, "350.01")).toBe(50);
+    // Interruptor: con INCENTIVE_LOW_PRICE_RULE=off vale siempre la categoría.
+    vi.stubEnv("INCENTIVE_LOW_PRICE_RULE", "off");
+    expect(effectiveRate(50, 100)).toBe(50);
+    vi.unstubAllEnvs();
+    expect(effectiveRate(50, 100)).toBe(17.5);
     // Sin precio legible no hay regla de precio bajo: vale la categoría.
     expect(effectiveRate(50, undefined)).toBe(50);
     expect(effectiveRate(50, null)).toBe(50);

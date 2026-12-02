@@ -109,10 +109,21 @@ export const incentivePriceOf = (item: {
  * si la categoría paga 0 se queda en 0; si el precio es > 350 vale la
  * categoría. El mayorista (× 0.5) se aplica después, en incentiveExact.
  */
+/**
+ * Interruptor de la regla de precio bajo. Encendida por defecto; con
+ * INCENTIVE_LOW_PRICE_RULE=off vale siempre la tarifa de la categoría. Lo usa
+ * scripts/verify.mjs en la API de pruebas (sus productos valen 100 y esas pruebas
+ * miden la aritmética por categoría; la regla de precio bajo la cubren las
+ * pruebas de incentives-calc). También sirve para apagarla en producción sin
+ * desplegar. Se lee en cada uso.
+ */
+export const lowPriceRuleOn = () =>
+  (process.env.INCENTIVE_LOW_PRICE_RULE ?? "on").trim().toLowerCase() !== "off";
 export function effectiveRate(
   categoryRate: number | string,
   unitPrice?: unknown,
 ) {
+  if (!lowPriceRuleOn()) return money(categoryRate as any);
   // Sin precio legible (no pasa en producción: unitPrice es obligatorio) no hay
   // regla de precio bajo: vale la tarifa de la categoría.
   let price: ReturnType<typeof d> | null = null;

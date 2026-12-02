@@ -247,6 +247,10 @@ async function main() {
     // API de pruebas que verifica este script (nunca una ajena, Q-01).
     TERMINAL_AUTO_APPROVE_PER_HOUR:
       process.env.TERMINAL_AUTO_APPROVE_PER_HOUR ?? "100000",
+    // Regla de incentivo por precio bajo (2-dic): las pruebas de la API venden
+    // productos de RD$ 100 y miden la tarifa por categoría; la regla nueva la
+    // cubren las pruebas unitarias (tests/incentives-calc.test.ts).
+    INCENTIVE_LOW_PRICE_RULE: process.env.INCENTIVE_LOW_PRICE_RULE ?? "off",
   };
   for (const signal of ["SIGINT", "SIGTERM", "SIGHUP", "SIGBREAK"])
     process.on(signal, () => stopAll().then(() => process.exit(1)));
