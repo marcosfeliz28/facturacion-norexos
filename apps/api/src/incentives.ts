@@ -89,6 +89,56 @@ export function rateFor(
   const row = configured.find((r) => r.categoryId === category.id);
   return row ? money(row.amount as any) : defaultIncentiveRate(category.name);
 }
+/** Precio unitario máximo (ITBIS incluido, sin restarlo) de la regla de precio bajo. */
+export const LOW_PRICE_MAX = 350;
+/** Incentivo por unidad de la regla de precio bajo (RD$), pedida por la dueña el 2-dic-2026. */
+export const LOW_PRICE_RATE = 17.5;
+/**
+ * PRECIO UNITARIO que se mide contra LOW_PRICE_MAX: hoy el precio de lista de
+ * la línea (`SaleItem.unitPrice`, ANTES del descuento de línea). Pendiente de
+ * confirmar con la dueña si debe medirse antes o después del descuento: es el
+ * único lugar a cambiar.
+ */
+export const incentivePriceOf = (item: {
+  unitPrice?: unknown;
+}): ReturnType<typeof d> | null =>
+  item.unitPrice == null ? null : d(item.unitPrice as any);
+/**
+ * Tarifa efectiva por unidad de una línea: si el precio unitario es ≤ 350 y la
+ * tarifa de su categoría es > 0, paga 17.50 en lugar de la tarifa de categoría;
+ * si la categoría paga 0 se queda en 0; si el precio es > 350 vale la
+ * categoría. El mayorista (× 0.5) se aplica después, en incentiveExact.
+ */
+/**
+ * Interruptor de la regla de precio bajo. Encendida por defecto; con
+ * INCENTIVE_LOW_PRICE_RULE=off vale siempre la tarifa de la categoría. Lo usa
+ * scripts/verify.mjs en la API de pruebas (sus productos valen 100 y esas pruebas
+ * miden la aritmética por categoría; la regla de precio bajo la cubren las
+ * pruebas de incentives-calc). También sirve para apagarla en producción sin
+ * desplegar. Se lee en cada uso.
+ */
+export const lowPriceRuleOn = () =>
+  (process.env.INCENTIVE_LOW_PRICE_RULE ?? "on").trim().toLowerCase() !== "off";
+export function effectiveRate(
+  categoryRate: number | string,
+  unitPrice?: unknown,
+) {
+  if (!lowPriceRuleOn()) return money(categoryRate as any);
+  // Sin precio legible (no pasa en producción: unitPrice es obligatorio) no hay
+  // regla de precio bajo: vale la tarifa de la categoría.
+  let price: ReturnType<typeof d> | null = null;
+  try {
+    if (unitPrice != null) price = d(String(unitPrice));
+  } catch {
+    price = null;
+  }
+  return price &&
+    !price.isNaN() &&
+    d(categoryRate).gt(0) &&
+    price.lte(LOW_PRICE_MAX)
+    ? LOW_PRICE_RATE
+    : money(categoryRate as any);
+}
 /**
  * cantidad × tarifa (× 0.5 si mayorista) sin redondear. Redondear una sola vez
  * al final (con la fracción pagada o la devolución): redondear aquí y otra vez
@@ -290,6 +340,7 @@ export async function recordSaleIncentives(
         select: {
           id: true,
           qty: true,
+          unitPrice: true,
           variant: {
             select: {
               product: {
@@ -319,7 +370,10 @@ export async function recordSaleIncentives(
       : d(1);
   const data = sale.items.map((item: any) => {
     const category = item.variant.product.category;
-    const rate = rateFor(category, rates);
+    const rate = effectiveRate(
+      rateFor(category, rates),
+      incentivePriceOf(item),
+    );
     return {
       kind: "sale",
       refId: sale.id,
