@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import type { Product } from "./types";
+import { HOME_HEAD, productHead as libProductHead, productJsonLd as libProductJsonLd } from "../scripts/seo-lib.mjs";
 
 export function useHead(title: string, description: string, jsonLd?: object) {
   useEffect(() => {
@@ -23,26 +24,10 @@ export function useHead(title: string, description: string, jsonLd?: object) {
   }, [title, description, jsonLd]);
 }
 
-const AV = { disponible: "InStock", pocas: "LimitedAvailability", agotado: "OutOfStock" } as const;
+/** Origen real de la página en el navegador; en el build lo da SITE_URL (scripts/prerender.mjs). */
+const pageBase = () => (typeof location !== "undefined" && /^https?:/.test(location.origin) ? location.origin : "");
 
-/** Product schema.org solo con campos del contrato. */
-export function productJsonLd(p: Product) {
-  const prices = p.variants.map((v) => v.price);
-  return {
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: p.name,
-    description: p.description,
-    brand: { "@type": "Brand", name: p.brand },
-    category: p.category,
-    ...(p.imageUrl ? { image: p.imageUrl } : {}),
-    offers: p.variants.map((v) => ({
-      "@type": "Offer",
-      name: v.label,
-      price: v.price.toFixed(2),
-      priceCurrency: "DOP",
-      availability: `https://schema.org/${AV[v.availability]}`,
-    })),
-    ...(prices.length ? { sku: p.variants[0]!.id } : {}),
-  };
-}
+/** Título, descripción y JSON-LD del producto: misma función pura que usa el prerender. */
+export const productHead = (p: Product) => libProductHead(p, pageBase());
+export const productJsonLd = (p: Product) => libProductJsonLd(p, pageBase());
+export { HOME_HEAD };

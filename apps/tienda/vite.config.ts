@@ -10,7 +10,7 @@ function robots(mode: string): Plugin {
     name: "tienda-robots",
     transformIndexHtml: (html) => html.replace("<!--ROBOTS-->", robotsMeta(indexable)),
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(indexable, env.VITE_SITE_URL) });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(indexable, env.SITE_URL) });
     },
   };
 }

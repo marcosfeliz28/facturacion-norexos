@@ -1,0 +1,14 @@
+import type { Product } from "../src/types";
+export const SITE_NAME: string;
+export const AREA_LABEL: Record<string, string>;
+export const HOME_HEAD: { title: string; description: string };
+export function normalizeSiteUrl(value: unknown): string | undefined;
+export function escapeHtml(value: unknown): string;
+export function safeJson(obj: unknown): string;
+export function isSoldOut(p: Product): boolean;
+export function productPath(p: Pick<Product, "slug">): string;
+export function productHead(p: Product, base?: string): { title: string; description: string; canonical: string; image: string };
+export function productJsonLd(p: Product, base?: string): Record<string, unknown>;
+export function renderHomeHtml(template: string): string;
+export function renderProductHtml(template: string, p: Product, base?: string): string;
+export function buildSitemap(items: Product[], siteUrl: string, updatedAt?: string): string;

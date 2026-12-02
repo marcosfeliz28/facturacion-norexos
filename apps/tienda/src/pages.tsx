@@ -11,7 +11,7 @@ import { claimCatalogReturnFocus, Link } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
-import { productJsonLd, useHead } from "./seo";
+import { HOME_HEAD, productHead, productJsonLd, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
@@ -92,7 +92,7 @@ function featuredProducts(catalog: Catalog): Product[] {
 }
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
-  useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
+  useHead(HOME_HEAD.title, HOME_HEAD.description);
   return (
     <>
       <SelectionStage catalog={catalog} />
@@ -236,7 +236,8 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const [msg, setMsg] = useState("");
   const stamp = availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
-  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
+  const head = p ? productHead(p) : undefined;
+  useHead(head?.title ?? "Producto no encontrado", head?.description ?? "", ld);
   if (!p) return <NotFoundPage title="Producto no encontrado" />;
   const variant = p.variants.find((v) => v.id === variantId);
   const noOptions = p.variants.length === 0;

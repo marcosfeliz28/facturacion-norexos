@@ -14,6 +14,7 @@ npm run build      # tsc + vite build
 ## Variables
 - `VITE_CATALOG_URL`: URL de la copia estática del catálogo (por defecto `/catalog.json`, el snapshot). Es el RESPALDO.
 - `VITE_CATALOG_API_URL`: URL completa de `GET /api/public/catalog` de la API (solo lectura). Con ella la tienda lee precio, disponibilidad y sello EN VIVO; sin ella usa solo `catalog.json`. Ver «Catálogo en vivo».
+- `SITE_URL` (variable de build, sin barra final, ej. `https://tu-dominio`): base de canónicas, `sitemap.xml` y la línea `Sitemap:` de robots.txt.
 - `VITE_INDEXABLE=1`: abre robots.txt y `<meta robots>` (cerrados por defecto hasta el lanzamiento).
 - `VITE_WHATSAPP_MAQUILLAJE|SUPLEMENTOS|FAJAS_TENIS`: número de la vendedora por área (sin ellos, «configuración pendiente»).
 - `VITE_FEATURE_TRANSFERENCIA=1`, `VITE_FEATURE_PAGO_INTERNET=1`: muestran esos botones cuando existan.
@@ -23,7 +24,7 @@ npm run build      # tsc + vite build
 - Estilos: reemplaza los tokens `:root` de `src/styles.css` (`--color-primary` #6d28d9, `--color-buy`) o las clases.
 - Páginas en `src/pages.tsx`; reglas de carrito en `src/cart.ts` (no cambiar sin pruebas); datos en `src/api.ts`.
 - Pedidos: `submitQuote` en `src/orders.ts` es un STUB (WEB-2026-0001, no envía nada). WhatsApp, banco y pasarela: TODO (valores de ejemplo).
-- `public/sitemap.xml` y `robots.txt` son ejemplos con dominio ficticio.
+- SEO técnico: `scripts/prerender.mjs` (tras `vite build`) escribe `dist/p/<slug>/index.html` con título, descripción, canónica, Open Graph y JSON-LD, y `dist/sitemap.xml` (home + productos no agotados). La lógica pura está en `scripts/seo-lib.mjs`. Sin `SITE_URL` no hay sitemap ni canónicas (no se inventa dominio).
 - No renderizar campos fuera del contrato v1; una prueba prohíbe `cost`, `costAvg`, `wholesalePrice`, `lots`, `supplier`.
 
 ## Catálogo estático (snapshot)
