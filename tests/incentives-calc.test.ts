@@ -295,7 +295,7 @@ describe("regla de precio bajo (2-dic-2026): <= RD$ 350 paga 17.50 por unidad", 
   it("cobro de crédito: fracción cobrada × incentivo de unidades no devueltas", () => {
     const exact = (qty: number, ret: number) =>
       incentiveAmount(qty - ret, effectiveRate(50, 250), false);
-    // 4 uds a 17.50 = 70; 1 devuelta -> 52.5; cobrado 40 % -> 9; luego 100 %.
+    // 4 uds a 17.50 = 70; 1 devuelta -> 52.5; cobrado 40 % -> 21; luego 100 % -> 31.5 en total.
     expect(exact(4, 1) * 0.4).toBeCloseTo(21, 10);
     expect(exact(4, 1) * 1 - exact(4, 1) * 0.4).toBeCloseTo(31.5, 10);
   });
