@@ -11,3 +11,17 @@ export function availabilityStamp(iso: string): string | null {
   const g = Object.fromEntries(DR_PARTS.formatToParts(t).map((x) => [x.type, x.value]));
   return `Disponibilidad consultada el ${g.day}/${g.month} a las ${g.hour}:${g.minute}`;
 }
+
+/** Marca interna del sistema, no comercial: nunca se muestra ni se busca (Marcos, 2-dic: «Nexora ya no es nuestro»). */
+const HIDDEN_BRANDS = new Set(["nexora"]);
+
+/** Marca para mostrar o buscar: vacía si es una marca interna. */
+export function displayBrand(brand: string): string {
+  const b = (brand ?? "").trim();
+  return HIDDEN_BRANDS.has(b.toLowerCase()) ? "" : b;
+}
+
+/** «Marca · Categoría», o solo la categoría si no hay marca que mostrar. */
+export function brandLine(brand: string, category: string): string {
+  return [displayBrand(brand), category].filter(Boolean).join(" · ");
+}

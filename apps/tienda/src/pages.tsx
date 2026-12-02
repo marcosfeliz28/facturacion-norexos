@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
-import { availabilityStamp, formatRD } from "./format";
+import { availabilityStamp, brandLine, displayBrand, formatRD } from "./format";
 import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
@@ -48,7 +48,7 @@ export function ProductCard({ p }: { p: Product }) {
         <Photo product={p} decorative />
         <h2>{p.name}</h2>
       </Link>
-      <p className="muted">{p.brand} · {p.category}</p>
+      <p className="muted">{brandLine(p.brand, p.category)}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
       {total && <p className="muted card-quantity">{total}</p>}
       {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
@@ -111,7 +111,7 @@ export function SearchPage({ catalog, query }: { catalog: Catalog; query: string
   // La consulta se recorta (una URL fabricada puede traer miles de caracteres) y no distingue acentos ni mayúsculas.
   const shownQuery = clampQuery(query).trim();
   const term = foldText(shownQuery);
-  const matches = useMemo(() => (term ? catalog.items.filter((p) => foldText(`${p.name} ${p.brand} ${p.category}`).includes(term)) : []), [catalog, term]);
+  const matches = useMemo(() => (term ? catalog.items.filter((p) => foldText(`${p.name} ${displayBrand(p.brand)} ${p.category}`).includes(term)) : []), [catalog, term]);
   const [requested, setRequested] = useState(PAGE_SIZE);
   const endNote = useRef<HTMLParagraphElement>(null);
   const loadedMore = useRef(false);
@@ -251,7 +251,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     <article className="product-detail">
       <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
       <h1>{p.name}</h1>
-      <p className="muted">{p.brand} · {p.category}</p>
+      <p className="muted">{brandLine(p.brand, p.category)}</p>
       <p>{p.description}</p>
       <fieldset>
         <legend>Opción</legend>

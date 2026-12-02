@@ -1,4 +1,5 @@
 import type { Product } from "./types";
+import { displayBrand } from "./format";
 
 /** Tamaño de cada tanda del listado (contrato #51B: 12 y +12 por acción). */
 export const PAGE_SIZE = 12;
@@ -37,7 +38,7 @@ export const clampQuery = (q: string): string => q.slice(0, MAX_QUERY);
 /** Mismo criterio de filtrado que tenía el listado (orden del catálogo); sin distinguir acentos ni mayúsculas. */
 export function filterProducts(items: readonly Product[], filters: CatalogFilters): Product[] {
   const term = foldText(clampQuery(filters.q).trim());
-  return items.filter((p) => (!filters.cat || p.category === filters.cat) && foldText(`${p.name} ${p.brand}`).includes(term));
+  return items.filter((p) => (!filters.cat || p.category === filters.cat) && foldText(`${p.name} ${displayBrand(p.brand)}`).includes(term));
 }
 
 /** Cuántas tarjetas montar: lo pedido, mínimo 12 y nunca más que el total filtrado. */
