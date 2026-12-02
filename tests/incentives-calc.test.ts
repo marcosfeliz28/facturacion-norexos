@@ -6,6 +6,10 @@ import { saleSchema } from "../packages/shared/src/index";
 import {
   businessMonth,
   defaultIncentiveRate,
+  effectiveRate,
+  incentivePriceOf,
+  LOW_PRICE_MAX,
+  LOW_PRICE_RATE,
   firstOpenPeriod,
   incentiveAmount,
   nextMonth,
@@ -230,5 +234,69 @@ describe("aviso de Telegram (sólo administración)", () => {
     expect(renderSale({ ...view, wholesale: false, incentive: 0 })).toBe(
       renderSale(view),
     );
+  });
+});
+
+describe("regla de precio bajo (2-dic-2026): <= RD$ 350 paga 17.50 por unidad", () => {
+  it("350 entra y 350.01 no; el precio se usa tal cual (con ITBIS)", () => {
+    expect(LOW_PRICE_MAX).toBe(350);
+    expect(LOW_PRICE_RATE).toBe(17.5);
+    expect(effectiveRate(50, 350)).toBe(17.5);
+    expect(effectiveRate(50, "350.00")).toBe(17.5);
+    expect(effectiveRate(50, "350.01")).toBe(50);
+    expect(effectiveRate(25, 349.99)).toBe(17.5);
+    expect(effectiveRate(25, 450)).toBe(25);
+  });
+  it("categoría con tarifa 0 sigue en 0 (GV, Accesorios)", () => {
+    expect(effectiveRate(0, 100)).toBe(0);
+    expect(effectiveRate(0, 350)).toBe(0);
+  });
+  it("mide el precio de lista de la línea (unitPrice), antes del descuento", () => {
+    expect(
+      incentivePriceOf({
+        unitPrice: "400.00",
+        discount: "30",
+      } as any).toNumber(),
+    ).toBe(400);
+    expect(
+      effectiveRate(50, incentivePriceOf({ unitPrice: "400.00" }).toString()),
+    ).toBe(50);
+  });
+  it("mayorista paga la mitad de 17.50 = 8.75 por unidad", () => {
+    expect(incentiveAmount(1, effectiveRate(50, 250), true)).toBe(8.75);
+    expect(incentiveAmount(3, effectiveRate(50, 250), true)).toBe(26.25);
+    expect(incentiveAmount(3, effectiveRate(50, 250), false)).toBe(52.5);
+  });
+  it("venta mixta: líneas baratas y caras en la misma venta", () => {
+    const total = [
+      incentiveAmount(2, effectiveRate(50, 350), false), // 35
+      incentiveAmount(1, effectiveRate(50, 350.01), false), // 50
+      incentiveAmount(4, effectiveRate(0, 100), false), // 0
+      incentiveAmount(2, effectiveRate(25, 200), false), // 35
+    ].reduce((a, b) => a + b, 0);
+    expect(total).toBe(120);
+  });
+  it("devolución parcial descuenta con la tarifa guardada (17.50, no 50)", () => {
+    const earned = incentiveAmount(3, effectiveRate(50, 250), false); // 52.5
+    expect(reversalAmount(earned, 3, 0, 1)).toBe(-17.5);
+    expect(reversalAmount(earned, 3, 1, 2)).toBe(-35);
+    const wholesale = incentiveAmount(3, effectiveRate(50, 250), true); // 26.25
+    expect(reversalAmount(wholesale, 3, 0, 1)).toBe(-8.75);
+  });
+  it("anulación descuenta todo lo acreditado de la línea", () => {
+    const earned = incentiveAmount(3, effectiveRate(50, 250), false);
+    expect(reversalAmount(earned, 3, 0, 3)).toBe(-52.5);
+    const [row] = summarize([
+      entry({ qty: 3, amount: 52.5 }),
+      entry({ kind: "void", qty: -3, amount: -52.5 }),
+    ]);
+    expect(row.net).toBe(0);
+  });
+  it("cobro de crédito: fracción cobrada × incentivo de unidades no devueltas", () => {
+    const exact = (qty: number, ret: number) =>
+      incentiveAmount(qty - ret, effectiveRate(50, 250), false);
+    // 4 uds a 17.50 = 70; 1 devuelta -> 52.5; cobrado 40 % -> 9; luego 100 %.
+    expect(exact(4, 1) * 0.4).toBeCloseTo(21, 10);
+    expect(exact(4, 1) * 1 - exact(4, 1) * 0.4).toBeCloseTo(31.5, 10);
   });
 });
