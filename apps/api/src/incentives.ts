@@ -100,8 +100,9 @@ export const LOW_PRICE_RATE = 17.5;
  * único lugar a cambiar.
  */
 export const incentivePriceOf = (item: {
-  unitPrice: unknown;
-}): ReturnType<typeof d> => d(item.unitPrice as any);
+  unitPrice?: unknown;
+}): ReturnType<typeof d> | null =>
+  item.unitPrice == null ? null : d(item.unitPrice as any);
 /**
  * Tarifa efectiva por unidad de una línea: si el precio unitario es ≤ 350 y la
  * tarifa de su categoría es > 0, paga 17.50 en lugar de la tarifa de categoría;
@@ -110,9 +111,20 @@ export const incentivePriceOf = (item: {
  */
 export function effectiveRate(
   categoryRate: number | string,
-  unitPrice: number | string | { toString(): string },
+  unitPrice?: unknown,
 ) {
-  return d(categoryRate).gt(0) && d(String(unitPrice)).lte(LOW_PRICE_MAX)
+  // Sin precio legible (no pasa en producción: unitPrice es obligatorio) no hay
+  // regla de precio bajo: vale la tarifa de la categoría.
+  let price: ReturnType<typeof d> | null = null;
+  try {
+    if (unitPrice != null) price = d(String(unitPrice));
+  } catch {
+    price = null;
+  }
+  return price &&
+    !price.isNaN() &&
+    d(categoryRate).gt(0) &&
+    price.lte(LOW_PRICE_MAX)
     ? LOW_PRICE_RATE
     : money(categoryRate as any);
 }

@@ -244,6 +244,10 @@ describe("regla de precio bajo (2-dic-2026): <= RD$ 350 paga 17.50 por unidad", 
     expect(effectiveRate(50, 350)).toBe(17.5);
     expect(effectiveRate(50, "350.00")).toBe(17.5);
     expect(effectiveRate(50, "350.01")).toBe(50);
+    // Sin precio legible no hay regla de precio bajo: vale la categoría.
+    expect(effectiveRate(50, undefined)).toBe(50);
+    expect(effectiveRate(50, null)).toBe(50);
+    expect(effectiveRate(50, "abc")).toBe(50);
     expect(effectiveRate(25, 349.99)).toBe(17.5);
     expect(effectiveRate(25, 450)).toBe(25);
   });
