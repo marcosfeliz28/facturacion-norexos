@@ -23,3 +23,8 @@ Marcos: «Norexos 1 es software, desarrollo y reparación. Norexos 2 es mercanc�
 3. Antes de desplegar N1 pide a N2 la cuenta de cajas abiertas (0 requerido).
 4. Dudas de quién es: se pregunta a Marcos en una línea, no se adivina.
 5. Reglas de dinero de CLAUDE.md valen para los dos (margen sin restar ITBIS, mínimo 15 %, la caja aplica el descuento).
+
+## Enfoque (orden de Marcos, 5-dic-2026)
+- **Norexos 1: modificaciones grandes** (software, despliegues, correcciones de cierre/dinero en el código, tienda MacGen, seguridad).
+- **Norexos 2: el día a día** (mercancía, cuadre de cajas y cobros, transferencias, consultas y cotizaciones).
+- Lo diario que llegue a N1 se pasa a N2 con send_message. Siguen en N1 por ser de solo lectura: el cierre diario automático y el vigilante de salud.
