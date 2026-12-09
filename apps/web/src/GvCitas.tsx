@@ -526,7 +526,10 @@ function AppointmentPaymentForm({
   const needsProof = form.method !== "efectivo";
   const terminals = useQuery({
     queryKey: ["gv-banks"],
-    queryFn: () => api<{ terminals: string[] }>("/gv/banks"),
+    queryFn: () =>
+      api<{ genesis: string[]; macgen: string[]; terminals: string[] }>(
+        "/gv/banks",
+      ),
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -599,11 +602,37 @@ function AppointmentPaymentForm({
           <>
             <label className="field">
               <span>Banco</span>
-              <input
-                required
-                value={form.bank}
-                onChange={(e) => set("bank", e.target.value)}
-              />
+              {(terminals.data?.genesis.length ?? 0) +
+                (terminals.data?.macgen.length ?? 0) >
+              0 ? (
+                <select
+                  required
+                  value={form.bank}
+                  onChange={(e) => set("bank", e.target.value)}
+                >
+                  <option value="">Elige el banco…</option>
+                  {(terminals.data?.genesis.length ?? 0) > 0 && (
+                    <optgroup label="Grupo Génesis">
+                      {terminals.data?.genesis.map((b: string) => (
+                        <option key={b}>{b}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                  {(terminals.data?.macgen.length ?? 0) > 0 && (
+                    <optgroup label="Grupo Macgen">
+                      {terminals.data?.macgen.map((b: string) => (
+                        <option key={b}>{b}</option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+              ) : (
+                <input
+                  required
+                  value={form.bank}
+                  onChange={(e) => set("bank", e.target.value)}
+                />
+              )}
             </label>
             <label className="field">
               <span>Referencia</span>
