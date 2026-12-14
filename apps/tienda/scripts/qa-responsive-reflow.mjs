@@ -133,8 +133,9 @@ try {
           const field = globalThis.document.querySelector(".mobile-search input");
           if (!field || field.getClientRects().length === 0) return true;
           // Auditoría b6a2c81f: también tras desplazar (a scrollY 28–32 la cabecera fija tapaba el campo).
-          return [0, 16, 32, 64].every((y) => {
-            globalThis.scrollTo(0, y);
+          return [0, 16, 28, 32, 64, "campo"].every((y) => {
+            if (y === "campo") field.scrollIntoView({ block: "center" });
+            else globalThis.scrollTo(0, y);
             const rect = field.getBoundingClientRect();
             if (rect.bottom <= 0 || rect.top >= globalThis.innerHeight) return true;
             const hit = globalThis.document.elementFromPoint(rect.left + rect.width / 2, Math.min(Math.max(rect.top + rect.height / 2, 0), globalThis.innerHeight - 1));
