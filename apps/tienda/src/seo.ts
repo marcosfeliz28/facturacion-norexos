@@ -33,7 +33,8 @@ export function productJsonLd(p: Product) {
     "@type": "Product",
     name: p.name,
     description: p.description,
-    brand: { "@type": "Brand", name: p.brand },
+    // La marca interna «Nexora» no se publica (igual que en la vista).
+    ...(p.brand && !/nexora/i.test(p.brand) ? { brand: { "@type": "Brand", name: p.brand } } : {}),
     category: p.category,
     ...(p.imageUrl ? { image: p.imageUrl } : {}),
     offers: p.variants.map((v) => ({
