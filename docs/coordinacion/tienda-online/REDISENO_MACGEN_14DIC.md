@@ -20,3 +20,13 @@ En esos archivos NO se cambian: manejadores (`add`, `select`, `onAdd`, `send`, `
 - `displayBrand`/`brandLine` no existen en `src/format.ts` de `nexora-cloud`; la marca visible ya es MACGEN en el código actual.
 - No hay reseñas reales en el repo: la sección queda oculta hasta que Marcos las entregue.
 - No hay fotos de campaña ni del local: lista de tomas en la propuesta.
+
+## Medición «antes» (14-dic, build local `vite preview`)
+Lighthouse no se pudo usar (descarga bloqueada en este entorno). Medido con Playwright: Moto G4, CPU ×4, red 1,6 Mbps / 150 ms, mediana de 3 cargas, LCP y CLS con PerformanceObserver.
+
+| Página | LCP | FCP | CLS | Transferido |
+|---|---|---|---|---|
+| `/` | 1 692 ms | 1 052 ms | 0 | 709 KB |
+| `/suplementos` | 2 292 ms | 1 028 ms | 0 | 356 KB |
+
+El «después» se mide igual (`perf.cjs`, mismo método) para comparar.
