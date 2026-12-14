@@ -43,6 +43,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
             ? <button type="button" className="selection-checkout selection-checkout--disabled" disabled>Ir a Caja <span aria-hidden="true">→</span></button>
             : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
         </div>
+        <div className="selection-platform" aria-hidden="true"><span /></div>
         {products.length === 0 ? (
           <div className="selection-empty">
             <div className="selection-empty-medallion" aria-hidden="true"><strong>0</strong><span>seleccionados</span></div>

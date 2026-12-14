@@ -2538,3 +2538,65 @@ html {
   .mg-trust li:last-child { grid-column: 1 / -1; }
   .foot { margin-top: 64px; }
 }
+
+/* Plataforma 3D de «Tu selección» (pedido de Marcos, 14-dic): los productos elegidos
+   se paran sobre un podio marfil con canto latón y caen a su sitio al añadirlos. */
+.selection-scene { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 400px; padding: 20px 0 0; overflow: hidden; background: radial-gradient(120% 70% at 50% 100%, #fbf8f2 0%, var(--marfil) 55%); }
+.selection-platform { position: absolute; z-index: -1; left: 4%; right: 4%; bottom: 34px; height: 120px; pointer-events: none; }
+/* Cara superior del podio. */
+.selection-platform::before { content: ""; position: absolute; inset: 0 0 22px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #fffdf8 0%, #f3ede2 45%, #e2d8c7 100%); border: 1px solid color-mix(in srgb, var(--acc-deco) 55%, transparent); box-shadow: inset 0 -10px 18px rgba(27, 25, 22, .06), 0 22px 0 -1px #d6cab6, 0 23px 0 0 color-mix(in srgb, var(--acc-deco) 60%, transparent); }
+/* Sombra de contacto con el suelo. */
+.selection-platform::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: -14px; height: 30px; border-radius: 50%; background: radial-gradient(ellipse, rgba(27, 25, 22, .22), transparent 70%); filter: blur(6px); }
+/* Aro interior: el «lugar» donde se igualan los productos. */
+.selection-platform span { position: absolute; left: 14%; right: 14%; top: 18%; bottom: 40%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--acc-deco) 40%, transparent); }
+.selection-products { position: relative; z-index: 1; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); align-items: end; justify-items: center; gap: 18px 10px; margin-top: auto; padding: 0 9% 74px; }
+.selection-product { width: 100%; max-width: 150px; text-align: center; animation: mg-land .8s var(--ease-snap) both; }
+.selection-product-photo { position: relative; aspect-ratio: auto; height: 130px; padding: 0; background: transparent; }
+.selection-product-photo img { mix-blend-mode: multiply; filter: drop-shadow(0 10px 8px rgba(27, 25, 22, .18)); transition: transform .6s var(--ease); }
+.selection-product:hover .selection-product-photo img { transform: translateY(-6px) rotate(-1deg); }
+.selection-product-photo::after { content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -6px; height: 14px; border-radius: 50%; background: radial-gradient(ellipse, rgba(27, 25, 22, .28), transparent 70%); }
+.selection-product-photo span { display: grid; place-items: center; width: 80%; height: 80%; margin: auto; border: 1px dashed var(--line-strong); }
+.selection-product-name { -webkit-line-clamp: 1; margin-top: 10px; font-size: .6875rem; font-weight: 600; color: var(--tinta); }
+.selection-scene--medium .selection-product-photo { height: 104px; }
+.selection-scene--many .selection-product-photo { height: 84px; }
+.selection-scene--many .selection-products { gap: 10px 6px; }
+.selection-empty { position: relative; z-index: 1; flex-direction: column; justify-content: flex-end; gap: 14px; margin-top: auto; padding: 0 0 92px; border: 0; text-align: center; }
+.selection-empty-medallion { background: var(--marfil); box-shadow: 0 12px 18px rgba(27, 25, 22, .14); animation: mg-hover 4s var(--ease) infinite alternate; }
+@keyframes mg-land { 0% { opacity: 0; transform: translateY(-46px) scale(.86); } 60% { opacity: 1; transform: translateY(4px) scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes mg-hover { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@media (max-width: 767px) {
+  .selection-scene { min-height: 340px; }
+  .selection-products { grid-template-columns: repeat(var(--cols-mobile, 3), minmax(0, 1fr)); padding: 0 6% 62px; gap: 14px 6px; }
+  .selection-product-photo, .selection-scene--medium .selection-product-photo { height: 88px; }
+  .selection-scene--many .selection-product-photo { height: 64px; }
+  .selection-platform { left: 0; right: 0; height: 100px; bottom: 28px; }
+  .selection-empty { padding-bottom: 78px; }
+}
+@media (max-width: 280px) { .selection-products { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Ajuste: tarjetas de pie sobre el podio (la mezcla multiply no funciona dentro de la animación). */
+.selection-products { grid-template-columns: repeat(var(--cols, 4), minmax(0, 112px)); justify-content: center; }
+.selection-product { max-width: 112px; perspective: 600px; }
+.selection-product-photo, .selection-scene--medium .selection-product-photo { height: auto; aspect-ratio: 4 / 5; padding: 8%; border: 1px solid var(--line); border-radius: 3px; background: #fff; box-shadow: 0 1px 0 #fff inset, 0 12px 16px -6px rgba(27, 25, 22, .28); transform: rotateX(4deg); transform-origin: bottom; }
+.selection-product-photo img { mix-blend-mode: normal; filter: none; }
+.selection-product-photo::after { left: 4%; right: 4%; bottom: -12px; }
+.selection-scene--many .selection-product-photo { height: auto; }
+.selection-scene--many .selection-products { grid-template-columns: repeat(var(--cols, 10), minmax(0, 84px)); }
+.selection-scene--many .selection-platform { height: 250px; }
+@media (max-width: 767px) {
+  .selection-products { grid-template-columns: repeat(var(--cols-mobile, 3), minmax(0, 92px)); gap: 16px 6px; }
+  .selection-scene--many .selection-products { grid-template-columns: repeat(var(--cols-mobile, 5), minmax(0, 62px)); }
+  .selection-product-photo, .selection-scene--medium .selection-product-photo, .selection-scene--many .selection-product-photo { height: auto; }
+  .selection-scene--medium .selection-products { grid-template-columns: repeat(var(--cols-mobile, 5), minmax(0, 62px)); }
+  .selection-scene--medium .selection-platform { height: 200px; }
+  .selection-scene--many .selection-platform { height: 320px; }
+  .selection-scene--many { min-height: 480px; }
+}
+/* Filas centradas sobre el podio (la última fila incompleta también). */
+.selection-products, .selection-scene--many .selection-products { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
+.selection-product { flex: 0 0 112px; }
+.selection-scene--many .selection-product { flex-basis: 84px; }
+@media (max-width: 767px) {
+  .selection-products, .selection-scene--medium .selection-products, .selection-scene--many .selection-products { display: flex; }
+  .selection-product { flex-basis: 92px; }
+  .selection-scene--medium .selection-product, .selection-scene--many .selection-product { flex-basis: 62px; }
+}
