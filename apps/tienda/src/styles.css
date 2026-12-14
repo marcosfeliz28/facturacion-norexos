@@ -7,13 +7,13 @@
   --marfil-2: #e9e2d6;
   --obsidiana: #0f0e0c;
   --tinta: #1b1916;
-  --piedra: #6e675d;
+  --piedra: #635c53;
   --piedra-clara: #a39b8f;
   --line: rgba(27, 25, 22, 0.14);
   --line-strong: rgba(27, 25, 22, 0.32);
   --line-dark: rgba(242, 237, 228, 0.16);
   --whatsapp: #1f7a4d;
-  --acc: #7e6239;
+  --acc: #765a33;
   --acc-deco: #b08a57;
   --acc-on-dark: #c9a574;
   --ease: cubic-bezier(0.2, 0.7, 0.1, 1);
@@ -49,7 +49,7 @@
   --acc-on-dark: #a9bccd;
 }
 :root[data-accent="ambar"] {
-  --acc: #94553a;
+  --acc: #8a4e34;
   --acc-deco: #c08263;
   --acc-on-dark: #dda488;
 }

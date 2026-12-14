@@ -30,3 +30,22 @@ Lighthouse no se pudo usar (descarga bloqueada en este entorno). Medido con Play
 | `/suplementos` | 2 292 ms | 1 028 ms | 0 | 356 KB |
 
 El «después» se mide igual (`perf.cjs`, mismo método) para comparar.
+
+## Lighthouse móvil (12.6.0, build local, mismas condiciones)
+| Página | Rend. antes → después | Accesib. | Buenas prácticas | LCP antes → después | CLS |
+|---|---|---|---|---|---|
+| `/` | 91 → 92 (otra corrida: 84; varía) | 100 → 100 | 100 → 100 | 3,4 s → 3,2–4,4 s | 0 → 0,001 |
+| `/suplementos` | 92 → 90 | 100 → 100 | 100 → 100 | 3,3 s → 3,5 s | 0 → 0 |
+
+SEO 66 en ambos: la tienda está cerrada a Google a propósito (noindex), no es del rediseño.
+Playwright (Moto G4, CPU ×4, 1,6 Mbps, mediana de 3): `/` LCP 1 692 → 1 856 ms, `/suplementos` 2 292 → 2 968 ms. Las fuentes suman ~50 KB.
+
+## Verificación de compra (14-dic)
+- `git diff origin/nexora-cloud` en los intocables (cart, whatsapp, orders, config, revalidate, format, api, catalog-live, public/, router, catalogView, seo, apps/api, apps/web): **vacío**.
+- Flujo real con clics (ficha → Añadir → carrito → Pedir cotización → datos → WhatsApp), build con número de prueba, antes y después en 390 y 1440: **el enlace de WhatsApp sale idéntico** (mismo texto, totales y número; solo cambia la referencia del pedido).
+- 236/236 pruebas, typecheck limpio. Revisión independiente: APTO.
+
+## Pendiente para Marcos
+- Selector de 4 colores: sigue (Latón, Salvia, Pizarra, Arcilla). Quitarlo = borrar `<ThemePicker />` en `App.tsx`.
+- Fotos: Fajas sobre fondo liso, fachada y pasillo de Plaza Lope de Vega, video vertical opcional de 6–10 s. Con ellas se reemplaza el bloque tipográfico de Fajas (`INDEX_PHOTO` en `pages.tsx`).
+- Reseñas reales: se agregan en `RESENAS` (`pages.tsx`); la sección aparece sola.

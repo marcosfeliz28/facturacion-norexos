@@ -132,7 +132,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
           <p className="mg-hero-sub">Maquillaje, suplementos, fajas y tenis. Eliges aquí y cotizas directo por WhatsApp.</p>
           <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
         </div>
-        <nav className="mg-index" aria-label="Áreas">
+        <nav className="mg-index" aria-label="Áreas destacadas">
           {INDEX.map((entry, i) => {
             const photo = INDEX_PHOTO[entry.label];
             return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
@@ -152,7 +152,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
       </section>
       <SelectionStage catalog={catalog} />
       <section className="mg-why" aria-labelledby="mg-why-title">
-        <div className="mg-section-head"><h2 id="mg-why-title">Por qué MACGEN</h2><p>Cuatro áreas, una sola tienda y una persona que te responde por cada una.</p></div>
+        <div className="mg-section-head"><h2 id="mg-why-title">Por qué MACGEN</h2><p>Cuatro áreas en una sola tienda, con asesoras por área.</p></div>
         <ol className="mg-bento">
           {INDEX.map((entry, i) => <li key={entry.n} className={`mg-bento-item mg-bento-item--${i + 1}`}>
             <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
