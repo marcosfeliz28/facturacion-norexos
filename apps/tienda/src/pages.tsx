@@ -91,18 +91,81 @@ function featuredProducts(catalog: Catalog): Product[] {
   ].slice(0, 8);
 }
 
+/** Las 4 entradas del índice del Hero. Fajas y Tenis comparten el área «fajas-tenis» y filtran por su categoría. */
+const INDEX = [
+  { n: "01", label: "Maquillaje", to: "/maquillaje", match: (p: Product) => p.area === "maquillaje" },
+  { n: "02", label: "Suplementos", to: "/suplementos", match: (p: Product) => p.area === "suplementos" },
+  { n: "03", label: "Fajas", to: "/fajas-tenis?cat=Fajas", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Fajas" },
+  { n: "04", label: "Tenis", to: "/fajas-tenis?cat=Tenis", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Tenis" },
+];
+// Fotos elegidas a mano (fondo blanco limpio). Fajas no tiene foto de estudio todavía: bloque tipográfico hasta que Marcos entregue la toma.
+const INDEX_PHOTO: Record<string, string | undefined> = {
+  Maquillaje: "/products/fotos/INV-1284.webp",
+  Suplementos: "/products/fotos/INV-1218.webp",
+  Tenis: "/products/fotos/tenis/nike-free-crema.webp",
+};
+const TRUST = [
+  ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
+  ["Precios en RD$ con ITBIS incluido", "Sin sorpresas al cotizar."],
+  ["Disponibilidad al día", "Tomada de nuestro inventario."],
+  ["Tienda física en Plaza Lope de Vega", "Santo Domingo."],
+  ["Atención personalizada", "Asesoras por área."],
+] as const;
+const WHY: Record<string, string> = {
+  Maquillaje: "Bases, labiales y polvos de las marcas que ya usas.",
+  Suplementos: "Proteínas, creatinas y vitaminas con precio en RD$.",
+  Fajas: "Fajas, chalecos y cinturillas por talla.",
+  Tenis: "Para entrenar y para la calle, por talla.",
+};
+// shortcut: sin reseñas reales en el repo; la sección aparece sola cuando Marcos las entregue aquí.
+const RESENAS: { texto: string; autor: string }[] = [];
+
 export function HomePage({ catalog }: { catalog: Catalog }) {
   useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
+  const counts = INDEX.map((entry) => catalog.items.filter(entry.match).length);
   return (
     <>
-      <SelectionStage catalog={catalog} />
-      <section aria-label="Áreas" className="areas">
-        {AREAS.map((a) => (
-          <Link key={a} to={`/${a}`} className="area-tile">{AREA_LABEL[a]}</Link>
-        ))}
+      <section className="mg-hero" aria-labelledby="mg-hero-title">
+        <div className="mg-hero-copy">
+          <p className="mg-kicker"><b>MACGEN</b> Santo Domingo</p>
+          <h1 id="mg-hero-title">Belleza y rendimiento, <em>en un solo lugar.</em></h1>
+          <p className="mg-hero-sub">Maquillaje, suplementos, fajas y tenis. Eliges aquí y cotizas directo por WhatsApp.</p>
+          <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
+        </div>
+        <nav className="mg-index" aria-label="Áreas">
+          {INDEX.map((entry, i) => {
+            const photo = INDEX_PHOTO[entry.label];
+            return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
+              <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
+              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
+              <span className="mg-index-label">{entry.label}<small>{counts[i]} productos</small></span>
+            </Link>;
+          })}
+        </nav>
       </section>
-      <h2 id="productos">Explora los productos</h2>
-      <ul className="grid">{featuredProducts(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+      <ul className="mg-trust" aria-label="Cómo compras en MACGEN">
+        {TRUST.map(([title, detail]) => <li key={title}><strong>{title}</strong><span>{detail}</span></li>)}
+      </ul>
+      <section className="mg-section" aria-labelledby="productos">
+        <div className="mg-section-head"><h2 id="productos">Explora los productos</h2><p>Una selección de las cuatro áreas. Toca un producto para ver tallas, tonos y precio.</p></div>
+        <ul className="grid">{featuredProducts(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+      </section>
+      <SelectionStage catalog={catalog} />
+      <section className="mg-why" aria-labelledby="mg-why-title">
+        <div className="mg-section-head"><h2 id="mg-why-title">Por qué MACGEN</h2><p>Cuatro áreas, una sola tienda y una persona que te responde por cada una.</p></div>
+        <ol className="mg-bento">
+          {INDEX.map((entry, i) => <li key={entry.n} className={`mg-bento-item mg-bento-item--${i + 1}`}>
+            <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
+            <h3>{entry.label}</h3>
+            <p>{WHY[entry.label]}</p>
+            <Link to={entry.to} ariaLabel={`Ver ${counts[i]} productos de ${entry.label}`}>{counts[i]} productos <span aria-hidden="true">→</span></Link>
+          </li>)}
+        </ol>
+      </section>
+      {RESENAS.length > 0 && <section className="mg-reviews" aria-labelledby="mg-reviews-title">
+        <h2 id="mg-reviews-title">Lo que dicen nuestras clientas</h2>
+        <ul>{RESENAS.map((r) => <li key={r.autor + r.texto}><blockquote>{r.texto}</blockquote><p>{r.autor}</p></li>)}</ul>
+      </section>}
     </>
   );
 }
@@ -399,7 +462,7 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
         <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} antes de solicitar tu cotización por WhatsApp.</p>
         <a href="#quote-detail" className="quote-hero-link">Ver detalle <span aria-hidden="true">↓</span></a>
       </div>
-      <div className="quote-hero-scene" aria-hidden="true"><div className="quote-orbit" /><div className="quote-stage"><span>01</span><strong>{AREA_LABEL[group]}</strong><small>Selección por área</small></div><div className="quote-plinth" /></div>
+      <div className="quote-hero-scene" aria-hidden="true"><div className="quote-stage"><span>01</span><strong>{AREA_LABEL[group]}</strong><small>Selección por área</small></div></div>
     </section>
     <div className="quote-state" role="note"><span className="quote-state-mark" aria-hidden="true">✓</span><div><strong>Selección preparada</strong><p>Todavía no se ha enviado ninguna cotización. Revisa el resumen antes de continuar.</p></div><span className="quote-state-pill">Pendiente de enviar</span></div>
     <div className="quote-heading"><span>RESUMEN DE COTIZACIÓN</span><h2>Revisa cada detalle<span>.</span></h2><p>Los datos corresponden a la selección actual de {AREA_LABEL[group]}.</p></div>

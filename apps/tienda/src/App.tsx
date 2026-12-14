@@ -27,11 +27,12 @@ function useCatalog() {
   return { ...state, retry, hasRetried: attempt > 0 };
 }
 
+// Selector sobrio (orden 14-dic). Para quitarlo: borrar <ThemePicker /> en Shell; los ids se conservan para no perder la preferencia guardada.
 const themes = [
-  { id: "violeta", label: "Violeta", color: "#6d28d9" },
-  { id: "esmeralda", label: "Esmeralda", color: "#0c8564" },
-  { id: "cobalto", label: "Cobalto", color: "#1767c5" },
-  { id: "ambar", label: "Ámbar", color: "#a76608" },
+  { id: "violeta", label: "Latón", color: "#8A6A3A" },
+  { id: "esmeralda", label: "Salvia", color: "#4E6650" },
+  { id: "cobalto", label: "Pizarra", color: "#4A5F73" },
+  { id: "ambar", label: "Arcilla", color: "#94553A" },
 ] as const;
 
 function ThemePicker() {
@@ -43,13 +44,23 @@ function ThemePicker() {
     try { localStorage.setItem("macgen-accent", theme); } catch { /* preferencia solo en memoria */ }
   }, [theme]);
   return <div className="theme-picker" role="group" aria-label="Cambiar color de la pantalla">
-    <span>Color: {themes.find((item) => item.id === theme)?.label ?? "Violeta"}</span>
+    <span>Color: {themes.find((item) => item.id === theme)?.label ?? "Latón"}</span>
     {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)} />)}
   </div>;
 }
 
+function Icon({ kind }: { kind: "menu" | "close" | "bag" | "search" | "user" }) {
+  return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    {kind === "menu" && <path d="M4 8h16M4 16h16" />}
+    {kind === "close" && <path d="m6 6 12 12M18 6 6 18" />}
+    {kind === "bag" && <><path d="M5 8h14l-1 12H6z" /><path d="M9 8V6a3 3 0 0 1 6 0v2" /></>}
+    {kind === "search" && <><circle cx="11" cy="11" r="6" /><path d="m20 20-4.5-4.5" /></>}
+    {kind === "user" && <><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></>}
+  </svg>;
+}
+
 function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos" | "fajas" }) {
-  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {kind === "inicio" && <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>}
     {kind === "maquillaje" && <><path d="M8 4h8v4H8zM7 8h10v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" /><path d="M10 4V2h4v2M9 13h6" /></>}
     {kind === "suplementos" && <><rect x="3" y="7" width="18" height="10" rx="5" /><path d="M12 7v10" /></>}
@@ -95,11 +106,11 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
       <a className="skip" href="#main">Saltar al contenido</a>
       <header className="top">
         <Link to="/" className="brand">MACGEN</Link>
-        <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="header-panel" onClick={() => setMenuOpen(!menuOpen)}>☰ <span className="sr-only">Menú</span></button>
+        <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="header-panel" onClick={() => setMenuOpen(!menuOpen)}><Icon kind={menuOpen ? "close" : "menu"} /><span className="sr-only">Menú</span></button>
         <Link to={SPACE_PATH} id={ACCOUNT_TRIGGER.slice(1)} className="header-account" ariaLabel="Mi espacio" ariaCurrent={path === SPACE_PATH ? "page" : undefined}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>
+          <Icon kind="user" />
         </Link>
-        <Link to="/carrito" className="header-cart" ariaLabel={`Revisar compra, ${total} productos`}>▣ <span>{total}</span></Link>
+        <Link to="/carrito" className="header-cart" ariaLabel={`Revisar compra, ${total} productos`}><Icon kind="bag" /><span>{total}</span></Link>
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
             {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
@@ -111,7 +122,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
       <form className="mobile-search" action="/buscar" method="get" role="search">
         <label className="sr-only" htmlFor="site-search">Buscar productos</label>
         <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
-        <button type="submit" aria-label="Buscar">⌕</button>
+        <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
       </form>
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
         <Link to="/" ariaCurrent={path === "/" ? "page" : undefined}><MobileNavIcon kind="inicio" /><span>Inicio</span></Link>
@@ -120,32 +131,32 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
         <Link to="/fajas-tenis" ariaCurrent={path === "/fajas-tenis" ? "page" : undefined}><MobileNavIcon kind="fajas" /><span>Fajas y tenis</span></Link>
       </nav>
       <main id="main" tabIndex={-1}>{children}</main>
-      {!hideFooter && <footer className="foot">Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</footer>}
+      {!hideFooter && <footer className="foot">
+        <div className="foot-inner">
+          <p className="foot-brand">MACGEN</p>
+          <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Revisar compra</Link></nav>
+          <p>Tienda física en Plaza Lope de Vega, Santo Domingo. Cotización directa por WhatsApp.</p>
+          <p>Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</p>
+        </div>
+      </footer>}
     </>
   );
 }
 
 function HomeLoading() {
+  // Misma geometría que el Hero real para no mover la página al llegar el catálogo.
   return <div className="home-loading" role="status" aria-live="polite">
     <span className="sr-only">Cargando catálogo</span>
-    <section className="macgen-hero loading-hero" aria-hidden="true">
-      <div className="loading-copy">
+    <section className="mg-hero loading-hero" aria-hidden="true">
+      <div className="mg-hero-copy">
         <div className="loading-bar loading-eyebrow" />
         <div className="loading-bar loading-title" />
         <div className="loading-bar loading-title loading-title-short" />
         <div className="loading-bar loading-description" />
         <div className="loading-bar loading-action" />
       </div>
-      <div className="loading-stage">
-        <div className="loading-grid">{Array.from({ length: 8 }, (_, i) => <div className="loading-product" key={i} />)}</div>
-        <div className="loading-platform" />
-      </div>
+      <div className="mg-index">{Array.from({ length: 4 }, (_, i) => <div className="mg-index-item" key={i} />)}</div>
     </section>
-    <div className="loading-areas" aria-hidden="true">{Array.from({ length: 3 }, (_, i) => <div className="loading-area" key={i} />)}</div>
-    <div className="loading-featured" aria-hidden="true">
-      <div className="loading-featured-title" />
-      <div className="loading-featured-grid">{Array.from({ length: 4 }, (_, i) => <div className="loading-featured-card" key={i}><div className="loading-featured-photo" /><div className="loading-featured-line" /><div className="loading-featured-line short" /></div>)}</div>
-    </div>
   </div>;
 }
 

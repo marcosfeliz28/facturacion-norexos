@@ -30,12 +30,11 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   }
 
   return (
-    <section className="macgen-hero" aria-labelledby="macgen-title">
-      <div className="macgen-copy">
-        <p className="macgen-eyebrow">MACGEN · CATÁLOGO</p>
-        <h1 id="macgen-title">Potencia tu <span>mejor versión.</span></h1>
-        <p>Maquillaje, suplementos, fajas y tenis en un solo lugar.</p>
-        <a ref={explore} className="macgen-explore" href="#productos">Explorar productos <span aria-hidden="true">→</span></a>
+    <section className="mg-selection" aria-labelledby="mg-selection-title">
+      <div className="mg-selection-copy">
+        <h2 id="mg-selection-title">Tu selección</h2>
+        <p>Lo que vas eligiendo queda aquí, por área, hasta que pidas tu cotización.</p>
+        <a ref={explore} className="mg-link" href="#productos">Seguir explorando <span aria-hidden="true">→</span></a>
       </div>
       <div className={`selection-scene selection-scene--${density}`}>
         <div className="selection-scene-head">
@@ -44,7 +43,6 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
             ? <button type="button" className="selection-checkout selection-checkout--disabled" disabled>Ir a Caja <span aria-hidden="true">→</span></button>
             : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
         </div>
-        <div className="selection-platform" aria-hidden="true" />
         {products.length === 0 ? (
           <div className="selection-empty">
             <div className="selection-empty-medallion" aria-hidden="true"><strong>0</strong><span>seleccionados</span></div>

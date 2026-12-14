@@ -20,7 +20,6 @@ export function DetailPhoto({ product }: { product: Product }) {
         <span>MACGEN / FICHA DE PRODUCTO</span>
         <span>{isReady ? "01 / 01" : status === "loading" ? "Cargando imagen" : "Sin imagen"}</span>
       </div>
-      <div className="detail-photo-orbit" aria-hidden="true" />
       <div className="detail-photo-frame">
         {url && status !== "missing" && (
           <img
@@ -43,7 +42,6 @@ export function DetailPhoto({ product }: { product: Product }) {
           </div>
         )}
       </div>
-      <div className="detail-photo-platform" aria-hidden="true" />
       <div className="detail-photo-bottom">
         {isReady ? "Foto del producto" : status === "loading" ? "Vista previa en carga" : "Vista previa sin imagen"}
       </div>
