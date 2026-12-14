@@ -22,7 +22,7 @@
 # takes non-refundable money from strangers. See CONTRIBUTING.md.
 
 meta:
-  snapshot: 2026-08-23
+  snapshot: 2026-08-30
   note: >-
     Compiled from press coverage, the clone directories, and search results
     indexing X posts from the launch week. x.com itself could not be read
@@ -57,8 +57,9 @@ groups:
   - id: niche
     title: Different unit ranked
     blurb: >-
-      Same mechanic, different audience. The most durable direction, because a
-      niche brings its own buyers.
+      The original mechanic, sometimes with a small rule change, aimed at a
+      different audience. The most durable direction, because a niche brings
+      its own buyers.
   - id: other
     title: Other currencies and stunts
     blurb: >-
@@ -263,10 +264,11 @@ boards:
     ranks: game sites, servers, wikis and tools
     what: >-
       The games edition — playable games, servers, guide sites, wikis and game
-      tools, in thirty categories. The listing total is capped at $500, so the
-      top of the board cannot be bought outright; below that it is the original
-      mechanic, payments accumulate and nothing expires, and anything listed in
-      the last 24 hours holds a guaranteed row whatever it paid.
+      tools, in thirty categories. The listing total is capped at $500 and
+      equal totals rank by who got there first, so once a listing reaches the
+      cap, later ones can match it but not pass it. Otherwise it is the original
+      mechanic: payments accumulate, nothing expires, and anything listed in the
+      last 24 hours appears in a "New today" row whatever it paid.
     sourced: true
 
   # -- other ------------------------------------------------------------------
