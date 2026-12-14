@@ -11,6 +11,7 @@ import { api } from "./api";
 import { toast } from "./helpers";
 import "./inventoryImport.css";
 import { useLanguage } from "./inicioLanguage";
+import { ScanAssignButton } from "./ScanAssign";
 
 type Problem = { row?: number; message: string };
 type Change = {
@@ -106,6 +107,7 @@ export function InventoryImportButton() {
   const [open, setOpen] = useState(false);
   return (
     <>
+      <ScanAssignButton />
       <Button variant="secondary" onClick={() => setOpen(true)}>
         <Upload size={16} />
         {english ? "Import inventory" : "Importar inventario"}

@@ -10,6 +10,7 @@ export default defineConfig({
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
     maxWorkers: 4,
     include: [
+      "tests/scan-assign.test.ts",
       "tests/vitest-tiempos.test.ts",
       "apps/web/src/premiumWorkspace.test.ts",
       "tests/operaciones-language.test.ts",
