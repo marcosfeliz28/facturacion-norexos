@@ -34,16 +34,25 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   const twoRows = products.length > 5;
   const cols = twoRows ? Math.ceil(products.length / 2) : Math.max(products.length, 1);
   const density = products.length === 0 ? "empty" : products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
+  // El foco se mueve después de pintar: al bajar de 11 a 10 la lista se cierra y su botón deja de verse.
+  const section = useRef<HTMLElement>(null);
+  const pendingFocus = useRef<string | null>(null);
+  useEffect(() => {
+    const id = pendingFocus.current;
+    if (id === null) return;
+    pendingFocus.current = null;
+    const target = [...(section.current?.querySelectorAll<HTMLButtonElement>(`[data-product="${CSS.escape(id)}"] button`) ?? [])].find((button) => button.getClientRects().length > 0);
+    (target ?? explore.current)?.focus();
+  });
   function removeFromSelection(event: MouseEvent<HTMLButtonElement>, productId: string) {
     const item = event.currentTarget.closest("li");
-    const next = item?.nextElementSibling?.querySelector("button");
-    const previous = item?.previousElementSibling?.querySelector("button");
+    const neighbor = (item?.nextElementSibling ?? item?.previousElementSibling) as HTMLElement | null;
+    pendingFocus.current = neighbor?.dataset.product ?? "";
     setCarts(removeProduct(carts, productId));
-    (next ?? previous ?? explore.current)?.focus();
   }
 
   return (
-    <section className="mg-selection" aria-labelledby="mg-selection-title">
+    <section ref={section} className="mg-selection" aria-labelledby="mg-selection-title">
       <div className="mg-selection-copy">
         <h2 id="mg-selection-title">Tu selección</h2>
         <p>Lo que vas eligiendo queda aquí, por área, hasta que pidas tu cotización.</p>
@@ -66,7 +75,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
         ) : (
           <ul className={`selection-products${twoRows ? " selection-products--two" : ""}`} aria-label="Productos seleccionados" style={{ "--cols": cols, "--cols-mobile": cols } as CSSProperties}>
             {products.map((line, index) => (
-              <li className={`selection-product${twoRows && index < cols ? " is-back" : ""}`} key={line.productId}>
+              <li className={`selection-product${twoRows && index < cols ? " is-back" : ""}`} key={line.productId} data-product={line.productId}>
                 <SelectionPhoto url={photos.get(line.productId)} eager={index < 3} />
                 <span className="selection-product-name" title={line.name}>{line.name}</span>
                 {quantities.get(line.productId)! > 1 && <span className="selection-qty" aria-label={`${quantities.get(line.productId)} unidades`}>×{quantities.get(line.productId)}</span>}
@@ -79,7 +88,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
       {products.length > 0 && <details className="selection-list" open={products.length > 10}>
         <summary>Ver selección completa ({products.length})</summary>
         <ul>
-          {products.map((line) => <li key={line.productId}>
+          {products.map((line) => <li key={line.productId} data-product={line.productId}>
             <span>{line.name} <strong>×{quantities.get(line.productId)}</strong></span>
             <button type="button" aria-label={`Quitar todas las opciones de ${line.name} de la lista`} onClick={(event) => removeFromSelection(event, line.productId)}>Quitar</button>
           </li>)}

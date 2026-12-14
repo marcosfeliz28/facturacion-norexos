@@ -41,7 +41,7 @@ async function assertNoHorizontalOverflow(page, label) {
 }
 
 async function assertVisibleTargets(page, label) {
-  const failures = await page.locator(".menu-toggle, .header-account, .header-cart, .selection-remove, .selection-checkout, .mobile-bottom-nav a, .selection-list summary, .selection-list li button").evaluateAll((nodes) =>
+  const failures = await page.locator(".menu-toggle, .header-account, .header-cart, .selection-remove, .selection-checkout, .mobile-bottom-nav a, .selection-list summary, .selection-list li button, #theme-picker .theme-choice").evaluateAll((nodes) =>
     nodes.flatMap((node) => {
       const rect = node.getBoundingClientRect();
       const style = globalThis.getComputedStyle(node);
@@ -121,8 +121,36 @@ try {
         const style = globalThis.getComputedStyle(node);
         return style.outlineStyle !== "none" && parseFloat(style.outlineWidth) >= 3;
       }), `${label}: main sin foco visible`);
+      // Auditoría a8045b51: el selector de color abierto no debe desbordar ni tener opciones menores de 48 px.
+      const toggle = page.locator(".theme-toggle");
+      if (await toggle.isVisible()) {
+        await toggle.click();
+        await expect(toggle).toHaveAttribute("aria-expanded", "true");
+        await assertNoHorizontalOverflow(page, `${label} / selector abierto`);
+        await assertVisibleTargets(page, `${label} / selector abierto`);
+        await page.keyboard.press("Escape");
+      }
       assert.deepEqual(forbidden, [], `${label}: solicitud comercial bloqueada`);
       assert.deepEqual(errors, [], `${label}: errores de página`);
+      passed++;
+    } finally {
+      await context.close();
+    }
+  }
+
+  // Auditoría a8045b51: al quitar de 11 a 10 la lista se cierra; el foco debe quedar en un botón Quitar visible.
+  if (!fast) for (const viewport of [{ width: 320, height: 844 }, { width: 1280, height: 900 }]) {
+    const context = await browser.newContext({ viewport, reducedMotion: "reduce" });
+    try {
+      const page = await context.newPage();
+      await loadScenario(page, "violeta", 11);
+      const label = `${viewport.width}px / quitar 11 a 10`;
+      await page.locator(".selection-list li button").first().click();
+      await expect(page.locator(".selection-scene")).toHaveClass(/selection-scene--medium/);
+      assert.ok(await page.evaluate(() => {
+        const active = globalThis.document.activeElement;
+        return Boolean(active?.matches(".selection-remove, .selection-list li button, .mg-selection .mg-link") && active.getClientRects().length > 0);
+      }), `${label}: el foco se perdió`);
       passed++;
     } finally {
       await context.close();
