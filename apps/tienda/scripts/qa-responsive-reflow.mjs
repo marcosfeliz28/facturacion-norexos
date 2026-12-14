@@ -128,7 +128,19 @@ try {
         await expect(toggle).toHaveAttribute("aria-expanded", "true");
         await assertNoHorizontalOverflow(page, `${label} / selector abierto`);
         await assertVisibleTargets(page, `${label} / selector abierto`);
+        // Auditoría 37a1dd4a: el selector abierto no tapa el buscador y Escape desde una opción devuelve el foco al círculo.
+        assert.ok(await page.evaluate(() => {
+          const field = globalThis.document.querySelector(".mobile-search input");
+          if (!field || field.getClientRects().length === 0) return true;
+          field.scrollIntoView({ block: "center" });
+          const rect = field.getBoundingClientRect();
+          const hit = globalThis.document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          return hit === field || field.contains(hit);
+        }), `${label}: el selector abierto tapa el buscador`);
+        await page.locator("#theme-picker .theme-choice").last().focus();
         await page.keyboard.press("Escape");
+        await expect(toggle).toBeFocused();
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
       }
       assert.deepEqual(forbidden, [], `${label}: solicitud comercial bloqueada`);
       assert.deepEqual(errors, [], `${label}: errores de página`);

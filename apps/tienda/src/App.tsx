@@ -46,10 +46,17 @@ function ThemePicker() {
   // En el celular el selector se pliega a un solo círculo en la barra; en escritorio se ve completo.
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
+  // Al cerrar desde dentro (Escape o elegir color) el foco vuelve al círculo; si no, quedaría en BODY.
+  function closePicker() {
+    const inside = box.current?.contains(document.activeElement);
+    setOpen(false);
+    if (inside && toggle.current?.getClientRects().length) toggle.current.focus({ preventScroll: true });
+  }
   useEffect(() => {
     if (!open) return;
     const close = (event: Event) => {
-      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) setOpen(false);
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) closePicker();
     };
     window.addEventListener("keydown", close);
     window.addEventListener("pointerdown", close);
@@ -57,12 +64,12 @@ function ThemePicker() {
   }, [open]);
   const current = themes.find((item) => item.id === theme) ?? themes[0];
   return <div className={`theme-box${open ? " is-open" : ""}`} ref={box}>
-    <button type="button" className="theme-toggle" aria-expanded={open} aria-controls="theme-picker" aria-label={`Color de la pantalla: ${current.label}`} onClick={() => setOpen(!open)}>
+    <button ref={toggle} type="button" className="theme-toggle" aria-expanded={open} aria-controls="theme-picker" aria-label={`Color de la pantalla: ${current.label}`} onClick={() => setOpen(!open)}>
       <span style={{ background: current.color }} />
     </button>
     <div id="theme-picker" className="theme-picker" role="group" aria-label="Cambiar color de la pantalla">
       <span>Color: {current.label}</span>
-      {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => { setTheme(item.id); setOpen(false); }} />)}
+      {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => { setTheme(item.id); if (open) closePicker(); }} />)}
     </div>
   </div>;
 }
