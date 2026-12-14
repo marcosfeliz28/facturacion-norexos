@@ -8,7 +8,7 @@ export function removeBackground(
   data: Uint8ClampedArray,
   w: number,
   h: number,
-  threshold = 232,
+  threshold = 246,
 ): number {
   const isBg = (i: number) => {
     const r = data[i]!,
@@ -77,7 +77,8 @@ export function acceptCutout(
   if (centerTotal > 0 && centerClear / centerTotal > 0.2) return false;
   let visible = 0;
   for (let p = 0; p < w * h; p++) if (data[p * 4 + 3]! > 0) visible++;
-  return visible / (w * h) >= 0.15;
+  // 8 %: un labial delgado ocupa poco lienzo; el centro opaco ya protege a los productos claros.
+  return visible / (w * h) >= 0.08;
 }
 
 const cache = new Map<string, Promise<string | null>>();

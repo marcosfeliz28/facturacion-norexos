@@ -2693,3 +2693,18 @@ main#main:focus { outline-width: 3px; outline-offset: -3px; }
 /* Pantalla muy angosta (zoom 200 %): las columnas miden menos de 48 px y los botones se taparian; se quita desde la lista. */
 @media (max-width: 260px) { .selection-remove { display: none; } }
 @media (max-width: 767px) { .selection-scene--many { min-height: 300px; } .selection-scene--many .selection-platform { height: 140px; } }
+
+/* Foto que no se pudo recortar (producto claro o delgado): el blanco del fondo se funde con
+   el podio (multiply) en vez de mostrar un recuadro. Para que la mezcla alcance el podio,
+   ningún contenedor entre la escena y la foto crea capa propia: sin z-index, sin perspective,
+   y la fila de atrás se baja con top en vez de translate. */
+.selection-products, .selection-products--two .selection-product, .selection-product.is-back { z-index: auto; }
+.selection-product, .selection-product.is-back { perspective: none; translate: none; }
+.selection-product.is-back { top: 52px; }
+@media (max-width: 767px) { .selection-product.is-back { translate: none; top: 30px; } }
+@keyframes mg-sway { from { transform: perspective(520px) rotateY(-16deg) rotateX(2deg); } to { transform: perspective(520px) rotateY(16deg) rotateX(2deg); } }
+.selection-product-photo.is-photo { mix-blend-mode: multiply; border-radius: 0; box-shadow: none; overflow: visible; }
+.selection-product-photo.is-photo img { object-fit: contain; }
+.selection-product-photo.is-photo::after { content: none; }
+.selection-product.is-back { top: 0; } @media (max-width: 767px) { .selection-product.is-back { top: 0; } } .selection-products--two { row-gap: 6px; }
+@media (min-width: 768px) { .selection-scene:has(.selection-products--two) .selection-platform { height: 250px; } }
