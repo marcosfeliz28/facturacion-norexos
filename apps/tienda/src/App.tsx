@@ -43,9 +43,27 @@ function ThemePicker() {
     document.documentElement.dataset.accent = themes.some((item) => item.id === theme) ? theme : "violeta";
     try { localStorage.setItem("macgen-accent", theme); } catch { /* preferencia solo en memoria */ }
   }, [theme]);
-  return <div className="theme-picker" role="group" aria-label="Cambiar color de la pantalla">
-    <span>Color: {themes.find((item) => item.id === theme)?.label ?? "Latón"}</span>
-    {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => setTheme(item.id)} />)}
+  // En el celular el selector se pliega a un solo círculo en la barra; en escritorio se ve completo.
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: Event) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !box.current?.contains(event.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", close);
+    window.addEventListener("pointerdown", close);
+    return () => { window.removeEventListener("keydown", close); window.removeEventListener("pointerdown", close); };
+  }, [open]);
+  const current = themes.find((item) => item.id === theme) ?? themes[0];
+  return <div className={`theme-box${open ? " is-open" : ""}`} ref={box}>
+    <button type="button" className="theme-toggle" aria-expanded={open} aria-controls="theme-picker" aria-label={`Color de la pantalla: ${current.label}`} onClick={() => setOpen(!open)}>
+      <span style={{ background: current.color }} />
+    </button>
+    <div id="theme-picker" className="theme-picker" role="group" aria-label="Cambiar color de la pantalla">
+      <span>Color: {current.label}</span>
+      {themes.map((item) => <button key={item.id} type="button" className="theme-choice" style={{ background: item.color }} aria-label={item.label} aria-pressed={theme === item.id} onClick={() => { setTheme(item.id); setOpen(false); }} />)}
+    </div>
   </div>;
 }
 
@@ -106,6 +124,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
       <a className="skip" href="#main">Saltar al contenido</a>
       <header className="top">
         <Link to="/" className="brand">MACGEN</Link>
+        <ThemePicker />
         <button ref={menuButton} className="menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="header-panel" onClick={() => setMenuOpen(!menuOpen)}><Icon kind={menuOpen ? "close" : "menu"} /><span className="sr-only">Menú</span></button>
         <Link to={SPACE_PATH} id={ACCOUNT_TRIGGER.slice(1)} className="header-account" ariaLabel="Mi espacio" ariaCurrent={path === SPACE_PATH ? "page" : undefined}>
           <Icon kind="user" />
@@ -116,7 +135,6 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
             {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
             <Link to="/carrito">Revisar compra ({total})</Link>
           </nav>
-          <ThemePicker />
         </div>
       </header>
       <form className="mobile-search" action="/buscar" method="get" role="search">

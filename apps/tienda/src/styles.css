@@ -2647,3 +2647,19 @@ html {
 .selection-product.is-back { transform: none; scale: .84; translate: 0 52px; }
 @media (max-width: 767px) { .selection-product.is-back { transform: none; scale: .84; translate: 0 30px; } }
 .selection-product.is-back .selection-product-name { visibility: hidden; }
+
+/* Selector de color arriba también en el celular (pedido de Marcos, 14-dic). */
+.theme-box { position: relative; order: 2; display: flex; align-items: center; }
+.header-panel { order: 1; }
+.theme-toggle { display: none; }
+@media (max-width: 767px) {
+  .theme-box { order: 0; }
+  .theme-toggle { display: inline-flex; width: 48px; min-width: 48px; height: 48px; min-height: 48px; margin: 0; padding: 0; border: 0; background: transparent; }
+  .theme-toggle:hover:not(:disabled) { background: transparent; }
+  .theme-toggle span { width: 20px; height: 20px; border-radius: 50%; box-shadow: 0 0 0 3px var(--marfil), 0 0 0 4px var(--line-strong); transition: transform .3s var(--ease-snap); }
+  .theme-box.is-open .theme-toggle span { transform: scale(1.15); }
+  .theme-box .theme-picker { display: none; position: absolute; top: calc(100% + 8px); right: -96px; z-index: 40; padding: 4px 8px 4px 16px; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--marfil) 94%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 12px 28px rgba(27, 25, 22, .14); white-space: nowrap; }
+  .theme-box.is-open .theme-picker { display: flex; animation: mg-drop .35s var(--ease) both; }
+  .theme-box .theme-picker span { display: inline; }
+}
+@media (max-width: 280px) { .theme-box .theme-picker { right: auto; left: 0; } }
