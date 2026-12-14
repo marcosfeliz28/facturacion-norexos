@@ -2600,3 +2600,50 @@ html {
   .selection-product { flex-basis: 92px; }
   .selection-scene--medium .selection-product, .selection-scene--many .selection-product { flex-basis: 62px; }
 }
+
+/* Relieve 3D por producto (pedido de Marcos, 14-dic): sin tarjeta; el producto recortado
+   queda de pie sobre el podio con grosor, sombreado de volumen, brillo y sombra al piso. */
+.selection-product { perspective: 520px; }
+.selection-product-photo, .selection-scene--medium .selection-product-photo, .selection-scene--many .selection-product-photo { position: relative; height: auto; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform-style: preserve-3d; transform: none; animation: mg-sway 7s ease-in-out infinite alternate; will-change: transform; }
+.selection-product:nth-child(2n) .selection-product-photo { animation-delay: -2.3s; }
+.selection-product:nth-child(3n) .selection-product-photo { animation-delay: -4.6s; }
+.selection-product-photo img { position: relative; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .4s var(--ease); mix-blend-mode: normal; }
+.selection-product-photo.is-cut img, .selection-product-photo.is-photo img { opacity: 1; }
+/* Grosor (canto apilado en tonos cálidos) + sombra proyectada al podio. */
+.selection-product-photo.is-cut img { filter: drop-shadow(1px 0 0 #c7b9a2) drop-shadow(1px 1px 0 #b3a58e) drop-shadow(1px 1px 0 #9f927c) drop-shadow(0 18px 10px rgba(27, 25, 22, .32)); }
+/* Volumen: lados en sombra, centro iluminado, recortado a la silueta del producto. */
+.selection-product-photo.is-cut::before, .selection-product-photo.is-cut::after { content: ""; position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--cut) center / contain no-repeat; mask: var(--cut) center / contain no-repeat; }
+.selection-product-photo.is-cut::before { background: linear-gradient(90deg, rgba(27, 25, 22, .34) 0%, rgba(27, 25, 22, 0) 26%, rgba(255, 255, 255, .14) 44%, rgba(27, 25, 22, 0) 64%, rgba(27, 25, 22, .4) 100%); mix-blend-mode: multiply; }
+/* Brillo que recorre el producto. */
+.selection-product-photo.is-cut::after { background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .7) 48%, transparent 58%) 0 0 / 300% 100% no-repeat; mix-blend-mode: screen; animation: mg-sheen 5.5s var(--ease) infinite; }
+.selection-product:nth-child(2n) .selection-product-photo.is-cut::after { animation-delay: -1.8s; }
+/* Foto tomada en la tienda (sin fondo claro): placa con esquinas y la misma sombra y brillo. */
+.selection-product-photo.is-photo { border-radius: 6px; overflow: hidden; box-shadow: 0 16px 14px -8px rgba(27, 25, 22, .4), inset 0 0 0 1px rgba(27, 25, 22, .08); }
+.selection-product-photo.is-photo img { object-fit: cover; }
+.selection-product-photo.is-photo::after { content: ""; position: absolute; inset: 0; bottom: auto; left: 0; right: 0; height: 100%; border-radius: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .35) 48%, transparent 58%) 0 0 / 300% 100% no-repeat; animation: mg-sheen 5.5s var(--ease) infinite; }
+/* Sombra de contacto de cada producto sobre el podio. */
+.selection-product::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(100% - 34px); height: 14px; border-radius: 50%; background: radial-gradient(ellipse, rgba(27, 25, 22, .3), transparent 70%); pointer-events: none; }
+.selection-product-name { margin-top: 12px; }
+@keyframes mg-sway { from { transform: rotateY(-16deg) rotateX(2deg); } to { transform: rotateY(16deg) rotateX(2deg); } }
+@keyframes mg-sheen { 0%, 35% { background-position: 120% 0; } 75%, 100% { background-position: -20% 0; } }
+/* Filas sobre el podio: una hasta 5 productos; dos desde 6 (atrás más pequeña). */
+.selection-products, .selection-scene--many .selection-products, .selection-scene--medium .selection-products { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 104px)); justify-content: center; align-items: end; gap: 0 10px; padding: 0 5% 70px; }
+.selection-product, .selection-scene--many .selection-product { flex: none; max-width: none; width: 100%; }
+.selection-product.is-back { transform: scale(.84) translateY(30px); transform-origin: bottom center; z-index: 0; }
+.selection-products--two .selection-product:not(.is-back) { z-index: 1; }
+.selection-scene:has(.selection-products--two) { min-height: 470px; }
+.selection-scene:has(.selection-products--two) .selection-platform, .selection-scene--many .selection-platform, .selection-scene--medium .selection-platform { height: 190px; }
+.selection-scene:not(:has(.selection-products--two)) .selection-platform { height: 120px; }
+@media (max-width: 767px) {
+  .selection-products, .selection-scene--many .selection-products, .selection-scene--medium .selection-products { grid-template-columns: repeat(var(--cols, 1), minmax(0, 76px)); gap: 0 4px; padding: 0 2% 56px; }
+  .selection-product, .selection-scene--medium .selection-product, .selection-scene--many .selection-product { flex: none; }
+  .selection-scene:has(.selection-products--two) { min-height: 400px; }
+  .selection-scene:has(.selection-products--two) .selection-platform, .selection-scene--many .selection-platform, .selection-scene--medium .selection-platform { height: 160px; }
+  .selection-scene:not(:has(.selection-products--two)) .selection-platform { height: 100px; }
+  .selection-product.is-back { transform: scale(.84) translateY(22px); }
+  .selection-products--two .selection-product-name { display: none; }
+}
+/* La animación de caída usa transform: la fila de atrás se coloca con scale/translate propios. */
+.selection-product.is-back { transform: none; scale: .84; translate: 0 52px; }
+@media (max-width: 767px) { .selection-product.is-back { transform: none; scale: .84; translate: 0 30px; } }
+.selection-product.is-back .selection-product-name { visibility: hidden; }
