@@ -15,6 +15,8 @@ import { productJsonLd, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
+// La marca visible es MACGEN: el catálogo trae «Nexora» como marca interna en algunos productos y no se muestra.
+const shownBrand = (brand: string): string => (/nexora/i.test(brand) ? "" : brand);
 const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
 
 export function Photo({ product, decorative = false }: { product: Product; decorative?: boolean }) {
@@ -48,7 +50,7 @@ export function ProductCard({ p }: { p: Product }) {
         <Photo product={p} decorative />
         <h2>{p.name}</h2>
       </Link>
-      <p className="muted">{p.brand} · {p.category}</p>
+      <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
       <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
       {total && <p className="muted card-quantity">{total}</p>}
       {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
@@ -313,7 +315,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     <article className="product-detail">
       <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
       <h1>{p.name}</h1>
-      <p className="muted">{p.brand} · {p.category}</p>
+      <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
       <p>{p.description}</p>
       <fieldset>
         <legend>Opción</legend>

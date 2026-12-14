@@ -49,3 +49,7 @@ Playwright (Moto G4, CPU ×4, 1,6 Mbps, mediana de 3): `/` LCP 1 692 → 1 856 m
 - Selector de 4 colores: sigue (Latón, Salvia, Pizarra, Arcilla). Quitarlo = borrar `<ThemePicker />` en `App.tsx`.
 - Fotos: Fajas sobre fondo liso, fachada y pasillo de Plaza Lope de Vega, video vertical opcional de 6–10 s. Con ellas se reemplaza el bloque tipográfico de Fajas (`INDEX_PHOTO` en `pages.tsx`).
 - Reseñas reales: se agregan en `RESENAS` (`pages.tsx`); la sección aparece sola.
+
+## Marca «Nexora» en el catálogo
+291 productos (tenis) traen `brand: "Nexora"` en `catalog.json`. Ya se veía antes en las fichas. Ahora la vista la oculta (`shownBrand` en `pages.tsx`); el dato no cambia.
+**Queda para Norexos 1:** el JSON-LD de `seo.ts` (intocable aquí) sigue publicando `brand: Nexora` en el código de la ficha. No se ve en pantalla, pero Google lo leería si se abre la tienda.

@@ -2520,3 +2520,21 @@ html {
 .card .photo { background: transparent; mix-blend-mode: multiply; }
 .card .photo-empty { background: var(--marfil-2); mix-blend-mode: normal; }
 @media (max-width: 767px) { .mg-selection-copy { margin-bottom: 28px; } }
+
+/* Pasada final del asesor (14-dic) */
+.card .card-select { margin-top: auto; background: transparent; color: var(--tinta); border-color: var(--tinta); }
+.card .price { margin-bottom: 14px; }
+.card .card-select:hover:not(:disabled) { background: var(--tinta); color: var(--marfil); }
+.card .card-select:disabled { background: transparent; border-color: var(--line); color: var(--piedra); }
+.filters select { appearance: none; padding-right: 40px; background: #fbf9f5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%231b1916' stroke-width='1.5'%3E%3Cpath d='m1 1 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 16px center; }
+.filters input[type="search"] { appearance: none; }
+.foot { margin-top: 88px; }
+.theme-picker { gap: 0; }
+@media (max-width: 767px) {
+  .header-panel { height: calc(100dvh - 60px - var(--bottom-bar, 70px)); max-height: none; }
+  .mg-trust { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 16px; }
+  .mg-trust li, .mg-trust li:first-child, .mg-trust li:nth-child(4) { border-top: 1px solid var(--line-dark); }
+  .mg-trust li:nth-child(-n+2) { border-top: 0; }
+  .mg-trust li:last-child { grid-column: 1 / -1; }
+  .foot { margin-top: 64px; }
+}
