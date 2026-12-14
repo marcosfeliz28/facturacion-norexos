@@ -41,17 +41,29 @@ async function assertNoHorizontalOverflow(page, label) {
 }
 
 async function assertVisibleTargets(page, label) {
-  const failures = await page.locator(".menu-toggle, .header-account, .header-cart, .selection-remove, .selection-checkout, .mobile-bottom-nav a").evaluateAll((nodes) =>
+  const failures = await page.locator(".menu-toggle, .header-account, .header-cart, .selection-remove, .selection-checkout, .mobile-bottom-nav a, .selection-list summary, .selection-list li button").evaluateAll((nodes) =>
     nodes.flatMap((node) => {
       const rect = node.getBoundingClientRect();
       const style = globalThis.getComputedStyle(node);
       if (style.display === "none" || style.visibility === "hidden" || rect.width === 0 || rect.height === 0) return [];
-      return rect.width + 0.01 < 44 || rect.height + 0.01 < 44
+      return rect.width + 0.01 < 48 || rect.height + 0.01 < 48
         ? [`${node.className || node.tagName}: ${rect.width.toFixed(1)}x${rect.height.toFixed(1)}`]
         : [];
     }),
   );
-  assert.deepEqual(failures, [], `${label}: objetivos menores de 44 px: ${failures.join(", ")}`);
+  assert.deepEqual(failures, [], `${label}: objetivos menores de 48 px: ${failures.join(", ")}`);
+  const covered = await page.locator(".selection-remove").evaluateAll((nodes) =>
+    nodes.flatMap((node) => {
+      const rect = node.getBoundingClientRect();
+      const style = globalThis.getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden" || rect.width === 0 || rect.height === 0) return [];
+      node.scrollIntoView({ block: "center", inline: "center" });
+      const after = node.getBoundingClientRect();
+      const hit = globalThis.document.elementFromPoint(after.left + after.width / 2, after.top + after.height / 2);
+      return hit === node || node.contains(hit) ? [] : [`${node.getAttribute("aria-label") || node.className}: tapado por ${hit ? (hit.tagName + "." + String(hit.getAttribute("class"))) : "null (fuera de pantalla " + Math.round(rect.top) + "/" + globalThis.innerHeight + ")"}`];
+    }),
+  );
+  assert.deepEqual(covered, [], `${label}: botones Quitar tapados: ${covered.join(", ")}`);
 }
 
 async function assertProductsDoNotOverlap(page, label) {

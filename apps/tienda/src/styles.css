@@ -2683,3 +2683,13 @@ main#main:focus { outline-width: 3px; outline-offset: -3px; }
 .selection-product-photo:not(.is-cut):not(.is-photo)::after { content: none; }
 @media (max-width: 280px) { .mg-bento-item h3 { font-size: 1.35rem; overflow-wrap: anywhere; } .mg-cta { gap: 8px; padding: 0 16px; } .mg-trust { grid-template-columns: minmax(0, 1fr); } .mg-trust li, .mg-section-head h2, .mg-selection-copy h2 { overflow-wrap: anywhere; } .selection-empty-medallion { width: 56px; height: 56px; } }
 @media (max-width: 280px) { .foot-brand { font-size: 2.2rem; overflow-wrap: anywhere; } .selection-scene-head p, .mg-kicker, .mg-index-label { letter-spacing: .08em; overflow-wrap: anywhere; } .selection-scene-head strong { margin-left: 4px; } }
+
+/* Plataforma: areas tactiles >= 48 px (el escalado de la fila de atras es solo visual). */
+.selection-product.is-back { scale: none; }
+.selection-product.is-back .selection-product-photo { scale: .84; transform-origin: bottom center; }
+.selection-product.is-back .selection-remove { scale: none; }
+.selection-scene--many .selection-remove { display: none; }
+.selection-list li button { min-height: 48px; min-width: 48px; }
+/* Pantalla muy angosta (zoom 200 %): las columnas miden menos de 48 px y los botones se taparian; se quita desde la lista. */
+@media (max-width: 260px) { .selection-remove { display: none; } }
+@media (max-width: 767px) { .selection-scene--many { min-height: 300px; } .selection-scene--many .selection-platform { height: 140px; } }

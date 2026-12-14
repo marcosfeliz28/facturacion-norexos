@@ -54,6 +54,32 @@ export function removeBackground(
   return removed / (w * h);
 }
 
+/** Acepta el recorte solo si es plausible: quita entre 12 % y 85 %, no perfora el centro (un producto claro que se vacía, p. ej. un bote blanco, falla aquí) y deja producto visible. */
+export function acceptCutout(
+  data: Uint8ClampedArray,
+  w: number,
+  h: number,
+  removed: number,
+): boolean {
+  // 85 %: con 50 % los labiales y tenis delgados (fondo > 50 %) perdían el 3D; el centro protege a los productos claros.
+  if (removed < 0.12 || removed > 0.85) return false;
+  const x0 = Math.floor(w * 0.35),
+    x1 = Math.ceil(w * 0.65),
+    y0 = Math.floor(h * 0.35),
+    y1 = Math.ceil(h * 0.65);
+  let centerTotal = 0,
+    centerClear = 0;
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
+      centerTotal++;
+      if (data[(y * w + x) * 4 + 3] === 0) centerClear++;
+    }
+  if (centerTotal > 0 && centerClear / centerTotal > 0.2) return false;
+  let visible = 0;
+  for (let p = 0; p < w * h; p++) if (data[p * 4 + 3]! > 0) visible++;
+  return visible / (w * h) >= 0.15;
+}
+
 const cache = new Map<string, Promise<string | null>>();
 
 /** PNG recortado (data URL) o null si la foto no tiene fondo claro (p. ej. foto tomada en la tienda). */
@@ -78,7 +104,8 @@ export function cutout(url: string): Promise<string | null> {
           if (!ctx) return resolve(null);
           ctx.drawImage(img, 0, 0, w, h);
           const pixels = ctx.getImageData(0, 0, w, h);
-          if (removeBackground(pixels.data, w, h) < 0.12) return resolve(null);
+          const removed = removeBackground(pixels.data, w, h);
+          if (!acceptCutout(pixels.data, w, h, removed)) return resolve(null);
           ctx.putImageData(pixels, 0, 0);
           resolve(canvas.toDataURL("image/png"));
         } catch {

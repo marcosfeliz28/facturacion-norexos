@@ -301,7 +301,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const [msg, setMsg] = useState("");
   const stamp = availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
-  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]}` : "Producto no encontrado", p?.description ?? "", ld);
+  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]} | MACGEN` : "Producto no encontrado | MACGEN", p?.description ?? "", ld);
   if (!p) return <NotFoundPage title="Producto no encontrado" />;
   const variant = p.variants.find((v) => v.id === variantId);
   const noOptions = p.variants.length === 0;

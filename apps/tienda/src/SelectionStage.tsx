@@ -76,7 +76,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
           </ul>
         )}
       </div>
-      {products.length > 0 && <details className="selection-list">
+      {products.length > 0 && <details className="selection-list" open={products.length > 10}>
         <summary>Ver selección completa ({products.length})</summary>
         <ul>
           {products.map((line) => <li key={line.productId}>
