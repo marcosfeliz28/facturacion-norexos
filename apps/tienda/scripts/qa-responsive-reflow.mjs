@@ -123,11 +123,11 @@ try {
       const page = await context.newPage();
       await loadScenario(page, theme, 3);
       const label = `${viewport.width}x${viewport.height} / ${theme}`;
-      const menu = page.getByRole("button", { name: "Menú" });
-      await menu.tap();
-      await expect(menu).toHaveAttribute("aria-expanded", "true");
-      const panel = page.locator("#header-panel");
-      const lastTheme = panel.locator(".theme-choice").last();
+      // Rediseño 14-dic: el selector de color vive en la barra superior (un círculo que abre los 4 colores).
+      const toggle = page.locator(".theme-toggle");
+      await toggle.tap();
+      await expect(toggle).toHaveAttribute("aria-expanded", "true");
+      const lastTheme = page.locator("#theme-picker .theme-choice").last();
       await lastTheme.scrollIntoViewIfNeeded();
       assert.ok(await lastTheme.evaluate((node) => {
         const rect = node.getBoundingClientRect();

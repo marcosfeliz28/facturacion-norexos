@@ -108,7 +108,7 @@ const INDEX_PHOTO: Record<string, string | undefined> = {
 };
 const TRUST = [
   ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
-  ["Precios en RD$ con ITBIS incluido", "Sin sorpresas al cotizar."],
+  ["Precios en RD$ con ITBIS incluido", ""],
   ["Disponibilidad al día", "Tomada de nuestro inventario."],
   ["Tienda física en Plaza Lope de Vega", "Santo Domingo."],
   ["Atención personalizada", "Asesoras por área."],
@@ -123,7 +123,7 @@ const WHY: Record<string, string> = {
 const RESENAS: { texto: string; autor: string }[] = [];
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
-  useHead("Tienda | Maquillaje, suplementos, fajas y tenis", "Compra maquillaje, suplementos, fajas y tenis. Pide tu cotización en línea.");
+  useHead("MACGEN | Maquillaje, suplementos, fajas y tenis", "Elige maquillaje, suplementos, fajas y tenis y pide tu cotización por WhatsApp.");
   const counts = INDEX.map((entry) => catalog.items.filter(entry.match).length);
   return (
     <>
@@ -146,7 +146,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
         </nav>
       </section>
       <ul className="mg-trust" aria-label="Cómo compras en MACGEN">
-        {TRUST.map(([title, detail]) => <li key={title}><strong>{title}</strong><span>{detail}</span></li>)}
+        {TRUST.map(([title, detail]) => <li key={title}><strong>{title}</strong>{detail && <span>{detail}</span>}</li>)}
       </ul>
       <section className="mg-section" aria-labelledby="productos">
         <div className="mg-section-head"><h2 id="productos">Explora los productos</h2><p>Una selección de las cuatro áreas. Toca un producto para ver tallas, tonos y precio.</p></div>
@@ -206,12 +206,12 @@ export function SearchPage({ catalog, query }: { catalog: Catalog; query: string
 }
 
 export function NotFoundPage({ title = "Página no encontrada" }: { title?: string }) {
-  useHead(`${title} | Tienda`, "La página que buscas no existe.");
+  useHead(`${title} | MACGEN`, "La página que buscas no existe.");
   return <><h1>{title}</h1><p><Link to="/">Ir al inicio</Link></p></>;
 }
 
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
-  useHead(`${AREA_LABEL[area]} | Tienda`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
+  useHead(`${AREA_LABEL[area]} | MACGEN`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
   const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
   const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
   const where = typeof window === "undefined" ? { pathname: `/${area}`, search: "" } : window.location;
@@ -372,7 +372,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
   const distinct = selectionCount(carts);
   // Precio y disponibilidad vigentes: lo guardado en el carrito puede estar desactualizado.
   const checked = useMemo(() => Object.fromEntries(AREAS.map((a) => [a, checkLines(carts[a], catalog)])) as Record<Area, ReturnType<typeof checkLines>>, [carts, catalog]);
-  useHead("Carrito | Tienda", "Tus carritos por área.");
+  useHead("Carrito | MACGEN", "Tus carritos por área.");
   return (
     <>
       <h1>Carrito</h1>

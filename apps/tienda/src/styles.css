@@ -2663,3 +2663,23 @@ html {
   .theme-box .theme-picker span { display: inline; }
 }
 @media (max-width: 280px) { .theme-box .theme-picker { right: auto; left: 0; } }
+
+/* Quitar de la plataforma: area tactil >= 48px, sin encogerse por animacion ni por la fila de atras */
+.selection-remove { width: 48px; min-width: 48px; height: 48px; min-height: 48px; }
+.selection-product.is-back .selection-remove { scale: 1.19; transform-origin: top right; }
+.selection-product { animation: none; }
+.selection-product-photo, .selection-product-name { animation: mg-land .8s var(--ease-snap) both; }
+.selection-product-photo, .selection-scene--medium .selection-product-photo, .selection-scene--many .selection-product-photo { animation: mg-land .8s var(--ease-snap) both, mg-sway 7s ease-in-out .8s infinite alternate; }
+.selection-product:nth-child(2n) .selection-product-photo { animation-delay: 0s, -2.3s; }
+.selection-product:nth-child(3n) .selection-product-photo { animation-delay: 0s, -4.6s; }
+
+/* Sin desenfoque en movil: vidrio solo en .top y .theme-box .theme-picker */
+@media (max-width: 767px) {
+  .mobile-search, .mobile-bottom-nav { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--marfil); }
+}
+main#main:focus { outline-width: 3px; outline-offset: -3px; }
+@media (max-width: 359px) { .top { gap: 0; padding-left: 12px; } .brand { letter-spacing: .2em; } }
+@media (max-width: 767px) { .selection-products--two .selection-product-name { display: -webkit-box; visibility: hidden; height: 4px; margin-top: 6px; } }
+.selection-product-photo:not(.is-cut):not(.is-photo)::after { content: none; }
+@media (max-width: 280px) { .mg-bento-item h3 { font-size: 1.35rem; overflow-wrap: anywhere; } .mg-cta { gap: 8px; padding: 0 16px; } .mg-trust { grid-template-columns: minmax(0, 1fr); } .mg-trust li, .mg-section-head h2, .mg-selection-copy h2 { overflow-wrap: anywhere; } .selection-empty-medallion { width: 56px; height: 56px; } }
+@media (max-width: 280px) { .foot-brand { font-size: 2.2rem; overflow-wrap: anywhere; } .selection-scene-head p, .mg-kicker, .mg-index-label { letter-spacing: .08em; overflow-wrap: anywhere; } .selection-scene-head strong { margin-left: 4px; } }
