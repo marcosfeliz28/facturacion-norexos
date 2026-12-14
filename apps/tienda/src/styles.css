@@ -2719,7 +2719,7 @@ main#main:focus { outline-width: 3px; outline-offset: -3px; }
 @media (max-width: 767px) { .selection-products--two .selection-product-name { margin-top: 10px; } }
 /* Auditoría 37a1dd4a (14-dic): en móvil el selector abierto entra en la barra y empuja el buscador en vez de taparlo. */
 @media (max-width: 767px) {
-  .top:has(.theme-box.is-open) { height: auto; min-height: 60px; flex-wrap: wrap; }
+  .top:has(.theme-box.is-open) { position: relative; top: 0; height: auto; min-height: 60px; flex-wrap: wrap; }
   body:has(.theme-box.is-open) .mobile-search { position: relative; top: 0; }
   .theme-box.is-open { display: contents; }
   .theme-box.is-open .theme-picker { position: static; order: 99; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; margin: 0; padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; white-space: normal; }

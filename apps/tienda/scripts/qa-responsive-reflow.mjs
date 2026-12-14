@@ -132,11 +132,16 @@ try {
         assert.ok(await page.evaluate(() => {
           const field = globalThis.document.querySelector(".mobile-search input");
           if (!field || field.getClientRects().length === 0) return true;
-          field.scrollIntoView({ block: "center" });
-          const rect = field.getBoundingClientRect();
-          const hit = globalThis.document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          return hit === field || field.contains(hit);
+          // Auditoría b6a2c81f: también tras desplazar (a scrollY 28–32 la cabecera fija tapaba el campo).
+          return [0, 16, 32, 64].every((y) => {
+            globalThis.scrollTo(0, y);
+            const rect = field.getBoundingClientRect();
+            if (rect.bottom <= 0 || rect.top >= globalThis.innerHeight) return true;
+            const hit = globalThis.document.elementFromPoint(rect.left + rect.width / 2, Math.min(Math.max(rect.top + rect.height / 2, 0), globalThis.innerHeight - 1));
+            return hit === field || field.contains(hit);
+          });
         }), `${label}: el selector abierto tapa el buscador`);
+        await page.evaluate(() => globalThis.scrollTo(0, 0));
         await page.locator("#theme-picker .theme-choice").last().focus();
         await page.keyboard.press("Escape");
         await expect(toggle).toBeFocused();
