@@ -75,6 +75,7 @@ import { retryDelayMs, retryMessage } from "./pendingSales";
 import { Toasts, toast } from "./helpers";
 import { inactivityWaits } from "./cartDraftPolicy";
 import { keepDraftThrough } from "./cartDraft";
+import { installSideScroll } from "./sideScroll";
 import { Dashboard } from "./Dashboard";
 import { MonthReport } from "./MonthReport";
 import { VoidRequests } from "./VoidRequests";
@@ -759,6 +760,7 @@ function Shell() {
       menuButton.current?.focus();
     }
   }, [mobile, menu]);
+  useEffect(() => installSideScroll(), []);
   useEffect(() => {
     (async () => {
       const saved = await localDB.cache.get("session").catch(() => undefined);

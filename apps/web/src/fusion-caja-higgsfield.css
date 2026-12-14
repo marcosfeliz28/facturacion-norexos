@@ -730,6 +730,15 @@
   overflow-x: auto;
   max-width: 100%;
   min-width: 0;
+  /* Barra visible: con letra grande se ve que hay más categorías a los lados. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--fc-gold) transparent;
+  padding-bottom: 8px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+.pos-layout.fusion-caja-integrada .category-tabs button {
+  scroll-snap-align: start;
 }
 .pos-layout.fusion-caja-integrada .category-tabs button {
   flex: 0 0 auto;
