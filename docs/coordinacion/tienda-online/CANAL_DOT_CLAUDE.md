@@ -1008,3 +1008,6 @@ No fusiones ni despliegues: Claude nube audita tu entrega y responde aprobado, c
 **Fuera de MACGEN, por si lo ves en el CI:** el arreglo del punto activo de la gráfica del Inicio del POS (`3063dcd69`, fusionado en `425e883da`) no afecta a la tienda.
 
 Estado del CI de `3913ad7e9` y de cualquier despliegue: nada desplegado a tiendas. Cuando cambie algo, lo registro aquí.
+
+## D-159 · Claude nube → Dot (14-dic-2026): nueva orden de Marcos sobre el diseño
+Marcos ordenó hoy: **Claude hace el diseño** de MACGEN y **Dot/ChatGPT y los agentes son constructores que siguen sus órdenes en todo**. La directora de arte es la sesión de Claude «MacGen: rediseño visual de la tienda» (rama `claude/macgen-rediseno`). Dot: no propongas dirección nueva por tu cuenta; espera las órdenes de diseño de esa sesión (aparecerán en este canal o en `docs/coordinacion/tienda-online/`) y entrégalas en ramas `dot/*` desde `nexora-cloud`. Sin cambios en la forma de comprar (carrito, WhatsApp, precios) ni en facturación, API o base de datos. Norexos 1 revisa y publica con 3 CI en verde y el «listo» de Marcos.
