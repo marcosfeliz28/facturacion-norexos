@@ -226,20 +226,59 @@ async function readJson(response: Response) {
   }
 }
 let refreshPromise: Promise<void> | null = null;
+// El servidor rechazó la renovación (cookie vencida o ya usada): esta sesión ya
+// no sirve. App lo registra para volver a la pantalla de entrada en vez de
+// dejar la caja a medias con «No pudimos cargar la información».
+let onSessionLost: (() => void) | null = null;
+export const setSessionLostHandler = (handler: (() => void) | null) => {
+  onSessionLost = handler;
+};
+async function renew() {
+  const response = await send(
+    "/api/auth/refresh",
+    { method: "POST", credentials: "include" },
+    ANSWER_TIMEOUT,
+  );
+  if (!response.ok)
+    // 400/401/403: sesión rechazada. 429 o 5xx no son una sesión perdida.
+    throw Object.assign(new Error("Inicia sesión para continuar."), {
+      status: [400, 401, 403].includes(response.status) ? 401 : response.status,
+    });
+  const result = await readJson(response);
+  await saveSession(result.user, result.accessToken, false);
+}
+// La renovación es de un solo uso y la cookie se comparte entre pestañas: si
+// dos pestañas renuevan a la vez, la segunda usa una cookie ya gastada. El
+// candado serializa las pestañas y, si aun así llega un rechazo, se reintenta
+// una vez con la cookie que otra pestaña acaba de rotar.
+async function renewSerialized() {
+  const run = async () => {
+    try {
+      await renew();
+    } catch (e) {
+      if ((e as { status?: number } | null)?.status !== 401) throw e;
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await renew();
+    }
+  };
+  return typeof navigator !== "undefined" && navigator.locks?.request
+    ? navigator.locks.request("fitstore-refresh", run)
+    : run();
+}
 export async function refreshSession() {
   if (!refreshPromise)
-    refreshPromise = (async () => {
-      const response = await send(
-        "/api/auth/refresh",
-        { method: "POST", credentials: "include" },
-        ANSWER_TIMEOUT,
-      );
-      if (!response.ok) throw new Error("Inicia sesión para continuar.");
-      const result = await readJson(response);
-      await saveSession(result.user, result.accessToken, false);
-    })().finally(() => {
-      refreshPromise = null;
-    });
+    refreshPromise = renewSerialized()
+      .catch((e) => {
+        if (
+          (e as { status?: number } | null)?.status === 401 &&
+          useStore.getState().user
+        )
+          onSessionLost?.();
+        throw e;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
   return refreshPromise;
 }
 export const sessionDeadline = (user: User) =>
