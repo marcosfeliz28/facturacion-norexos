@@ -760,7 +760,9 @@ export class AuthController implements OnModuleInit {
   // Para saber por qué una renovación se rechaza (cookie ausente, desconocida,
   // vencida o ya usada) sin guardar la cookie ni datos de la persona.
   private refreshRejected(reason: string, message: string): never {
-    new Logger("auth").warn("refresh rechazado: " + reason);
+    // Sin cookie es lo normal en una pantalla de entrada: no se registra.
+    if (reason !== "sin-cookie")
+      new Logger("auth").warn("refresh rechazado: " + reason);
     return bad(message);
   }
   @Public()
