@@ -578,7 +578,6 @@ main:has(.mg-hero) {
 
 .mg-section,
 .mg-why,
-.mg-selection,
 .mg-reviews {
   max-width: var(--page);
   margin: 0 auto;
@@ -767,231 +766,6 @@ main:has(.mg-hero) {
 }
 
 /* Tu selección (antes «plataforma» del Hero): misma lógica, presentación de vitrina. */
-.mg-selection {
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
-  gap: 0 48px;
-}
-.mg-selection-copy h2 {
-  font-size: clamp(2.2rem, 4vw, 3.4rem);
-}
-.mg-selection-copy p {
-  max-width: 32ch;
-  color: var(--piedra);
-}
-.selection-scene {
-  min-width: 0;
-  padding: 20px 0 0;
-  border-top: 1px solid var(--tinta);
-}
-.selection-scene-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 20px;
-}
-.selection-scene-head p {
-  margin: 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.2em;
-  color: var(--piedra);
-}
-.selection-scene-head strong {
-  margin-left: 10px;
-  color: var(--tinta);
-  letter-spacing: 0;
-  font-variant-numeric: tabular-nums;
-  font-size: 0.9375rem;
-}
-.selection-checkout {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  margin: 0;
-  padding: 0 22px;
-  border-radius: 999px;
-  background: var(--tinta);
-  color: var(--marfil);
-  border: 1px solid var(--tinta);
-  font-weight: 600;
-  text-decoration: none;
-  white-space: nowrap;
-}
-.selection-checkout--disabled,
-.selection-checkout--disabled:disabled {
-  background: transparent;
-  border-color: var(--line);
-  color: var(--piedra);
-}
-.selection-products {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.selection-product {
-  position: relative;
-  display: grid;
-  grid-template-rows: auto auto;
-  min-width: 0;
-}
-.selection-product-photo {
-  display: grid;
-  place-items: center;
-  aspect-ratio: 1;
-  padding: 12%;
-  background: var(--marfil-2);
-}
-.selection-product-photo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  mix-blend-mode: multiply;
-}
-.selection-product-photo span {
-  color: var(--piedra);
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-.selection-product-name {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  margin-top: 8px;
-  font-size: 0.75rem;
-  line-height: 1.3;
-}
-.selection-qty {
-  position: absolute;
-  top: 6px;
-  left: 6px;
-  padding: 1px 7px;
-  border-radius: 99px;
-  background: var(--tinta);
-  color: var(--marfil);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.selection-remove {
-  position: absolute;
-  top: 0;
-  right: 0;
-  width: 44px;
-  min-width: 44px;
-  height: 44px;
-  min-height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--tinta);
-  font-size: 1rem;
-  isolation: isolate;
-}
-.selection-remove::before {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  z-index: -1;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--marfil);
-  transition: background-color 0.3s var(--ease);
-}
-.selection-remove:hover:not(:disabled) {
-  background: transparent;
-  color: var(--marfil);
-}
-.selection-remove:hover::before {
-  background: var(--tinta);
-}
-.selection-empty {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 28px 0;
-  border-bottom: 1px solid var(--line);
-}
-.selection-empty p {
-  margin: 0;
-  color: var(--piedra);
-}
-.selection-empty-medallion {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 72px;
-  height: 72px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  line-height: 1;
-}
-.selection-empty-medallion strong {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: 2rem;
-}
-.selection-empty-medallion span {
-  font-size: 0.5625rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--piedra);
-}
-.selection-list {
-  grid-column: 2;
-  margin-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.selection-list summary {
-  display: flex;
-  align-items: center;
-  min-height: 48px;
-  cursor: pointer;
-  font-weight: 600;
-}
-.selection-list ul {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 24px;
-  max-height: 320px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.selection-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 0.875rem;
-}
-.selection-list li span {
-  overflow-wrap: anywhere;
-}
-.selection-list li button {
-  flex: none;
-  margin: 0;
-  min-height: 44px;
-}
-.selection-list-hint {
-  margin: 8px 0 0;
-  font-size: 0.8125rem;
-  color: var(--piedra);
-}
 
 /* Por qué MACGEN: Bento asimétrico */
 .mg-bento {
@@ -2296,7 +2070,6 @@ main:has(.catalog-error) {
   }
   .mg-section,
   .mg-why,
-  .mg-selection,
   .mg-reviews {
     padding: 64px 16px 0;
   }
@@ -2318,19 +2091,6 @@ main:has(.catalog-error) {
   .card-select {
     padding: 0 10px;
     font-size: 0.8125rem;
-  }
-  .mg-selection {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .selection-list {
-    grid-column: 1;
-  }
-  .selection-list ul {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .selection-products {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
   }
   .mg-bento {
     grid-template-columns: minmax(0, 1fr);
@@ -2457,8 +2217,7 @@ main:has(.catalog-error) {
   }
   .mg-index,
   .grid,
-  .mg-section .grid,
-  .selection-products {
+  .mg-section .grid {
     grid-template-columns: minmax(0, 1fr);
   }
   .mg-index-item:nth-child(odd) {
@@ -2519,7 +2278,6 @@ html {
 .card > a::before { content: ""; position: absolute; z-index: -1; top: 0; left: 0; right: 0; aspect-ratio: 4 / 5; background: var(--marfil-2); }
 .card .photo { background: transparent; mix-blend-mode: multiply; }
 .card .photo-empty { background: var(--marfil-2); mix-blend-mode: normal; }
-@media (max-width: 767px) { .mg-selection-copy { margin-bottom: 28px; } }
 
 /* Pasada final del asesor (14-dic) */
 .card .card-select { margin-top: auto; background: transparent; color: var(--tinta); border-color: var(--tinta); }
@@ -2541,112 +2299,25 @@ html {
 
 /* Plataforma 3D de «Tu selección» (pedido de Marcos, 14-dic): los productos elegidos
    se paran sobre un podio marfil con canto latón y caen a su sitio al añadirlos. */
-.selection-scene { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 400px; padding: 20px 0 0; overflow: hidden; background: radial-gradient(120% 70% at 50% 100%, #fbf8f2 0%, var(--marfil) 55%); }
-.selection-platform { position: absolute; z-index: -1; left: 4%; right: 4%; bottom: 34px; height: 120px; pointer-events: none; }
 /* Cara superior del podio. */
-.selection-platform::before { content: ""; position: absolute; inset: 0 0 22px; border-radius: 50%; background: radial-gradient(ellipse at 50% 35%, #fffdf8 0%, #f3ede2 45%, #e2d8c7 100%); border: 1px solid color-mix(in srgb, var(--acc-deco) 55%, transparent); box-shadow: inset 0 -10px 18px rgba(27, 25, 22, .06), 0 22px 0 -1px #d6cab6, 0 23px 0 0 color-mix(in srgb, var(--acc-deco) 60%, transparent); }
 /* Sombra de contacto con el suelo. */
-.selection-platform::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: -14px; height: 30px; border-radius: 50%; background: radial-gradient(ellipse, rgba(27, 25, 22, .22), transparent 70%); filter: blur(6px); }
 /* Aro interior: el «lugar» donde se igualan los productos. */
-.selection-platform span { position: absolute; left: 14%; right: 14%; top: 18%; bottom: 40%; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--acc-deco) 40%, transparent); }
-.selection-products { position: relative; z-index: 1; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); align-items: end; justify-items: center; gap: 18px 10px; margin-top: auto; padding: 0 9% 74px; }
-.selection-product { width: 100%; max-width: 150px; text-align: center; animation: mg-land .8s var(--ease-snap) both; }
-.selection-product-photo { position: relative; aspect-ratio: auto; height: 130px; padding: 0; background: transparent; }
-.selection-product-photo img { mix-blend-mode: multiply; filter: drop-shadow(0 10px 8px rgba(27, 25, 22, .18)); transition: transform .6s var(--ease); }
-.selection-product:hover .selection-product-photo img { transform: translateY(-6px) rotate(-1deg); }
-.selection-product-photo::after { content: ""; position: absolute; z-index: -1; left: 12%; right: 12%; bottom: -6px; height: 14px; border-radius: 50%; background: radial-gradient(ellipse, rgba(27, 25, 22, .28), transparent 70%); }
-.selection-product-photo span { display: grid; place-items: center; width: 80%; height: 80%; margin: auto; border: 1px dashed var(--line-strong); }
-.selection-product-name { -webkit-line-clamp: 1; margin-top: 10px; font-size: .6875rem; font-weight: 600; color: var(--tinta); }
-.selection-scene--medium .selection-product-photo { height: 104px; }
-.selection-scene--many .selection-product-photo { height: 84px; }
-.selection-scene--many .selection-products { gap: 10px 6px; }
-.selection-empty { position: relative; z-index: 1; flex-direction: column; justify-content: flex-end; gap: 14px; margin-top: auto; padding: 0 0 92px; border: 0; text-align: center; }
-.selection-empty-medallion { background: var(--marfil); box-shadow: 0 12px 18px rgba(27, 25, 22, .14); animation: mg-hover 4s var(--ease) infinite alternate; }
 @keyframes mg-land { 0% { opacity: 0; transform: translateY(-46px) scale(.86); } 60% { opacity: 1; transform: translateY(4px) scale(1.02); } 100% { opacity: 1; transform: none; } }
 @keyframes mg-hover { from { transform: translateY(0); } to { transform: translateY(-6px); } }
-@media (max-width: 767px) {
-  .selection-scene { min-height: 340px; }
-  .selection-products { grid-template-columns: repeat(var(--cols-mobile, 3), minmax(0, 1fr)); padding: 0 6% 62px; gap: 14px 6px; }
-  .selection-product-photo, .selection-scene--medium .selection-product-photo { height: 88px; }
-  .selection-scene--many .selection-product-photo { height: 64px; }
-  .selection-platform { left: 0; right: 0; height: 100px; bottom: 28px; }
-  .selection-empty { padding-bottom: 78px; }
-}
-@media (max-width: 280px) { .selection-products { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Ajuste: tarjetas de pie sobre el podio (la mezcla multiply no funciona dentro de la animación). */
-.selection-products { grid-template-columns: repeat(var(--cols, 4), minmax(0, 112px)); justify-content: center; }
-.selection-product { max-width: 112px; perspective: 600px; }
-.selection-product-photo, .selection-scene--medium .selection-product-photo { height: auto; aspect-ratio: 4 / 5; padding: 8%; border: 1px solid var(--line); border-radius: 3px; background: #fff; box-shadow: 0 1px 0 #fff inset, 0 12px 16px -6px rgba(27, 25, 22, .28); transform: rotateX(4deg); transform-origin: bottom; }
-.selection-product-photo img { mix-blend-mode: normal; filter: none; }
-.selection-product-photo::after { left: 4%; right: 4%; bottom: -12px; }
-.selection-scene--many .selection-product-photo { height: auto; }
-.selection-scene--many .selection-products { grid-template-columns: repeat(var(--cols, 10), minmax(0, 84px)); }
-.selection-scene--many .selection-platform { height: 250px; }
-@media (max-width: 767px) {
-  .selection-products { grid-template-columns: repeat(var(--cols-mobile, 3), minmax(0, 92px)); gap: 16px 6px; }
-  .selection-scene--many .selection-products { grid-template-columns: repeat(var(--cols-mobile, 5), minmax(0, 62px)); }
-  .selection-product-photo, .selection-scene--medium .selection-product-photo, .selection-scene--many .selection-product-photo { height: auto; }
-  .selection-scene--medium .selection-products { grid-template-columns: repeat(var(--cols-mobile, 5), minmax(0, 62px)); }
-  .selection-scene--medium .selection-platform { height: 200px; }
-  .selection-scene--many .selection-platform { height: 320px; }
-  .selection-scene--many { min-height: 480px; }
-}
 /* Filas centradas sobre el podio (la última fila incompleta también). */
-.selection-products, .selection-scene--many .selection-products { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; }
-.selection-product { flex: 0 0 112px; }
-.selection-scene--many .selection-product { flex-basis: 84px; }
-@media (max-width: 767px) {
-  .selection-products, .selection-scene--medium .selection-products, .selection-scene--many .selection-products { display: flex; }
-  .selection-product { flex-basis: 92px; }
-  .selection-scene--medium .selection-product, .selection-scene--many .selection-product { flex-basis: 62px; }
-}
 
 /* Relieve 3D por producto (pedido de Marcos, 14-dic): sin tarjeta; el producto recortado
    queda de pie sobre el podio con grosor, sombreado de volumen, brillo y sombra al piso. */
-.selection-product { perspective: 520px; }
-.selection-product-photo, .selection-scene--medium .selection-product-photo, .selection-scene--many .selection-product-photo { position: relative; height: auto; aspect-ratio: 4 / 5; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; transform-style: preserve-3d; transform: none; animation: mg-sway 7s ease-in-out infinite alternate; will-change: transform; }
-.selection-product:nth-child(2n) .selection-product-photo { animation-delay: -2.3s; }
-.selection-product:nth-child(3n) .selection-product-photo { animation-delay: -4.6s; }
-.selection-product-photo img { position: relative; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .4s var(--ease); mix-blend-mode: normal; }
-.selection-product-photo.is-cut img, .selection-product-photo.is-photo img { opacity: 1; }
 /* Grosor (canto apilado en tonos cálidos) + sombra proyectada al podio. */
-.selection-product-photo.is-cut img { filter: drop-shadow(1px 0 0 #c7b9a2) drop-shadow(1px 1px 0 #b3a58e) drop-shadow(1px 1px 0 #9f927c) drop-shadow(0 18px 10px rgba(27, 25, 22, .32)); }
 /* Volumen: lados en sombra, centro iluminado, recortado a la silueta del producto. */
-.selection-product-photo.is-cut::before, .selection-product-photo.is-cut::after { content: ""; position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--cut) center / contain no-repeat; mask: var(--cut) center / contain no-repeat; }
-.selection-product-photo.is-cut::before { background: linear-gradient(90deg, rgba(27, 25, 22, .34) 0%, rgba(27, 25, 22, 0) 26%, rgba(255, 255, 255, .14) 44%, rgba(27, 25, 22, 0) 64%, rgba(27, 25, 22, .4) 100%); mix-blend-mode: multiply; }
 /* Brillo que recorre el producto. */
-.selection-product-photo.is-cut::after { background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .7) 48%, transparent 58%) 0 0 / 300% 100% no-repeat; mix-blend-mode: screen; animation: mg-sheen 5.5s var(--ease) infinite; }
-.selection-product:nth-child(2n) .selection-product-photo.is-cut::after { animation-delay: -1.8s; }
 /* Foto tomada en la tienda (sin fondo claro): placa con esquinas y la misma sombra y brillo. */
-.selection-product-photo.is-photo { border-radius: 6px; overflow: hidden; box-shadow: 0 16px 14px -8px rgba(27, 25, 22, .4), inset 0 0 0 1px rgba(27, 25, 22, .08); }
-.selection-product-photo.is-photo img { object-fit: cover; }
-.selection-product-photo.is-photo::after { content: ""; position: absolute; inset: 0; bottom: auto; left: 0; right: 0; height: 100%; border-radius: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, .35) 48%, transparent 58%) 0 0 / 300% 100% no-repeat; animation: mg-sheen 5.5s var(--ease) infinite; }
 /* Sombra de contacto de cada producto sobre el podio. */
-.selection-product::before { content: ""; position: absolute; left: 10%; right: 10%; top: calc(100% - 34px); height: 14px; border-radius: 50%; background: radial-gradient(ellipse, rgba(27, 25, 22, .3), transparent 70%); pointer-events: none; }
-.selection-product-name { margin-top: 12px; }
 @keyframes mg-sway { from { transform: rotateY(-16deg) rotateX(2deg); } to { transform: rotateY(16deg) rotateX(2deg); } }
 @keyframes mg-sheen { 0%, 35% { background-position: 120% 0; } 75%, 100% { background-position: -20% 0; } }
 /* Filas sobre el podio: una hasta 5 productos; dos desde 6 (atrás más pequeña). */
-.selection-products, .selection-scene--many .selection-products, .selection-scene--medium .selection-products { display: grid; grid-template-columns: repeat(var(--cols, 1), minmax(0, 104px)); justify-content: center; align-items: end; gap: 0 10px; padding: 0 5% 70px; }
-.selection-product, .selection-scene--many .selection-product { flex: none; max-width: none; width: 100%; }
-.selection-product.is-back { transform: scale(.84) translateY(30px); transform-origin: bottom center; z-index: 0; }
-.selection-products--two .selection-product:not(.is-back) { z-index: 1; }
-.selection-scene:has(.selection-products--two) { min-height: 470px; }
-.selection-scene:has(.selection-products--two) .selection-platform, .selection-scene--many .selection-platform, .selection-scene--medium .selection-platform { height: 190px; }
-.selection-scene:not(:has(.selection-products--two)) .selection-platform { height: 120px; }
-@media (max-width: 767px) {
-  .selection-products, .selection-scene--many .selection-products, .selection-scene--medium .selection-products { grid-template-columns: repeat(var(--cols, 1), minmax(0, 76px)); gap: 0 4px; padding: 0 2% 56px; }
-  .selection-product, .selection-scene--medium .selection-product, .selection-scene--many .selection-product { flex: none; }
-  .selection-scene:has(.selection-products--two) { min-height: 400px; }
-  .selection-scene:has(.selection-products--two) .selection-platform, .selection-scene--many .selection-platform, .selection-scene--medium .selection-platform { height: 160px; }
-  .selection-scene:not(:has(.selection-products--two)) .selection-platform { height: 100px; }
-  .selection-product.is-back { transform: scale(.84) translateY(22px); }
-  .selection-products--two .selection-product-name { display: none; }
-}
 /* La animación de caída usa transform: la fila de atrás se coloca con scale/translate propios. */
-.selection-product.is-back { transform: none; scale: .84; translate: 0 52px; }
-@media (max-width: 767px) { .selection-product.is-back { transform: none; scale: .84; translate: 0 30px; } }
-.selection-product.is-back .selection-product-name { visibility: hidden; }
 
 /* Selector de color arriba también en el celular (pedido de Marcos, 14-dic). */
 .theme-box { position: relative; order: 2; display: flex; align-items: center; }
@@ -2665,13 +2336,6 @@ html {
 @media (max-width: 280px) { .theme-box .theme-picker { right: auto; left: 0; } }
 
 /* Quitar de la plataforma: area tactil >= 48px, sin encogerse por animacion ni por la fila de atras */
-.selection-remove { width: 48px; min-width: 48px; height: 48px; min-height: 48px; }
-.selection-product.is-back .selection-remove { scale: 1.19; transform-origin: top right; }
-.selection-product { animation: none; }
-.selection-product-photo, .selection-product-name { animation: mg-land .8s var(--ease-snap) both; }
-.selection-product-photo, .selection-scene--medium .selection-product-photo, .selection-scene--many .selection-product-photo { animation: mg-land .8s var(--ease-snap) both, mg-sway 7s ease-in-out .8s infinite alternate; }
-.selection-product:nth-child(2n) .selection-product-photo { animation-delay: 0s, -2.3s; }
-.selection-product:nth-child(3n) .selection-product-photo { animation-delay: 0s, -4.6s; }
 
 /* Sin desenfoque en movil: vidrio solo en .top y .theme-box .theme-picker */
 @media (max-width: 767px) {
@@ -2679,35 +2343,17 @@ html {
 }
 main#main:focus { outline-width: 3px; outline-offset: -3px; }
 @media (max-width: 359px) { .top { gap: 0; padding-left: 12px; } .brand { letter-spacing: .2em; } }
-@media (max-width: 767px) { .selection-products--two .selection-product-name { display: -webkit-box; visibility: hidden; height: 4px; margin-top: 6px; } }
-.selection-product-photo:not(.is-cut):not(.is-photo)::after { content: none; }
-@media (max-width: 280px) { .mg-bento-item h3 { font-size: 1.35rem; overflow-wrap: anywhere; } .mg-cta { gap: 8px; padding: 0 16px; } .mg-trust { grid-template-columns: minmax(0, 1fr); } .mg-trust li, .mg-section-head h2, .mg-selection-copy h2 { overflow-wrap: anywhere; } .selection-empty-medallion { width: 56px; height: 56px; } }
-@media (max-width: 280px) { .foot-brand { font-size: 2.2rem; overflow-wrap: anywhere; } .selection-scene-head p, .mg-kicker, .mg-index-label { letter-spacing: .08em; overflow-wrap: anywhere; } .selection-scene-head strong { margin-left: 4px; } }
+@media (max-width: 280px) { .mg-bento-item h3 { font-size: 1.35rem; overflow-wrap: anywhere; } .mg-cta { gap: 8px; padding: 0 16px; } .mg-trust { grid-template-columns: minmax(0, 1fr); } .mg-trust li, .mg-section-head h2 { overflow-wrap: anywhere; } }
+@media (max-width: 280px) { .foot-brand { font-size: 2.2rem; overflow-wrap: anywhere; } .mg-kicker, .mg-index-label { letter-spacing: .08em; overflow-wrap: anywhere; } }
 
 /* Plataforma: areas tactiles >= 48 px (el escalado de la fila de atras es solo visual). */
-.selection-product.is-back { scale: none; }
-.selection-product.is-back .selection-product-photo { scale: .84; transform-origin: bottom center; }
-.selection-product.is-back .selection-remove { scale: none; }
-.selection-scene--many .selection-remove { display: none; }
-.selection-list li button { min-height: 48px; min-width: 48px; }
 /* Pantalla muy angosta (zoom 200 %): las columnas miden menos de 48 px y los botones se taparian; se quita desde la lista. */
-@media (max-width: 260px) { .selection-remove { display: none; } }
-@media (max-width: 767px) { .selection-scene--many { min-height: 300px; } .selection-scene--many .selection-platform { height: 140px; } }
 
 /* Foto que no se pudo recortar (producto claro o delgado): el blanco del fondo se funde con
    el podio (multiply) en vez de mostrar un recuadro. Para que la mezcla alcance el podio,
    ningún contenedor entre la escena y la foto crea capa propia: sin z-index, sin perspective,
    y la fila de atrás se baja con top en vez de translate. */
-.selection-products, .selection-products--two .selection-product, .selection-product.is-back { z-index: auto; }
-.selection-product, .selection-product.is-back { perspective: none; translate: none; }
-.selection-product.is-back { top: 52px; }
-@media (max-width: 767px) { .selection-product.is-back { translate: none; top: 30px; } }
 @keyframes mg-sway { from { transform: perspective(520px) rotateY(-16deg) rotateX(2deg); } to { transform: perspective(520px) rotateY(16deg) rotateX(2deg); } }
-.selection-product-photo.is-photo { mix-blend-mode: multiply; border-radius: 0; box-shadow: none; overflow: visible; }
-.selection-product-photo.is-photo img { object-fit: contain; }
-.selection-product-photo.is-photo::after { content: none; }
-.selection-product.is-back { top: 0; } @media (max-width: 767px) { .selection-product.is-back { top: 0; } } .selection-products--two { row-gap: 6px; }
-@media (min-width: 768px) { .selection-scene:has(.selection-products--two) .selection-platform { height: 250px; } }
 /* Auditoría a8045b51 (14-dic): opciones de color de 48 px, selector sin desborde al 200 % y más aire entre foto y nombre en el podio. */
 .theme-choice { width: 48px; min-width: 48px; height: 48px; min-height: 48px; padding: 15px; }
 .theme-choice[aria-pressed="true"] { padding: 12px; box-shadow: inset 0 0 0 10px var(--marfil), inset 0 0 0 11px var(--tinta); }
@@ -2716,7 +2362,6 @@ main#main:focus { outline-width: 3px; outline-offset: -3px; }
   .theme-box .theme-picker { left: 8px; right: 8px; top: calc(100% + 4px); flex-wrap: wrap; justify-content: center; white-space: normal; border-radius: 24px; padding: 4px 8px; }
   .theme-box .theme-picker span { flex-basis: 100%; margin: 4px 0 0; text-align: center; }
 }
-@media (max-width: 767px) { .selection-products--two .selection-product-name { margin-top: 10px; } }
 /* Auditoría 37a1dd4a (14-dic): en móvil el selector abierto entra en la barra y empuja el buscador en vez de taparlo. */
 @media (max-width: 767px) {
   .top:has(.theme-box.is-open) { position: relative; top: 0; height: auto; min-height: 60px; flex-wrap: wrap; }
@@ -2725,3 +2370,17 @@ main#main:focus { outline-width: 3px; outline-offset: -3px; }
   .theme-box.is-open .theme-picker { position: static; order: 99; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; margin: 0; padding: 0 0 4px; border: 0; border-radius: 0; background: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; white-space: normal; }
   .theme-box.is-open .theme-picker span { flex-basis: 100%; margin: 0; text-align: center; }
 }
+/* Botón fijo «Ir a Caja» (pedido de Marcos, 14-dic): mismo verde de la plataforma de antes. */
+.go-checkout { position: fixed; z-index: 25; right: 16px; bottom: calc(var(--bottom-bar, 0px) + 12px + env(safe-area-inset-bottom, 0px)); display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; border: 2px solid #86efac; border-radius: 999px; color: #fff; background: linear-gradient(#16a34a, #15803d); box-shadow: 0 10px 24px rgba(21, 128, 61, .35), 0 0 18px rgba(134, 239, 172, .35); font-weight: 800; text-decoration: none; }
+.go-checkout b { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 999px; color: #15803d; background: #fff; font-size: .85rem; }
+.go-checkout:hover { background: linear-gradient(#15803d, #166534); }
+.go-checkout:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+body:has(.go-checkout) main { padding-bottom: 96px; }
+@media (max-width: 280px), (max-height: 500px) { .go-checkout { position: static; display: flex; justify-content: center; margin: 0 8px 16px; } body:has(.go-checkout) main { padding-bottom: revert-layer; } }
+/* Título de la plataforma con la letra de antes. */
+.macgen-copy :is(h1, h2) { font-family: var(--font); font-weight: 900; }
+/* Fajas: foto de tienda a sangre sobre el bloque oscuro, con degradado para que se lea el rótulo. */
+.mg-index-item--ink { overflow: hidden; }
+.mg-index-item .mg-index-cover { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; mix-blend-mode: normal; opacity: .85; transform: none; }
+.mg-index-item--ink::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(15, 14, 12, .45) 0%, rgba(15, 14, 12, 0) 35%, rgba(15, 14, 12, 0) 55%, rgba(15, 14, 12, .85) 100%); pointer-events: none; }
+.mg-index-item--ink .mg-index-n, .mg-index-item--ink .mg-index-label { z-index: 1; }

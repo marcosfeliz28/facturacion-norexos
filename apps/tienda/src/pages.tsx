@@ -8,7 +8,7 @@ import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { claimCatalogReturnFocus, Link } from "./router";
-import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
+import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, useHead } from "./seo";
@@ -100,12 +100,13 @@ const INDEX = [
   { n: "03", label: "Fajas", to: "/fajas-tenis?cat=Fajas", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Fajas" },
   { n: "04", label: "Tenis", to: "/fajas-tenis?cat=Tenis", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Tenis" },
 ];
-// Fotos elegidas a mano (fondo blanco limpio). Fajas no tiene foto de estudio todavía: bloque tipográfico hasta que Marcos entregue la toma.
+// Fotos elegidas a mano. Fajas usa la foto de tienda del Chaleco Génesis a sangre (pedido de Marcos, 14-dic) hasta que haya foto de estudio.
 const INDEX_PHOTO: Record<string, string | undefined> = {
   Maquillaje: "/products/fotos/INV-1284.webp",
   Suplementos: "/products/fotos/INV-1218.webp",
   Tenis: "/products/fotos/tenis/nike-free-crema.webp",
 };
+const INDEX_COVER: Record<string, string | undefined> = { Fajas: "/products/fotos/fajas/chaleco-genesis.webp" };
 const TRUST = [
   ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
   ["Precios en RD$ con ITBIS incluido", ""],
@@ -139,7 +140,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
             const photo = INDEX_PHOTO[entry.label];
             return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
               <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
+              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : INDEX_COVER[entry.label] ? <img className="mg-index-cover" src={INDEX_COVER[entry.label]} alt="" width={320} height={400} decoding="async" /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
               <span className="mg-index-label">{entry.label}<small>{counts[i]} productos</small></span>
             </Link>;
           })}
@@ -176,7 +177,7 @@ export function SearchPage({ catalog, query }: { catalog: Catalog; query: string
   // La consulta se recorta (una URL fabricada puede traer miles de caracteres) y no distingue acentos ni mayúsculas.
   const shownQuery = clampQuery(query).trim();
   const term = foldText(shownQuery);
-  const matches = useMemo(() => (term ? catalog.items.filter((p) => foldText(`${p.name} ${p.brand} ${p.category}`).includes(term)) : []), [catalog, term]);
+  const matches = useMemo(() => (term ? catalog.items.filter((p) => matchesQuery(`${p.name} ${p.brand} ${p.category}`, shownQuery)) : []), [catalog, term, shownQuery]);
   const [requested, setRequested] = useState(PAGE_SIZE);
   const endNote = useRef<HTMLParagraphElement>(null);
   const loadedMore = useRef(false);

@@ -1,23 +1,13 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { cutout } from "./recorte";
 import { removeProduct, setCarts, selectedLines, useCarts, MAX_SELECTION } from "./cart";
 import { Link } from "./router";
 import type { Catalog } from "./types";
 
 function SelectionPhoto({ url, eager }: { url: string | null | undefined; eager: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string>();
-  // Recorte del fondo blanco para que el producto quede de pie y con relieve; si no se puede, va la foto tal cual.
-  const [cut, setCut] = useState<{ from: string; src: string | null }>();
-  useEffect(() => {
-    if (!url) return;
-    let live = true;
-    cutout(url).then((src) => { if (live) setCut({ from: url, src }); });
-    return () => { live = false; };
-  }, [url]);
-  const cutSrc = cut && cut.from === url ? cut.src : undefined;
-  return <div className={`selection-product-photo${cutSrc ? " is-cut" : cutSrc === null ? " is-photo" : ""}`} style={cutSrc ? { "--cut": `url(${cutSrc})` } as CSSProperties : undefined}>
+  return <div className="selection-product-photo">
     {url && url !== failedUrl
-      ? <img key={url} src={cutSrc ?? url} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailedUrl(url)} />
+      ? <img key={url} src={url} alt="" loading={eager ? "eager" : "lazy"} decoding="async" onError={() => setFailedUrl(url)} />
       : <span>Sin foto</span>}
   </div>;
 }
@@ -30,9 +20,6 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   const products = [...new Map(lines.map((line) => [line.productId, line])).values()];
   const quantities = new Map(products.map((product) => [product.productId, lines.filter((line) => line.productId === product.productId).reduce((sum, line) => sum + line.qty, 0)]));
   const photos = new Map(catalog.items.map((product) => [product.id, product.imageUrl]));
-  // Hasta 5 productos en una fila; desde 6, dos filas sobre el podio (la de atrás más pequeña, en perspectiva).
-  const twoRows = products.length > 5;
-  const cols = twoRows ? Math.ceil(products.length / 2) : Math.max(products.length, 1);
   const density = products.length === 0 ? "empty" : products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
   // El foco se mueve después de pintar: al bajar de 11 a 10 la lista se cierra y su botón deja de verse.
   const section = useRef<HTMLElement>(null);
@@ -52,11 +39,12 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   }
 
   return (
-    <section ref={section} className="mg-selection" aria-labelledby="mg-selection-title">
-      <div className="mg-selection-copy">
-        <h2 id="mg-selection-title">Tu selección</h2>
+    <section ref={section} className="macgen-hero" aria-labelledby="mg-selection-title">
+      <div className="macgen-copy">
+        <p className="macgen-eyebrow">MACGEN · TU SELECCIÓN</p>
+        <h2 id="mg-selection-title">Tu <span>selección.</span></h2>
         <p>Lo que vas eligiendo queda aquí, por área, hasta que pidas tu cotización.</p>
-        <a ref={explore} className="mg-link" href="#productos">Seguir explorando <span aria-hidden="true">→</span></a>
+        <a ref={explore} className="macgen-explore" href="#productos">Seguir explorando <span aria-hidden="true">→</span></a>
       </div>
       <div className={`selection-scene selection-scene--${density}`}>
         <div className="selection-scene-head">
@@ -65,7 +53,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
             ? <button type="button" className="selection-checkout selection-checkout--disabled" disabled>Ir a Caja <span aria-hidden="true">→</span></button>
             : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
         </div>
-        <div className="selection-platform" aria-hidden="true"><span /></div>
+        <div className="selection-platform" aria-hidden="true" />
         {products.length === 0 ? (
           <div className="selection-empty">
             <div className="selection-empty-medallion" aria-hidden="true"><strong>0</strong><span>seleccionados</span></div>
@@ -73,9 +61,9 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
             <span className="sr-only">Aún no has añadido productos. Puedes elegir hasta {MAX_SELECTION} productos distintos.</span>
           </div>
         ) : (
-          <ul className={`selection-products${twoRows ? " selection-products--two" : ""}`} aria-label="Productos seleccionados" style={{ "--cols": cols, "--cols-mobile": cols } as CSSProperties}>
+          <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
             {products.map((line, index) => (
-              <li className={`selection-product${twoRows && index < cols ? " is-back" : ""}`} key={line.productId} data-product={line.productId}>
+              <li className="selection-product" key={line.productId} data-product={line.productId}>
                 <SelectionPhoto url={photos.get(line.productId)} eager={index < 3} />
                 <span className="selection-product-name" title={line.name}>{line.name}</span>
                 {quantities.get(line.productId)! > 1 && <span className="selection-qty" aria-label={`${quantities.get(line.productId)} unidades`}>×{quantities.get(line.productId)}</span>}

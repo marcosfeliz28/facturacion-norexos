@@ -105,7 +105,7 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
     const root = document.documentElement;
     const measure = () => {
       let top = 0;
-      document.querySelectorAll<HTMLElement>(".top, .mobile-search").forEach((el) => { top += el.getBoundingClientRect().height; });
+      document.querySelectorAll<HTMLElement>(".top, .mobile-search").forEach((el) => { if (/sticky|fixed/.test(getComputedStyle(el).position)) top += el.getBoundingClientRect().height; });
       const bar = document.querySelector<HTMLElement>(".mobile-bottom-nav");
       root.style.setProperty("--sticky-top", `${Math.ceil(top)}px`);
       root.style.setProperty("--bottom-bar", `${Math.ceil(bar && getComputedStyle(bar).display !== "none" ? bar.getBoundingClientRect().height : 0)}px`);
@@ -136,19 +136,20 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
         <Link to={SPACE_PATH} id={ACCOUNT_TRIGGER.slice(1)} className="header-account" ariaLabel="Mi espacio" ariaCurrent={path === SPACE_PATH ? "page" : undefined}>
           <Icon kind="user" />
         </Link>
-        <Link to="/carrito" className="header-cart" ariaLabel={`Revisar compra, ${total} productos`}><Icon kind="bag" /><span>{total}</span></Link>
+        <Link to="/carrito" className="header-cart" ariaLabel={`Ir a Caja, ${total} productos`}><Icon kind="bag" /><span>{total}</span></Link>
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
             {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
-            <Link to="/carrito">Revisar compra ({total})</Link>
+            <Link to="/carrito">Ir a Caja ({total})</Link>
           </nav>
         </div>
       </header>
-      <form className="mobile-search" action="/buscar" method="get" role="search">
+      {/* En las páginas de área ya está su buscador: uno solo por página (pedido de Marcos, 14-dic). */}
+      {!AREAS.some((a) => path === `/${a}`) && <form className="mobile-search" action="/buscar" method="get" role="search">
         <label className="sr-only" htmlFor="site-search">Buscar productos</label>
         <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
         <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
-      </form>
+      </form>}
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
         <Link to="/" ariaCurrent={path === "/" ? "page" : undefined}><MobileNavIcon kind="inicio" /><span>Inicio</span></Link>
         <Link to="/maquillaje" ariaCurrent={path === "/maquillaje" ? "page" : undefined}><MobileNavIcon kind="maquillaje" /><span>Maquillaje</span></Link>
@@ -156,10 +157,12 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
         <Link to="/fajas-tenis" ariaCurrent={path === "/fajas-tenis" ? "page" : undefined}><MobileNavIcon kind="fajas" /><span>Fajas y tenis</span></Link>
       </nav>
       <main id="main" tabIndex={-1}>{children}</main>
+      {/* Camino a pagar siempre a la vista (pedido de Marcos, 14-dic): misma ruta /carrito de siempre. */}
+      {total > 0 && !path.startsWith("/carrito") && <Link to="/carrito" className="go-checkout" ariaLabel={`Ir a Caja, ${total} productos elegidos`}>Ir a Caja <b>{total}</b> <span aria-hidden="true">→</span></Link>}
       {!hideFooter && <footer className="foot">
         <div className="foot-inner">
           <p className="foot-brand">MACGEN</p>
-          <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Revisar compra</Link></nav>
+          <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
           <p>Tienda física en Plaza Lope de Vega, Santo Domingo. Cotización directa por WhatsApp.</p>
           <p>Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</p>
         </div>
