@@ -157,6 +157,7 @@ export default defineConfig({
       "tests/pwa-update-race.test.ts",
       "tests/seguridad-menor.test.ts",
       "tests/session-renewal.test.ts",
+      "tests/side-scroll.test.ts",
       "tests/cart-draft-policy.test.ts",
       "tests/cart-draft-race.test.ts",
       "tests/alertas-rendimiento.test.ts",

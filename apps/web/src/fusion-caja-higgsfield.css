@@ -1,16 +1,17 @@
 /* Caja · concepto Higgsfield 01. CSS real, sin rasterizar la interfaz.
    Exclusivamente presentación: no altera cobro, stock, permisos ni carrito. */
 .app-shell:has(.pos-layout.fusion-caja-integrada) {
-  --fc-bg: #e8eee9;
+  /* Tema claro un tono más oscuro (14-dic): las tarjetas y los bordes se notan más. */
+  --fc-bg: #d5dfd7;
   --fc-surface: #f7faf6;
-  --fc-deep: #d5e0d7;
+  --fc-deep: #c4d3c8;
   --fc-ink: #172d24;
-  --fc-muted: #4f6559;
+  --fc-muted: #3b5044;
   --fc-gold: #79530f;
   --fc-accent: #08764b;
-  --fc-edge: #9caa98;
+  --fc-edge: #6f806c;
   --fc-glow: #13b17c29;
-  --fc-shadow: #142d2524;
+  --fc-shadow: #142d2538;
   --fc-glint: #ffffffd9;
   --fc-pressed: #cbecdc;
 }
@@ -29,11 +30,11 @@
   --fc-pressed: #063f28;
 }
 :root[data-accent="blue"] .app-shell:has(.pos-layout.fusion-caja-integrada) {
-  --fc-bg: #e8eef5;
+  --fc-bg: #d6e0ec;
   --fc-surface: #f6f9ff;
-  --fc-deep: #cfdeee;
+  --fc-deep: #c0d2e6;
   --fc-ink: #182d49;
-  --fc-muted: #4d647f;
+  --fc-muted: #3a506b;
   --fc-accent: #1764b4;
   --fc-glow: #1678d933;
   --fc-pressed: #c9e3fa;
@@ -730,6 +731,15 @@
   overflow-x: auto;
   max-width: 100%;
   min-width: 0;
+  /* Barra visible: con letra grande se ve que hay más categorías a los lados. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--fc-gold) transparent;
+  padding-bottom: 8px;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+.pos-layout.fusion-caja-integrada .category-tabs button {
+  scroll-snap-align: start;
 }
 .pos-layout.fusion-caja-integrada .category-tabs button {
   flex: 0 0 auto;

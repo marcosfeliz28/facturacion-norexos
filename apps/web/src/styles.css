@@ -1841,7 +1841,7 @@ td strong {
   overflow: auto;
   margin: 19px 0 18px;
   padding-bottom: 3px;
-  scrollbar-width: none;
+  scrollbar-width: thin;
 }
 .category-tabs button {
   border: 1px solid var(--border) !important;
