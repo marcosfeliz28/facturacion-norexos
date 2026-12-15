@@ -11,6 +11,7 @@ vi.stubGlobal("window", {
   removeEventListener: () => {},
 });
 vi.mock("./api", () => ({
+  API_URL: "",
   fetchCatalog: () => ({ then: (ok: (c: unknown) => void) => { ok(mockCatalog); } }),
 }));
 vi.mock("react", async (importOriginal) => {
