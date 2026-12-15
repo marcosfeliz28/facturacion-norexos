@@ -41,7 +41,7 @@ async function assertNoHorizontalOverflow(page, label) {
 }
 
 async function assertVisibleTargets(page, label) {
-  const failures = await page.locator(".menu-toggle, .header-account, .header-cart, .selection-remove, .selection-checkout, .mobile-bottom-nav a, .selection-list summary, .selection-list li button").evaluateAll((nodes) =>
+  const failures = await page.locator(".menu-toggle, .header-account, .header-cart, .theme-choice, .selection-remove, .selection-checkout, .mobile-bottom-nav a, .selection-list summary, .selection-list li button").evaluateAll((nodes) =>
     nodes.flatMap((node) => {
       const rect = node.getBoundingClientRect();
       const style = globalThis.getComputedStyle(node);
@@ -123,6 +123,25 @@ try {
       }), `${label}: main sin foco visible`);
       assert.deepEqual(forbidden, [], `${label}: solicitud comercial bloqueada`);
       assert.deepEqual(errors, [], `${label}: errores de página`);
+      passed++;
+    } finally {
+      await context.close();
+    }
+  }
+
+  for (const width of [320, 390]) for (const theme of themes) {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce" });
+    try {
+      const page = await context.newPage();
+      await loadScenario(page, theme, 11);
+      const list = page.locator(".selection-list");
+      await expect(list).toHaveAttribute("open", "");
+      await list.locator("li button").first().focus();
+      await page.keyboard.press("Enter");
+      await expect(page.locator(".selection-scene-head strong")).toHaveText("10 de 20");
+      await expect(list).not.toHaveAttribute("open", "");
+      await expect(list.locator("summary")).toBeFocused();
+      assert.ok(await list.locator("summary").isVisible(), `${width}px / ${theme}: resumen sin foco visible`);
       passed++;
     } finally {
       await context.close();

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import { cutout } from "./recorte";
 import { removeProduct, setCarts, selectedLines, useCarts, MAX_SELECTION } from "./cart";
 import { Link } from "./router";
@@ -25,6 +25,8 @@ function SelectionPhoto({ url, eager }: { url: string | null | undefined; eager:
 /** Escenario visual del Inicio; muestra exactamente las selecciones del carrito local. */
 export function SelectionStage({ catalog }: { catalog: Catalog }) {
   const explore = useRef<HTMLAnchorElement>(null);
+  const selectionSummary = useRef<HTMLElement>(null);
+  const focusSummaryAfterRemoval = useRef(false);
   const carts = useCarts();
   const lines = selectedLines(carts);
   const products = [...new Map(lines.map((line) => [line.productId, line])).values()];
@@ -34,12 +36,20 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   const twoRows = products.length > 5;
   const cols = twoRows ? Math.ceil(products.length / 2) : Math.max(products.length, 1);
   const density = products.length === 0 ? "empty" : products.length <= 3 ? "few" : products.length <= 10 ? "medium" : "many";
+  useLayoutEffect(() => {
+    if (!focusSummaryAfterRemoval.current) return;
+    focusSummaryAfterRemoval.current = false;
+    selectionSummary.current?.focus();
+  }, [products.length]);
+
   function removeFromSelection(event: MouseEvent<HTMLButtonElement>, productId: string) {
     const item = event.currentTarget.closest("li");
     const next = item?.nextElementSibling?.querySelector("button");
     const previous = item?.previousElementSibling?.querySelector("button");
+    const listCloses = products.length === 11 && Boolean(event.currentTarget.closest(".selection-list"));
+    if (listCloses) focusSummaryAfterRemoval.current = true;
     setCarts(removeProduct(carts, productId));
-    (next ?? previous ?? explore.current)?.focus();
+    if (!listCloses) (next ?? previous ?? explore.current)?.focus();
   }
 
   return (
@@ -77,7 +87,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
         )}
       </div>
       {products.length > 0 && <details className="selection-list" open={products.length > 10}>
-        <summary>Ver selección completa ({products.length})</summary>
+        <summary ref={selectionSummary}>Ver selección completa ({products.length})</summary>
         <ul>
           {products.map((line) => <li key={line.productId}>
             <span>{line.name} <strong>×{quantities.get(line.productId)}</strong></span>
