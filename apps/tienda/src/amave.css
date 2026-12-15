@@ -1,0 +1,16 @@
+.amave-line { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:8px; padding:12px; background:#f6eef0; color:#391c2c; border-radius:18px; margin:0 0 20px; }
+.amave-line img { display:block; width:100%; height:auto; border-radius:12px; box-shadow:0 5px 12px #34102816; }
+.amave-line div { grid-column:1/-1; grid-row:2; display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }
+.amave-line h2 { font:400 clamp(1.9rem,6vw,4rem)/1.1 var(--serif); margin:0; }
+.amave-line a { display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 12px; border-radius:24px; background:#391c2c; color:white; font-size:.85rem; font-weight:700; }
+.amave-gallery .detail-photo-top { position:static; letter-spacing:.08em; color:var(--tinta); }
+.product-detail > .detail-photo-stage.amave-gallery { padding:12px; aspect-ratio:auto; overflow:visible; display:grid; gap:12px; min-width:0; height:auto; grid-template-rows:auto auto auto; }
+.amave-main { display:block; width:100%; height:clamp(240px,42svh,500px); object-fit:contain; }
+.amave-tabs { display:flex; justify-content:center; flex-wrap:wrap; gap:5px; }
+.amave-tabs button { color:#391c2c; background:white; border:1px solid #81596f; border-radius:22px; min-height:44px; padding:0 9px; font-size:.8rem; cursor:pointer; }
+.amave-tabs button[aria-pressed=true] { background:#391c2c; color:white; text-decoration:underline; text-underline-offset:4px; }
+.amave-line a:focus-visible,.amave-tabs button:focus-visible { outline:3px solid #6d28d9; outline-offset:3px; }
+@media(min-width:640px) {
+  .amave-line { grid-template-columns:minmax(0,240px) 1fr minmax(0,190px); padding:16px; gap:16px; }
+  .amave-line div { grid-column:2; grid-row:1; flex-direction:column; gap:16px; }
+}
