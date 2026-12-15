@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { fetchCatalog } from "./api";
-import { selectionCount, useCarts } from "./cart";
+import { selectionCount, selectedLines, useCarts } from "./cart";
 import { ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
 import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
@@ -93,10 +93,12 @@ function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos"
   </svg>;
 }
 
-export function Shell({ children, hideFooter = false }: { children: ReactNode; hideFooter?: boolean }) {
+export function Shell({ children, hideFooter = false, catalog }: { children: ReactNode; hideFooter?: boolean; catalog?: Catalog }) {
   const carts = useCarts();
   const path = usePath();
   const total = selectionCount(carts);
+  const trayProducts = [...new Map(selectedLines(carts).map((line) => [line.productId, line])).values()];
+  const images = new Map(catalog?.items.map((product) => [product.id, product.imageUrl]) ?? []);
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
   useEffect(() => { setMenuOpen(false); }, [path]);
@@ -150,6 +152,10 @@ export function Shell({ children, hideFooter = false }: { children: ReactNode; h
         <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
         <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
       </form>}
+      {total > 0 && !path.startsWith("/carrito") && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
+        <div className="selected-tray-head"><strong>Tu selección · {total} de 20</strong><Link to="/">Ver plataforma</Link><Link to="/carrito">Ir a Caja →</Link></div>
+        <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
+      </aside>}
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
         <Link to="/" ariaCurrent={path === "/" ? "page" : undefined}><MobileNavIcon kind="inicio" /><span>Inicio</span></Link>
         <Link to="/maquillaje" ariaCurrent={path === "/maquillaje" ? "page" : undefined}><MobileNavIcon kind="maquillaje" /><span>Maquillaje</span></Link>
@@ -229,5 +235,5 @@ export function App() {
   else if (seg[0] === "carrito") page = <CartPage catalog={catalog} />;
   else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
   else page = <NotFoundPage />;
-  return <Shell hideFooter={!catalog && path === "/"}>{page}</Shell>;
+  return <Shell catalog={catalog} hideFooter={!catalog && path === "/"}>{page}</Shell>;
 }
