@@ -6,6 +6,7 @@ import "@fontsource/instrument-serif/latin-400-italic.css";
 import "@fontsource-variable/manrope/wght.css";
 import "./styles.css";
 import "./plataforma-antes.css";
+import "./caja-visual.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
