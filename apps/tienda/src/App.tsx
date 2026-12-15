@@ -195,7 +195,11 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
       <main id="main" tabIndex={-1}>{children}</main>
       {/* Camino a pagar siempre a la vista (pedido de Marcos, 14-dic): misma ruta /carrito de siempre. */}
       {total > 0 && !path.startsWith("/carrito") && <Link to="/carrito" className="go-checkout" ariaLabel={`Ir a Caja, ${total} productos elegidos`}>Ir a Caja <b>{total}</b> <span aria-hidden="true">→</span></Link>}
-      {!hideFooter && <footer className="foot">
+      {!hideFooter && path === "/" && <footer className="home-help">
+        <Link to="/contacto">Contacto</Link>
+        <details><summary>Información de la tienda</summary><InfoFooter /></details>
+      </footer>}
+      {!hideFooter && path !== "/" && <footer className="foot">
         <div className="foot-inner">
           <p className="foot-brand">MACGEN</p>
           <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
@@ -212,14 +216,8 @@ function HomeLoading() {
   // Misma geometría que el Hero real para no mover la página al llegar el catálogo.
   return <div className="home-loading" role="status" aria-live="polite">
     <span className="sr-only">Cargando catálogo</span>
-    <section className="mg-hero loading-hero" aria-hidden="true">
-      <div className="mg-hero-copy">
-        <div className="loading-bar loading-eyebrow" />
-        <div className="loading-bar loading-title" />
-        <div className="loading-bar loading-title loading-title-short" />
-        <div className="loading-bar loading-description" />
-        <div className="loading-bar loading-action" />
-      </div>
+    <section className="home-choices loading-hero" aria-hidden="true">
+      <div className="loading-bar loading-title" />
       <div className="mg-index">{Array.from({ length: 4 }, (_, i) => <div className="mg-index-item" key={i} />)}</div>
     </section>
   </div>;

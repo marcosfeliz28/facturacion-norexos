@@ -66,34 +66,6 @@ export function ProductCard({ p }: { p: Product }) {
   );
 }
 
-function featuredProducts(catalog: Catalog): Product[] {
-  const chosen: Product[] = [];
-  const images = new Set<string>();
-  const take = (matches: (product: Product) => boolean, count: number) => {
-    let added = 0;
-    for (const product of catalog.items) {
-      if (added >= count) break;
-      if (!product.imageUrl || images.has(product.imageUrl) || allSoldOut(product) || !matches(product)) continue;
-      chosen.push(product);
-      images.add(product.imageUrl);
-      added += 1;
-    }
-  };
-  take((product) => product.area === "maquillaje", 2);
-  take((product) => product.area === "suplementos", 2);
-  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 2);
-  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 2);
-  take(() => true, 8 - chosen.length);
-  if (chosen.length === 8) return chosen;
-  const chosenIds = new Set(chosen.map((product) => product.id));
-  const remaining = catalog.items.filter((product) => !chosenIds.has(product.id));
-  return [
-    ...chosen,
-    ...remaining.filter((product) => !allSoldOut(product)),
-    ...remaining.filter(allSoldOut),
-  ].slice(0, 8);
-}
-
 /** Las 4 entradas del índice del Hero. Fajas y Tenis comparten el área «fajas-tenis» y filtran por su categoría. */
 const INDEX = [
   { n: "01", label: "Maquillaje", to: "/maquillaje", match: (p: Product) => p.area === "maquillaje" },
@@ -108,34 +80,14 @@ const INDEX_PHOTO: Record<string, string | undefined> = {
   Tenis: "/products/fotos/tenis/nike-free-crema.webp",
 };
 const INDEX_COVER: Record<string, string | undefined> = { Fajas: "/products/fotos/fajas/chaleco-genesis.webp" };
-const TRUST = [
-  ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
-  ["Precios en RD$ con ITBIS incluido", ""],
-  ["Disponibilidad al día", "Tomada de nuestro inventario."],
-  ["Tienda física en Plaza Lope de Vega", "Santo Domingo."],
-  ["Atención personalizada", "Asesoras por área."],
-] as const;
-const WHY: Record<string, string> = {
-  Maquillaje: "Bases, labiales y polvos de las marcas que ya usas.",
-  Suplementos: "Proteínas, creatinas y vitaminas con precio en RD$.",
-  Fajas: "Fajas, chalecos y cinturillas por talla.",
-  Tenis: "Para entrenar y para la calle, por talla.",
-};
-// shortcut: sin reseñas reales en el repo; la sección aparece sola cuando Marcos las entregue aquí.
-const RESENAS: { texto: string; autor: string }[] = [];
-
 export function HomePage({ catalog }: { catalog: Catalog }) {
   useHead("MACGEN | Maquillaje, suplementos, fajas y tenis", "Elige maquillaje, suplementos, fajas y tenis y pide tu cotización por WhatsApp.");
+  const hasSelection = selectionCount(useCarts()) > 0;
   const counts = INDEX.map((entry) => catalog.items.filter(entry.match).length);
   return (
     <>
-      <section className="mg-hero" aria-labelledby="mg-hero-title">
-        <div className="mg-hero-copy">
-          <p className="mg-kicker"><b>MACGEN</b> Santo Domingo</p>
-          <h1 id="mg-hero-title">Belleza y rendimiento, <em>en un solo lugar.</em></h1>
-          <p className="mg-hero-sub">Maquillaje, suplementos, fajas y tenis. Eliges aquí y cotizas directo por WhatsApp.</p>
-          <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
-        </div>
+      <section className="home-choices" aria-labelledby="mg-hero-title">
+        <h1 id="mg-hero-title">¿Qué buscas <em>hoy?</em></h1>
         <nav className="mg-index" aria-label="Áreas destacadas">
           {INDEX.map((entry, i) => {
             const photo = INDEX_PHOTO[entry.label];
@@ -147,29 +99,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
           })}
         </nav>
       </section>
-      <ul className="mg-trust" aria-label="Cómo compras en MACGEN">
-        {TRUST.map(([title, detail]) => <li key={title}><strong>{title}</strong>{detail && <span>{detail}</span>}</li>)}
-      </ul>
-      <section className="mg-section" aria-labelledby="productos">
-        <div className="mg-section-head"><h2 id="productos">Explora los productos</h2><p>Una selección de las cuatro áreas. Toca un producto para ver tallas, tonos y precio.</p></div>
-        <ul className="grid">{featuredProducts(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
-      </section>
-      <SelectionStage catalog={catalog} />
-      <section className="mg-why" aria-labelledby="mg-why-title">
-        <div className="mg-section-head"><h2 id="mg-why-title">Por qué MACGEN</h2><p>Cuatro áreas en una sola tienda, con asesoras por área.</p></div>
-        <ol className="mg-bento">
-          {INDEX.map((entry, i) => <li key={entry.n} className={`mg-bento-item mg-bento-item--${i + 1}`}>
-            <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-            <h3>{entry.label}</h3>
-            <p>{WHY[entry.label]}</p>
-            <Link to={entry.to} ariaLabel={`Ver ${counts[i]} productos de ${entry.label}`}>{counts[i]} productos <span aria-hidden="true">→</span></Link>
-          </li>)}
-        </ol>
-      </section>
-      {RESENAS.length > 0 && <section className="mg-reviews" aria-labelledby="mg-reviews-title">
-        <h2 id="mg-reviews-title">Lo que dicen nuestras clientas</h2>
-        <ul>{RESENAS.map((r) => <li key={r.autor + r.texto}><blockquote>{r.texto}</blockquote><p>{r.autor}</p></li>)}</ul>
-      </section>}
+      {hasSelection && <SelectionStage catalog={catalog} />}
     </>
   );
 }
