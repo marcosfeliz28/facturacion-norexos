@@ -1,0 +1,25 @@
+import { it, expect } from "vitest";
+import { renderToStaticMarkup as html } from "react-dom/server";
+import { readFileSync } from "node:fs";
+import { isMascara, front, AmaveLine, MascaraGallery } from "./Amave";
+import type { Catalog } from "./types";
+
+const cat: Catalog = JSON.parse(readFileSync("public/catalog.json","utf8"));
+const p = cat.items.find(isMascara)!;
+it("asigna la galería solo a la máscara aprobada",()=>{
+  expect(cat.items.filter(isMascara)).toHaveLength(1);
+  expect(isMascara({...p,id:"otro"})).toBe(false);
+  expect(isMascara({...p,slug:"otro"})).toBe(false);
+  expect(isMascara({...p,area:"suplementos"})).toBe(false);
+  const gallery = html(<MascaraGallery product={p}/>);
+  expect(gallery).toContain(front);
+  expect(gallery).toContain("Cepillo");
+  expect(gallery).toContain("Otra vista");
+});
+it("separa las fotos de línea de las de la ficha",()=>{
+  const line=html(<AmaveLine product={p}/>);
+  expect(line).toContain("amave-linea-portada.webp");
+  expect(line).toContain("amave-linea-secundaria.webp");
+  expect(line).toContain("/p/amave-mascara-b62795");
+  expect(line).not.toContain(front);
+});

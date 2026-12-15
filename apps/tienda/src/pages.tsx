@@ -1,3 +1,4 @@
+import { AmaveLine, MascaraGallery, isMascara, front } from "./Amave";
 import { directChat } from "./whatsapp";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
@@ -48,7 +49,7 @@ export function ProductCard({ p }: { p: Product }) {
   return (
     <li className="card" data-product-id={p.id}>
       <Link to={`/p/${p.slug}`}>
-        <Photo product={p} decorative />
+        <Photo product={isMascara(p) ? { ...p, imageUrl: front } : p} decorative />
         <h2>{p.name}</h2>
       </Link>
       <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
@@ -145,6 +146,7 @@ export function NotFoundPage({ title = "Página no encontrada" }: { title?: stri
 export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area }) {
   useHead(`${AREA_LABEL[area]} | MACGEN`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
   const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
+  const mascara = area === "maquillaje" ? inArea.find(isMascara) : undefined;
   const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
   const where = typeof window === "undefined" ? { pathname: `/${area}`, search: "" } : window.location;
   const choices = useMemo(() => options(inArea), [inArea]);
@@ -202,6 +204,7 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   return (
     <>
       <h1>{AREA_LABEL[area]}</h1>
+      {mascara && !Object.values(filters).some(value => value.trim()) && <AmaveLine product={mascara} />}
       <div className="filters">
         <label>Buscar
           <input type="search" value={filters.q} maxLength={MAX_QUERY} onChange={(e) => update({ ...filters, q: e.target.value })} />
@@ -234,7 +237,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
   const [msg, setMsg] = useState("");
   const stamp = availabilityStamp(catalog.updatedAt);
-  const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
+  const ld = useMemo(() => (p ? productJsonLd(isMascara(p) ? { ...p, imageUrl: front } : p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]} | MACGEN` : "Producto no encontrado | MACGEN", p?.description ?? "", ld);
   if (!p) return <NotFoundPage title="Producto no encontrado" />;
   const variant = p.variants.find((v) => v.id === variantId);
@@ -255,7 +258,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   return (
     <>
     <article className="product-detail">
-      <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
+      {isMascara(p) ? <MascaraGallery product={p} /> : <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />}
       <h1>{p.name}</h1>
       <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
       <p>{p.description}</p>
