@@ -49,7 +49,7 @@ export function usePath(): string {
 }
 
 export function navigate(to: string, options: { returnFocus?: string } = {}) {
-  window.history.pushState({ tienda: true }, "", to);
+  window.history.pushState({ tienda: true, from: window.location.pathname }, "", to);
   sync("push", options.returnFocus, !!options.returnFocus);
   window.dispatchEvent(new Event("tienda-nav"));
   window.scrollTo?.(0, 0);
@@ -113,7 +113,7 @@ function scrollBelowHeader(target: HTMLElement, doc: Document) {
   const adjust = () => {
     if (route.seq !== sequence || target.isConnected === false) return;
     let header = 0;
-    doc.querySelectorAll<HTMLElement>(".top, .mobile-search").forEach((el) => {
+    doc.querySelectorAll<HTMLElement>(".top, .mobile-search, .selected-tray").forEach((el) => {
       if (win.getComputedStyle(el).display !== "none") header = Math.max(header, el.getBoundingClientRect().bottom);
     });
     const delta = target.getBoundingClientRect().top - header - 16;

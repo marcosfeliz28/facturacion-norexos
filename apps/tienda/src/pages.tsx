@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
+import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
@@ -7,7 +7,7 @@ import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
-import { claimCatalogReturnFocus, Link } from "./router";
+import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
@@ -310,6 +310,12 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const soldOut = noOptions || allSoldOut(p) || variant?.availability === "agotado";
   const onAdd = () => {
     const r = add(p.area, p, variantId);
+    if (r.ok) {
+      const from = window.history.state?.from;
+      if (from === "/buscar" || AREAS.some(area => from === "/" + area)) window.history.back();
+      else navigate("/" + p.area);
+      return;
+    }
     setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
   };
   return (
@@ -373,10 +379,16 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
   const distinct = selectionCount(carts);
   // Precio y disponibilidad vigentes: lo guardado en el carrito puede estar desactualizado.
   const checked = useMemo(() => Object.fromEntries(AREAS.map((a) => [a, checkLines(carts[a], catalog)])) as Record<Area, ReturnType<typeof checkLines>>, [carts, catalog]);
+  const ids = [...new Set(selectedLines(carts).map(line => line.productId))];
+  const availableAreas = AREAS.filter(area => checked[area].some(isQuotable));
+  const total = groupTotal(AREAS.flatMap(area => checked[area].filter(isQuotable).map(entry => entry.line)));
   useHead("Carrito | MACGEN", "Tus carritos por área.");
   return (
     <>
-      <h1>Carrito</h1>
+      <h1 className={any ? "sr-only" : ""}>Caja</h1>
+      {any && catalog && <SelectionStage catalog={catalog} caja />}
+      {any && <nav id="seguir" className="more-areas" aria-label="Seguir añadiendo productos"><strong>Seguir añadiendo</strong>{AREAS.map(area => <Link key={area} to={`/${area}`}>+ {AREA_LABEL[area]}</Link>)}</nav>}
+      {any && <h2 id="detalle" tabIndex={-1} className="review-heading">Selección completa <small>{distinct} de {MAX_SELECTION}</small></h2>}
       {!any && <div className="cart-empty-layout">
         <section className="cart-empty-panel" aria-labelledby="cart-empty-title">
           <div className="cart-empty-kicker"><span>PLATAFORMA VACÍA</span><strong>{distinct} / {MAX_SELECTION}</strong></div>
@@ -395,30 +407,39 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
           <p>Selecciona al menos un producto para continuar. Entrar a Caja no borra tu selección.</p>
         </aside>
       </div>}
-      {AREAS.map((a) => (
+      {AREAS.filter(area => !any || carts[area].length).map((a) => (
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group" data-area={a}>
           <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
           {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
-            <ul>
+            <ol className="checkout-products">
               {checked[a]!.map((c) => {
                 const l = c.line;
                 const notice = noticeFor(c, formatRD);
+                const product = catalog?.items.find((item) => item.id === l.productId);
+                const number = ids.indexOf(l.productId) + 1;
                 return (
-                  <li key={l.variantId}>
-                    <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
-                    <QtyInput area={a} line={l} />
-                    <button type="button" onClick={() => removeLine(a, l.variantId)} aria-label={`Quitar ${l.name} ${l.label}`}>Quitar</button>
-                    {notice && <p className="error" role="status">{notice}</p>}
+                  <li key={l.variantId} className="checkout-product">
+                    <span className="checkout-product-number">{String(number).padStart(2, "0")}</span>
+                    <div className="checkout-product-photo">{product ? <Photo product={product} /> : <span>Sin foto</span>}</div>
+                    <div className="checkout-product-info"><Link to={`/p/${l.slug}`}>{l.name}</Link><span>Variante: {l.label}</span><span>Precio unitario: {formatRD(l.price)}</span>{notice && <p className="error" role="status">{notice}</p>}</div>
+                    <div className="checkout-product-actions"><label>Cantidad <QtyInput area={a} line={l} /></label><strong>{formatRD(l.price * l.qty)}</strong><button type="button" onClick={() => removeLine(a, l.variantId)} aria-label={`Quitar ${l.name} ${l.label}`}>Quitar</button></div>
                   </li>
                 );
               })}
-            </ul>
+            </ol>
             <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(checked[a]!.filter(isQuotable).map((c) => c.line)))} <span className="muted">ITBIS incluido</span></p>
-            <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
             <button type="button" onClick={() => clearAreaCart(a)}>Vaciar</button>
           </>}
         </section>
       ))}
+      {any && <section className="review-end">
+        <div><span>Total de referencia · ITBIS incluido</span><strong>{formatRD(total)}</strong></div>
+        <p>Solo se suman las opciones disponibles.</p>
+        {availableAreas.length > 0 && <details><summary>Continuar al checkout →</summary>
+          <p>Elige un área para revisar los datos antes de solicitar la cotización por WhatsApp.</p>
+          {availableAreas.map(area => <Link key={area} to={`/cotizacion/${area}`}>{AREA_LABEL[area]} →</Link>)}
+        </details>}
+      </section>}
     </>
   );
 }
