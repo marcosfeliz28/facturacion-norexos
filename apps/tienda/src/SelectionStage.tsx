@@ -13,7 +13,7 @@ function SelectionPhoto({ url, eager }: { url: string | null | undefined; eager:
 }
 
 /** Escenario visual del Inicio; muestra exactamente las selecciones del carrito local. */
-export function SelectionStage({ catalog }: { catalog: Catalog }) {
+export function SelectionStage({ catalog, caja = false }: { catalog: Catalog; caja?: boolean }) {
   const explore = useRef<HTMLAnchorElement>(null);
   const carts = useCarts();
   const lines = selectedLines(carts);
@@ -29,7 +29,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
     if (id === null) return;
     pendingFocus.current = null;
     const target = [...(section.current?.querySelectorAll<HTMLButtonElement>(`[data-product="${CSS.escape(id)}"] button`) ?? [])].find((button) => button.getClientRects().length > 0);
-    (target ?? explore.current)?.focus();
+    (target ?? (caja ? document.querySelector<HTMLElement>(".cart-empty-explore") : explore.current))?.focus();
   });
   function removeFromSelection(event: MouseEvent<HTMLButtonElement>, productId: string) {
     const item = event.currentTarget.closest("li");
@@ -39,19 +39,19 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
   }
 
   return (
-    <section ref={section} className="macgen-hero" aria-labelledby="mg-selection-title">
+    <section ref={section} id="plataforma" tabIndex={-1} className={caja ? "macgen-hero caja-stage" : "macgen-hero"} aria-labelledby="mg-selection-title">
       <div className="macgen-copy">
         <p className="macgen-eyebrow">MACGEN · TU SELECCIÓN</p>
         <h2 id="mg-selection-title">Tu <span>selección.</span></h2>
-        <p>Lo que vas eligiendo queda aquí, por área, hasta que pidas tu cotización.</p>
-        <a ref={explore} className="macgen-explore" href="#productos">Seguir explorando <span aria-hidden="true">→</span></a>
+        <p>{caja ? "Revisa tus productos, ajusta las cantidades o sigue eligiendo." : "Lo que vas eligiendo queda aquí, por área, hasta que pidas tu cotización."}</p>
+        <a ref={explore} className="macgen-explore" href={caja ? "#seguir" : "#productos"}>Seguir explorando <span aria-hidden="true">→</span></a>
       </div>
       <div className={`selection-scene selection-scene--${density}`}>
         <div className="selection-scene-head">
           <p>SELECCIÓN EN PLATAFORMA <strong aria-live="polite">{products.length} de {MAX_SELECTION}</strong></p>
           {products.length === 0
             ? <button type="button" className="selection-checkout selection-checkout--disabled" disabled>Ir a Caja <span aria-hidden="true">→</span></button>
-            : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
+            : caja ? <a className="selection-checkout" href="#detalle">Ver selección completa ↓</a> : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
         </div>
         <div className="selection-platform" aria-hidden="true" />
         {products.length === 0 ? (
@@ -64,6 +64,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
           <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
             {products.map((line, index) => (
               <li className="selection-product" key={line.productId} data-product={line.productId}>
+                {caja && <span className="stage-index">{String(index + 1).padStart(2, "0")}</span>}
                 <SelectionPhoto url={photos.get(line.productId)} eager={index < 3} />
                 <span className="selection-product-name" title={line.name}>{line.name}</span>
                 {quantities.get(line.productId)! > 1 && <span className="selection-qty" aria-label={`${quantities.get(line.productId)} unidades`}>×{quantities.get(line.productId)}</span>}
@@ -73,7 +74,7 @@ export function SelectionStage({ catalog }: { catalog: Catalog }) {
           </ul>
         )}
       </div>
-      {products.length > 0 && <details className="selection-list" open={products.length > 10}>
+      {!caja && products.length > 0 && <details className="selection-list" open={products.length > 10}>
         <summary>Ver selección completa ({products.length})</summary>
         <ul>
           {products.map((line) => <li key={line.productId} data-product={line.productId}>

@@ -152,8 +152,8 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
         <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
       </form>}
-      {total > 0 && !path.startsWith("/carrito") && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
-        <div className="selected-tray-head"><strong>Tu selección · {total} de 20</strong><Link to="/">Ver plataforma</Link><Link to="/carrito">Ir a Caja →</Link></div>
+      {total > 0 && (path.startsWith("/p/") || path === "/buscar" || AREAS.some(area => path === "/" + area)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
+        <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20</strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
         <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
       </aside>}
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
