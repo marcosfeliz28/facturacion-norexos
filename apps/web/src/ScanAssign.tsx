@@ -7,7 +7,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ScanBarcode } from "lucide-react";
 import { Button, Modal } from "@fitstore/ui";
 import { loadCatalog } from "./api";
-import { mutate, toast } from "./helpers";
+import { mutate } from "./helpers";
 import { useLanguage } from "./inicioLanguage";
 
 export const needsOwnCode = (v: { sku: string; barcode?: string | null }) =>
