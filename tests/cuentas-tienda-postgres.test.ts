@@ -409,6 +409,21 @@ describe("inicio de sesión", () => {
     expect((await login(e)).status).toBe(403);
   });
 
+  it("cuentas independientes permiten registro y acceso sin beneficio", async () => {
+    delete process.env.LOYALTY_ENABLED;
+    process.env.STORE_ACCOUNTS_ENABLED = "true";
+    try {
+      const email = await verified();
+      const token = await session(email);
+      const me = await api("get", "/me").set("Authorization", token);
+      expect(me.status).toBe(200);
+      expect(me.body).toMatchObject({emailVerified:true,loyalty:null});
+      expect(JSON.stringify(me.body)).not.toMatch(/customerId|passwordHash/);
+    } finally {
+      delete process.env.STORE_ACCOUNTS_ENABLED;
+      process.env.LOYALTY_ENABLED = "true";
+    }
+  });
   it("entra, ve su avance y sale; la sesión no sirve en rutas de personal", async () => {
     const e = await verified();
     const token = await session(e);

@@ -15,6 +15,12 @@ export const loyaltyEnabled = () =>
       .trim()
       .toLowerCase(),
   );
+// Las cuentas pueden funcionar antes de activar descuentos en caja.
+export const storeAccountsEnabled = () =>
+  loyaltyEnabled() ||
+  ["true", "1", "on"].includes(
+    (process.env.STORE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase(),
+  );
 export const loyaltyBranchId = () =>
   process.env.LOYALTY_BRANCH_ID?.trim() || "main";
 export const loyaltyTenantId = () =>

@@ -28,6 +28,7 @@ import {
   loyaltyBranchId,
   loyaltyContextFor,
   loyaltyEnabled,
+  storeAccountsEnabled,
   loyaltyTenantId,
 } from "./loyalty";
 import {
@@ -47,7 +48,7 @@ import {
 
 // Cuentas de la tienda en línea (pedido de Marcos, 30-nov-2026). Rutas públicas
 // (excepción a seguridad-20 punto 3, ver docs/auditoria/TIENDA_PUBLICA_EXCEPCION.md)
-// y apagadas por completo (404) mientras LOYALTY_ENABLED no sea true.
+// y apagadas por completo (404) si ambas funciones se desactivan.
 //
 // Privacidad y seguridad:
 //  - Ningún correo, contraseña ni token se escribe en logs ni en la bitácora.
@@ -114,7 +115,7 @@ export class StoreAccountsGuard implements CanActivate {
     const http = context.switchToHttp();
     const req = http.getRequest<Request>();
     // Apagado: la ruta no existe (ni CORS ni tasa), como antes de este cambio.
-    if (!loyaltyEnabled()) throw new NotFoundException();
+    if (!storeAccountsEnabled()) throw new NotFoundException();
     applyPublicCors(req, http.getResponse<Response>());
     hit(limits.anyIp, "accounts-any", limitKey(clientIp(req)), 300);
     return true;
@@ -411,6 +412,9 @@ export class StoreAccountsController {
   @Get("me")
   async me(@Req() req: Request) {
     const { account } = await this.session(req);
+    if (!loyaltyEnabled()) {
+      return { name: account.name, email: account.email, emailVerified: !!account.emailVerifiedAt, loyalty: null };
+    }
     const progress = account.customerId
       ? await loyaltyContextFor(this.db, account.customerId, account.branchId)
       : null;

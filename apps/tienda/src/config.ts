@@ -26,7 +26,7 @@ export const FEATURES = {
   pagoInternet: env.VITE_FEATURE_PAGO_INTERNET === "1", // TODO: pasarela (F5), sin decidir
   // Cuentas y avance de fidelidad (30-nov). Apagado por defecto: Mi espacio sigue
   // con los botones «Próximamente». Encenderlo es decisión de Marcos y exige que
-  // el servidor tenga LOYALTY_ENABLED=true.
+  // el servidor tenga STORE_ACCOUNTS_ENABLED=true o fidelidad activa.
   accounts: ["1", "true"].includes(String(env.VITE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase()),
   // «Avísame cuando llegue». Dos interruptores: este (tienda) y STOCK_ALERTS_ENABLED
   // en la API (apagada responde 404 y el formulario no se muestra).

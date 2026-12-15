@@ -1,10 +1,10 @@
 import { corsOptionsFor } from "./cors-origin";
-import { loyaltyEnabled } from "./loyalty";
+import { storeAccountsEnabled } from "./loyalty";
 import { stockAlertsPreflight } from "./stock-alerts";
 import { stockAlertConfig } from "./stock-alerts-core";
 
 // CORS de la API (lo instala main.ts). Une las dos funciones públicas de la
-// tienda sin tocar el CORS del POS: con LOYALTY_ENABLED y STOCK_ALERTS_ENABLED
+// tienda sin tocar el CORS del POS: con las cuentas y STOCK_ALERTS_ENABLED
 // apagadas, el comportamiento es idéntico al de antes de existir ambas.
 export function installCors(
   app: {
@@ -29,7 +29,7 @@ export function installCors(
         webOrigin,
         nodeEnv,
         process.env.PUBLIC_CATALOG_ORIGINS,
-        loyaltyEnabled(),
+        storeAccountsEnabled(),
       ),
     ),
   );

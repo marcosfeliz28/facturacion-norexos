@@ -158,6 +158,7 @@ export function AccountPanel({
       <section className="account-panel" aria-labelledby="account-title">
         <h2 id="account-title">Mi cuenta</h2>
         <p>Hola, {me.name}.</p>
+        {me.loyalty && <>
         <p className="price" aria-live="polite">
           {loyaltyHeadline(me.loyalty)}
         </p>
@@ -167,6 +168,7 @@ export function AccountPanel({
           <p className="muted">{LOYALTY_EXCEPTIONS_NOTE}</p>
         )}
         <p className="muted">{LOYALTY_HOW_NOTE}</p>
+        </>}
         {error ? (
           <p className="error" role="alert">
             {error}
@@ -201,7 +203,7 @@ export function AccountPanel({
     <section className="account-panel" aria-labelledby="account-title">
       <h2 id="account-title">Cuenta</h2>
       <p className="muted">
-        Con tu cuenta ves tu avance de compras. Puedes seguir comprando como
+        Usa tu correo para crear tu cuenta o iniciar sesión. Puedes seguir comprando como
         visitante, sin cuenta.
       </p>
       {info ? (

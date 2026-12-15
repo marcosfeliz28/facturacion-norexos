@@ -15,7 +15,7 @@ import { MySpaceView } from "./mi-espacio";
 
 const html = (node: Parameters<typeof render>[0]) =>
   render(node).replaceAll("<!-- -->", "");
-const me = (counted: number, eligible = false): Me => ({
+const me = (counted: number, eligible = false): Me & { loyalty: NonNullable<Me["loyalty"]> } => ({
   name: "Ana",
   email: "ana@example.test",
   emailVerified: true,
@@ -69,6 +69,12 @@ describe("interruptor de cuentas", () => {
 });
 
 describe("avance de compras", () => {
+  it("permite usar la cuenta sin anunciar descuentos", () => {
+    const out = html(<AccountPanel initial={{ me: { ...me(0), loyalty:null } }} />);
+    expect(out).toContain("Mi cuenta");
+    expect(out).toContain("Salir");
+    expect(out).not.toMatch(/10 %|de 5 compras|RD\$ 5,000/);
+  });
   it("muestra «3 de 5 compras» con la nota de excepciones", () => {
     expect(loyaltyHeadline(me(3).loyalty)).toBe("3 de 5 compras");
     const out = html(<AccountPanel initial={{ me: me(3) }} />);

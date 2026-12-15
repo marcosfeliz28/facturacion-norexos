@@ -12,7 +12,7 @@ export interface Me {
   name: string;
   email: string;
   emailVerified: boolean;
-  loyalty: Loyalty;
+  loyalty: Loyalty | null;
 }
 
 export class AccountError extends Error {
