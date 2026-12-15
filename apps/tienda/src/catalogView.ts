@@ -37,23 +37,29 @@ export const clampQuery = (q: string): string => q.slice(0, MAX_QUERY);
 // Los nombres del catálogo vienen casi siempre en inglés: cada palabra en español busca también su equivalente.
 const SINONIMOS: Record<string, string[]> = {
   proteina: ["protein", "whey", "isolate"], creatina: ["creatine"], vitamina: ["vitamin"], magnesio: ["magnesium"],
-  aminoacido: ["amino", "bcaa"], carnitina: ["carnitine"], colageno: ["collagen"], quemador: ["burn", "shred", "lipo", "thermo", "cut"],
-  quemagrasa: ["burn", "shred", "lipo", "thermo", "cut"], preentreno: ["pre-workout", "preworkout"], ganador: ["gainer", "mass"],
+  aminoacido: ["amino", "bcaa"], carnitina: ["carnitine"], colageno: ["collagen"], quemador: ["burn", "shred", "lipo", "thermo", "hydroxycut", "phedracut", "cut"],
+  quemagrasa: ["burn", "shred", "lipo", "thermo", "hydroxycut", "phedracut", "cut"], preentreno: ["pre-workout", "preworkout"], ganador: ["gainer", "mass"],
   masa: ["mass", "gainer"], hidratacion: ["hydration", "electrolyte"], electrolito: ["electrolyte", "hydration"], vainilla: ["vanilla"],
   fresa: ["strawberry"], naranja: ["orange"], sandia: ["watermelon"], galleta: ["cookie"], mantequilla: ["butter"],
   base: ["foundation"], corrector: ["concealer"], polvo: ["powder"], rubor: ["blush"], bronceador: ["bronzer"],
   delineador: ["liner", "pencil"], labial: ["lip", "matte ink", "lipstick"], brillo: ["gloss"], pestanina: ["mascara", "lash"],
-  rimel: ["mascara", "lash"], ceja: ["brow"], iluminador: ["highlight", "glow"], sombra: ["shadow", "paleta"], prebase: ["primer"],
+  rimel: ["mascara", "lash"], ceja: ["brow", "eyebrow", "sobrancelha"], iluminador: ["highlight", "glow"], sombra: ["shadow", "paleta"], prebase: ["primer"],
   tenis: ["sneaker", "shoe"], zapato: ["sneaker", "shoe", "tenis"], zapatilla: ["sneaker", "shoe", "tenis"],
 };
 function opciones(word: string): string[] {
   const singular = word.endsWith("es") && SINONIMOS[word.slice(0, -2)] ? word.slice(0, -2) : word.endsWith("s") ? word.slice(0, -1) : word;
   return [word, ...(SINONIMOS[word] ?? SINONIMOS[singular] ?? [])];
 }
+// Estos sinónimos solo cuentan como palabra completa: si no, «ceja» traería «Brownie» y «labial», «Lipo-6».
+const PALABRA_COMPLETA = new Set(["brow", "lip", "cut"]);
+const VACIAS = new Set(["de", "del", "la", "el", "los", "las", "para", "con", "y"]);
+const contiene = (folded: string, option: string, sinonimo: boolean): boolean =>
+  sinonimo && PALABRA_COMPLETA.has(option) ? new RegExp(`(^|[^a-z0-9])${option}s?([^a-z0-9]|$)`).test(folded) : folded.includes(option);
 /** Cada palabra buscada (o su equivalente en inglés) debe aparecer en el texto; sin distinguir acentos ni mayúsculas. */
 export function matchesQuery(text: string, query: string): boolean {
   const folded = foldText(text);
-  return foldText(clampQuery(query)).split(/\s+/).filter(Boolean).every((word) => opciones(word).some((option) => folded.includes(option)));
+  const words = foldText(clampQuery(query)).replace(/\bpre[\s-]+entreno/g, "preentreno").split(/\s+/).filter((word) => word && !VACIAS.has(word));
+  return words.every((word) => opciones(word).some((option, i) => contiene(folded, option, i > 0)));
 }
 
 /** Mismo orden del catálogo; busca en nombre, marca y categoría. */

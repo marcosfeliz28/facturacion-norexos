@@ -24,3 +24,23 @@ describe("buscador en español (pedido de Marcos, 14-dic)", () => {
     expect(filterProducts(items, { q: "tenis", cat: "" })).toHaveLength(1);
   });
 });
+
+describe("buscador en español: casos del catálogo real (QA de N1, 15-dic)", () => {
+  it("«pre entreno» y «pre-entreno» valen como «preentreno»", () => {
+    for (const q of ["pre entreno", "pre-entreno", "preentreno"]) expect(matchesQuery("C4 Original Pre-Workout Fruit Punch", q)).toBe(true);
+  });
+  it("los sinónimos cortos van como palabra completa: «ceja» no trae brownies ni «labial» trae Lipo-6", () => {
+    expect(matchesQuery("Brow Wiz Pencil", "ceja")).toBe(true);
+    expect(matchesQuery("Misslyn Ultra Precise Eyebrow Pencil", "cejas")).toBe(true);
+    expect(matchesQuery("Platinum HydroWhey", "proteína")).toBe(true);
+    expect(matchesQuery("100% Mass Gainer", "ganador de masa")).toBe(true);
+    expect(matchesQuery("Carnivor Fudge Brownie", "ceja")).toBe(false);
+    expect(matchesQuery("Hydroxycut Hardcore Lipo-6", "labial")).toBe(false);
+    expect(matchesQuery("Super Stay Matte Ink Lip", "labial")).toBe(true);
+  });
+  it("«quemador» sigue encontrando Hydroxycut y PhedraCut", () => {
+    expect(matchesQuery("Hydroxycut Hardcore Elite", "quemador")).toBe(true);
+    expect(matchesQuery("PhedraCut Lipo XT", "quemador")).toBe(true);
+    expect(matchesQuery("Cuticle Oil", "quemador")).toBe(false);
+  });
+});
