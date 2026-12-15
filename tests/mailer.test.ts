@@ -139,3 +139,17 @@ describe("createMailer", () => {
     expect(createMailer({ STOCK_ALERT_MAILER: "smtp" }).name).toBe("outbox");
   });
 });
+
+it("mantiene el remitente verificado y dirige respuestas a una sola cuenta", async () => {
+  for(const reply of ["respuestas@example.test", "a@example.test\r\nCc:extra@example.test"]) {
+    let body;
+    const sender=createMailer({MAIL_PROVIDER:"resend",MAIL_FROM:"avisos@example.test",RESEND_API_KEY:"test",MAIL_REPLY_TO:reply},async (_,init)=>{
+      body=JSON.parse(String(init?.body));
+      return Response.json({id:"test"});
+    });
+    await sender.send(msg);
+    expect(body).toMatchObject({from:"avisos@example.test"});
+    if(reply.includes("Cc")) expect(body).not.toHaveProperty("reply_to");
+    else expect(body).toHaveProperty("reply_to",reply);
+  }
+});

@@ -69,6 +69,7 @@ export class ResendMailer implements Mailer {
     private readonly apiKey: string,
     private readonly from: string,
     private readonly fetchImpl: typeof fetch = fetch,
+    private readonly replyTo?: string,
   ) {}
   async send(message: MailMessage): Promise<{ id?: string }> {
     let response: Response;
@@ -81,6 +82,7 @@ export class ResendMailer implements Mailer {
         },
         body: JSON.stringify({
           from: this.from,
+          ...(this.replyTo ? { reply_to: this.replyTo } : {}),
           to: [message.to],
           subject: message.subject,
           text: message.text,
@@ -128,7 +130,9 @@ export function createMailer(
   if (provider !== "resend" || !key || !from) return new OutboxMailer();
   const testing = env.NODE_ENV === "test" || !!process.env.VITEST;
   if (testing && !fetchImpl) return new OutboxMailer();
-  return new ResendMailer(key, from, fetchImpl);
+  const reply = env.MAIL_REPLY_TO ?? "";
+  const valid = reply.length <= 254 && /^[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(reply);
+  return new ResendMailer(key, from, fetchImpl, valid ? reply : undefined);
 }
 
 let current: Mailer | null = null;
