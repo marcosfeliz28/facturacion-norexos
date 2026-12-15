@@ -376,7 +376,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
   useHead("Carrito | MACGEN", "Tus carritos por área.");
   return (
     <>
-      <h1>Carrito</h1>
+      <header className="checkout-intro"><p>MACGEN · CAJA</p><h1>Revisa tu selección completa</h1><strong>{distinct} de {MAX_SELECTION} productos distintos</strong><nav aria-label="Seguir añadiendo productos">{AREAS.map((area) => <Link key={area} to={`/${area}`}>+ {AREA_LABEL[area]}</Link>)}</nav></header>
       {!any && <div className="cart-empty-layout">
         <section className="cart-empty-panel" aria-labelledby="cart-empty-title">
           <div className="cart-empty-kicker"><span>PLATAFORMA VACÍA</span><strong>{distinct} / {MAX_SELECTION}</strong></div>
@@ -399,22 +399,24 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group" data-area={a}>
           <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
           {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
-            <ul>
+            <ol className="checkout-products">
               {checked[a]!.map((c) => {
                 const l = c.line;
                 const notice = noticeFor(c, formatRD);
+                const product = catalog?.items.find((item) => item.id === l.productId);
+                const number = selectedLines(carts).findIndex((item) => item.variantId === l.variantId) + 1;
                 return (
-                  <li key={l.variantId}>
-                    <Link to={`/p/${l.slug}`}>{l.name}</Link> · {l.label} · {formatRD(l.price)} ×
-                    <QtyInput area={a} line={l} />
-                    <button type="button" onClick={() => removeLine(a, l.variantId)} aria-label={`Quitar ${l.name} ${l.label}`}>Quitar</button>
-                    {notice && <p className="error" role="status">{notice}</p>}
+                  <li key={l.variantId} className="checkout-product">
+                    <span className="checkout-product-number">{String(number).padStart(2, "0")}</span>
+                    <div className="checkout-product-photo">{product ? <Photo product={product} /> : <span>Sin foto</span>}</div>
+                    <div className="checkout-product-info"><Link to={`/p/${l.slug}`}>{l.name}</Link><span>Variante: {l.label}</span><span>Precio unitario: {formatRD(l.price)}</span>{notice && <p className="error" role="status">{notice}</p>}</div>
+                    <div className="checkout-product-actions"><label>Cantidad <QtyInput area={a} line={l} /></label><strong>{formatRD(l.price * l.qty)}</strong><button type="button" onClick={() => removeLine(a, l.variantId)} aria-label={`Quitar ${l.name} ${l.label}`}>Quitar</button></div>
                   </li>
                 );
               })}
-            </ul>
+            </ol>
             <p className="price">Total {AREA_LABEL[a]}: {formatRD(groupTotal(checked[a]!.filter(isQuotable).map((c) => c.line)))} <span className="muted">ITBIS incluido</span></p>
-            <Link to={`/cotizacion/${a}`} className="btn">Pedir cotización</Link>
+            <Link to={`/cotizacion/${a}`} className="btn">Continuar a cotización de {AREA_LABEL[a]}</Link>
             <button type="button" onClick={() => clearAreaCart(a)}>Vaciar</button>
           </>}
         </section>
