@@ -8,7 +8,7 @@ import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
-import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
+import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, useHead } from "./seo";
@@ -16,7 +16,7 @@ import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Pr
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
 // La marca visible es MACGEN: el catálogo trae «Nexora» como marca interna en algunos productos y no se muestra.
-const shownBrand = (brand: string): string => (/nexora/i.test(brand) ? "" : brand);
+import { Facets, alternatives, options, readFacets, refine, shownBrand, withFacets, type Filters } from "./catalogFacets";
 const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
 
 export function Photo({ product, decorative = false }: { product: Product; decorative?: boolean }) {
@@ -51,7 +51,7 @@ export function ProductCard({ p }: { p: Product }) {
         <h2>{p.name}</h2>
       </Link>
       <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
-      <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
+      <p className="price">{from === null ? "Sin precio" : p.variants.some(v => v.price !== from) ? `Desde ${formatRD(from)}` : formatRD(from)}</p>
       {total && <p className="muted card-quantity">{total}</p>}
       {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
       {soldOut && <p className="availability-badge availability-badge--sold"><span aria-hidden="true">×</span> Agotado</p>}
@@ -216,21 +216,22 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
   const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
   const where = typeof window === "undefined" ? { pathname: `/${area}`, search: "" } : window.location;
-  const [filters, setFilters] = useState<CatalogFilters>(() => readFilters(where.search, cats));
+  const choices = useMemo(() => options(inArea), [inArea]);
+  const [filters, setFilters] = useState<Filters>(() => ({ ...readFilters(where.search, cats), ...readFacets(where.search, choices) }));
   const [restore] = useState(() => (typeof window === "undefined" ? null : readReturnState(window.history.state, `${where.pathname}${where.search}`)));
   const [requested, setRequested] = useState(restore?.visible ?? PAGE_SIZE);
   const list = useRef<HTMLUListElement>(null);
   const endNote = useRef<HTMLParagraphElement>(null);
   const loadedMore = useRef(false);
 
-  const matches = useMemo(() => filterProducts(inArea, filters), [inArea, filters]);
+  const matches = useMemo(() => refine(filterProducts(inArea, filters), filters), [inArea, filters]);
   const total = matches.length;
   const count = visibleCount(total, requested);
   const atEnd = count >= total;
-  const url = (f: CatalogFilters) => `${where.pathname}${filtersToSearch(f)}`;
+  const url = (f: Filters) => `${where.pathname}${withFacets(filtersToSearch(f), f)}`;
 
   // Cambiar el filtro vuelve a 12 y deja la URL (sin añadir entradas al historial) con los filtros.
-  const update = (next: CatalogFilters) => {
+  const update = (next: Filters) => {
     setFilters(next);
     setRequested(PAGE_SIZE);
     persistReturnState({ key: url(next), visible: PAGE_SIZE, originId: null, scrollY: 0 }, url(next));
@@ -281,6 +282,7 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
           </select>
         </label>
       </div>
+      <Facets filters={filters} choices={choices} update={update} />
       <p className="muted catalog-count" role="status" aria-live="polite">{rangeLabel(count, total)}</p>
       {total === 0
         ? <p>No hay productos con ese filtro.</p>
@@ -308,6 +310,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const noOptions = p.variants.length === 0;
   const needsChoice = p.variants.length > 1 && !variant;
   const soldOut = noOptions || allSoldOut(p) || variant?.availability === "agotado";
+  const similar = allSoldOut(p) ? alternatives(p, catalog.items) : [];
   const onAdd = () => {
     const r = add(p.area, p, variantId);
     if (r.ok) {
@@ -319,6 +322,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     setMsg(r.ok ? "Añadido a la plataforma." : r.reason === "agotado" ? "Agotado: no se puede añadir." : r.reason === "limite" ? "La plataforma admite hasta 20 productos distintos." : "No se pudo añadir.");
   };
   return (
+    <>
     <article className="product-detail">
       <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />
       <h1>{p.name}</h1>
@@ -340,6 +344,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
       </fieldset>
       {stamp && <p className="muted">{stamp}</p>}
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
+      <p className="muted">{!variant && !noOptions && "Precios con ITBIS incluido. "}Costo y plazo de entrega a confirmar al cotizar.</p>
       <button className="buy availability-action" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
         onFocus={(event) => {
           if (event.currentTarget.matches(":focus-visible")) {
@@ -351,6 +356,11 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
       <p role="status">{msg}</p>
       <StockAlertSection variant={variant} productName={p.name} />
     </article>
+    {similar.length > 0 && <section aria-labelledby="same-category">
+      <h2 id="same-category">Otras opciones disponibles en {p.category}</h2>
+      <ul className="grid">{similar.map(item => <ProductCard key={item.id} p={item} />)}</ul>
+    </section>}
+    </>
   );
 }
 

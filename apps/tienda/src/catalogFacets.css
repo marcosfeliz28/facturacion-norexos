@@ -1,0 +1,6 @@
+.catalog-facets summary { cursor: pointer; min-height: 44px; padding-block: 12px; font-weight: 700; }
+.catalog-facets .filters.facet-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 13rem),1fr)); gap: 1rem; align-items: end; }
+.catalog-facets .facet-grid :is(label, input, select, button) { width: 100%; min-width: 0; max-width: 100%; }
+.catalog-facets .facet-grid :is(input, select, button) { min-height: 44px; font-size: 1rem; }
+.catalog-facets .facet-grid button { white-space: normal; }
+.catalog-facets :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
