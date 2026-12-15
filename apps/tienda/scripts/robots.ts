@@ -1,6 +1,6 @@
-// robots.txt y <meta robots>: cerrados (noindex) hasta el lanzamiento oficial.
-// VITE_INDEXABLE=1 los abre.
-export const isIndexable = (v: string | undefined) => v === "1";
+// Las vistas previas y servicios de validación nunca heredan la indexación pública.
+export const isIndexable = (v: string | undefined, service?: string, preview?: string) =>
+  preview !== "true" && (service ? service === "macgen-tienda" : v === "1");
 
 export function robotsTxt(indexable: boolean, siteUrl?: string): string {
   if (!indexable) return "User-agent: *\nDisallow: /\n";

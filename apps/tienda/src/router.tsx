@@ -15,6 +15,9 @@ const sync = (kind: NavKind, returnFocus?: string, forceReturn = false) => {
   route = { path: window.location.pathname, hash: window.location.hash, seq: route.seq + 1, kind, returnFocus, forceReturn };
 };
 if (typeof window !== "undefined") {
+  if (/^\/cart\/?$/.test(window.location.pathname)) {
+    window.history.replaceState(window.history.state, "", "/carrito" + window.location.search + window.location.hash);
+  }
   route = { path: window.location.pathname, hash: window.location.hash, seq: 0, kind: "inicial" };
   // Se registra al importar: corre antes que los oyentes de React.
   window.addEventListener("popstate", () => {
