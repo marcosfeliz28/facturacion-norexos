@@ -406,6 +406,15 @@ export async function sellerShiftReceivable(
   return money(total._sum.amount ?? 0);
 }
 
+// Identificador estable (UUID) del reverso de un abono: distinto del id del
+// pago, para no chocar con las filas de incentivo de su verificación.
+const revertRefId = (paymentId: string) => {
+  const h = createHash("sha256")
+    .update("revert-installment:" + paymentId)
+    .digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+};
+
 // Estado del crédito: cuando el saldo llega a cero por cobros, queda cerrado
 // con quién y cuándo (bitácora «credit_closed»).
 async function settleCredit(tx: any, actor: Actor, saleId: string) {
@@ -4012,7 +4021,7 @@ export class SalesController {
   // 29-oct (caso FS-288): una transferencia de VENTA que se verificó contra el
   // depósito equivocado vuelve a «por verificar». Solo administración, con
   // motivo; vuelve la alerta y, si la caja ya cerró, se recalcula y se avisa.
-  // Un abono verificado ya descontó la deuda: no se revierte aquí.
+  // Un abono verificado ya descontó la deuda: se devuelve con revert-installment.
   @Post("payments/:id/unverify")
   @RequireTerminal()
   @Permit("*")
@@ -4170,7 +4179,16 @@ export class SalesController {
       await resolveTransferAlert(tx, paymentId);
       await refreshReceivableAlert(tx, sale.id, actor.branchId);
       // La deuda sube: lo acreditado de más se descuenta.
-      await syncCreditIncentives(tx, actor, sale.id, "collection", paymentId);
+      // refId propio: verificar ya escribió sus filas con el id del pago y la
+      // tabla es única por (línea, tipo, refId); con el mismo id el reverso se
+      // descartaría sin error y la cajera conservaría el incentivo.
+      await syncCreditIncentives(
+        tx,
+        actor,
+        sale.id,
+        "collection",
+        revertRefId(paymentId),
+      );
       let differences: unknown = null;
       if (payment.cashSessionId) {
         const cash = await tx.cashSession.findUniqueOrThrow({

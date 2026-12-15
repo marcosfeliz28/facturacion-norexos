@@ -573,3 +573,56 @@ describe("4 · devolver un abono por transferencia ya verificado", () => {
     expect(notYet.status).toBe(400);
   });
 });
+
+describe("5 · devolver un abono descuenta también el incentivo de la cajera", () => {
+  it("la suma de incentivos de la venta vuelve a la de antes de verificar", async () => {
+    const category = await db.category.findFirstOrThrow({
+      where: { name: "Fajas" },
+    });
+    await db.incentiveRate.upsert({
+      where: {
+        branchId_categoryId: { branchId: "main", categoryId: category.id },
+      },
+      create: { branchId: "main", categoryId: category.id, amount: 100 },
+      update: { amount: 100 },
+    });
+    try {
+      const cod = await saleOf(cashierToken2, session2.id, 3000, [
+        { method: "cod", amount: 3000 },
+      ]);
+      expect(cod.status, JSON.stringify(cod.body)).toBe(201);
+      const saleId = cod.body.id;
+      const total = async () =>
+        Number(
+          (
+            await db.incentiveEntry.aggregate({
+              where: { saleId },
+              _sum: { amount: true },
+            })
+          )._sum.amount ?? 0,
+        );
+      const start = await total();
+      await ok(`/sales/${saleId}/installments`, cashierToken2, {
+        offlineUuid: randomUUID(),
+        cashSessionId: session2.id,
+        amount: 1800,
+        method: "transfer",
+        bank: "Banco QA",
+        reference: "INC-" + tag,
+      });
+      const payment = await db.payment.findFirstOrThrow({
+        where: { saleId, entryType: "installment" },
+      });
+      await ok(`/payments/${payment.id}/verify`, owner, {});
+      expect(await total()).toBeGreaterThan(start);
+      await ok(`/payments/${payment.id}/revert-installment`, owner, {
+        reason: "QA: el depósito no era de esta deuda",
+      });
+      expect(await total()).toBeCloseTo(start, 2);
+    } finally {
+      await db.incentiveRate.deleteMany({
+        where: { branchId: "main", categoryId: category.id },
+      });
+    }
+  });
+});
