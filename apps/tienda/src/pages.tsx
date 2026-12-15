@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
+import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
 import { availabilityStamp, formatRD } from "./format";
