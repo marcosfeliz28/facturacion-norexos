@@ -4102,6 +4102,115 @@ export class SalesController {
       return { ok: true, number: sale.number, differences };
     }, MONEY_TRANSACTION);
   }
+  // 15-dic (caso annya bello): un abono por transferencia ya verificado se
+  // aplicó a deudas que no eran. Se devuelve: el pago queda «rechazado» (no se
+  // borra), la deuda de la venta vuelve a su saldo y se corrigen incentivos,
+  // alerta de cobro y, si la caja ya cerró, su cuadre. Solo administración,
+  // con motivo y bitácora. Un abono pendiente se rechaza con «reject».
+  @Post("payments/:id/revert-installment")
+  @RequireTerminal()
+  @Permit("*")
+  async revertInstallment(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @CurrentUser() actor: Actor,
+  ) {
+    const data = parse(z.object({ reason }), body);
+    const paymentId = parse(uuid, id);
+    return moneyDb(this.db).$transaction(async (tx) => {
+      const found = await tx.payment.findFirstOrThrow({
+        where: {
+          id: paymentId,
+          method: "transfer",
+          entryType: "installment",
+          sale: { branchId: actor.branchId },
+        },
+      });
+      // Mismo orden de bloqueo que verificar: caja, venta, pago.
+      if (found.cashSessionId)
+        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${found.cashSessionId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM "Sale" WHERE id=${found.saleId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${paymentId}::uuid FOR UPDATE`;
+      const payment = await tx.payment.findUniqueOrThrow({
+        where: { id: paymentId },
+      });
+      if (payment.status === "rejected") return { ok: true };
+      if (payment.status !== "ok")
+        bad(
+          "Solo se devuelve un abono ya verificado; uno pendiente se rechaza.",
+        );
+      const sale = await tx.sale.findUniqueOrThrow({
+        where: { id: payment.saleId },
+      });
+      if (sale.status !== "completed") bad("La venta ya no está completada.");
+      // La deuda nunca pasa de lo que el cliente conserva sin pagar.
+      const returned = await tx.saleReturn.aggregate({
+        where: { saleId: sale.id },
+        _sum: { total: true },
+      });
+      const room = d(sale.total)
+        .minus(returned._sum.total ?? 0)
+        .minus(sale.creditBalance);
+      if (d(payment.amount).gt(room))
+        bad(
+          "El abono es mayor que lo que la venta puede deber (hay devoluciones). Revísalo antes de devolverlo.",
+        );
+      const updated = await tx.sale.update({
+        where: { id: sale.id },
+        data: {
+          creditBalance: { increment: money(payment.amount) },
+          creditClosedAt: null,
+          creditClosedById: null,
+        },
+      });
+      await tx.payment.update({
+        where: { id: paymentId },
+        data: { status: "rejected" },
+      });
+      await resolveTransferAlert(tx, paymentId);
+      await refreshReceivableAlert(tx, sale.id, actor.branchId);
+      // La deuda sube: lo acreditado de más se descuenta.
+      await syncCreditIncentives(tx, actor, sale.id, "collection", paymentId);
+      let differences: unknown = null;
+      if (payment.cashSessionId) {
+        const cash = await tx.cashSession.findUniqueOrThrow({
+          where: { id: payment.cashSessionId },
+        });
+        if (cash.closedAt) {
+          differences = await refreshClosedCash(tx, cash);
+          await closedCashChanged(tx, actor, cash, {
+            ref: "revert-installment:" + paymentId,
+            what: `en la venta ${sale.number}, un abono de RD$ ${formatAmount(Number(payment.amount))} se devolvió`,
+            reason: data.reason,
+            differences,
+          });
+        }
+      }
+      await audit(
+        tx,
+        actor,
+        "installment_reverted",
+        "payment",
+        paymentId,
+        { status: "ok", creditBalance: sale.creditBalance },
+        {
+          number: sale.number,
+          status: "rejected",
+          amount: payment.amount,
+          creditBalance: updated.creditBalance,
+          cashSessionId: payment.cashSessionId,
+          differences,
+          reason: data.reason,
+        },
+      );
+      return {
+        ok: true,
+        number: sale.number,
+        creditBalance: Number(updated.creditBalance),
+        differences,
+      };
+    }, MONEY_TRANSACTION);
+  }
   // 29-oct (caso FS-304): un cobro se registró en una caja que no era (p. ej.
   // una caja temporal) y debe contar en otra. Solo administración, con motivo.
   // Se recalculan las dos cajas si alguna ya cerró y queda aviso y bitácora.

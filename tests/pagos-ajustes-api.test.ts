@@ -490,3 +490,86 @@ describe("4 · pasar a una caja el efectivo marcado «Recibido por la dueña»",
     expect(again.status).toBe(400);
   });
 });
+
+describe("4 · devolver un abono por transferencia ya verificado", () => {
+  it("la deuda vuelve, el pago queda rechazado y todo queda en bitácora", async () => {
+    const cod = await saleOf(cashierToken2, session2.id, 3000, [
+      { method: "cod", amount: 3000 },
+    ]);
+    expect(cod.status, JSON.stringify(cod.body)).toBe(201);
+    const saleId = cod.body.id;
+    await ok(`/sales/${saleId}/installments`, cashierToken2, {
+      offlineUuid: randomUUID(),
+      cashSessionId: session2.id,
+      amount: 1800,
+      method: "transfer",
+      bank: "Banco QA",
+      reference: "ABONO-" + tag,
+    });
+    const payment = await db.payment.findFirstOrThrow({
+      where: { saleId, entryType: "installment" },
+    });
+    await ok(`/payments/${payment.id}/verify`, owner, {});
+    expect(Number((await saleRow(saleId)).creditBalance)).toBe(1200);
+
+    const noReason = await call(
+      `/payments/${payment.id}/revert-installment`,
+      owner,
+      {},
+    );
+    expect(noReason.status).toBe(400);
+    const denied = await call(
+      `/payments/${payment.id}/revert-installment`,
+      sellerToken,
+      { reason: "QA: intento de la vendedora" },
+    );
+    expect(denied.status).toBeGreaterThanOrEqual(400);
+    expect(Number((await saleRow(saleId)).creditBalance)).toBe(1200);
+
+    await ok(`/payments/${payment.id}/revert-installment`, owner, {
+      reason: "QA: el depósito no era de esta deuda",
+    });
+    const back = await db.payment.findUniqueOrThrow({
+      where: { id: payment.id },
+    });
+    expect(back.status).toBe("rejected");
+    expect(Number((await saleRow(saleId)).creditBalance)).toBe(3000);
+    expect(
+      await db.auditLog.count({
+        where: { action: "installment_reverted", entityId: payment.id },
+      }),
+    ).toBe(1);
+    // Repetirlo no cambia nada: ni deuda ni bitácora.
+    await ok(`/payments/${payment.id}/revert-installment`, owner, {
+      reason: "QA: otra vez",
+    });
+    expect(Number((await saleRow(saleId)).creditBalance)).toBe(3000);
+    expect(
+      await db.auditLog.count({
+        where: { action: "installment_reverted", entityId: payment.id },
+      }),
+    ).toBe(1);
+    // Un abono pendiente no se devuelve así: se rechaza.
+    await ok(`/sales/${saleId}/installments`, cashierToken2, {
+      offlineUuid: randomUUID(),
+      cashSessionId: session2.id,
+      amount: 500,
+      method: "transfer",
+      bank: "Banco QA",
+      reference: "PEND-" + tag,
+    });
+    const pending = await db.payment.findFirstOrThrow({
+      where: {
+        saleId,
+        entryType: "installment",
+        status: "pending_verification",
+      },
+    });
+    const notYet = await call(
+      `/payments/${pending.id}/revert-installment`,
+      owner,
+      { reason: "QA: todavía pendiente" },
+    );
+    expect(notYet.status).toBe(400);
+  });
+});
