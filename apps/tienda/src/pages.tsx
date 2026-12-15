@@ -1,3 +1,4 @@
+import { directChat } from "./whatsapp";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
@@ -364,6 +365,30 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   );
 }
 
+function ChatOption({ area, lines }: { area: Area; lines: CartLine[] }) {
+  const [copied, setCopied] = useState("");
+  const [failed, setFailed] = useState(false);
+  const chat = directChat(area, lines);
+  if (!chat) return null;
+  const { url, long, text } = chat;
+  async function copy() {
+    try { await navigator.clipboard.writeText(text); setCopied(text); setFailed(false); }
+    catch { setFailed(true); }
+  }
+  return <section className="direct-chat" aria-label={"WhatsApp de " + AREA_LABEL[area]}>
+    {(!url || long) && <>
+      <p>{!url ? "Vista previa del mensaje. Falta configurar el WhatsApp de esta área." :
+        "Para enviar la lista completa, cópiala y pégala al abrir WhatsApp."}</p>
+      <textarea aria-label={"Mensaje de " + AREA_LABEL[area]} readOnly rows={5} value={text} onFocus={e => e.currentTarget.select()} />
+      <button type="button" onClick={copy}>Copiar lista de {AREA_LABEL[area]}</button>
+      <span role="status">{failed ? "Selecciona el texto y cópialo manualmente." : copied === text ? "Lista copiada." : ""}</span>
+    </>}
+    {url && <a href={url} target="_blank" rel="noopener noreferrer">
+      {long ? "Abrir WhatsApp" : "Consultar por WhatsApp"} · {AREA_LABEL[area]}
+    </a>}
+  </section>;
+}
+
 export function CartPage({ catalog }: { catalog?: Catalog }) {
   return <CartView carts={useCarts()} catalog={catalog} />;
 }
@@ -449,6 +474,11 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
           <p>Elige un área para revisar los datos antes de solicitar la cotización por WhatsApp.</p>
           {availableAreas.map(area => <Link key={area} to={`/cotizacion/${area}`}>{AREA_LABEL[area]} →</Link>)}
         </details>}
+        {FEATURES.whatsapp && availableAreas.length > 0 && <>
+          <h3>¿Prefieres WhatsApp?</h3>
+          <p>Consulta solo los productos disponibles de cada área. Tú decides cuándo enviar el mensaje. Tu selección se conserva.</p>
+          {availableAreas.map(a => <ChatOption key={a} area={a} lines={checked[a].filter(isQuotable).map(c => c.line)} />)}
+        </>}
       </section>}
     </>
   );

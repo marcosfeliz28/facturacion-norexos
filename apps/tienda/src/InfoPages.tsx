@@ -2,7 +2,7 @@ import { FEATURES, WHATSAPP_BY_AREA } from "./config";
 import { Link } from "./router";
 import { useHead } from "./seo";
 import { AREAS, AREA_LABEL } from "./types";
-import { digitsOf, isPlaceholderNumber } from "./whatsapp";
+import { contactNumber } from "./whatsapp";
 import "./info-pages.css";
 
 const pages = [
@@ -67,11 +67,7 @@ function findPage(path: string) {
 
 export const isInfoPath = (path: string) => Boolean(findPage(path));
 
-export function contactNumber(value: string): string | null {
-  if (!/^\+?[\d ().-]+$/.test(value.trim()) || isPlaceholderNumber(value)) return null;
-  const local = digitsOf(value).replace(/^1/, "");
-  return /^(809|829|849)(?!555|[2-9]11)[2-9]\d{6}$/.test(local) ? "1" + local : null;
-}
+export { contactNumber } from "./whatsapp";
 
 function ContactPanel() {
   const areas = AREAS.map(area => ({ area, phone: FEATURES.whatsapp && contactNumber(WHATSAPP_BY_AREA[area]) }));

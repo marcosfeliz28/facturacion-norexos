@@ -83,3 +83,25 @@ export function whatsappFor(area: Area, lines: CartLine[], c: Customer, orderNum
   const summary = buildSummaryDetailed(area, lines, c, orderNumber);
   return { url: buildWhatsAppUrl(phone, summary.text), trimmed: summary.trimmed };
 }
+
+export function contactNumber(value: string): string | null {
+  if (!/^\+?[\d ().-]+$/.test(value.trim()) || isPlaceholderNumber(value)) return null;
+  const local = digitsOf(value).replace(/^1/, "");
+  return /^(809|829|849)(?!555|[2-9]11)[2-9]\d{6}$/.test(local) ? "1" + local : null;
+}
+
+/** Una consulta sin identificar al cliente, registrar pedido ni vaciar la selección. */
+export function directChat(area: Area, lines: readonly CartLine[], phone = WHATSAPP_BY_AREA[area]) {
+  if (!lines.length) return null;
+  const destination = contactNumber(phone);
+  const text = [
+    "Hola, MACGEN. ¿Me confirman precio y disponibilidad de " + AREA_LABEL[area] + "?",
+    ...lines.map((l, i) => (i + 1) + ". " + l.name +
+      (l.label && l.label !== "Único" ? " (" + l.label + ")" : "") +
+      " × " + l.qty + " — " + money(l.qty * l.price)),
+    "Total de referencia " + money(lines.reduce((sum, l) => sum + l.qty * l.price, 0)) + " con ITBIS.",
+  ].join("\n");
+  const long = enc(text) > MAX_ENCODED;
+  const url = destination ? (long ? "https://wa.me/" + destination : buildWhatsAppUrl(destination, text)) : null;
+  return { text, long, url };
+}

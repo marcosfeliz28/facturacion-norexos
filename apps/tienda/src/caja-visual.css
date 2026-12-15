@@ -129,3 +129,8 @@
 .orbit-item[data-side="1"] b {left:auto;right:9%}
 .orbit-item[data-side="-1"] b {left:9%}
 .orbit-controls button:only-child {width:auto;font-size:.9rem}
+
+.review-end .direct-chat { display:grid; gap:8px; margin-top:12px; grid-template-columns:minmax(0,1fr); }
+.direct-chat textarea { width:100%; box-sizing:border-box; padding:12px; font:inherit; color:#21152e; background:#fff; border-radius:10px; }
+.review-end .direct-chat a, .direct-chat button { display:flex; align-items:center; justify-content:center; margin:0; min-height:48px; background:#08713b; color:#fff; border:1px solid #9ee9bc; border-radius:12px; font-weight:800; text-align:center; padding:10px 12px; cursor:pointer; }
+.direct-chat :focus-visible { outline:3px solid white; outline-offset:3px; }
