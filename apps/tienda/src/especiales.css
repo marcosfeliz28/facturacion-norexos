@@ -1,0 +1,17 @@
+.mg-specials { overflow-wrap:anywhere; padding-block:clamp(1rem,4vw,3rem); }
+.mg-specials h1 { font:400 clamp(3rem,8vw,6rem)/1.04 var(--serif); margin:0 0 1.5rem; }
+.mg-specials .especiales-vacio { padding:clamp(1.25rem,5vw,4rem); border-block:1px solid var(--line-strong); background:var(--marfil-2); }
+.mg-specials .especiales-vacio > p:first-child { margin:0; font:400 clamp(2rem,4vw,3rem)/1.1 var(--serif); }
+.mg-specials .especiales-vacio :is(a,button) { display:flex; align-items:center; width:fit-content; min-height:48px; margin-top:1rem; padding:0 1.5rem; background:var(--tinta); color:var(--marfil); border-radius:2rem; font-weight:800; }
+.mg-specials .especial { border-top:1px solid var(--line-strong); padding-block:2rem; }
+.mg-specials .especial-foto { display:block; width:100%; height:auto; max-height:70vh; object-fit:contain; background:var(--marfil-2); }
+.mg-specials .especial > h2 { margin:1rem 0; font:400 clamp(2rem,5vw,4rem)/1.1 var(--serif); }
+.mg-specials .especial-nota { white-space:pre-line; }
+.mg-specials .grid { margin-top:1.5rem; }
+
+/* Al incluir Especiales, el menu necesita dos filas en tabletas estrechas. */
+@media (min-width: 768px) and (max-width: 1100px) {
+  .top .header-panel { min-width: 0; }
+  .top .header-panel nav { flex-wrap: wrap; justify-content: center; }
+  .top .header-panel nav a { padding-inline: 5px; white-space: nowrap; }
+}

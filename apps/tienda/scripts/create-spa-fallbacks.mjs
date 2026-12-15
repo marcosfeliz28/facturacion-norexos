@@ -12,6 +12,7 @@ const routes = new Set([
   "maquillaje",
   "suplementos",
   "fajas-tenis",
+  "especiales",
   "carrito",
   "mi-espacio",
   "cotizacion/maquillaje",

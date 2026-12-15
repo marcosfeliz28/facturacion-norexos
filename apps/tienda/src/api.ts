@@ -5,7 +5,7 @@ import type { Catalog, Product } from "./types";
 const URL_BASE: string = import.meta.env.VITE_CATALOG_URL || "/catalog.json";
 // API pública de solo lectura (GET /api/public/catalog). Sin esta variable la
 // tienda usa solo la copia estática, como antes.
-const API_URL: string = (import.meta.env.VITE_CATALOG_API_URL || "").trim();
+export const API_URL: string = (import.meta.env.VITE_CATALOG_API_URL || "").trim();
 // Mock en pruebas, en desarrollo sin catálogo configurado, o con VITE_USE_MOCK=1.
 const USE_MOCK =
   import.meta.env.VITE_USE_MOCK === "1" ||

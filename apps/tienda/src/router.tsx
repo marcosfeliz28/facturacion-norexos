@@ -142,3 +142,7 @@ export function Link({ to, children, className, ariaCurrent, ariaLabel, id }: { 
   };
   return <a id={id} href={to} onClick={onClick} className={className} aria-current={ariaCurrent} aria-label={ariaLabel}>{children}</a>;
 }
+
+export function readSiteQuery(path: string, search: string): string {
+  return path === "/buscar" ? (new URLSearchParams(search).get("q") ?? "").slice(0, 120) : "";
+}

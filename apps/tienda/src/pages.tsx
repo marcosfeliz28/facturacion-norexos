@@ -312,7 +312,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     const r = add(p.area, p, variantId);
     if (r.ok) {
       const from = window.history.state?.from;
-      if (from === "/buscar" || AREAS.some(area => from === "/" + area)) window.history.back();
+      if (from === "/buscar" || from === "/especiales" || AREAS.some(area => from === "/" + area)) window.history.back();
       else navigate("/" + p.area);
       return;
     }

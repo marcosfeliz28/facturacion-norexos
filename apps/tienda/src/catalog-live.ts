@@ -99,6 +99,9 @@ export function mergeImages(live: Catalog, fallback: Catalog | null): Catalog {
   };
 }
 
+const backups = new WeakSet<Catalog>();
+export const isBackup = (catalog: Catalog) => backups.has(catalog);
+
 export interface LoadOptions {
   /** URL de la API pública (VITE_CATALOG_API_URL). Vacía = solo catálogo estático. */
   apiUrl?: string;
@@ -141,5 +144,13 @@ export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   }
   const fallback = await staticP;
   if (!fallback) throw new Error("Catálogo no disponible");
+  if (o.apiUrl) backups.add(fallback);
   return fallback;
+}
+
+/** Una falla de red no debe reemplazar datos recientes por una copia antigua. */
+export async function refreshCatalog(previous: Catalog, url: string, request: typeof fetch = fetch): Promise<Catalog | null> {
+  const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
+  if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
+  return mergeImages(incoming, previous);
 }

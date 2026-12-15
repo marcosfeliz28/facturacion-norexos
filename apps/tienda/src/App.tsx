@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { fetchCatalog } from "./api";
+import { SpecialsPage } from "./especiales-page";
+import { isBackup, refreshCatalog } from "./catalog-live";
+import { API_URL, fetchCatalog } from "./api";
 import { selectionCount, selectedLines, useCarts } from "./cart";
-import { ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
+import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
 import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { CartPage, CatalogPage, HomePage, NotFoundPage, ProductPage, QuotePage, SearchPage } from "./pages";
@@ -10,21 +12,46 @@ function useCatalog() {
   const [state, set] = useState<{ catalog?: Catalog; error?: string }>({});
   const [attempt, setAttempt] = useState(0);
   const retrying = useRef(false);
+  const [stale, setStale] = useState(false);
   useEffect(() => {
     let live = true;
     fetchCatalog().then(
-      (catalog) => { if (live) { retrying.current = false; set({ catalog }); } },
+      (catalog) => { if (live) { retrying.current = false; setStale(isBackup(catalog)); set({ catalog }); } },
       () => { if (live) { retrying.current = false; set({ error: "No se pudo cargar el catálogo." }); } },
     );
     return () => { live = false; };
   }, [attempt]);
+  useEffect(() => {
+    if (!API_URL || !state.catalog) return;
+    const current = state.catalog;
+    let disposed = false;
+    let busy = false;
+    const refresh = async () => {
+      if (disposed || busy || document.hidden) return;
+      busy = true;
+      const next = await refreshCatalog(current, API_URL);
+      busy = false;
+      if (disposed) return;
+      setStale(!next);
+      if (next) set({ catalog: next });
+    };
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("online", refresh);
+    return () => {
+      disposed = true;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("online", refresh);
+    };
+  }, [state.catalog]);
   const retry = () => {
     if (!state.error || retrying.current) return;
     retrying.current = true;
     set({});
     setAttempt((current) => current + 1);
   };
-  return { ...state, retry, hasRetried: attempt > 0 };
+  return { ...state, stale, retry, hasRetried: attempt > 0 };
 }
 
 // Selector sobrio (orden 14-dic). Para quitarlo: borrar <ThemePicker /> en Shell; los ids se conservan para no perder la preferencia guardada.
@@ -96,6 +123,7 @@ function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos"
 export function Shell({ children, hideFooter = false, catalog }: { children: ReactNode; hideFooter?: boolean; catalog?: Catalog }) {
   const carts = useCarts();
   const path = usePath();
+  const siteQuery = readSiteQuery(path, typeof window === "undefined" ? "" : window.location.search);
   const total = selectionCount(carts);
   const trayProducts = [...new Map(selectedLines(carts).map((line) => [line.productId, line])).values()];
   const images = new Map(catalog?.items.map((product) => [product.id, product.imageUrl]) ?? []);
@@ -142,6 +170,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
             {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
+            <Link to="/especiales">Especiales</Link>
             <Link to="/carrito">Ir a Caja ({total})</Link>
           </nav>
         </div>
@@ -149,10 +178,10 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
       {/* En las páginas de área ya está su buscador: uno solo por página (pedido de Marcos, 14-dic). */}
       {!AREAS.some((a) => path === `/${a}`) && <form className="mobile-search" action="/buscar" method="get" role="search">
         <label className="sr-only" htmlFor="site-search">Buscar productos</label>
-        <input id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
+        <input key={path + siteQuery} defaultValue={siteQuery} id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
         <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
       </form>}
-      {total > 0 && (path.startsWith("/p/") || path === "/buscar" || AREAS.some(area => path === "/" + area)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
+      {total > 0 && (path.startsWith("/p/") || path === "/buscar" || path === "/especiales" || AREAS.some(area => path === "/" + area)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
         <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20</strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
         <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
       </aside>}
@@ -221,7 +250,7 @@ function CatalogError({ onRetry, focusRetry }: { onRetry: () => void; focusRetry
 
 export function App() {
   const path = usePath();
-  const { catalog, error, retry, hasRetried } = useCatalog();
+  const { catalog, stale, error, retry, hasRetried } = useCatalog();
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
   useRouteFocus(!!catalog || seg[0] === "mi-espacio");
@@ -229,11 +258,12 @@ export function App() {
   else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
+  else if (path === "/especiales") page = <SpecialsPage catalog={catalog} />;
   else if (seg[0] === "buscar") page = <SearchPage key={(new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 120)} catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
   else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage key={seg[0]} catalog={catalog} area={seg[0] as Area} />;
   else if (seg[0] === "p" && seg[1]) page = <ProductPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
   else if (seg[0] === "carrito") page = <CartPage catalog={catalog} />;
   else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
   else page = <NotFoundPage />;
-  return <Shell catalog={catalog} hideFooter={!catalog && path === "/"}>{page}</Shell>;
+  return <Shell catalog={catalog} hideFooter={!catalog && path === "/"}>{stale && <p role="status" className="muted">No se pudo actualizar el inventario. Confirma disponibilidad y precio con tu asesora.</p>}{page}</Shell>;
 }
