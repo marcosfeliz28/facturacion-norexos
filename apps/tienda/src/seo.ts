@@ -4,6 +4,18 @@ import type { Product } from "./types";
 export function useHead(title: string, description: string, jsonLd?: object) {
   useEffect(() => {
     document.title = title;
+    const robots = document.querySelector<HTMLMetaElement>('meta[name="robots"]');
+    const path = window.location.pathname.replace(/\/$/, "") || "/";
+    const index = robots?.dataset.public === "1" && !/no encontrad[oa]/i.test(title)
+      && /^\/(?:maquillaje|suplementos|fajas-tenis|especiales|contacto|nosotros|privacidad|terminos|envios|devoluciones|p\/[a-z0-9-]+)?$/.test(path);
+    if (robots) robots.content = index ? "index,follow" : "noindex,nofollow";
+    document.querySelector('link[rel="canonical"]')?.remove();
+    if (index) {
+      const canonical = document.createElement("link");
+      canonical.rel = "canonical";
+      canonical.href = "https://macgen.store" + path;
+      document.head.appendChild(canonical);
+    }
     let m = document.querySelector<HTMLMetaElement>('meta[name="description"]');
     if (!m) {
       m = document.createElement("meta");
@@ -27,7 +39,6 @@ const AV = { disponible: "InStock", pocas: "LimitedAvailability", agotado: "OutO
 
 /** Product schema.org solo con campos del contrato. */
 export function productJsonLd(p: Product) {
-  const prices = p.variants.map((v) => v.price);
   return {
     "@context": "https://schema.org",
     "@type": "Product",
@@ -44,6 +55,5 @@ export function productJsonLd(p: Product) {
       priceCurrency: "DOP",
       availability: `https://schema.org/${AV[v.availability]}`,
     })),
-    ...(prices.length ? { sku: p.variants[0]!.id } : {}),
   };
 }

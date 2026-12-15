@@ -178,3 +178,17 @@ describe("E-03: catalog.json colgado no deja la pantalla cargando para siempre",
     expect(STATIC_TIMEOUT_MS).toBe(15000);
   });
 });
+
+it("mantiene enlaces y fotos por ID, sin publicar notas de importación ni reusar enlaces retirados", () => {
+  const a = sanitizeCatalog(live([product({slug:"anterior", description:"", imageUrl:"/real.jpg"})]))!;
+  const b = sanitizeCatalog(live([product({slug:"nuevo",description:"Excel interno"}), product({id:"otro",slug:"anterior"})]))!;
+  const out = mergeImages(b,a);
+  expect(out.items[0]).toMatchObject({slug:"anterior",imageUrl:"/real.jpg"});
+  expect(out.items[1]!.slug).not.toBe("anterior");
+  expect(JSON.stringify(out)).not.toContain("Excel interno");
+});
+
+it("normaliza guiones contiguos sin aceptar separadores de ruta", () => {
+  expect(sanitizeCatalog(live([product({slug:"tenis--123"})]))?.items[0]?.slug).toBe("tenis-123");
+  expect(sanitizeCatalog(live([product({slug:"../tenis"})]))).toBeNull();
+});

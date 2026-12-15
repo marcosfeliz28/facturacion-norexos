@@ -1,3 +1,4 @@
+import { InfoFooter, InfoPage, isInfoPath } from "./InfoPages";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SpecialsPage } from "./especiales-page";
 import { isBackup, refreshCatalog } from "./catalog-live";
@@ -194,10 +195,15 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
       <main id="main" tabIndex={-1}>{children}</main>
       {/* Camino a pagar siempre a la vista (pedido de Marcos, 14-dic): misma ruta /carrito de siempre. */}
       {total > 0 && !path.startsWith("/carrito") && <Link to="/carrito" className="go-checkout" ariaLabel={`Ir a Caja, ${total} productos elegidos`}>Ir a Caja <b>{total}</b> <span aria-hidden="true">→</span></Link>}
-      {!hideFooter && <footer className="foot">
+      {!hideFooter && path === "/" && <footer className="home-help">
+        <Link to="/contacto">Contacto</Link>
+        <details><summary>Información de la tienda</summary><InfoFooter /></details>
+      </footer>}
+      {!hideFooter && path !== "/" && <footer className="foot">
         <div className="foot-inner">
           <p className="foot-brand">MACGEN</p>
           <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
+          <InfoFooter />
           <p>Tienda física en Plaza Lope de Vega, Santo Domingo. Cotización directa por WhatsApp.</p>
           <p>Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</p>
         </div>
@@ -210,14 +216,8 @@ function HomeLoading() {
   // Misma geometría que el Hero real para no mover la página al llegar el catálogo.
   return <div className="home-loading" role="status" aria-live="polite">
     <span className="sr-only">Cargando catálogo</span>
-    <section className="mg-hero loading-hero" aria-hidden="true">
-      <div className="mg-hero-copy">
-        <div className="loading-bar loading-eyebrow" />
-        <div className="loading-bar loading-title" />
-        <div className="loading-bar loading-title loading-title-short" />
-        <div className="loading-bar loading-description" />
-        <div className="loading-bar loading-action" />
-      </div>
+    <section className="home-choices loading-hero" aria-hidden="true">
+      <div className="loading-bar loading-title" />
       <div className="mg-index">{Array.from({ length: 4 }, (_, i) => <div className="mg-index-item" key={i} />)}</div>
     </section>
   </div>;
@@ -253,8 +253,9 @@ export function App() {
   const { catalog, stale, error, retry, hasRetried } = useCatalog();
   let page: ReactNode;
   const seg = path.split("/").filter(Boolean);
-  useRouteFocus(!!catalog || seg[0] === "mi-espacio");
-  if (seg[0] === "mi-espacio" && seg.length === 1) page = <MySpacePage />;
+  useRouteFocus(!!catalog || isInfoPath(path) || seg[0] === "mi-espacio");
+  if (isInfoPath(path)) page = <InfoPage path={path} />;
+  else if (seg[0] === "mi-espacio" && seg.length === 1) page = <MySpacePage />;
   else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
@@ -265,5 +266,5 @@ export function App() {
   else if (seg[0] === "carrito") page = <CartPage catalog={catalog} />;
   else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
   else page = <NotFoundPage />;
-  return <Shell catalog={catalog} hideFooter={!catalog && path === "/"}>{stale && <p role="status" className="muted">No se pudo actualizar el inventario. Confirma disponibilidad y precio con tu asesora.</p>}{page}</Shell>;
+  return <Shell catalog={catalog} hideFooter={!catalog && path === "/"}>{stale && <p role="status" className="muted">No se pudo actualizar el inventario. Confirma disponibilidad y precio con tu asesora.</p>}{!API_URL && catalog && (seg[0] === "carrito" || seg[0] === "p") && <p className="muted">Inventario al {new Date(catalog.updatedAt).toLocaleString("es-DO", { timeZone: "America/Santo_Domingo", dateStyle: "medium", timeStyle: "short" })} (hora de Santo Domingo). Confirma precio y disponibilidad al cotizar.</p>}{page}</Shell>;
 }

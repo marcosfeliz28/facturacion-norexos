@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSummary, buildSummaryDetailed, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
+import { directChat, buildSummary, buildSummaryDetailed, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
 import { robotsMeta, robotsTxt } from "../scripts/robots";
 import { FEATURES, WHATSAPP_BY_AREA } from "./config";
 
@@ -78,5 +78,26 @@ describe("E-06: límites de la cotización y del enlace de WhatsApp", () => {
     const r = buildSummaryDetailed("maquillaje", [line(1)], heavy(5000), "WEB-1");
     expect(r.text).toContain("Total: RD$ 2,469.00");
     expect(r.text).toContain("sujeto a disponibilidad");
+  });
+});
+
+describe("Consulta directa desde Caja", () => {
+  it("abre solo un borrador con variante, cantidad y precio", () => {
+    const chat = directChat("maquillaje", [line(1,"Sol & Mar")], "8092345678")!;
+    const url = new URL(chat.url!);
+    expect(url.host).toBe("wa.me");
+    expect(url.pathname).toBe("/18092345678");
+    expect(url.searchParams.get("text")).toContain("Sol & Mar (Beige) × 2");
+    expect(chat.text).toContain("RD$ 2,469.00");
+  });
+  it("sin número válido solo ofrece el texto y sin líneas no ofrece nada", () => {
+    expect(directChat("suplementos", [line(1)], "+1-000-000-0002")?.url).toBeNull();
+    expect(directChat("suplementos", [])).toBeNull();
+  });
+  it("conserva los 20 productos sin mandar una lista truncada", () => {
+    const chat = directChat("fajas-tenis", Array.from({ length:20 }, (_,i)=>line(i,"Prenda larga ".repeat(10)+i)), "8292345678")!;
+    expect(chat.url).toBe("https://wa.me/18292345678");
+    expect(chat.text).toContain("20. Prenda larga");
+    expect(chat.long).toBe(true);
   });
 });

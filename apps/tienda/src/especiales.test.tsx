@@ -20,9 +20,11 @@ const render = (especiales: Especial[] | null, catalog: Catalog = mockCatalog, n
 describe("precios: salen del catálogo, no del JSON", () => {
   it("muestra el precio vigente del catálogo con formato RD$", () => {
     const html = render([ejemplo]);
-    expect(html).toContain(`Desde ${formatRD(650)}`);   // labial-mate
+    expect(html).toContain(formatRD(650));
+    expect(html).not.toContain("Desde " + formatRD(650));   // labial-mate
     expect(html).toContain(formatRD(1200.5));            // base-liquida
-    expect(html).toContain(`Desde ${formatRD(2450)}`);  // proteina-whey
+    expect(html).toContain(formatRD(2450));
+    expect(html).toContain("Desde " + formatRD(2450));  // proteina-whey
   });
   it("si el catálogo cambia de precio, la página cambia con él", () => {
     const caro: Catalog = { ...mockCatalog, items: mockCatalog.items.map((p) => (p.slug === "base-liquida" ? { ...p, variants: p.variants.map((v) => ({ ...v, price: 999 })) } : p)) };

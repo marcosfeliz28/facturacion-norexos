@@ -2,15 +2,15 @@ import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { isIndexable, robotsMeta, robotsTxt } from "./scripts/robots";
 
-// Cerrada a buscadores hasta el lanzamiento: VITE_INDEXABLE=1 invierte robots.txt y <meta robots>.
+// Solo la tienda pública anuncia el sitemap canónico.
 function robots(mode: string): Plugin {
   const env = { ...loadEnv(mode, process.cwd(), "VITE_"), ...process.env };
-  const indexable = isIndexable(env.VITE_INDEXABLE);
+  const indexable = isIndexable(env.VITE_INDEXABLE, env.RENDER_SERVICE_NAME, env.IS_PULL_REQUEST);
   return {
     name: "tienda-robots",
     transformIndexHtml: (html) => html.replace("<!--ROBOTS-->", robotsMeta(indexable)),
     generateBundle() {
-      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(indexable, env.VITE_SITE_URL) });
+      this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(indexable, "https://macgen.store") });
     },
   };
 }

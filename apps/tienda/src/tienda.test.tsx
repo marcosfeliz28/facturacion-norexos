@@ -97,9 +97,12 @@ describe("cotización", () => {
 });
 
 describe("contrato y SEO", () => {
-  it("completa los destacados de Inicio con productos sin foto", () => {
+  it("Inicio va directo a las cuatro categorías sin desplegar el catálogo", () => {
     const html = renderToString(<HomePage catalog={mockCatalog} />);
-    for (const product of mockCatalog.items) expect(html).toContain(`href="/p/${product.slug}"`);
+    for (const path of ["/maquillaje","/suplementos","/fajas-tenis?cat=Fajas","/fajas-tenis?cat=Tenis"])
+      expect(html).toContain('href="' + path + '"');
+    expect(html).not.toContain('href="/p/');
+    expect(html).not.toContain('id="plataforma"');
   });
 
   it("muestra Agotado en la acción cuando ninguna variante está disponible", () => {

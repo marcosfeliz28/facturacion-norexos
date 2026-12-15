@@ -38,7 +38,9 @@ function cleanVariant(raw: unknown): Variant | null {
 function cleanProduct(raw: unknown): Product | null {
   if (!isObj(raw)) return null;
   const { id, slug, name, brand, description, area, category, imageUrl, variants } = raw;
-  if (!str(id) || !id || !str(slug) || !SLUG.test(slug)) return null;
+  if (!str(id) || !id || !str(slug)) return null;
+  const canonicalSlug = slug.replace(/-{2,}/g, "-");
+  if (!SLUG.test(canonicalSlug)) return null;
   if (!str(name) || !name.trim() || !str(brand) || !str(category) || !category.trim()) return null;
   if (!AREAS.includes(area as Area) || !Array.isArray(variants)) return null;
   const vs: Variant[] = [];
@@ -49,7 +51,7 @@ function cleanProduct(raw: unknown): Product | null {
   }
   if (!vs.length) return null;
   return {
-    id, slug, name, brand,
+    id, slug: canonicalSlug, name, brand,
     description: str(description) ? description : "",
     area: area as Area,
     category,
@@ -88,13 +90,22 @@ const isAbsoluteHttp = (u: string) => /^https?:\/\/\S+$/i.test(u);
  * POS no resolvería en el dominio de la tienda y se deja sin foto.
  */
 export function mergeImages(live: Catalog, fallback: Catalog | null): Catalog {
-  const photo = new Map((fallback?.items ?? []).map((p) => [p.id, p.imageUrl]));
+  const curated = new Map((fallback?.items ?? []).map((p) => [p.id, p]));
+  const reserved = new Set(fallback?.items.map(p => p.slug));
+  const used = new Set<string>();
   return {
     updatedAt: live.updatedAt,
     items: live.items.map((p) => {
-      const own = photo.get(p.id);
-      const imageUrl = own ?? (p.imageUrl && isAbsoluteHttp(p.imageUrl) ? p.imageUrl : null);
-      return imageUrl === p.imageUrl ? p : { ...p, imageUrl };
+      const own = curated.get(p.id);
+      const imageUrl = own?.imageUrl ?? (p.imageUrl && isAbsoluteHttp(p.imageUrl) ? p.imageUrl : null);
+      let slug = own?.slug ?? p.slug;
+      for (let i = 2; used.has(slug) || (!own && reserved.has(slug)); i++) slug = p.slug + "-" + i;
+      used.add(slug);
+      // El campo libre del POS contiene notas de importación, no texto editorial.
+      const description = own?.description.trim() || p.name + " · " + p.category + ". " +
+        (p.variants.length > 1 ? "Elige una opción para consultar su precio y disponibilidad." :
+          "Consulta el precio en pesos dominicanos y confirma la disponibilidad al cotizar.");
+      return { ...p, slug, description, imageUrl };
     }),
   };
 }

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "tsc --noEmit && vite build && node scripts/create-spa-fallbacks.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/sync-catalog.mjs && node scripts/create-spa-fallbacks.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "qa:responsive": "node scripts/qa-responsive-reflow.mjs",
