@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SpecialsPage } from "./especiales-page";
 import { isBackup, refreshCatalog } from "./catalog-live";
 import { API_URL, fetchCatalog } from "./api";
-import { selectionCount, selectedLines, useCarts } from "./cart";
+import { cartSaveLabel, selectionCount, selectedLines, useCarts } from "./cart";
 import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
 import { MySpacePage } from "./mi-espacio";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
@@ -182,7 +182,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
       </form>}
       {total > 0 && (path.startsWith("/p/") || path === "/buscar" || path === "/especiales" || AREAS.some(area => path === "/" + area)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
-        <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20</strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
+        <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20<small className="cart-saved">{cartSaveLabel()}</small></strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
         <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
       </aside>}
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">

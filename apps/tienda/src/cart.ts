@@ -143,19 +143,51 @@ export function loadCarts(storage?: Pick<Storage, "getItem">): Carts {
   }
 }
 // Si el último guardado falló (cuota llena, modo privado), lo guardado ya no es la verdad: la memoria sí.
-let unsaved = false;
-function saveCarts(c: Carts) {
+const backupKey = KEY + ".tab";
+let persistence: "local" | "session" | "memory" = "local";
+export const cartPersistence = () => persistence;
+export const cartSaveLabel = () => persistence === "local" ? "Guardado en este navegador" :
+  persistence === "session" ? "Guardado solo en esta pestaña" : "No se pudo guardar. Mantén abierta esta página.";
+
+function restoredCart(): Carts {
+  let raw: string | null = null;
+  try { raw = localStorage.getItem(KEY); } catch { /* Puede quedar respaldo. */ }
   try {
-    localStorage.setItem(KEY, JSON.stringify(c));
-    unsaved = false;
+    const tab = sessionStorage.getItem(backupKey);
+    if (tab) {
+      const backup = JSON.parse(tab);
+      if (backup.base === raw && backup.carts) {
+        persistence = "session";
+        return sanitizeCarts(backup.carts);
+      }
+      sessionStorage.removeItem(backupKey);
+    }
+  } catch { /* Se conserva el almacenamiento principal. */ }
+  return loadCarts();
+}
+function saveCarts(c: Carts) {
+  let base: string | null = null;
+  try {
+    base = localStorage.getItem(KEY);
+    const data = JSON.stringify(c);
+    localStorage.setItem(KEY, data);
+    if (localStorage.getItem(KEY) !== data) throw Error("Guardado incompleto");
+    persistence = "local";
   } catch {
-    unsaved = true; /* sin almacenamiento: el carrito vive solo en memoria */
+    persistence = "memory";
+    try {
+      const data = JSON.stringify({base, carts:c});
+      sessionStorage.setItem(backupKey, data);
+      if (sessionStorage.getItem(backupKey) === data) persistence = "session";
+    } catch { /* El aviso informa de que solo queda en memoria. */ }
+    return;
   }
+  try { sessionStorage.removeItem(backupKey); } catch { /* Guardado local confirmado. */ }
 }
 
 let state: Carts | null = null;
 const listeners = new Set<() => void>();
-const get = (): Carts => (state ??= loadCarts());
+const get = (): Carts => (state ??= restoredCart());
 export const getCartsSnapshot = get;
 const notify = () => listeners.forEach((l) => l());
 
@@ -164,7 +196,7 @@ const notify = () => listeners.forEach((l) => l());
  * Si el almacenamiento no se puede leer conserva el de memoria.
  */
 export function syncFromStorage(): boolean {
-  const stored = unsaved ? null : readStored();
+  const stored = persistence !== "local" ? null : readStored();
   if (!stored) return false;
   if (state && JSON.stringify(stored) === JSON.stringify(state)) return false;
   state = stored;
@@ -175,11 +207,11 @@ function onStorage(e: StorageEvent) {
   if (e.key === null || e.key === KEY) syncFromStorage();
 }
 export function subscribeCarts(cb: () => void): () => void {
-  if (listeners.size === 0 && typeof window !== "undefined") window.addEventListener("storage", onStorage);
+  if (listeners.size === 0 && typeof window !== "undefined") { window.addEventListener("storage", onStorage); window.addEventListener("pageshow", syncFromStorage); }
   listeners.add(cb);
   return () => {
     listeners.delete(cb);
-    if (listeners.size === 0 && typeof window !== "undefined") window.removeEventListener("storage", onStorage);
+    if (listeners.size === 0 && typeof window !== "undefined") { window.removeEventListener("storage", onStorage); window.removeEventListener("pageshow", syncFromStorage); }
   };
 }
 
@@ -193,7 +225,7 @@ export function useCarts(): Carts {
 }
 /** Cada cambio parte de lo último guardado, para no pisar lo que otra pestaña haya escrito. */
 function fresh(): Carts {
-  const stored = unsaved ? null : readStored();
+  const stored = persistence !== "local" ? null : readStored();
   if (stored) state = stored;
   return get();
 }
@@ -212,3 +244,5 @@ export function removeLine(group: Area, variantId: string) {
 export function clearAreaCart(group: Area) {
   setCarts(clearGroup(fresh(), group));
 }
+
+export function removeSelection(id: string) { setCarts(removeProduct(fresh(), id)); }

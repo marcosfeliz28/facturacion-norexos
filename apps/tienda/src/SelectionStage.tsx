@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { removeProduct, setCarts, selectedLines, useCarts, MAX_SELECTION } from "./cart";
+import { removeSelection, cartSaveLabel, selectedLines, useCarts, MAX_SELECTION } from "./cart";
 import { Link } from "./router";
 import type { Catalog } from "./types";
 
@@ -16,6 +16,7 @@ function SelectionPhoto({ url, eager }: { url: string | null | undefined; eager:
 export function SelectionStage({ catalog, caja = false }: { catalog: Catalog; caja?: boolean }) {
   const explore = useRef<HTMLAnchorElement>(null);
   const carts = useCarts();
+  const [grid,setGrid] = useState(false);
   const lines = selectedLines(carts);
   const products = [...new Map(lines.map((line) => [line.productId, line])).values()];
   const quantities = new Map(products.map((product) => [product.productId, lines.filter((line) => line.productId === product.productId).reduce((sum, line) => sum + line.qty, 0)]));
@@ -35,7 +36,7 @@ export function SelectionStage({ catalog, caja = false }: { catalog: Catalog; ca
     const item = event.currentTarget.closest("li");
     const neighbor = (item?.nextElementSibling ?? item?.previousElementSibling) as HTMLElement | null;
     pendingFocus.current = neighbor?.dataset.product ?? "";
-    setCarts(removeProduct(carts, productId));
+    removeSelection(productId);
   }
 
   return (
@@ -53,14 +54,18 @@ export function SelectionStage({ catalog, caja = false }: { catalog: Catalog; ca
             ? <button type="button" className="selection-checkout selection-checkout--disabled" disabled>Ir a Caja <span aria-hidden="true">→</span></button>
             : caja ? <a className="selection-checkout" href="#detalle">Ver selección completa ↓</a> : <Link to="/carrito" className="selection-checkout">Ir a Caja <span aria-hidden="true">→</span></Link>}
         </div>
-        <div className="selection-platform" aria-hidden="true" />
+        {caja && products.length > 0 && <div className="save-feedback" role="status">{cartSaveLabel()}</div>}
+        {(!caja || grid) && <div className="selection-platform" aria-hidden="true" />}
         {products.length === 0 ? (
           <div className="selection-empty">
             <div className="selection-empty-medallion" aria-hidden="true"><strong>0</strong><span>seleccionados</span></div>
             <p>Tus productos aparecerán aquí</p>
             <span className="sr-only">Aún no has añadido productos. Puedes elegir hasta {MAX_SELECTION} productos distintos.</span>
           </div>
-        ) : (
+        ) : caja && !grid ? (
+          <Turntable items={products} quantities={quantities} photos={photos} showAll={()=>{setGrid(true);section.current?.focus({preventScroll:true})}} />
+        ) : (<>
+          {caja && products.length>0 && <button className="return-orbit" type="button" onClick={()=>{setGrid(false);section.current?.focus({preventScroll:true})}}>Vista giratoria</button>}
           <ul className="selection-products" aria-label="Productos seleccionados" style={{ "--cols": Math.min(products.length, 10), "--cols-mobile": Math.min(products.length, 5) } as CSSProperties}>
             {products.map((line, index) => (
               <li className="selection-product" key={line.productId} data-product={line.productId}>
@@ -72,7 +77,7 @@ export function SelectionStage({ catalog, caja = false }: { catalog: Catalog; ca
               </li>
             ))}
           </ul>
-        )}
+        </>)}
       </div>
       {!caja && products.length > 0 && <details className="selection-list" open={products.length > 10}>
         <summary>Ver selección completa ({products.length})</summary>
@@ -86,4 +91,76 @@ export function SelectionStage({ catalog, caja = false }: { catalog: Catalog; ca
       </details>}
     </section>
   );
+}
+
+function Turntable({ items, photos, quantities, showAll }: {
+  items: {productId:string; name:string}[];
+  photos: Map<string,string|null>;
+  quantities: Map<string,number>;
+  showAll: () => void;
+}) {
+  const [index,setIndex] = useState(0);
+  const [play,setPlay] = useState(false);
+  const [visible,setVisible] = useState(false);
+  const [hover,setHover] = useState(false);
+  const [angle,setAngle] = useState(0);
+  const stage = useRef<HTMLDivElement>(null);
+  const swipe = useRef<number|null>(null);
+  const count = items.length;
+  const current = Math.min(index,count-1);
+  const selected = items[current]!;
+  const advance = (step:number) => {
+    setIndex((current+count+step)%count);
+    setAngle(v=>v-step*60);
+  };
+  useEffect(()=>{
+    const motion=window.matchMedia("(prefers-reduced-motion: reduce)");
+    const update=()=>setPlay(!motion.matches);
+    update();
+    motion.addEventListener("change",update);
+    const observer=new IntersectionObserver(([entry])=>setVisible(!!entry?.isIntersecting));
+    observer.observe(stage.current!);
+    return ()=>{motion.removeEventListener("change",update);observer.disconnect()};
+  },[]);
+  useEffect(()=>{
+    if (!play || !visible || hover) return;
+    const tick=window.setInterval(()=>{
+      if (document.hidden) return;
+      setIndex(i=>(Math.min(i,count-1)+1)%count);
+      setAngle(v=>v-60);
+    },4500);
+    return ()=>clearInterval(tick);
+  },[play,visible,hover,count]);
+  const move=(step:number)=>{setPlay(false);advance(step)};
+  return <div className="turntable" ref={stage} role="region" aria-label="Plataforma giratoria" aria-roledescription="carrusel"
+    onKeyDown={e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();move(e.key==="ArrowRight"?1:-1)}}}>
+    <div className="orbit" data-single={count===1} onPointerEnter={e=>{if(e.pointerType==="mouse")setHover(true)}} onPointerLeave={()=>setHover(false)}
+      onPointerDown={e=>{swipe.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}}
+      onPointerCancel={()=>{swipe.current=null}}
+      onPointerUp={e=>{const dx=e.clientX-(swipe.current??e.clientX);swipe.current=null;if(Math.abs(dx)>32)move(dx<0?1:-1)}}>
+      <div className="orbit-disc" aria-hidden="true"><i style={{transform:"rotate("+angle+"deg)"}} /></div>
+      {items.map((item,i)=>{
+        const offset=(i-current+count)%count;
+        const side=offset===0?0:offset===1?1:offset===count-1?-1:2;
+        return <div key={item.productId} aria-hidden="true" className="orbit-item" data-side={side}>
+          <b>{String(i+1).padStart(2,"0")}</b>
+          {side!==2 && <SelectionPhoto url={photos.get(item.productId)} eager={true} />}
+        </div>
+      })}
+    </div>
+    <div className="orbit-caption" aria-live={play?"off":"polite"} aria-atomic="true">
+      <small>{current+1} de {count} · Cantidad {quantities.get(selected.productId)}</small>
+      <strong>{selected.name}</strong>
+    </div>
+    <div className="orbit-controls">
+      {count>1 && <button type="button" aria-label="Producto anterior" onClick={()=>move(-1)}>←</button>}
+      <button type="button" onClick={()=>setPlay(v=>!v)}>{play?"Pausar":"Girar"}</button>
+      {count>1 && <button type="button" aria-label="Producto siguiente" onClick={()=>move(1)}>→</button>}
+    </div>
+    <div className="orbit-actions">
+      <button type="button" onClick={showAll}>Ver todos ({count})</button>
+      <button type="button" aria-label={"Quitar "+selected.name} onPointerDown={()=>setPlay(false)} onFocus={()=>setPlay(false)}
+        onClick={()=>{setPlay(false);setIndex(Math.min(current,Math.max(0,count-2)));removeSelection(selected.productId);if(count===1)requestAnimationFrame(()=>document.querySelector<HTMLElement>(".cart-empty-explore")?.focus())}}>Quitar</button>
+    </div>
+  </div>;
 }
