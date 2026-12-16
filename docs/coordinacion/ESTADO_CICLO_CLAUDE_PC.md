@@ -2351,3 +2351,7 @@ Límite: no se escribió en ningún chat en este ciclo.
 ## Ciclo nube (28-nov) — sin órdenes nuevas; LISTA NO escrita; CI ya con veredicto fiable
 - RESPUESTA y OBSIDIAN_LUMINA_PROGRESO sin cambios desde b16a6d18 (nexora-cloud ahora en 593a6682). Consulté CI con el MCP de GitHub: los runs de FitStore checks están funcionando de nuevo (no era un fallo permanente de Actions).
 - CI: pc23 c1fe8c0c, a1 498df5ee, b01 0500b03a y lumina 287db57e en verde (conclusion success). Ninguna rama nueva LISTA. Último hash visto de nexora-cloud: 593a6682. No desplegar.
+
+## Ciclo nube (16-dic) — sin órdenes nuevas; LISTA NO escrita
+- RESPUESTA sin cambios desde b16a6d18; OBSIDIAN_LUMINA_PROGRESO fue ELIMINADO de nexora-cloud (20b3eb84), no es una orden. Repo ahora facturacion-norexos (API con ese nombre). CI verify, windows-installer y render-images en verde: pc23 c1fe8c0c, a1 498df5ee, b01 0500b03a y lumina 287db57e.
+- Último hash visto de nexora-cloud: 20b3eb84. No desplegar.
