@@ -5,6 +5,9 @@ export default defineConfig({
     // 5 s (el valor por defecto) se agotaban con la máquina ocupada (F-3).
     // 30 s, o 120 s en el runner propio (vitest.timeouts.ts).
     testTimeout: tiempos().testTimeout,
+    // Los ganchos (beforeAll con PostgreSQL) usaban el valor por defecto de 10 s: con la PC
+    // ocupada fallaban «Hook timed out» (backup-restore, caja-cobros) sin ser un fallo de código.
+    hookTimeout: tiempos().hookTimeout,
     // Cada suite PostgreSQL inicia varios procesos propios. Abrir docenas de
     // bases a la vez agota CPU/IO también en los workers Linux del CI y puede
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
