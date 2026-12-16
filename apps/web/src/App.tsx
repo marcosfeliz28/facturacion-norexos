@@ -68,6 +68,7 @@ import {
   syncMerchandise,
   api,
   endSession,
+  setSessionLostHandler,
   isNetworkError,
   sessionDeadline,
 } from "./api";
@@ -75,6 +76,7 @@ import { retryDelayMs, retryMessage } from "./pendingSales";
 import { Toasts, toast } from "./helpers";
 import { inactivityWaits } from "./cartDraftPolicy";
 import { keepDraftThrough } from "./cartDraft";
+import { installSideScroll } from "./sideScroll";
 import { Dashboard } from "./Dashboard";
 import { MonthReport } from "./MonthReport";
 import { VoidRequests } from "./VoidRequests";
@@ -759,6 +761,30 @@ function Shell() {
       menuButton.current?.focus();
     }
   }, [mobile, menu]);
+  // La renovación fue rechazada: pantalla de entrada, sin perder el carrito
+  // (mismo camino que el cierre por inactividad) y sin llamar a /logout, que
+  // volvería a pedir renovación.
+  useEffect(() => {
+    let running = false;
+    setSessionLostHandler(() => {
+      if (running) return;
+      running = true;
+      keepDraftThrough(async (keep) => {
+        useStore.getState().clearSession();
+        await forgetSessionData(true, keep);
+      })
+        .then(() => {
+          client.clear();
+          toast("Tu sesión terminó. Entra otra vez para continuar.");
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          running = false;
+        });
+    });
+    return () => setSessionLostHandler(null);
+  }, [client]);
+  useEffect(() => installSideScroll(), []);
   useEffect(() => {
     (async () => {
       const saved = await localDB.cache.get("session").catch(() => undefined);

@@ -10,6 +10,7 @@ export default defineConfig({
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
     maxWorkers: 4,
     include: [
+      "tests/scan-assign.test.ts",
       "tests/vitest-tiempos.test.ts",
       "apps/web/src/premiumWorkspace.test.ts",
       "tests/operaciones-language.test.ts",
@@ -156,6 +157,8 @@ export default defineConfig({
       "tests/pwa-update.test.ts",
       "tests/pwa-update-race.test.ts",
       "tests/seguridad-menor.test.ts",
+      "tests/session-renewal.test.ts",
+      "tests/side-scroll.test.ts",
       "tests/cart-draft-policy.test.ts",
       "tests/cart-draft-race.test.ts",
       "tests/alertas-rendimiento.test.ts",

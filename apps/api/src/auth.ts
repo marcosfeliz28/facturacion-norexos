@@ -6,6 +6,7 @@ import {
   Header,
   HttpException,
   Inject,
+  Logger,
   OnModuleInit,
   Post,
   Req,
@@ -756,6 +757,14 @@ export class AuthController implements OnModuleInit {
     });
     return this.issue(freshUser, res, actor.sessionId);
   }
+  // Para saber por qué una renovación se rechaza (cookie ausente, desconocida,
+  // vencida o ya usada) sin guardar la cookie ni datos de la persona.
+  private refreshRejected(reason: string, message: string): never {
+    // Sin cookie es lo normal en una pantalla de entrada: no se registra.
+    if (reason !== "sin-cookie")
+      new Logger("auth").warn("refresh rechazado: " + reason);
+    return bad(message);
+  }
   @Public()
   @Post("refresh")
   @Header("Cache-Control", "no-store")
@@ -764,12 +773,19 @@ export class AuthController implements OnModuleInit {
     @Res({ passthrough: true }) res: Response,
   ) {
     const token = req.cookies?.fitstore_refresh;
-    if (!token) bad("La sesión ha expirado.");
+    if (!token)
+      return this.refreshRejected("sin-cookie", "La sesión ha expirado.");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const saved = await this.db.refreshToken.findUnique({
       where: { hash: tokenHash },
     });
-    if (!saved || saved.expiresAt < new Date()) bad("La sesión ha expirado.");
+    if (!saved)
+      return this.refreshRejected(
+        "cookie-desconocida",
+        "La sesión ha expirado.",
+      );
+    if (saved.expiresAt < new Date())
+      return this.refreshRejected("cookie-vencida", "La sesión ha expirado.");
     this.requestLimits.assert(
       "auth-refresh-session",
       [clientIp(req), saved.sessionId ?? saved.id],
@@ -779,7 +795,8 @@ export class AuthController implements OnModuleInit {
     const consumed = await this.db.refreshToken.deleteMany({
       where: { id: saved.id },
     });
-    if (!consumed.count) bad("La sesión ya fue renovada.");
+    if (!consumed.count)
+      return this.refreshRejected("ya-usada", "La sesión ya fue renovada.");
     const user = await this.db.user.findUnique({
       where: { id: saved.userId },
       include: { role: true },
@@ -790,7 +807,10 @@ export class AuthController implements OnModuleInit {
       user.authVersion !== saved.authVersion ||
       !saved.sessionId
     )
-      bad("La sesión ha expirado.");
+      return this.refreshRejected(
+        "usuario-o-version",
+        "La sesión ha expirado.",
+      );
     return this.issue(user, res, saved.sessionId);
   }
   @Permit("authenticated")
