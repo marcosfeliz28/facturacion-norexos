@@ -20,7 +20,7 @@ Esto es una orden de trabajo, **no** una autorización de despliegue. Nada se pu
 | Devolver abono (annya bello) | claude/revertir-abono 58e12cd13 | Hecha; CI en cola; revisión de dinero hecha |
 | Paquete POS (sesión Lizbeth, categorías, color, pistola) | claude/pos-integrado-pistola 66cef0d14 | 3 CI verdes; espera decisión de Marcos |
 | Landing de venta corregida | claude/landing-corregida f800c93 | Sin publicar; faltan precios en RD$ |
-| Cuentas por WhatsApp · Fase 1 | claude/cuentas-whatsapp-f1 (sesión Claude en curso) | En construcción |
+| Cuentas por WhatsApp · Fase 1 | claude/cuentas-whatsapp-f1 d26e01df9e5c5dd7ba1ba8997996e58201616716 | Terminada y empujada (CI en cola); parte de ahí para F2–F4. Riesgos conocidos: sin recuperación de contraseña en modo teléfono, número sin verificar, sesión aún de 14 días (se acorta en F4) |
 
 ## TAREA A · Terminal compartido (prioridad 1, dinero)
 **Problema (Marcos, 16-dic):** cuando dos cajas (Lizbeth y Wendy) usan el mismo verifón, cierran **un solo lote** y el voucher trae la **suma de ambas**. Hoy `cash.ts` compara cada caja por separado (`closeDifferences`: tarjeta contada − tarjeta esperada de esa caja) y sale un «sobran/faltan en tarjeta» falso en cada una. Además el sistema **rechaza** el mismo lote en dos cajas (`cashBatchCorrection`, ~línea 1911, y el cierre).
@@ -33,7 +33,7 @@ Esto es una orden de trabajo, **no** una autorización de despliegue. Nada se pu
 - No inventes: si la captura del lote compartido tiene varias opciones, escribe las opciones y la que recomiendas; Marcos decide.
 
 ## TAREA B · Cuentas de cliente por WhatsApp, fases 2 a 4 (tras la fase 1)
-Plan completo en el análisis de Norexos 1 (resumen): hoy la tienda **no guarda** ninguna cotización (`orders.ts` solo arma un enlace `wa.me`; el número WEB-aammdd lo inventa el navegador). La fase 1 (en curso, rama `claude/cuentas-whatsapp-f1`) hace la cuenta por teléfono con contraseña, apagada. Cuando esa rama esté empujada, parte de ella:
+Plan completo en el análisis de Norexos 1 (resumen): hoy la tienda **no guarda** ninguna cotización (`orders.ts` solo arma un enlace `wa.me`; el número WEB-aammdd lo inventa el navegador). La fase 1 (en curso, rama `claude/cuentas-whatsapp-f1`) hace la cuenta por teléfono con contraseña, apagada. La rama ya está empujada (d26e01df9). Parte de ella:
 - **F2:** tablas `StoreQuote`/`StoreQuoteLine` (accountId, número de pedido único generado en el servidor, área, total, fecha; líneas con nombre, variantId, cantidad, precio unitario). **Sin datos de pago.** Endpoint para guardar, bajo bandera propia. Si falla el guardado, el botón de WhatsApp sigue funcionando. No usar el modelo `Quote` del POS.
 - **F3:** pantalla «Mis cotizaciones» (lista, detalle, repetir); diseño tuyo. 48 px, accesible, sin tocar carrito/pedidos.
 - **F4:** consentimiento (texto, fecha, versión), borrado de la cuenta y de sus cotizaciones, ruta para ver/exportar datos, retención propuesta 12 meses (a confirmar con abogado), sesión de 7 días. Prueba de que una cuenta no ve cotizaciones de otra (IDOR).
