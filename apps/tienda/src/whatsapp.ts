@@ -2,7 +2,7 @@ import { WHATSAPP_BY_AREA, WHATSAPP_PLACEHOLDER } from "./config";
 import type { CartLine } from "./cart";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE } from "./limits";
 import type { Customer } from "./orders";
-import { AREA_LABEL, type Area } from "./types";
+import { AREAS, AREA_LABEL, type Area } from "./types";
 
 export const AVISO = "Cotización / Proforma, no fiscal, ITBIS incluido, sujeto a disponibilidad.";
 /** Texto codificado máximo: con el prefijo wa.me el enlace completo queda bajo ~1900 (límite práctico 2000). */
@@ -77,9 +77,15 @@ export function buildWhatsAppUrl(phone: string, text: string): string {
   return `https://wa.me/${digitsOf(phone)}?text=${encodeURIComponent(text)}`;
 }
 
-export function whatsappFor(area: Area, lines: CartLine[], c: Customer, orderNumber: string): { url: string; trimmed: boolean } | { pending: true } {
-  const phone = WHATSAPP_BY_AREA[area];
-  if (isPlaceholderNumber(phone, area)) return { pending: true };
+/** Áreas con WhatsApp activo, en el orden de siempre: la persona elige a cuál manda su cotización. */
+export function whatsappTargets(numbers: Record<Area, string> = WHATSAPP_BY_AREA): Area[] {
+  return AREAS.filter((a) => !isPlaceholderNumber(numbers[a], a));
+}
+
+/** `to` es el WhatsApp elegido (por defecto, el del área de la cotización); el texto no cambia. */
+export function whatsappFor(area: Area, lines: CartLine[], c: Customer, orderNumber: string, to: Area = area, numbers: Record<Area, string> = WHATSAPP_BY_AREA): { url: string; trimmed: boolean } | { pending: true } {
+  const phone = numbers[to];
+  if (isPlaceholderNumber(phone, to)) return { pending: true };
   const summary = buildSummaryDetailed(area, lines, c, orderNumber);
   return { url: buildWhatsAppUrl(phone, summary.text), trimmed: summary.trimmed };
 }

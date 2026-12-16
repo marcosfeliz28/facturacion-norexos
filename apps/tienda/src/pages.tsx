@@ -8,6 +8,7 @@ import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
+import { whatsappFor, whatsappTargets } from "./whatsapp";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
@@ -447,6 +448,38 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
   );
 }
 
+/** Descargar o compartir la proforma en PDF; WhatsApp no deja adjuntar archivos desde un enlace. */
+function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumber: string; area: string; lines: CartLine[]; whatsappUrl?: string }) {
+  const [error, setError] = useState(false);
+  const file = async () => {
+    const { buildProformaPdf } = await import("./proforma-pdf");
+    return new File([buildProformaPdf({ orderNumber, date: new Date(), area, lines })], `MACGEN-${orderNumber}.pdf`, { type: "application/pdf" });
+  };
+  const download = async () => {
+    try {
+      const url = URL.createObjectURL(await file());
+      const a = Object.assign(document.createElement("a"), { href: url, download: `MACGEN-${orderNumber}.pdf` });
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch { setError(true); }
+  };
+  const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+  const share = async () => {
+    try {
+      const pdf = await file();
+      if (navigator.canShare({ files: [pdf] })) await navigator.share({ files: [pdf], title: `Cotización ${orderNumber}` });
+      else await download();
+    } catch (e) { if ((e as Error).name !== "AbortError") setError(true); }
+  };
+  return <div className="proforma-actions">
+    <p>Si quieres, guarda tu cotización en PDF y adjúntala en el chat.</p>
+    <button type="button" className="btn" onClick={download}>Descargar PDF</button>
+    {canShare && <button type="button" className="btn" onClick={share}>Compartir PDF</button>}
+    {whatsappUrl && <a className="btn" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp otra vez</a>}
+    {error && <p role="alert" className="error">No se pudo preparar el PDF. El mensaje de WhatsApp tiene todo el detalle.</p>}
+  </div>;
+}
+
 export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog }) {
   return <QuoteView group={group} lines={useCarts()[group]} catalog={catalog} />;
 }
@@ -457,6 +490,10 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
   const [done, setDone] = useState("");
   const [pending, setPending] = useState(false);
   const [trimmed, setTrimmed] = useState(false);
+  // A qué WhatsApp va (pedido de Marcos, 16-dic): se elige entre las áreas activas; por defecto, la de esta cotización.
+  const targets = whatsappTargets();
+  const [to, setTo] = useState<Area>(targets.includes(group) ? group : targets[0] ?? group);
+  const [sent, setSent] = useState<{ lines: CartLine[]; url?: string }>();
   // La cotización usa el precio vigente del catálogo y deja fuera lo agotado o retirado.
   const checked = useMemo(() => checkLines(lines, catalog), [lines, catalog]);
   const quotable = useMemo(() => checked.filter(isQuotable).map((x) => x.line), [checked]);
@@ -470,13 +507,17 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
     setNoItems(!quotable.length);
     if (!quotable.length) return;
     const r = await submitQuote(group, quotable, c, channel);
-    if (r.configPending) return setPending(true);
+    const w = channel === "whatsapp" ? whatsappFor(group, quotable, c, r.orderNumber, to) : undefined;
+    if (w ? "pending" in w : r.configPending) return setPending(true);
     setPending(false);
-    if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");
-    setTrimmed(!!r.trimmed);
+    const url = w && "url" in w ? w.url : undefined;
+    if (url) window.open(url, "_blank", "noopener");
+    setTrimmed(!!(w && "url" in w ? w.trimmed : r.trimmed));
+    setSent({ lines: quotable, url });
     setDone(r.orderNumber);
   };
-  if (done) return <div role="status"><p>Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>{trimmed && <p>El mensaje era demasiado largo para WhatsApp y se recortó (nota o productos). La vendedora te confirmará el detalle completo.</p>}</div>;
+  if (done) return <div role="status" className="quote-done"><p>Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>{trimmed && <p>El mensaje era demasiado largo para WhatsApp y se recortó (nota o productos). La vendedora te confirmará el detalle completo.</p>}
+    {sent && <ProformaActions orderNumber={done} area={AREA_LABEL[group]} lines={sent.lines} whatsappUrl={sent.url} />}</div>;
   if (!lines.length) return <div><h1 tabIndex={-1}>Cotización de {AREA_LABEL[group]}</h1><p>No hay productos en este carrito.</p><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></div>;
   const distinct = new Set(quotable.map((line) => line.productId)).size;
   const total = groupTotal(quotable);
@@ -522,7 +563,10 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
           <label>Nota (opcional)<textarea value={c.note} maxLength={MAX_NOTE} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
           {errors.note && <p role="alert" className="error">{errors.note}</p>}
           {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
-          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a la vendedora por WhatsApp</button>}
+          {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
+            {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
+          </fieldset>}
+          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
           {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>
