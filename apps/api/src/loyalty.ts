@@ -21,6 +21,9 @@ export const storeAccountsEnabled = () =>
   ["true", "1", "on"].includes(
     (process.env.STORE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase(),
   );
+/** ACCOUNTS_LOGIN_MODE=phone: la cuenta se identifica con el teléfono de RD. Por defecto «email» (comportamiento anterior). */
+export const accountsPhoneMode = () =>
+  (process.env.ACCOUNTS_LOGIN_MODE ?? "").trim().toLowerCase() === "phone";
 export const loyaltyBranchId = () =>
   process.env.LOYALTY_BRANCH_ID?.trim() || "main";
 export const loyaltyTenantId = () =>

@@ -180,3 +180,34 @@ describe("cliente de la API", () => {
       expect(tokenFromHash(bad)).toBeNull();
   });
 });
+
+describe("cuentas por teléfono (VITE_ACCOUNTS_LOGIN_MODE=phone)", () => {
+  it("por defecto sigue por correo", () => {
+    expect(FEATURES.accountsPhone).toBe(false);
+    const out = html(<AccountPanel client={accountsClient({ base: "x" })} />);
+    expect(out).toContain('name="email"');
+    expect(out).toContain("Olvidé mi contraseña");
+  });
+  it("modo teléfono: campo tel, sin correo ni «olvidé mi contraseña»", () => {
+    const client = accountsClient({ base: "x" });
+    const login = html(<AccountPanel client={client} phone />);
+    expect(login).toMatch(/<input[^>]*name="phone"[^>]*type="tel"|<input[^>]*type="tel"[^>]*name="phone"/);
+    expect(login).not.toContain('name="email"');
+    expect(login).not.toContain("Olvidé mi contraseña");
+    const crear = html(<AccountPanel client={client} phone initial={{ mode: "crear" }} />);
+    expect(crear).toContain('name="phone"');
+    expect(crear).not.toContain('name="email"');
+  });
+  it("login por teléfono envía {phone, password}", async () => {
+    let sent = "";
+    const c = accountsClient({
+      base: "http://x",
+      fetcher: async (_u, init) => {
+        sent = String(init?.body);
+        return new Response(JSON.stringify({ token: "t", expiresAt: "e" }), { status: 200 });
+      },
+    });
+    await c.login("8095550101", "Clave-Segura-2026", true);
+    expect(JSON.parse(sent)).toEqual({ phone: "8095550101", password: "Clave-Segura-2026" });
+  });
+});

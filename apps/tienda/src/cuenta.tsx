@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { FEATURES } from "./config";
 import {
   AccountError,
   LOYALTY_EXCEPTIONS_NOTE,
@@ -25,9 +26,12 @@ const clean = (e: unknown) =>
 export function AccountPanel({
   client,
   initial,
+  phone = FEATURES.accountsPhone,
 }: {
   client?: AccountsClient;
   initial?: { mode?: Mode; me?: Me };
+  /** Modo teléfono: sin correo, sin verificación ni «olvidé mi contraseña». */
+  phone?: boolean;
 }) {
   const api = useRef(client ?? accountsClient()).current;
   const [mode, setMode] = useState<Mode>(initial?.mode ?? "entrar");
@@ -95,7 +99,7 @@ export function AccountPanel({
     void run(async () => {
       const r = await api.register({
         name: field(f, "name"),
-        email: field(f, "email"),
+        ...(phone ? {} : { email: field(f, "email") }),
         password: String(f.get("password") ?? ""),
         ...(field(f, "phone") ? { phone: field(f, "phone") } : {}),
       });
@@ -108,8 +112,9 @@ export function AccountPanel({
     const f = new FormData(ev.currentTarget);
     void run(async () => {
       const r = await api.login(
-        field(f, "email"),
+        field(f, phone ? "phone" : "email"),
         String(f.get("password") ?? ""),
+        phone,
       );
       sessionStore.set(r.token);
       await load(r.token);
@@ -203,7 +208,7 @@ export function AccountPanel({
     <section className="account-panel" aria-labelledby="account-title">
       <h2 id="account-title">Cuenta</h2>
       <p className="muted">
-        Usa tu correo para crear tu cuenta o iniciar sesión. Puedes seguir comprando como
+        Usa tu {phone ? "teléfono" : "correo"} para crear tu cuenta o iniciar sesión. Puedes seguir comprando como
         visitante, sin cuenta.
       </p>
       {info ? (
@@ -228,10 +233,12 @@ export function AccountPanel({
               maxLength={80}
             />
           </label>
-          <label>
-            Correo
-            <input name="email" type="email" autoComplete="email" required />
+          {phone ? null : (
+            <label>
+              Correo
+              <input name="email" type="email" autoComplete="email" required />
           </label>
+          )}
           <label>
             Contraseña (mínimo 10 caracteres)
             <input
@@ -243,10 +250,17 @@ export function AccountPanel({
               maxLength={72}
             />
           </label>
-          <label>
-            Teléfono (opcional, para reconocer tus compras en caja)
-            <input name="phone" type="tel" autoComplete="tel" />
-          </label>
+          {phone ? (
+            <label>
+              Teléfono (809, 829 o 849)
+              <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
+            </label>
+          ) : (
+            <label>
+              Teléfono (opcional, para reconocer tus compras en caja)
+              <input name="phone" type="tel" autoComplete="tel" />
+            </label>
+          )}
           <button type="submit" className="buy" disabled={busy}>
             Crear mi cuenta
           </button>
@@ -286,10 +300,17 @@ export function AccountPanel({
         </form>
       ) : (
         <form className="quote-form" onSubmit={onLogin}>
-          <label>
-            Correo
-            <input name="email" type="email" autoComplete="email" required />
+          {phone ? (
+            <label>
+              Teléfono
+              <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
+            </label>
+          ) : (
+            <label>
+              Correo
+              <input name="email" type="email" autoComplete="email" required />
           </label>
+          )}
           <label>
             Contraseña
             <input
@@ -305,9 +326,11 @@ export function AccountPanel({
           <button type="button" onClick={() => setMode("crear")}>
             Crear mi cuenta
           </button>
-          <button type="button" onClick={() => setMode("olvide")}>
-            Olvidé mi contraseña
-          </button>
+          {phone ? null : (
+            <button type="button" onClick={() => setMode("olvide")}>
+              Olvidé mi contraseña
+            </button>
+          )}
         </form>
       )}
     </section>
