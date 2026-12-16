@@ -12,7 +12,7 @@ Uso:
 Reglas: margen = (precio − costo) / precio SIN restar ITBIS. Hora de la tienda = UTC−4.
 Los hallazgos son señales para REVISAR, no acusaciones: cada uno trae el dato que lo causó.
 """
-import calendar, collections, datetime as dt, json, os, sys, urllib.request
+import calendar, collections, datetime as dt, gzip, json, os, sys, urllib.request
 
 B = os.environ.get("NEXORA_API", "https://nexora-pos-web.onrender.com/api")
 MARGEN_MIN = 0.15
@@ -24,9 +24,11 @@ TOK = open("/tmp/nexora_tok").read().strip() if os.path.exists("/tmp/nexora_tok"
 
 
 def api(path):
-    r = urllib.request.Request(B + path, headers={"Authorization": "Bearer " + TOK})
+    r = urllib.request.Request(B + path, headers={"Authorization": "Bearer " + TOK, "Accept-Encoding": "gzip"})
     try:
-        return json.load(urllib.request.urlopen(r, timeout=90))
+        with urllib.request.urlopen(r, timeout=90) as x:
+            b = x.read()
+            return json.loads(gzip.decompress(b) if x.headers.get("Content-Encoding") == "gzip" else b)
     except urllib.error.HTTPError as e:
         if e.code == 401:
             sys.exit("Token vencido: corre `python3 entrar.py` otra vez.")

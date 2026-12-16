@@ -16,7 +16,7 @@ Si algo no cuadra, se detiene sin tocar nada.
   python3 mercancia.py prueba                    # autoprueba sin red
 Necesita el token de entrar.py (lo renueva solo si venció).
 """
-import argparse, datetime, json, os, re, subprocess, sys, unicodedata, urllib.request, uuid
+import argparse, datetime, gzip, json, os, re, subprocess, sys, unicodedata, urllib.request, uuid
 
 B = os.environ.get("NEXORA_API", "https://nexora-pos-web.onrender.com/api")
 AQUI = os.path.dirname(os.path.abspath(__file__))
@@ -28,18 +28,23 @@ TIPOS = ("conteo", "entrada", "salida", "regalo", "ajuste")
 RD = datetime.timezone(datetime.timedelta(hours=-4))
 
 
+def _cuerpo(r):  # respuesta o error HTTP: descomprime solo si el servidor la mandó en gzip
+    b = r.read()
+    return gzip.decompress(b) if r.headers.get("Content-Encoding") == "gzip" else b
+
+
 def call(method, path, body=None, renovar=True):
     tok = open("/tmp/nexora_tok").read().strip() if os.path.exists("/tmp/nexora_tok") else ""
     req = urllib.request.Request(B + path, method=method, data=json.dumps(body).encode() if body is not None else None,
-                                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json"})
+                                 headers={"Authorization": "Bearer " + tok, "Content-Type": "application/json", "Accept-Encoding": "gzip"})
     try:
         with urllib.request.urlopen(req, timeout=90) as r:
-            return json.load(r)
+            return json.loads(_cuerpo(r))
     except urllib.error.HTTPError as e:
         if e.code == 401 and renovar:
             subprocess.run([sys.executable, os.path.join(AQUI, "entrar.py")], check=True, stdout=subprocess.DEVNULL)
             return call(method, path, body, False)
-        sys.exit("ERROR %s %s: %s" % (e.code, path, e.read().decode()[:300]))
+        sys.exit("ERROR %s %s: %s" % (e.code, path, _cuerpo(e).decode()[:300]))
 
 
 def variante(sku):
