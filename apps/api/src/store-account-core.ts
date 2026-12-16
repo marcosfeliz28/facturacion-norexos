@@ -7,7 +7,12 @@ export const PASSWORD_MIN = 10;
 export const PASSWORD_MAX_BYTES = 72;
 export const VERIFY_TTL_MS = 24 * 3600_000;
 export const RESET_TTL_MS = 60 * 60_000;
-export const SESSION_TTL_MS = 14 * 24 * 3600_000;
+export const SESSION_TTL_MS = 7 * 24 * 3600_000;
+export const ACCOUNT_CONSENT_VERSION = "cuentas-v1";
+export const ACCOUNT_CONSENT_TEXT =
+  "Acepto que MACGEN guarde los datos de mi cuenta y mis cotizaciones para mostrármelos y permitir que los repita.";
+/** Propuesta pendiente de revisión legal; todavía no ejecuta borrado automático. */
+export const PROPOSED_QUOTE_RETENTION_MONTHS = 12;
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MS = 15 * 60_000;
 
@@ -29,9 +34,7 @@ export function phoneKey(phone: unknown) {
 /** Teléfono de RD (809/829/849 + 7 dígitos, con o sin +1): devuelve su llave de 10 dígitos o null. */
 export function rdPhoneKey(phone: unknown) {
   const key = phoneKey(phone);
-  return key && /^(809|829|849)\d{7}$/.test(key)
-    ? key
-    : null;
+  return key && /^(809|829|849)\d{7}$/.test(key) ? key : null;
 }
 
 const COMMON = new Set([

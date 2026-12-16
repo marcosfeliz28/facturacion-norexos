@@ -7,6 +7,7 @@ import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
+import { accountsClient, sessionStore } from "./accounts";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
@@ -445,10 +446,18 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
 }
 
 export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog }) {
-  return <QuoteView group={group} lines={useCarts()[group]} catalog={catalog} />;
+  const save = FEATURES.quotes
+    ? async (quote: Parameters<NonNullable<Parameters<typeof submitQuote>[4]>>[0]) => {
+        const token = sessionStore.get();
+        if (!token) throw new Error("sin sesión");
+        const stored = await accountsClient().saveQuote(token, quote);
+        return { orderNumber: stored.number };
+      }
+    : undefined;
+  return <QuoteView group={group} lines={useCarts()[group]} catalog={catalog} save={save} />;
 }
 
-export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartLine[]; catalog: Catalog }) {
+export function QuoteView({ group, lines, catalog, save }: { group: Area; lines: CartLine[]; catalog: Catalog; save?: Parameters<typeof submitQuote>[4] }) {
   const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
@@ -466,7 +475,7 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
     if (Object.keys(er).length || !lines.length) return;
     setNoItems(!quotable.length);
     if (!quotable.length) return;
-    const r = await submitQuote(group, quotable, c, channel);
+    const r = await submitQuote(group, quotable, c, channel, save);
     if (r.configPending) return setPending(true);
     setPending(false);
     if (r.whatsappUrl) window.open(r.whatsappUrl, "_blank", "noopener");

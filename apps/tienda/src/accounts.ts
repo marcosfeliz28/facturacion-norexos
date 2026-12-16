@@ -13,6 +13,36 @@ export interface Me {
   email: string | null;
   emailVerified: boolean;
   loyalty: Loyalty | null;
+  privacy?: { consentAt: string | null; consentVersion: string | null };
+}
+
+export interface SavedQuoteLine {
+  productId: string | null;
+  variantId: string;
+  name: string;
+  variantLabel: string | null;
+  quantity: number;
+  unitPrice: number;
+}
+export interface SavedQuote {
+  id: string;
+  number: string;
+  area: "maquillaje" | "suplementos" | "fajas-tenis";
+  total: number;
+  createdAt: string;
+  lines: SavedQuoteLine[];
+}
+export interface QuoteInput {
+  area: SavedQuote["area"];
+  total: number;
+  lines: Array<{
+    productId?: string;
+    variantId: string;
+    name: string;
+    variantLabel?: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
 }
 
 export class AccountError extends Error {
@@ -101,6 +131,7 @@ export function accountsClient({
       email?: string;
       password: string;
       phone?: string;
+      consent?: boolean;
     }) => call<{ message: string }>("/register", "POST", b),
     verify: (token: string) => call<{ ok: true }>("/verify", "POST", { token }),
     /** `byPhone`: modo teléfono (VITE_ACCOUNTS_LOGIN_MODE=phone); `id` es el teléfono. */
@@ -117,6 +148,33 @@ export function accountsClient({
       call<{ ok: true }>("/reset", "POST", { token, password }),
     remove: (token: string, password: string) =>
       call<{ ok: true }>("/me", "DELETE", { password }, token),
+    consent: (token: string) =>
+      call<{ ok: true; consentText: string; consentVersion: string }>(
+        "/consent",
+        "POST",
+        { accepted: true },
+        token,
+      ),
+    saveQuote: (token: string, quote: QuoteInput) =>
+      call<SavedQuote>("/quotes", "POST", quote, token),
+    quotes: (token: string) =>
+      call<{ quotes: SavedQuote[] }>("/quotes", "GET", undefined, token),
+    quote: (token: string, id: string) =>
+      call<SavedQuote>(
+        `/quotes/${encodeURIComponent(id)}`,
+        "GET",
+        undefined,
+        token,
+      ),
+    repeatQuote: (token: string, id: string) =>
+      call<SavedQuote>(
+        `/quotes/${encodeURIComponent(id)}/repeat`,
+        "POST",
+        {},
+        token,
+      ),
+    data: (token: string) =>
+      call<Record<string, unknown>>("/data", "GET", undefined, token),
   };
 }
 export type AccountsClient = ReturnType<typeof accountsClient>;

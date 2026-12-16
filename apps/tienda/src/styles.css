@@ -1622,6 +1622,16 @@ main:has(.quote-review) {
   border-color: var(--tinta);
   color: var(--marfil);
 }
+.account-panel button { min-height: 48px; }
+.account-consent { grid-template-columns: 24px 1fr; align-items: start; }
+.account-consent input { min-width: 24px; min-height: 24px; }
+.saved-quotes { margin: 32px 0; padding: 24px; border: 1px solid rgba(109, 40, 217, 0.24); border-radius: 18px; background: rgba(109, 40, 217, 0.04); }
+.saved-quotes > ul { display: grid; gap: 10px; padding: 0; list-style: none; }
+.saved-quotes button { min-height: 48px; }
+.saved-quotes > ul button { width: 100%; display: flex; justify-content: space-between; gap: 16px; text-align: left; }
+.saved-quote-detail { margin: 20px 0; padding: 20px; border-left: 4px solid #6d28d9; background: #fff; }
+.saved-quotes-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.account-data { max-height: 320px; overflow: auto; white-space: pre-wrap; }
 
 /* Mi espacio */
 .my-space-list {

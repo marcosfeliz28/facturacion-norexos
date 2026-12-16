@@ -126,6 +126,7 @@ export default defineConfig({
       "tests/fidelidad-bandera-valores.test.ts",
       "tests/cuentas-tienda-postgres.test.ts",
       "tests/cuentas-telefono-postgres.test.ts",
+      "tests/cuentas-cotizaciones-postgres.test.ts",
       "tests/fidelidad-reporte.test.ts",
       "tests/telegram-render.test.ts",
       "tests/correo-avisos.test.ts",

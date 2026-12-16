@@ -10,15 +10,17 @@ import {
   Inject,
   Injectable,
   NotFoundException,
+  Param,
   Post,
   Req,
+  Res,
   UnauthorizedException,
   UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { LOYALTY_DISCOUNT_PERCENT, z } from "@fitstore/shared";
-import { Database, Public, bad, parse } from "./common";
+import { Database, Public, bad, parse, uuid } from "./common";
 import { compare, hash } from "./password-hash";
 import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
 import { applyPublicCors } from "./public-catalog";
@@ -30,6 +32,8 @@ import {
   loyaltyContextFor,
   loyaltyEnabled,
   storeAccountsEnabled,
+  storeAccountPrivacyEnabled,
+  storeQuotesEnabled,
   loyaltyTenantId,
 } from "./loyalty";
 import {
@@ -38,6 +42,9 @@ import {
   RESET_TTL_MS,
   SESSION_TTL_MS,
   VERIFY_TTL_MS,
+  ACCOUNT_CONSENT_TEXT,
+  ACCOUNT_CONSENT_VERSION,
+  PROPOSED_QUOTE_RETENTION_MONTHS,
   emailKey,
   hashToken,
   isEmail,
@@ -136,6 +143,7 @@ const registerSchema = z.object({
   email: z.string().max(254).optional(),
   password: z.string().max(200),
   phone: z.string().trim().max(30).optional(),
+  consent: z.boolean().optional(),
 });
 const loginSchema = z.object({
   email: z.string().max(254).optional(),
@@ -153,11 +161,107 @@ const resetSchema = z.object({
   password: z.string().max(200),
 });
 const deleteSchema = z.object({ password: z.string().max(200) });
+const quoteLineSchema = z.object({
+  productId: z.string().uuid().optional(),
+  variantId: z.string().uuid(),
+  name: z.string().trim().min(1).max(200),
+  variantLabel: z.string().trim().max(160).optional(),
+  quantity: z.number().int().min(1).max(99),
+  unitPrice: z.number().finite().min(0).max(999_999_999),
+});
+const quoteSchema = z.object({
+  area: z.enum(["maquillaje", "suplementos", "fajas-tenis"]),
+  total: z.number().finite().min(0).max(999_999_999),
+  lines: z.array(quoteLineSchema).min(1).max(50),
+});
+
+const quotesOnly = () => {
+  if (!storeQuotesEnabled()) throw new NotFoundException();
+};
+const privacyOnly = () => {
+  if (!storeAccountPrivacyEnabled()) throw new NotFoundException();
+};
+const consentData = (accepted: boolean | undefined) => {
+  if (!storeAccountPrivacyEnabled()) return {};
+  if (accepted !== true)
+    bad("Debes aceptar el uso de tus datos para crear la cuenta.");
+  return {
+    consentText: ACCOUNT_CONSENT_TEXT,
+    consentVersion: ACCOUNT_CONSENT_VERSION,
+    consentAt: new Date(),
+  };
+};
+const quoteNumber = () => {
+  const day = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  return `WEB-${day}-${String(randomInt(0, 1_000_000)).padStart(6, "0")}`;
+};
+const quoteJson = (quote: any) => ({
+  id: quote.id,
+  number: quote.number,
+  area: quote.area,
+  total: Number(quote.total),
+  createdAt: quote.createdAt,
+  lines: (quote.lines ?? []).map((line: any) => ({
+    productId: line.productId,
+    variantId: line.variantId,
+    name: line.name,
+    variantLabel: line.variantLabel,
+    quantity: line.quantity,
+    unitPrice: Number(line.unitPrice),
+  })),
+});
 
 @Controller("public/accounts")
 @UseGuards(StoreAccountsGuard)
 export class StoreAccountsController {
   constructor(@Inject(Database) private readonly db: Database) {}
+
+  private async createQuote(account: any, input: z.infer<typeof quoteSchema>) {
+    const expectedCents = input.lines.reduce(
+      (sum, line) => sum + Math.round(line.unitPrice * 100) * line.quantity,
+      0,
+    );
+    if (expectedCents !== Math.round(input.total * 100))
+      bad("El total de la cotización no coincide con sus líneas.");
+    if (storeAccountPrivacyEnabled() && !account.consentAt)
+      bad(
+        "Acepta el uso de tus datos desde Mi espacio antes de guardar cotizaciones.",
+      );
+    for (let attempt = 0; attempt < 20; attempt++) {
+      try {
+        const quote = await this.db.storeQuote.create({
+          data: {
+            tenantId: account.tenantId,
+            branchId: account.branchId,
+            accountId: account.id,
+            number: quoteNumber(),
+            area: input.area,
+            total: expectedCents / 100,
+            consentText: account.consentText,
+            consentVersion: account.consentVersion,
+            consentAt: account.consentAt,
+            lines: {
+              create: input.lines.map((line) => ({
+                tenantId: account.tenantId,
+                branchId: account.branchId,
+                productId: line.productId ?? null,
+                variantId: line.variantId,
+                name: line.name,
+                variantLabel: line.variantLabel ?? null,
+                quantity: line.quantity,
+                unitPrice: line.unitPrice,
+              })),
+            },
+          },
+          include: { lines: true },
+        });
+        return quoteJson(quote);
+      } catch (error: any) {
+        if (error?.code !== "P2002") throw error;
+      }
+    }
+    throw new HttpException("No se pudo asignar un número de cotización.", 503);
+  }
 
   private async sendToken(
     accountId: string,
@@ -241,6 +345,7 @@ export class StoreAccountsController {
             phone: data.phone || null,
             phoneKey: key,
             passwordHash,
+            ...consentData(data.consent),
           },
         });
         await this.sendToken(account.id, email, "verify");
@@ -270,6 +375,7 @@ export class StoreAccountsController {
           phoneKey: key,
           failedAttempts: 0,
           lockedUntil: null,
+          ...consentData(data.consent),
         },
       });
       await this.sendToken(existing.id, email, "verify");
@@ -290,7 +396,12 @@ export class StoreAccountsController {
     if (!key) bad(PHONE_INVALID);
     const problem = passwordProblem(data.password);
     if (problem) bad(problem);
-    hit(limits.registerPhone, "accounts-register-phone", emailKey("phone:" + key), 3);
+    hit(
+      limits.registerPhone,
+      "accounts-register-phone",
+      emailKey("phone:" + key),
+      3,
+    );
     const passwordHash = await hash(data.password, 12);
     const tenantId = loyaltyTenantId();
     const existing = await this.db.storeAccount.findUnique({
@@ -307,6 +418,7 @@ export class StoreAccountsController {
             phone: data.phone!,
             phoneKey: key,
             passwordHash,
+            ...consentData(data.consent),
           },
         });
         await this.db.auditLog.create({
@@ -498,7 +610,16 @@ export class StoreAccountsController {
   async me(@Req() req: Request) {
     const { account } = await this.session(req);
     if (!loyaltyEnabled()) {
-      return { name: account.name, email: account.email ?? null, emailVerified: !!account.emailVerifiedAt, loyalty: null };
+      return {
+        name: account.name,
+        email: account.email ?? null,
+        emailVerified: !!account.emailVerifiedAt,
+        loyalty: null,
+        privacy: {
+          consentAt: account.consentAt,
+          consentVersion: account.consentVersion,
+        },
+      };
     }
     const progress = account.customerId
       ? await loyaltyContextFor(this.db, account.customerId, account.branchId)
@@ -514,7 +635,142 @@ export class StoreAccountsController {
         eligible: progress?.eligible ?? false,
         percent: LOYALTY_DISCOUNT_PERCENT,
       },
+      privacy: {
+        consentAt: account.consentAt,
+        consentVersion: account.consentVersion,
+      },
     };
+  }
+
+  @Public()
+  @Post("consent")
+  @HttpCode(200)
+  async consent(@Body() body: unknown, @Req() req: Request) {
+    privacyOnly();
+    const accepted = parse(z.object({ accepted: z.literal(true) }), body);
+    const { account } = await this.session(req);
+    await this.db.storeAccount.update({
+      where: { id: account.id },
+      data: consentData(accepted.accepted),
+    });
+    return {
+      ok: true,
+      consentText: ACCOUNT_CONSENT_TEXT,
+      consentVersion: ACCOUNT_CONSENT_VERSION,
+    };
+  }
+
+  @Public()
+  @Post("quotes")
+  async saveQuote(@Body() body: unknown, @Req() req: Request) {
+    quotesOnly();
+    const { account } = await this.session(req);
+    return this.createQuote(account, parse(quoteSchema, body));
+  }
+
+  @Public()
+  @Get("quotes")
+  async quotes(@Req() req: Request) {
+    quotesOnly();
+    const { account } = await this.session(req);
+    const rows = await this.db.storeQuote.findMany({
+      where: {
+        accountId: account.id,
+        tenantId: account.tenantId,
+      },
+      include: { lines: true },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+    return { quotes: rows.map(quoteJson) };
+  }
+
+  @Public()
+  @Get("quotes/:id")
+  async quote(@Param("id") id: string, @Req() req: Request) {
+    quotesOnly();
+    id = parse(uuid, id);
+    const { account } = await this.session(req);
+    const row = await this.db.storeQuote.findFirst({
+      where: { id, accountId: account.id, tenantId: account.tenantId },
+      include: { lines: true },
+    });
+    if (!row) throw new NotFoundException();
+    return quoteJson(row);
+  }
+
+  @Public()
+  @Post("quotes/:id/repeat")
+  async repeatQuote(@Param("id") id: string, @Req() req: Request) {
+    quotesOnly();
+    id = parse(uuid, id);
+    const { account } = await this.session(req);
+    const row = await this.db.storeQuote.findFirst({
+      where: { id, accountId: account.id, tenantId: account.tenantId },
+      include: { lines: true },
+    });
+    if (!row) throw new NotFoundException();
+    return this.createQuote(account, {
+      area: row.area as z.infer<typeof quoteSchema>["area"],
+      total: Number(row.total),
+      lines: row.lines.map((line: any) => ({
+        productId: line.productId ?? undefined,
+        variantId: line.variantId,
+        name: line.name,
+        variantLabel: line.variantLabel ?? undefined,
+        quantity: line.quantity,
+        unitPrice: Number(line.unitPrice),
+      })),
+    });
+  }
+
+  private async personalData(req: Request) {
+    privacyOnly();
+    const { account } = await this.session(req);
+    const quotes = await this.db.storeQuote.findMany({
+      where: { accountId: account.id, tenantId: account.tenantId },
+      include: { lines: true },
+      orderBy: { createdAt: "desc" },
+    });
+    return {
+      generatedAt: new Date().toISOString(),
+      retention: {
+        proposedMonths: PROPOSED_QUOTE_RETENTION_MONTHS,
+        legalReviewPending: true,
+        automaticDeletionActive: false,
+      },
+      account: {
+        name: account.name,
+        email: account.email,
+        phone: account.phone,
+        createdAt: account.createdAt,
+        consentText: account.consentText,
+        consentVersion: account.consentVersion,
+        consentAt: account.consentAt,
+      },
+      quotes: quotes.map(quoteJson),
+    };
+  }
+
+  @Public()
+  @Get("data")
+  data(@Req() req: Request) {
+    return this.personalData(req);
+  }
+
+  @Public()
+  @Get("data/export")
+  async exportData(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const data = await this.personalData(req);
+    res.setHeader("Content-Type", "application/json; charset=utf-8");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="datos-cuenta-macgen.json"',
+    );
+    return data;
   }
 
   @Public()
@@ -564,7 +820,10 @@ export class StoreAccountsController {
       current.expiresAt <= new Date()
     )
       bad("El enlace no es válido o ya venció.");
-    const problem = passwordProblem(data.password, current!.account.email ?? "");
+    const problem = passwordProblem(
+      data.password,
+      current!.account.email ?? "",
+    );
     if (problem) bad(problem);
     const passwordHash = await hash(data.password, 12);
     await this.db.$transaction(async (tx) => {

@@ -417,7 +417,7 @@ describe("inicio de sesión", () => {
       const token = await session(email);
       const me = await api("get", "/me").set("Authorization", token);
       expect(me.status).toBe(200);
-      expect(me.body).toMatchObject({emailVerified:true,loyalty:null});
+      expect(me.body).toMatchObject({ emailVerified: true, loyalty: null });
       expect(JSON.stringify(me.body)).not.toMatch(/customerId|passwordHash/);
     } finally {
       delete process.env.STORE_ACCOUNTS_ENABLED;
@@ -791,10 +791,17 @@ describe("CORS, rutas públicas y privacidad", () => {
       .sort();
     expect(publicRoutes).toEqual([
       "DELETE me",
+      "GET data",
+      "GET data/export",
       "GET me",
+      "GET quotes",
+      "GET quotes/:id",
+      "POST consent",
       "POST forgot",
       "POST login",
       "POST logout",
+      "POST quotes",
+      "POST quotes/:id/repeat",
       "POST register",
       "POST reset",
       "POST verify",

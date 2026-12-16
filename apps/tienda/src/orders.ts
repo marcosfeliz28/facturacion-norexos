@@ -3,20 +3,48 @@ import type { CartLine } from "./cart";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE } from "./limits";
 import { whatsappFor } from "./whatsapp";
 
-export interface Customer { name: string; phone: string; note: string }
+export interface Customer {
+  name: string;
+  phone: string;
+  note: string;
+}
 export type Channel = "transferencia" | "whatsapp";
-export interface QuoteResult { orderNumber: string; whatsappUrl?: string; configPending?: boolean; /** El mensaje se recortó para caber en el enlace de WhatsApp. */ trimmed?: boolean }
+export interface QuoteResult {
+  orderNumber: string;
+  whatsappUrl?: string;
+  configPending?: boolean;
+  /** El mensaje se recortó para caber en el enlace de WhatsApp. */ trimmed?: boolean;
+}
+export type QuoteSaver = (quote: {
+  area: Area;
+  total: number;
+  lines: Array<{
+    productId: string;
+    variantId: string;
+    name: string;
+    variantLabel: string;
+    quantity: number;
+    unitPrice: number;
+  }>;
+}) => Promise<{ orderNumber: string }>;
 
-export const CUENTA_BANCO_EJEMPLO = "TODO: datos bancarios (Marcos los define al final)";
+export const CUENTA_BANCO_EJEMPLO =
+  "TODO: datos bancarios (Marcos los define al final)";
 
 export { MAX_NAME, MAX_NOTE, MAX_PHONE };
-export interface FieldErrors { name?: string; phone?: string; note?: string }
+export interface FieldErrors {
+  name?: string;
+  phone?: string;
+  note?: string;
+}
 export function validateCustomer(c: Customer): FieldErrors {
   const e: FieldErrors = {};
   if (c.name.trim().length < 2) e.name = "Escribe tu nombre.";
-  else if (c.name.trim().length > MAX_NAME) e.name = `Máximo ${MAX_NAME} caracteres.`;
+  else if (c.name.trim().length > MAX_NAME)
+    e.name = `Máximo ${MAX_NAME} caracteres.`;
   const digits = c.phone.replace(/\D/g, "");
-  if (!/^[\d\s()+-]+$/.test(c.phone) || digits.length < 7 || digits.length > 15) e.phone = "Teléfono no válido.";
+  if (!/^[\d\s()+-]+$/.test(c.phone) || digits.length < 7 || digits.length > 15)
+    e.phone = "Teléfono no válido.";
   if (c.note.length > MAX_NOTE) e.note = `Máximo ${MAX_NOTE} caracteres.`;
   return e;
 }
@@ -37,9 +65,31 @@ export async function submitQuote(
   cart: CartLine[],
   customer: Customer,
   channel: Channel,
+  save?: QuoteSaver,
 ): Promise<QuoteResult> {
-  const n = orderNumber();
+  let n = orderNumber();
+  if (save) {
+    try {
+      const stored = await save({
+        area: group,
+        total: cart.reduce((sum, line) => sum + line.price * line.qty, 0),
+        lines: cart.map((line) => ({
+          productId: line.productId,
+          variantId: line.variantId,
+          name: line.name,
+          variantLabel: line.label,
+          quantity: line.qty,
+          unitPrice: line.price,
+        })),
+      });
+      n = stored.orderNumber;
+    } catch {
+      // Guardar es auxiliar: WhatsApp debe seguir funcionando sin conexión o con la bandera apagada.
+    }
+  }
   if (channel !== "whatsapp") return { orderNumber: n, configPending: true };
   const r = whatsappFor(group, cart, customer, n);
-  return "url" in r ? { orderNumber: n, whatsappUrl: r.url, trimmed: r.trimmed } : { orderNumber: n, configPending: true };
+  return "url" in r
+    ? { orderNumber: n, whatsappUrl: r.url, trimmed: r.trimmed }
+    : { orderNumber: n, configPending: true };
 }
