@@ -2,9 +2,10 @@ name: FitStore checks
 # Subidas que solo cambian documentos no corren el CI (decisión de Marcos, 27-nov):
 # se publica con los 3 CI en verde en el último commit con código.
 on:
+  # 16-dic-2026: solo `push`. Con `pull_request` además, cada rama con PR corría el CI
+  # dos veces sobre el mismo SHA y duplicaba la cola de los equipos propios. Todas las
+  # ramas son de este repositorio (no hay forks): el empuje ya prueba el SHA del PR.
   push:
-    paths-ignore: ["docs/**"]
-  pull_request:
     paths-ignore: ["docs/**"]
 # M10: el GITHUB_TOKEN de este workflow sólo puede leer el repositorio. Las
 # acciones se fijan por SHA (comentario con la versión); Dependabot las
