@@ -16,10 +16,11 @@ export type AddResult = { ok: true; carts: Carts } | { ok: false; reason: "agota
 
 export const MAX_QTY = 99;
 export const MAX_SELECTION = 20;
-export const emptyCarts = (): Carts => ({ maquillaje: [], suplementos: [], "fajas-tenis": [] });
+export const emptyCarts = (): Carts => ({ maquillaje: [], suplementos: [], "fajas-tenis": [], ropa: [] });
 export const selectedLines = (carts: Carts): CartLine[] => AREAS.flatMap((area) => carts[area]);
 export const selectionCount = (carts: Carts): number => new Set(selectedLines(carts).map((line) => line.productId)).size;
 export const removeProduct = (carts: Carts, productId: string): Carts => ({
+  ropa: carts.ropa.filter((line) => line.productId !== productId),
   maquillaje: carts.maquillaje.filter((line) => line.productId !== productId),
   suplementos: carts.suplementos.filter((line) => line.productId !== productId),
   "fajas-tenis": carts["fajas-tenis"].filter((line) => line.productId !== productId),

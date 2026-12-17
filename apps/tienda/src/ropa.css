@@ -1,0 +1,263 @@
+.mg-index-item[href="/ropa"] {
+  background: linear-gradient(145deg, #f3effa, #e4d9f7);
+}
+.mg-index-item[href="/ropa"] :is(.mg-index-label, .mg-index-n, .mg-index-label small) {
+  color: #55209e;
+}
+.ropa {
+  padding: 12px 0 48px;
+}
+.ropa-heading {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 26px;
+}
+.ropa-heading h1 {
+  font: 400 clamp(3rem, 6vw, 5rem) / 1 var(--serif);
+  margin: 12px 0 0;
+  letter-spacing: -0.02em;
+}
+.ropa-heading em {
+  color: var(--acc);
+}
+.ropa-heading p {
+  color: var(--piedra);
+  max-width: 32ch;
+  font-size: 17px;
+  line-height: 1.6;
+  margin: 0;
+}
+.ropa-filters,
+.garment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.ropa-filters {
+  padding: 22px 0 26px;
+}
+.ropa :is(button, select, .garment-add) {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #aba499;
+  background: transparent;
+  border-radius: 40px;
+  min-height: 46px;
+  min-width: 44px;
+  max-width: 100%;
+  color: inherit;
+  padding: 0 18px;
+  font: 700 15px var(--sans);
+  cursor: pointer;
+  text-decoration: none;
+}
+.ropa-filters select:first-of-type {
+  margin-left: auto;
+}
+.ropa-filters button[aria-pressed="true"] {
+  background: #6d28d9;
+  color: white;
+  border-color: #6d28d9;
+}
+.ropa-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.garment {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+.garment > a {
+  text-decoration: none;
+  display: block;
+}
+.garment .photo {
+  width: 100%;
+  background: white;
+  aspect-ratio: 0.92;
+  border-radius: 16px;
+  padding: 13%;
+  object-fit: contain;
+  box-shadow:
+    0 9px 21px #3e29120c,
+    0 2px 4px #3e291207;
+}
+.garment small {
+  display: block;
+  text-transform: uppercase;
+  color: var(--acc);
+  font: 800 11px var(--sans);
+  letter-spacing: 1px;
+  margin: 18px 0 6px;
+}
+.garment h2 {
+  font: 700 18px/1.3 var(--sans);
+  min-height: 2.6em;
+  text-wrap: balance;
+  letter-spacing: -0.02em;
+  margin: 0;
+}
+.garment strong {
+  font: 800 18px var(--sans);
+  margin: 6px 0 14px;
+}
+.garment-actions {
+  margin-top: auto;
+  gap: 5px;
+}
+.ropa .garment-actions button:not(.garment-add) {
+  padding: 0 8px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.garment-actions button[aria-pressed="true"] {
+  border: 2px solid #6d28d9;
+  background: #ebe3fb;
+  color: #522295;
+}
+.ropa .garment-add {
+  background: #146737;
+  color: white;
+  margin-left: auto;
+  border: 0;
+  padding: 0 16px;
+  min-height: 44px;
+}
+.ropa .garment-add:disabled {
+  background: #615c56;
+  cursor: default;
+}
+.ropa :is(button, a, select):focus-visible {
+  outline: 3px solid #6d28d9;
+  outline-offset: 2px;
+}
+.garment [role="status"] {
+  font-size: 14px;
+}
+@media (max-width: 1080px) {
+  .ropa-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ropa-filters select:first-of-type {
+    margin-left: 0;
+  }
+}
+@media (max-width: 767px) {
+  .mobile-bottom-nav a span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .mg-hero .mg-hero-copy {
+    padding: 24px 0;
+  }
+  .mg-hero-copy .mg-cta {
+    width: auto;
+    min-height: 44px;
+  }
+  .mg-hero-copy .mg-hero-sub {
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  .mg-hero .mg-hero-copy h1 {
+    font-size: clamp(2rem, 11.5vw, 4rem);
+    margin-bottom: 12px;
+  }
+  .mg-index .mg-index-label {
+    left: 8px;
+    right: 8px;
+    bottom: 12px;
+    font-size: 10px;
+    letter-spacing: 1px;
+  }
+  .mg-index .mg-index-label small {
+    display: none;
+  }
+  .mg-index .mg-index-item img {
+    height: 60%;
+    margin: 0;
+  }
+  .ropa-heading {
+    display: block;
+    padding-bottom: 16px;
+  }
+  .ropa-heading h1 {
+    margin: 9px 0;
+    font-size: clamp(2.2rem, 12vw, 4rem);
+  }
+  .ropa-heading p {
+    font-size: 14px;
+    max-width: none;
+  }
+  .ropa-filters {
+    gap: 6px;
+    padding: 14px 0;
+  }
+  .ropa .ropa-filters :is(button, select) {
+    font-size: 13px;
+    min-height: 44px;
+    padding: 0 11px;
+  }
+  .ropa-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px 12px;
+  }
+  .garment h2 {
+    font-size: 15px;
+  }
+  .garment strong {
+    font-size: 16px;
+  }
+  .garment small {
+    font-size: 10px;
+    margin: 12px 0 4px;
+  }
+  .ropa .garment-add {
+    width: 100%;
+  }
+}
+@media (max-width: 355px) {
+  .garment-actions {
+    gap: 2px;
+  }
+  .ropa-grid {
+    column-gap: 8px;
+  }
+}
+@media (max-width: 300px) {
+  .ropa-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.header-panel a[href="/ropa"][aria-current="page"] {
+  color: #6d28d9;
+  text-decoration: underline;
+  text-underline-offset: 10px;
+}
+.ropa button:not(:disabled):hover {
+  background: #241a31;
+  color: white;
+}
+@media (max-width: 767px) {
+  .mg-hero .mg-hero-copy .mg-cta {
+    width: fit-content;
+    min-height: 44px;
+    padding: 0 22px;
+  }
+  .ropa .ropa-filters button {
+    padding: 0 10px;
+  }
+  .ropa .garment-actions button:not(.garment-add) {
+    padding: 0 5px;
+  }
+}

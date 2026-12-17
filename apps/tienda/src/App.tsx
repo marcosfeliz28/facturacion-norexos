@@ -5,6 +5,7 @@ import { API_URL, fetchCatalog } from "./api";
 import { selectionCount, selectedLines, useCarts } from "./cart";
 import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
 import { MySpacePage } from "./mi-espacio";
+import { RopaPage } from "./Ropa";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
 import { CartPage, CatalogPage, HomePage, NotFoundPage, ProductPage, QuotePage, SearchPage } from "./pages";
 
@@ -111,11 +112,12 @@ function Icon({ kind }: { kind: "menu" | "close" | "bag" | "search" | "user" }) 
   </svg>;
 }
 
-function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos" | "fajas" }) {
+function MobileNavIcon({ kind }: { kind: "inicio" | "maquillaje" | "suplementos" | "fajas" | "ropa" }) {
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
     {kind === "inicio" && <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" /><path d="M9 21v-7h6v7" /></>}
     {kind === "maquillaje" && <><path d="M8 4h8v4H8zM7 8h10v12a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1z" /><path d="M10 4V2h4v2M9 13h6" /></>}
     {kind === "suplementos" && <><rect x="3" y="7" width="18" height="10" rx="5" /><path d="M12 7v10" /></>}
+    {kind === "ropa" && <path d="M5 3h14l2 17h-7l-2-8-2 8H3L5 3zm0 4h14" />}
     {kind === "fajas" && <><path d="m7 4-4 3 2 4 2-1v10h10V10l2 1 2-4-4-3-2 2H9z" /><path d="M9 6h6" /></>}
   </svg>;
 }
@@ -169,7 +171,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <Link to="/carrito" className="header-cart" ariaLabel={`Ir a Caja, ${total} productos`}><Icon kind="bag" /><span>{total}</span></Link>
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
-            {AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}
+            {AREAS.map((a) => <Link key={a} to={`/${a}`} ariaCurrent={path === `/${a}` ? "page" : undefined}>{AREA_LABEL[a]}</Link>)}
             <Link to="/especiales">Especiales</Link>
             <Link to="/carrito">Ir a Caja ({total})</Link>
           </nav>
@@ -190,6 +192,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <Link to="/maquillaje" ariaCurrent={path === "/maquillaje" ? "page" : undefined}><MobileNavIcon kind="maquillaje" /><span>Maquillaje</span></Link>
         <Link to="/suplementos" ariaCurrent={path === "/suplementos" ? "page" : undefined}><MobileNavIcon kind="suplementos" /><span>Suplementos</span></Link>
         <Link to="/fajas-tenis" ariaCurrent={path === "/fajas-tenis" ? "page" : undefined}><MobileNavIcon kind="fajas" /><span>Fajas y tenis</span></Link>
+        <Link to="/ropa" ariaCurrent={path === "/ropa" ? "page" : undefined}><MobileNavIcon kind="ropa" /><span>Ropa</span></Link>
       </nav>
       <main id="main" tabIndex={-1}>{children}</main>
       {/* Camino a pagar siempre a la vista (pedido de Marcos, 14-dic): misma ruta /carrito de siempre. */}
@@ -197,7 +200,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
       {!hideFooter && <footer className="foot">
         <div className="foot-inner">
           <p className="foot-brand">MACGEN</p>
-          <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
+          <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`} ariaCurrent={path === `/${a}` ? "page" : undefined}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
           <p>Tienda física en Plaza Lope de Vega, Santo Domingo. Cotización directa por WhatsApp.</p>
           <p>Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</p>
         </div>
@@ -260,10 +263,11 @@ export function App() {
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
   else if (path === "/especiales") page = <SpecialsPage catalog={catalog} />;
   else if (seg[0] === "buscar") page = <SearchPage key={(new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 120)} catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
+  else if (seg.length === 1 && seg[0] === "ropa") page = <RopaPage catalog={catalog} />;
   else if ((AREAS as readonly string[]).includes(seg[0]!) && seg.length === 1) page = <CatalogPage key={seg[0]} catalog={catalog} area={seg[0] as Area} />;
   else if (seg[0] === "p" && seg[1]) page = <ProductPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
   else if (seg[0] === "carrito") page = <CartPage catalog={catalog} />;
-  else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage group={seg[1] as Area} catalog={catalog} />;
+  else if (seg[0] === "cotizacion" && (AREAS as readonly string[]).includes(seg[1] ?? "")) page = <QuotePage key={seg[1]} group={seg[1] as Area} catalog={catalog} />;
   else page = <NotFoundPage />;
   return <Shell catalog={catalog} hideFooter={!catalog && path === "/"}>{stale && <p role="status" className="muted">No se pudo actualizar el inventario. Confirma disponibilidad y precio con tu asesora.</p>}{page}</Shell>;
 }

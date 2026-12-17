@@ -1945,7 +1945,7 @@ main:has(.catalog-error) {
     inset: auto 0 0;
     z-index: 30;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 0;
     padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
     border-top: 1px solid var(--line);
@@ -2224,7 +2224,7 @@ main:has(.catalog-error) {
     border-right: 0;
   }
   .mobile-bottom-nav {
-    grid-template-columns: repeat(2, minmax(44px, 1fr));
+    grid-template-columns: repeat(3, minmax(44px, 1fr));
   }
   .foot {
     padding-bottom: calc(150px + env(safe-area-inset-bottom));

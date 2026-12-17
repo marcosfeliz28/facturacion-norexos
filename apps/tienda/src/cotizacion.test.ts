@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { whatsappFor, whatsappTargets } from "./whatsapp";
 import { buildProformaPdf } from "./proforma-pdf";
 
-const numeros = { maquillaje: "+1 809 555 0101", suplementos: "+1 809 555 0102", "fajas-tenis": "+1 809 555 0103" } as const;
+const numeros = { ropa: "", maquillaje: "+1 809 555 0101", suplementos: "+1 809 555 0102", "fajas-tenis": "+1 809 555 0103" } as const;
 const linea = { variantId: "v1", productId: "p1", slug: "s", name: "Base Mate Fit Me", label: "Beige", price: 1234.5, qty: 2 };
 const cliente = { name: "Ana", phone: "809-555-0100", note: "" };
 

@@ -1,5 +1,5 @@
 // Contrato público v1 (docs/coordinacion/TIENDA_ONLINE.md). No añadir campos fuera del contrato.
-export type Area = "maquillaje" | "suplementos" | "fajas-tenis";
+export type Area = "maquillaje" | "suplementos" | "fajas-tenis" | "ropa";
 export type Availability = "disponible" | "pocas" | "agotado";
 
 export interface Variant {
@@ -29,11 +29,12 @@ export interface Catalog {
   items: Product[];
 }
 
-export const AREAS: readonly Area[] = ["maquillaje", "suplementos", "fajas-tenis"];
+export const AREAS: readonly Area[] = ["maquillaje", "suplementos", "fajas-tenis", "ropa"];
 export const AREA_LABEL: Record<Area, string> = {
   maquillaje: "Maquillaje",
   suplementos: "Suplementos",
   "fajas-tenis": "Fajas y tenis",
+  ropa: "Ropa",
 };
 export const AVAILABILITY_LABEL: Record<Availability, string> = {
   disponible: "Disponible",

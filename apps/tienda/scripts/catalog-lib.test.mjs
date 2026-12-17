@@ -207,3 +207,11 @@ describe("mergeWebFiles", () => {
     expect(conflicts).toEqual([{ sku: "S1", kept: "a.csv", other: "b.csv" }]);
   });
 });
+
+it("mapea Ropa deportiva sin publicar el SKU ni rellenar fotos ausentes", () => {
+  const category = { name: "Ropa deportiva" };
+  const { catalog, stats } = buildCatalog([product({ category, name:"Short S", imageUrl:null })]);
+  expect(stats.byArea.ropa).toBe(1);
+  expect(catalog.items[0]).toMatchObject({ area:"ropa", imageUrl:null });
+  expect(JSON.stringify(catalog)).not.toContain("SKU-1");
+});

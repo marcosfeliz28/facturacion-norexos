@@ -9,6 +9,7 @@ export const LOW_STOCK_MAX = 3; // igual que apps/api/src/public-catalog-config.
 export const AREA_BY_CATEGORY = {
   maquillaje: "maquillaje",
   suplementos: "suplementos",
+  "ropa deportiva": "ropa",
   fajas: "fajas-tenis",
   tenis: "fajas-tenis",
   calzado: "fajas-tenis",
@@ -159,7 +160,7 @@ export const newStats = () => ({
   },
   descriptionsHidden: 0,
   attrsOmitted: 0,
-  byArea: { maquillaje: 0, suplementos: 0, "fajas-tenis": 0 },
+  byArea: { maquillaje: 0, suplementos: 0, "fajas-tenis": 0, ropa: 0 },
 });
 
 /** Producto del sistema -> item público v1, o null (y cuenta el motivo). */

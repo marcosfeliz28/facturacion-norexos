@@ -93,6 +93,11 @@ export function mergeImages(live: Catalog, fallback: Catalog | null): Catalog {
     updatedAt: live.updatedAt,
     items: live.items.map((p) => {
       const own = photo.get(p.id);
+      if (p.area === "ropa") {
+        // Solo rutas internas verificadas para esta colección. Nunca inferir la foto por nombre.
+        const imageUrl = [p.imageUrl, own].find(url => url && ropaPhotos.has(url)) ?? null;
+        return { ...p, imageUrl };
+      }
       const imageUrl = own ?? (p.imageUrl && isAbsoluteHttp(p.imageUrl) ? p.imageUrl : null);
       return imageUrl === p.imageUrl ? p : { ...p, imageUrl };
     }),
@@ -154,3 +159,25 @@ export async function refreshCatalog(previous: Catalog, url: string, request: ty
   if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
   return mergeImages(incoming, previous);
 }
+
+const ropaPhotos = new Set([
+  "/products/fotos/fajas/bra-sq333-azul-marino.webp",
+  "/products/fotos/fajas/bra-sq333-azul.webp",
+  "/products/fotos/fajas/bra-sq333-blanco.webp",
+  "/products/fotos/fajas/bra-sq333-lila.webp",
+  "/products/fotos/fajas/bra-sq333-negro.webp",
+  "/products/fotos/fajas/jumpsuit-sq3003-coffee.webp",
+  "/products/fotos/fajas/jumpsuit-sq3003-gris.webp",
+  "/products/fotos/fajas/jumpsuit-sq3003-negro.webp",
+  "/products/fotos/fajas/jumpsuit-sq3003-rojo-cereza.webp",
+  "/products/fotos/fajas/short-sq3003-beige.webp",
+  "/products/fotos/fajas/short-sq3003-cafe-oscuro.webp",
+  "/products/fotos/fajas/short-sq3003-negro.webp",
+  "/products/fotos/fajas/short-sq3003-rojo.webp",
+  "/products/fotos/fajas/short-sq3003-rosa-suave.webp",
+  "/products/fotos/fajas/top-sq3003-beige.webp",
+  "/products/fotos/fajas/top-sq3003-cafe-oscuro.webp",
+  "/products/fotos/fajas/top-sq3003-negro.webp",
+  "/products/fotos/fajas/top-sq3003-rojo.webp",
+  "/products/fotos/fajas/top-sq3003-rosa-suave.webp",
+]);

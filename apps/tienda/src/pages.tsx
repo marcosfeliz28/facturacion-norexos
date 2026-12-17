@@ -82,8 +82,9 @@ function featuredProducts(catalog: Catalog): Product[] {
   };
   take((product) => product.area === "maquillaje", 2);
   take((product) => product.area === "suplementos", 2);
-  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 2);
-  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 2);
+  take((product) => product.area === "ropa", 2);
+  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 1);
+  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 1);
   take(() => true, 8 - chosen.length);
   if (chosen.length === 8) return chosen;
   const chosenIds = new Set(chosen.map((product) => product.id));
@@ -95,20 +96,19 @@ function featuredProducts(catalog: Catalog): Product[] {
   ].slice(0, 8);
 }
 
-/** Las 4 entradas del índice del Hero. Fajas y Tenis comparten el área «fajas-tenis» y filtran por su categoría. */
+/** Las 4 entradas del índice del Hero. Fajas y tenis comparten una entrada. */
 const INDEX = [
   { n: "01", label: "Maquillaje", to: "/maquillaje", match: (p: Product) => p.area === "maquillaje" },
   { n: "02", label: "Suplementos", to: "/suplementos", match: (p: Product) => p.area === "suplementos" },
-  { n: "03", label: "Fajas", to: "/fajas-tenis?cat=Fajas", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Fajas" },
-  { n: "04", label: "Tenis", to: "/fajas-tenis?cat=Tenis", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Tenis" },
+  { n: "03", label: "Fajas y tenis", to: "/fajas-tenis", match: (p: Product) => p.area === "fajas-tenis" },
+  { n: "04", label: "Ropa", to: "/ropa", match: (p: Product) => p.area === "ropa" },
 ];
-// Fotos elegidas a mano. Fajas usa la foto de tienda del Chaleco Génesis a sangre (pedido de Marcos, 14-dic) hasta que haya foto de estudio.
 const INDEX_PHOTO: Record<string, string | undefined> = {
   Maquillaje: "/products/fotos/INV-1284.webp",
   Suplementos: "/products/fotos/INV-1218.webp",
-  Tenis: "/products/fotos/tenis/nike-free-crema.webp",
+  Ropa: "/products/fotos/fajas/jumpsuit-sq3003-rojo-cereza.webp",
+  "Fajas y tenis": "/products/fotos/tenis/nike-free-crema.webp",
 };
-const INDEX_COVER: Record<string, string | undefined> = { Fajas: "/products/fotos/fajas/chaleco-genesis.webp" };
 const TRUST = [
   ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
   ["Precios en RD$ con ITBIS incluido", ""],
@@ -119,14 +119,14 @@ const TRUST = [
 const WHY: Record<string, string> = {
   Maquillaje: "Bases, labiales y polvos de las marcas que ya usas.",
   Suplementos: "Proteínas, creatinas y vitaminas con precio en RD$.",
-  Fajas: "Fajas, chalecos y cinturillas por talla.",
-  Tenis: "Para entrenar y para la calle, por talla.",
+  "Fajas y tenis": "Fajas, chalecos, cinturillas y tenis por talla.",
+  Ropa: "Prendas deportivas por color y talla.",
 };
 // shortcut: sin reseñas reales en el repo; la sección aparece sola cuando Marcos las entregue aquí.
 const RESENAS: { texto: string; autor: string }[] = [];
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
-  useHead("MACGEN | Maquillaje, suplementos, fajas y tenis", "Elige maquillaje, suplementos, fajas y tenis y pide tu cotización por WhatsApp.");
+  useHead("MACGEN | Maquillaje, suplementos, fajas, tenis y ropa", "Elige maquillaje, suplementos, fajas, tenis y ropa y pide tu cotización por WhatsApp.");
   const counts = INDEX.map((entry) => catalog.items.filter(entry.match).length);
   return (
     <>
@@ -134,7 +134,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
         <div className="mg-hero-copy">
           <p className="mg-kicker"><b>MACGEN</b> Santo Domingo</p>
           <h1 id="mg-hero-title">Belleza y rendimiento, <em>en un solo lugar.</em></h1>
-          <p className="mg-hero-sub">Maquillaje, suplementos, fajas y tenis. Eliges aquí y cotizas directo por WhatsApp.</p>
+          <p className="mg-hero-sub">Elige tus productos y cotiza por WhatsApp.</p>
           <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
         </div>
         <nav className="mg-index" aria-label="Áreas destacadas">
@@ -142,8 +142,8 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
             const photo = INDEX_PHOTO[entry.label];
             return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
               <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : INDEX_COVER[entry.label] ? <img className="mg-index-cover" src={INDEX_COVER[entry.label]} alt="" width={320} height={400} decoding="async" /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
-              <span className="mg-index-label">{entry.label}<small>{counts[i]} productos</small></span>
+              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
+              <span className="mg-index-label">{entry.label}{entry.to === "/ropa" && " →"}<small>{entry.to === "/ropa" ? "Ver colección" : counts[i] + " productos"}</small></span>
             </Link>;
           })}
         </nav>
@@ -398,7 +398,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
           <div className="cart-empty-kicker"><span>PLATAFORMA VACÍA</span><strong>{distinct} / {MAX_SELECTION}</strong></div>
           <div className="cart-empty-art" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>
           <h2 id="cart-empty-title">Tu selección empieza aquí.</h2>
-          <p>Aún no has añadido productos. Explora una de las tres áreas y elige lo que te interese.</p>
+          <p>Aún no has añadido productos. Explora una de las cuatro áreas y elige lo que te interese.</p>
           <Link to="/" className="cart-empty-explore">Explorar productos <span aria-hidden="true">→</span></Link>
         </section>
         <aside className="cart-empty-summary" aria-label="Resumen de selección vacía">
@@ -491,7 +491,9 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
   const [pending, setPending] = useState(false);
   const [trimmed, setTrimmed] = useState(false);
   // A qué WhatsApp va (pedido de Marcos, 16-dic): se elige entre las áreas activas; por defecto, la de esta cotización.
-  const targets = whatsappTargets();
+  const active = whatsappTargets();
+  const ropaPending = group === "ropa" && !active.includes(group);
+  const targets = ropaPending ? [] : active;
   const [to, setTo] = useState<Area>(targets.includes(group) ? group : targets[0] ?? group);
   const [sent, setSent] = useState<{ lines: CartLine[]; url?: string }>();
   // La cotización usa el precio vigente del catálogo y deja fuera lo agotado o retirado.
@@ -506,6 +508,7 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
     if (Object.keys(er).length || !lines.length) return;
     setNoItems(!quotable.length);
     if (!quotable.length) return;
+    if (ropaPending) return;
     const r = await submitQuote(group, quotable, c, channel);
     const w = channel === "whatsapp" ? whatsappFor(group, quotable, c, r.orderNumber, to) : undefined;
     if (w ? "pending" in w : r.configPending) return setPending(true);
@@ -566,9 +569,9 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
           {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
             {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
           </fieldset>}
-          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
+          {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
-          {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
+          {(pending || ropaPending) && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>
       </aside>
     </div>
