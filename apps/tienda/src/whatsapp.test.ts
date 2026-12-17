@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildSummary, buildSummaryDetailed, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
-import { robotsMeta, robotsTxt } from "../scripts/robots";
+import { robotsMeta, robotsTxt, sitemapXml } from "../scripts/robots";
 import { FEATURES, WHATSAPP_BY_AREA } from "./config";
 
 const line = (n: number, name = "Base Mate") => ({
@@ -41,6 +41,16 @@ describe("WhatsApp", () => {
   it("transferencia y pago por internet ocultos por defecto", () => {
     expect(FEATURES.transferencia).toBe(false);
     expect(FEATURES.pagoInternet).toBe(false);
+  });
+});
+
+describe("sitemap", () => {
+  it("usa el dominio real y nunca el de ejemplo", () => {
+    const x = sitemapXml();
+    expect(x).toContain("<loc>https://macgen.store/</loc>");
+    expect(x).toContain("<loc>https://macgen.store/maquillaje</loc>");
+    expect(x).not.toContain("example.com");
+    expect(sitemapXml("https://prueba.test/")).toContain("<loc>https://prueba.test/suplementos</loc>");
   });
 });
 

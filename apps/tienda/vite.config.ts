@@ -1,6 +1,6 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
-import { isIndexable, robotsMeta, robotsTxt } from "./scripts/robots";
+import { isIndexable, robotsMeta, robotsTxt, sitemapXml } from "./scripts/robots";
 
 // Cerrada a buscadores hasta el lanzamiento: VITE_INDEXABLE=1 invierte robots.txt y <meta robots>.
 function robots(mode: string): Plugin {
@@ -11,6 +11,7 @@ function robots(mode: string): Plugin {
     transformIndexHtml: (html) => html.replace("<!--ROBOTS-->", robotsMeta(indexable)),
     generateBundle() {
       this.emitFile({ type: "asset", fileName: "robots.txt", source: robotsTxt(indexable, env.VITE_SITE_URL) });
+      this.emitFile({ type: "asset", fileName: "sitemap.xml", source: sitemapXml(env.VITE_SITE_URL) });
     },
   };
 }
