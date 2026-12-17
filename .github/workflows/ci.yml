@@ -1,5 +1,11 @@
 name: FitStore checks
-on: [push, pull_request]
+# Subidas que solo cambian documentos no corren el CI (decisión de Marcos, 27-nov):
+# se publica con los 3 CI en verde en el último commit con código.
+on:
+  push:
+    paths-ignore: ["docs/**"]
+  pull_request:
+    paths-ignore: ["docs/**"]
 # M10: el GITHUB_TOKEN de este workflow sólo puede leer el repositorio. Las
 # acciones se fijan por SHA (comentario con la versión); Dependabot las
 # actualiza (.github/dependabot.yml). N7 (auditoría 04 v2): cada SHA se
@@ -16,9 +22,16 @@ permissions:
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+# Runner propio (opcional, ver docs/operacion/RUNNER_PROPIO_PC.md): sin las variables
+# de repositorio RUNNER_LINUX / RUNNER_WINDOWS todo corre en GitHub como siempre.
+# Con ellas (JSON, p. ej. ["self-hosted","linux","nexora"]) los jobs van a la PC
+# de Marcos, y un pull_request que NO viene de este mismo repositorio (fork) se
+# omite: nunca se ejecuta código de terceros en la PC.
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LINUX && fromJSON(vars.RUNNER_LINUX) || 'ubuntu-latest' }}
+    if: ${{ !vars.RUNNER_LINUX || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    timeout-minutes: 90
     services:
       postgres:
         image: postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
@@ -36,6 +49,9 @@ jobs:
       DATABASE_URL: postgresql://fitstore:fitstore_ci@localhost:5434/fitstore
       JWT_SECRET: fitstore-ci-secret-for-isolated-tests-only-2026
       SEED_DEMO_PASSWORD: FitStore-Demo-2026!
+      # Decisión 7 (20-nov): en producción el tope es 5 altas automáticas de
+      # equipos por hora y sucursal; las pruebas registran decenas seguidos.
+      TERMINAL_AUTO_APPROVE_PER_HOUR: "100000"
       BACKUP_TEST_ADMIN_URL: postgresql://fitstore:fitstore_ci@localhost:5434/postgres
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -54,9 +70,12 @@ jobs:
         run: |
           set -euo pipefail
           # El runner trae el cliente 16 y pg_dump se niega a respaldar un servidor 17.
-          sudo apt-get install -y -qq postgresql-common
-          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
-          sudo apt-get install -y -qq postgresql-client-17
+          # Un runner propio sin sudo ya debe traer postgresql-client-17 (RUNNER_PROPIO_PC.md).
+          if [ ! -x /usr/lib/postgresql/17/bin/pg_dump ]; then
+            sudo apt-get install -y -qq postgresql-common
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+            sudo apt-get install -y -qq postgresql-client-17
+          fi
           # También para los pasos siguientes (tests/backup-restore.test.ts usa pg_dump del PATH).
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
           export PATH="/usr/lib/postgresql/17/bin:$PATH"
@@ -75,20 +94,32 @@ jobs:
         env:
           PGPASSWORD: fitstore_ci
       - run: pnpm check
-      - run: pnpm exec playwright install --with-deps chromium
+      # --with-deps usa sudo/apt: solo en GitHub. El runner propio trae las
+      # dependencias del sistema ya instaladas (RUNNER_PROPIO_PC.md, paso 4).
+      - run: pnpm exec playwright install ${{ !vars.RUNNER_LINUX && '--with-deps' || '' }} chromium
       - run: node scripts/verify.mjs
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
+        # La evidencia es un extra: si la cuota de artefactos de GitHub está llena,
+        # no debe tumbar un CI cuyas pruebas pasaron.
+        continue-on-error: true
         with:
           name: fitstore-test-evidence
+          overwrite: true
           path: |
             playwright-report
             test-results
+      # Solo runner propio: no dejar procesos vivos de Playwright entre corridas.
+      - name: Limpieza de procesos (runner propio)
+        if: ${{ always() && vars.RUNNER_LINUX }}
+        run: |
+          pkill -f "vite preview --host 127.0.0.1" || true
   # A4: construye las imágenes de Render (sin publicarlas) y las arranca como
   # en un despliegue: web antes que la API, migraciones con el preDeployCommand
   # de render.yaml y post-deploy-check.mjs a través de la web.
   render-images:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.RUNNER_LINUX && fromJSON(vars.RUNNER_LINUX) || 'ubuntu-latest' }}
+    if: ${{ !vars.RUNNER_LINUX || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -103,8 +134,13 @@ jobs:
         run: docker build -f deploy/render/Dockerfile.web -t nexora-pos-web:ci .
       - name: Arranque como en Render y comprobación posterior al despliegue
         run: bash deploy/render/ci-smoke.sh
+      - name: Limpieza de imágenes (runner propio)
+        if: ${{ always() && vars.RUNNER_LINUX }}
+        run: docker image rm -f nexora-pos-api:ci nexora-pos-web:ci || true
   windows-installer:
-    runs-on: windows-latest
+    runs-on: ${{ vars.RUNNER_WINDOWS && fromJSON(vars.RUNNER_WINDOWS) || 'windows-latest' }}
+    if: ${{ !vars.RUNNER_WINDOWS || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
@@ -121,7 +157,7 @@ jobs:
         run: |
           $pgBin = $env:PGBIN
           if (-not $pgBin) {
-            $version = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
+            $version = Get-ChildItem 'C:\Program Files\PostgreSQL' -Directory | Where-Object { $_.Name -match '^\d+(\.\d+)*$' } | Sort-Object { $n = $_.Name; if ($n -notmatch '\.') { $n = "$n.0" }; [version]$n } -Descending | Select-Object -First 1
             if (-not $version) { throw 'No hay PostgreSQL instalado en el runner Windows.' }
             $pgBin = Join-Path $version.FullName 'bin'
           }
@@ -133,3 +169,52 @@ jobs:
       - run: node -e "if(process.platform!=='win32') process.exit(1)"
       - run: pnpm exec vitest run tests/portabilidad.test.ts --reporter=verbose
       - run: pnpm instalador:validar
+      # Entrega el .exe (sin firma de código) como artefacto, solo en empujes a
+      # nexora-cloud, claude-pc/* y chatgpt-*/*. Corre en paralelo con verify
+      # (~35 min), así que no alarga el total. Sin secretos. Firma pendiente:
+      # instalador/README.md, «Compilado en CI y firma de código».
+      - name: Instalar NSIS si falta (Chocolatey del runner)
+        id: nsis
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/nexora-cloud' || startsWith(github.ref, 'refs/heads/claude-pc/') || startsWith(github.ref, 'refs/heads/chatgpt-'))
+        shell: pwsh
+        run: |
+          $nsis = @("${env:ProgramFiles(x86)}\NSIS\makensis.exe", "$env:ProgramFiles\NSIS\makensis.exe") | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $nsis) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "No se pudo instalar NSIS con Chocolatey." }
+          }
+      - name: Compilar el instalador (sin firma)
+        id: exe
+        if: steps.nsis.outcome == 'success'
+        timeout-minutes: 30
+        shell: pwsh
+        run: |
+          $version = (Get-Content -LiteralPath instalador/VERSION -Raw).Trim()
+          powershell -NoProfile -ExecutionPolicy Bypass -File instalador/build.ps1 -SinInstalarNSIS
+          if ($LASTEXITCODE -ne 0) { throw "La compilación del instalador falló ($LASTEXITCODE)." }
+          $name = "Nexora-POS-Setup-$version.exe"
+          $hash = (Get-FileHash -LiteralPath "instalador/dist/$name" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash *$name" | Set-Content -LiteralPath "instalador/dist/$name.sha256.txt" -Encoding ascii
+          "SHA-256 de ${name}: $hash"
+          "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+      - name: Guardar instalador en la PC (runner propio)
+        if: steps.exe.outcome == 'success' && vars.RUNNER_WINDOWS
+        shell: pwsh
+        run: |
+          $dest = Join-Path 'C:\nexora-instaladores' '${{ github.sha }}'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Copy-Item "instalador/dist/Nexora-POS-Setup-${{ steps.exe.outputs.version }}.exe*" $dest
+          "Instalador copiado a $dest"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: steps.exe.outcome == 'success'
+        # En runner propio el .exe queda en C:\nexora-instaladores; si la cuota de
+        # artefactos de GitHub está llena, la subida no debe tumbar el CI.
+        continue-on-error: ${{ vars.RUNNER_WINDOWS != '' }}
+        with:
+          name: Nexora-POS-Setup-${{ steps.exe.outputs.version }}
+          path: |
+            instalador/dist/Nexora-POS-Setup-${{ steps.exe.outputs.version }}.exe
+            instalador/dist/Nexora-POS-Setup-${{ steps.exe.outputs.version }}.exe.sha256.txt
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
