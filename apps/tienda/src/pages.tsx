@@ -13,7 +13,7 @@ import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
-import { productJsonLd, useHead } from "./seo";
+import { productJsonLd, productMetaDescription, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
@@ -306,7 +306,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
   const [msg, setMsg] = useState("");
   const stamp = availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
-  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]} | MACGEN` : "Producto no encontrado | MACGEN", p?.description ?? "", ld);
+  useHead(p ? `${p.name} | ${AREA_LABEL[p.area]} | MACGEN` : "Producto no encontrado | MACGEN", p ? productMetaDescription(p) : "", ld, p ? `p/${p.slug}` : undefined);
   if (!p) return <NotFoundPage title="Producto no encontrado" />;
   const variant = p.variants.find((v) => v.id === variantId);
   const noOptions = p.variants.length === 0;
