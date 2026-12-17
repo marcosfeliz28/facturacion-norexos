@@ -2384,3 +2384,13 @@ body:has(.go-checkout) main { padding-bottom: 96px; }
 .mg-index-item .mg-index-cover { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; mix-blend-mode: normal; opacity: .85; transform: none; }
 .mg-index-item--ink::after { content: ""; position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, rgba(15, 14, 12, .45) 0%, rgba(15, 14, 12, 0) 35%, rgba(15, 14, 12, 0) 55%, rgba(15, 14, 12, .85) 100%); pointer-events: none; }
 .mg-index-item--ink .mg-index-n, .mg-index-item--ink .mg-index-label { z-index: 1; }
+/* Cotización (pedido de Marcos, 16-dic): elegir la asesora de WhatsApp y guardar la proforma en PDF. */
+.quote-to { display: grid; gap: 8px; margin: 8px 0 4px; padding: 0; border: 0; }
+.quote-to legend { margin-bottom: 6px; font-weight: 700; }
+.quote-to label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 12px; color: var(--tinta); background: var(--marfil); font-weight: 600; cursor: pointer; }
+.quote-to label:has(input:checked) { border-color: #15803d; box-shadow: inset 0 0 0 1px #15803d; color: #14532d; background: #f0fdf4; font-weight: 800; }
+.quote-to input { width: 20px; height: 20px; min-height: 0; margin: 0; accent-color: #15803d; }
+.quote-to label:has(input:focus-visible) { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.proforma-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.proforma-actions p { flex-basis: 100%; margin: 0; }
+.proforma-actions .btn { min-height: 48px; }
