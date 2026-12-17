@@ -23,7 +23,7 @@ npm run build      # tsc + vite build
 - Estilos: reemplaza los tokens `:root` de `src/styles.css` (`--color-primary` #6d28d9, `--color-buy`) o las clases.
 - Páginas en `src/pages.tsx`; reglas de carrito en `src/cart.ts` (no cambiar sin pruebas); datos en `src/api.ts`.
 - Pedidos: `submitQuote` en `src/orders.ts` es un STUB (WEB-2026-0001, no envía nada). WhatsApp, banco y pasarela: TODO (valores de ejemplo).
-- `public/sitemap.xml` y `robots.txt` son ejemplos con dominio ficticio.
+- `sitemap.xml` y `robots.txt` se generan al compilar (dominio `https://macgen.store`, o `VITE_SITE_URL`).
 - No renderizar campos fuera del contrato v1; una prueba prohíbe `cost`, `costAvg`, `wholesalePrice`, `lots`, `supplier`.
 
 ## Catálogo estático (snapshot)
