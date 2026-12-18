@@ -33,6 +33,7 @@
       media="(prefers-color-scheme: dark)"
     />
     <link rel="stylesheet" href="landing.css?v=20261218" />
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Norexos", "applicationCategory": "BusinessApplication", "operatingSystem": "Windows, Web", "inLanguage": "es-DO", "url": "https://norexos.net/", "description": "Caja, inventario, clientes y comprobantes en un solo lugar para tu tienda dominicana.", "offers": [{"@type": "Offer", "name": "Online", "price": "45", "priceCurrency": "USD", "description": "mensual"}, {"@type": "Offer", "name": "Instalado", "price": "400", "priceCurrency": "USD", "description": "pago único"}]}</script>
   </head>
   <body>
     <a class="skip" href="#principal">Ir al contenido</a>
@@ -153,7 +154,8 @@
         </div>
       </section>
 
-      <!-- DESCARGA_INSTALADOR_URL y SHA256_INSTALADOR: se llenan cuando la dueña diga dónde vive el instalador (ver docs/venta/VENTA_NOREXOS_NET_18DIC.md). -->
+      <!-- Enlace, versión y SHA-256 del instalador: se llenan con scripts/landing-completar.py (ver docs/venta/VENTA_NOREXOS_NET_18DIC.md). -->
+      <!-- DESCARGA:INICIO -->
       <section id="descarga" class="wrap">
         <h2 class="section-title">Descargar el instalador</h2>
         <p class="section-sub">Para el plan Instalado. Windows 10 u 11, con permiso de administrador.</p>
@@ -163,8 +165,9 @@
         <p class="sub">Versión VERSION_INSTALADOR · Comprueba el archivo con su SHA-256: <code>SHA256_INSTALADOR</code></p>
         <p class="sub">Al comprar te enviamos la activación y te acompañamos en la instalación.</p>
       </section>
+      <!-- DESCARGA:FIN -->
 
-      <!-- 18296101655 (solo dígitos, con 1 y código de área, p. ej. 18095551234) y ventas@norexos.net: los decide la dueña. -->
+      <!-- WhatsApp y correo de ventas dados por la dueña el 18-dic-2026. -->
       <section id="contacto" class="alt">
         <div class="wrap">
           <h2 class="section-title">Contacto</h2>

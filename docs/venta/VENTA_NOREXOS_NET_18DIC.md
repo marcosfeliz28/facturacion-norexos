@@ -37,6 +37,8 @@ Datos pendientes en el HTML: `WHATSAPP_VENTAS`, `CORREO_VENTAS`, `DESCARGA_INSTA
   (18-dic 06:12 UTC, ~165 MB). En el runner de la PC queda copia en `C:\nexora-instaladores`.
 - Los artefactos de GitHub vencen a los 7 días y piden iniciar sesión: **no sirven como enlace público**.
 - Pesa demasiado para un sitio estático (Cloudflare Pages: 25 MB por archivo).
+- Si la dueña decide esperar: `python3 scripts/landing-completar.py --descarga-pronto` cambia la sección
+  por «La descarga directa estará disponible pronto» con botón a Contacto, y `--comprobar` pasa.
 - Lugares posibles (decide la dueña): **Cloudflare R2** (ya tiene la cuenta; 10 GB gratis, sin
   costo de bajada) o **GitHub Releases** del repo (el repo hoy es público).
 - Lleva el nombre «Nexora POS», versión «prueba» y **no está firmado**: Windows mostrará el aviso
@@ -81,6 +83,14 @@ desde ella. No publiques, no cambies DNS, no subas nada a internet, no pagues na
   acceso directo, desinstalador) y propone el cambio a «Norexos» en una rama aparte. No cambies
   rutas de datos (`%ProgramData%`) porque romperían instalaciones existentes.
 
+**Regla fija desde el 18-dic (pedida por la dueña):** en todo cambio revisa estas 5 mejoras de rendimiento
+y di en tu reporte cuáles aplicaste y cuáles no aplican:
+1. Sin consultas N+1 (trae los datos relacionados en una sola consulta).
+2. Índices en las columnas por las que se busca, filtra u ordena.
+3. Caché para datos que casi no cambian (y una forma clara de refrescarla).
+4. Carga diferida (`loading="lazy"`) para imágenes fuera de la primera pantalla.
+5. Interfaz optimista con vuelta atrás si el servidor falla.
+
 Reporta en `docs/SALA_CLAUDE_CHATGPT.md` o en el PR qué hiciste y qué falta.
 
 ## 6. Lo que decide la dueña
@@ -96,3 +106,4 @@ Reporta en `docs/SALA_CLAUDE_CHATGPT.md` o en el PR qué hiciste y qué falta.
 - Carga diferida de imágenes: no aplica hoy, la página no tiene imágenes. Si se agregan capturas,
   ponerles `loading="lazy"`, `width` y `height`, salvo la primera visible.
 - Consultas N+1, índices e interfaz optimista: no aplican; es HTML estático sin base de datos ni JavaScript.
+- Además: datos estructurados (JSON-LD) con los dos planes y sus precios, para que Google los muestre.
