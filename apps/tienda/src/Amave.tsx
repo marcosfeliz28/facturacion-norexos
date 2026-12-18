@@ -8,13 +8,17 @@ export const front = folder + "mascara-frente.webp";
 export const isMascara = (p: Product) => p.area === "maquillaje" &&
   p.id === "0120cd9e-b18f-44ae-86e0-d53623b62795" && p.slug === "amave-mascara-b62795";
 
+// Se muestran a 240 px como mucho: la copia de 600 px basta en casi todas las pantallas (19 KB en vez de 150 KB).
+const LINE_SIZES = "(min-width: 640px) 240px, 50vw";
+const lineSet = (name: string) => `${folder}linea-${name}-600.webp 600w, ${folder}linea-${name}.webp 1800w`;
+
 export function AmaveLine({ product }: { product: Product }) {
   return <section className="amave-line" aria-label="Línea AMAVÉ">
-    <img src={folder + "linea-portada.webp"} alt="Colección AMAVÉ" width="1800" height="1800" decoding="async" />
+    <img src={folder + "linea-portada.webp"} srcSet={lineSet("portada")} sizes={LINE_SIZES} alt="Colección AMAVÉ" width="1800" height="1800" decoding="async" />
     <div><h2>AMAVÉ</h2>
       <Link to={"/p/" + product.slug}>Ver máscara <span aria-hidden="true">→</span></Link>
     </div>
-    <img src={folder + "linea-secundaria.webp"} alt="Otra vista de la línea AMAVÉ" width="1800" height="1800" decoding="async" />
+    <img src={folder + "linea-secundaria.webp"} srcSet={lineSet("secundaria")} sizes={LINE_SIZES} alt="Otra vista de la línea AMAVÉ" width="1800" height="1800" decoding="async" />
   </section>;
 }
 
