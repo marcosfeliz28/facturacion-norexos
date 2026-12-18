@@ -44,6 +44,23 @@ Datos pendientes en el HTML: `WHATSAPP_VENTAS`, `CORREO_VENTAS`, `DESCARGA_INSTA
 - Lleva el nombre «Nexora POS», versión «prueba» y **no está firmado**: Windows mostrará el aviso
   de SmartScreen al abrirlo.
 
+### 3.1 Decisión del 18-dic: GitHub Releases
+
+La dueña eligió **GitHub Releases**. Esta sesión de Claude no tiene permiso para crear releases, así que
+la publica la dueña desde su PC (o ChatGPT, si ella se lo pide), con estos nombres exactos porque la
+página ya apunta a ellos:
+
+1. En `C:\nexora-instaladores`, tomar `Nexora-POS-Setup-0.1.1-prueba.exe` del run de CI del 18-dic 06:12 UTC
+   (commit `f84d317`, rama `nexora-cloud`, los 3 trabajos en verde) y su `.sha256.txt`.
+   Comprobar: `Get-FileHash -Algorithm SHA256 .\Nexora-POS-Setup-0.1.1-prueba.exe`.
+2. Crear la release como **borrador** (no se ve en público hasta publicarla):
+   `gh release create norexos-instalador-v0.1.1-prueba .\Nexora-POS-Setup-0.1.1-prueba.exe --draft --prerelease --target f84d31708082cb1cffae0efb36d368afd9875841 --title "Norexos instalador 0.1.1 (prueba)" --notes "Instalador de Norexos para Windows 10 y 11. Versión de prueba sin firmar: Windows mostrará el aviso de SmartScreen."`
+3. Llenar el hash en la página: `python3 scripts/landing-completar.py --sha256 <hash en minúscula>` y luego `--comprobar`.
+4. Publicar la release (quitar «borrador») el mismo día que se publique la página.
+
+Ojo: las descargas de GitHub Releases solo son públicas mientras el repo sea **público**. Si el repo
+pasa a privado, el botón de descarga deja de funcionar para los clientes; en ese caso usar Cloudflare R2.
+
 ## 4. Pasos para publicar (solo con el sí de la dueña, en este orden)
 
 1. La dueña registra `norexos.net` en Cloudflare (US$11.86 al año). Paga ella.
