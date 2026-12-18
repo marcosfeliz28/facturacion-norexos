@@ -44,7 +44,7 @@ const port = () =>
 
 let database: any, db: any, dataDir: string;
 let sales: SalesController, cash: CashController;
-let owner: any, manager: any;
+let owner: any;
 let customerId: string;
 let category: string;
 const MANAGER_PIN = "246813";
@@ -301,7 +301,7 @@ beforeAll(async () => {
     datasources: { db: { url: url + "?connection_limit=30" } },
   });
   owner = await person("Dueña Prueba", ["*"]);
-  manager = await person(
+  await person(
     "Gerente Prueba",
     ["sale:write", "sale:manage", "cash:write", "profit:read", "reports:read"],
     MANAGER_PIN,

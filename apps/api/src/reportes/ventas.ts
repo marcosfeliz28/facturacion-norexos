@@ -3,7 +3,7 @@ import { d } from "@fitstore/shared";
 import type { Actor } from "../common";
 import { saleNotGvSql } from "../gv-scope";
 import { netLinesSql } from "../net-lines";
-import { local, num, pct, utc, type Range, type ReportDef } from "./base";
+import { local, num, pct, type Range, type ReportDef } from "./base";
 
 // Venta neta (D-05, como dashboard/breakdown): cada línea vendida en el
 // período menos las partes devueltas en el período (DECISIONES 13: la
