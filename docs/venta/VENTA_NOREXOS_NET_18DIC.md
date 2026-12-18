@@ -18,9 +18,9 @@ ningún DNS cambiado, ningún dominio comprado.**
 
 ## 2. Qué cambió en la landing (`apps/landing/`)
 
-- Portada ES y EN: sección **Precios** con Online US$40 al mes, Instalado US$200 pago único
+- Portada ES y EN: sección **Precios** con Online US$45 al mes, Instalado US$400 pago único
   (1 sucursal, hasta 3 cajas, 1 año de actualizaciones y soporte) e IA opcional aparte,
-  según `DECISIONES_PRECIOS_16NOV.md`. Se quitó «Programa piloto: próximamente».
+  precios que la dueña dio el 18-dic (reemplazan los de `DECISIONES_PRECIOS_16NOV.md`). Se quitó «Programa piloto: próximamente».
 - Nueva sección **Descargar el instalador** (Windows) con versión y SHA-256.
 - Nueva sección **Contacto** con botón de WhatsApp (mensaje ya escrito) y correo.
 - Menú: Precios · Descargar · Contacto. «Autoservicio» no se muestra (no se ofrece aún).
@@ -84,4 +84,4 @@ Reporta en `docs/SALA_CLAUDE_CHATGPT.md` o en el PR qué hiciste y qué falta.
 1. Registrar norexos.net (US$11.86 al año).
 2. Qué WhatsApp y qué correo se muestran.
 3. Dónde vive el instalador (R2 o GitHub Releases) y si se vende ya la versión de prueba sin firma.
-4. ITBIS: si los US$40 y US$200 lo incluyen o se suma aparte (la página hoy no lo dice).
+4. ITBIS: si los US$45 y US$400 lo incluyen o se suma aparte (la página hoy no lo dice).
