@@ -109,7 +109,11 @@ const fakeRes = () => {
   };
   return res;
 };
-const reportRows = async (name: string, q: Record<string, string>, actor = owner) => {
+const reportRows = async (
+  name: string,
+  q: Record<string, string>,
+  actor = owner,
+) => {
   const res = fakeRes();
   await reports.report(name, q, actor, res);
   return res.body.rows as any[];
@@ -296,11 +300,22 @@ beforeAll(async () => {
         roleId: r.id,
       },
     });
-    return { id: u.id, name, email: u.email, role, permissions: perms, branchId: "main" };
+    return {
+      id: u.id,
+      name,
+      email: u.email,
+      role,
+      permissions: perms,
+      branchId: "main",
+    };
   };
   owner = await mk("Dueña Reportes", ["*"], "admin");
   manager = await mk("Gerente Reportes", ROLE_PERMISSIONS.manager, "manager");
-  accountant = await mk("Contadora Reportes", ["reports:read", "profit:read"], "contadora");
+  accountant = await mk(
+    "Contadora Reportes",
+    ["reports:read", "profit:read"],
+    "contadora",
+  );
   viewer = await mk("Consulta Reportes", ["reports:read"], "consulta");
   seller = await mk("Cajera Reportes", ROLE_PERMISSIONS.seller, "seller");
   category = (
@@ -331,11 +346,31 @@ beforeAll(async () => {
     })
   ).id;
 
-  const s1 = await seedSale({ at: "2026-11-05T15:00:00Z", ...S1, method: "cash", session: sessionClosed });
-  const s2 = await seedSale({ at: "2026-11-10T15:00:00Z", ...S2, method: "card", session: sessionOpen });
+  const s1 = await seedSale({
+    at: "2026-11-05T15:00:00Z",
+    ...S1,
+    method: "cash",
+    session: sessionClosed,
+  });
+  const s2 = await seedSale({
+    at: "2026-11-10T15:00:00Z",
+    ...S2,
+    method: "card",
+    session: sessionOpen,
+  });
   // 30-nov 23:30 en Santo Domingo = 01-dic 03:30 UTC.
-  await seedSale({ at: "2026-12-01T03:30:00Z", ...S3, method: "transfer", session: sessionClosed });
-  const s4 = await seedSale({ at: "2026-11-12T15:00:00Z", ...S4, method: "credit", session: sessionClosed });
+  await seedSale({
+    at: "2026-12-01T03:30:00Z",
+    ...S3,
+    method: "transfer",
+    session: sessionClosed,
+  });
+  const s4 = await seedSale({
+    at: "2026-11-12T15:00:00Z",
+    ...S4,
+    method: "credit",
+    session: sessionClosed,
+  });
   await db.payment.create({
     data: {
       saleId: s4.id,
@@ -351,31 +386,104 @@ beforeAll(async () => {
   });
   // 31-oct 23:30 local = 01-nov 03:30 UTC (octubre); 01-dic 00:30 local =
   // 01-dic 04:30 UTC (diciembre).
-  await seedSale({ at: "2026-11-01T03:30:00Z", ...S_OCT, session: sessionClosed });
-  await seedSale({ at: "2026-12-01T04:30:00Z", ...S_DEC, session: sessionClosed });
-  await seedSale({ at: "2026-11-15T15:00:00Z", total: GV_NOV, tax: 0, cost: 100, gv: true, session: sessionClosed });
-  await seedSale({ at: "2026-11-15T16:00:00Z", total: VOIDED_NOV, tax: 152.39, cost: 400, status: "voided", session: sessionClosed });
+  await seedSale({
+    at: "2026-11-01T03:30:00Z",
+    ...S_OCT,
+    session: sessionClosed,
+  });
+  await seedSale({
+    at: "2026-12-01T04:30:00Z",
+    ...S_DEC,
+    session: sessionClosed,
+  });
+  await seedSale({
+    at: "2026-11-15T15:00:00Z",
+    total: GV_NOV,
+    tax: 0,
+    cost: 100,
+    gv: true,
+    session: sessionClosed,
+  });
+  await seedSale({
+    at: "2026-11-15T16:00:00Z",
+    total: VOIDED_NOV,
+    tax: 152.39,
+    cost: 400,
+    status: "voided",
+    session: sessionClosed,
+  });
   await seedReturn(s1, R1, "2026-12-05T15:00:00Z", "cash");
   await seedReturn(s2, R2, "2026-11-20T15:00:00Z", "credit_note");
 
-  const ec = await db.expenseCategory.create({ data: { name: "Alquiler reportes" } });
+  const ec = await db.expenseCategory.create({
+    data: { name: "Alquiler reportes" },
+  });
   for (const amount of EXPENSES_NOV)
     await db.expense.create({
-      data: { categoryId: ec.id, amount, method: "cash", description: "Gasto de noviembre", date: new Date("2026-11-08T15:00:00Z") },
+      data: {
+        categoryId: ec.id,
+        amount,
+        method: "cash",
+        description: "Gasto de noviembre",
+        date: new Date("2026-11-08T15:00:00Z"),
+      },
     });
   await db.expense.create({
-    data: { categoryId: ec.id, amount: 999, method: "cash", description: "Gasto anulado", voided: true, date: new Date("2026-11-09T15:00:00Z") },
+    data: {
+      categoryId: ec.id,
+      amount: 999,
+      method: "cash",
+      description: "Gasto anulado",
+      voided: true,
+      date: new Date("2026-11-09T15:00:00Z"),
+    },
   });
   await db.expense.create({
-    data: { categoryId: ec.id, amount: 150, method: "cash", description: "Gasto de diciembre", date: new Date("2026-12-02T15:00:00Z") },
+    data: {
+      categoryId: ec.id,
+      amount: 150,
+      method: "cash",
+      description: "Gasto de diciembre",
+      date: new Date("2026-12-02T15:00:00Z"),
+    },
   });
 
   await movement("waste", -2, 50, "Producto dañado", "2026-11-06T15:00:00Z");
-  await movement("supplier_return", -1, 100, "Devolución a proveedor", "2026-11-07T15:00:00Z");
-  await movement("count", -1, 40, "Conteo físico mensual", "2026-11-25T15:00:00Z");
-  await movement("adjustment", -1, THEFT_WITH_WORD_COUNT, "Robo detectado durante el conteo semanal", "2026-11-26T15:00:00Z");
-  await movement("adjustment", -3, 20, "Corrección: se cargó doble en la recepción", "2026-11-27T15:00:00Z");
-  await movement("adjustment", 5, 20, "Entrada encontrada", "2026-11-27T16:00:00Z");
+  await movement(
+    "supplier_return",
+    -1,
+    100,
+    "Devolución a proveedor",
+    "2026-11-07T15:00:00Z",
+  );
+  await movement(
+    "count",
+    -1,
+    40,
+    "Conteo físico mensual",
+    "2026-11-25T15:00:00Z",
+  );
+  await movement(
+    "adjustment",
+    -1,
+    THEFT_WITH_WORD_COUNT,
+    "Robo detectado durante el conteo semanal",
+    "2026-11-26T15:00:00Z",
+  );
+  await movement(
+    "adjustment",
+    -3,
+    20,
+    "Corrección: se cargó doble en la recepción",
+    "2026-11-27T15:00:00Z",
+  );
+  await movement(
+    "adjustment",
+    5,
+    20,
+    "Entrada encontrada",
+    "2026-11-27T16:00:00Z",
+  );
   // Conteo de la puesta en marcha (antes del 16-oct): corrección, no merma.
   await movement("count", -1, 30, "Conteo inicial", "2026-10-10T15:00:00Z");
 
@@ -442,11 +550,18 @@ describe("Tablero de noviembre: totales contra los datos sembrados", () => {
   });
   it("identidad: netProfit = grossProfit − gastos − comisiones − merma", () => {
     expect(ownerNov.netProfit).toBe(
-      r2(ownerNov.grossProfit - ownerNov.expenses - ownerNov.fees - ownerNov.inventoryLoss),
+      r2(
+        ownerNov.grossProfit -
+          ownerNov.expenses -
+          ownerNov.fees -
+          ownerNov.inventoryLoss,
+      ),
     );
   });
   it("margen = (ventas − costo) ÷ ventas × 100, sin restar ITBIS", () => {
-    expect(ownerNov.margin).toBe(r2(((novRevenue - novCost) / novRevenue) * 100));
+    expect(ownerNov.margin).toBe(
+      r2(((novRevenue - novCost) / novRevenue) * 100),
+    );
   });
   it("ticket promedio = ventas ÷ facturas", () => {
     expect(ownerNov.ticketAverage).toBe(r2(novRevenue / 4));
@@ -471,7 +586,9 @@ describe("Tablero de noviembre: totales contra los datos sembrados", () => {
     expect(sum(ownerNov.sellers.map((s: any) => s.total))).toBe(novRevenue);
   });
   it("tendencia contra los 30 días previos (que incluyen la venta del 31-oct)", () => {
-    expect(ownerNov.trend).toBe(r2(((novRevenue - S_OCT.total) / S_OCT.total) * 100));
+    expect(ownerNov.trend).toBe(
+      r2(((novRevenue - S_OCT.total) / S_OCT.total) * 100),
+    );
   });
   it("sin ventas el año anterior no hay comparación interanual", () => {
     expect(ownerNov.yearOverYear).toBeNull();
@@ -492,13 +609,19 @@ describe("Límites de fecha en America/Santo_Domingo", () => {
   });
   it("la venta de las 00:30 del 1-dic cuenta en diciembre y no en noviembre", async () => {
     const dec = await dash(DEC);
-    expect(dec.daily.find((d: any) => d.day === "2026-12-01")?.total).toBe(S_DEC.total);
-    expect(ownerNov.daily.find((d: any) => d.day === "2026-12-01")).toBeUndefined();
+    expect(dec.daily.find((d: any) => d.day === "2026-12-01")?.total).toBe(
+      S_DEC.total,
+    );
+    expect(
+      ownerNov.daily.find((d: any) => d.day === "2026-12-01"),
+    ).toBeUndefined();
   });
   it("la venta de las 23:30 del 31-oct cuenta en octubre", async () => {
     const oct = await dash(OCT);
     expect(oct.revenue).toBe(S_OCT.total);
-    expect(oct.daily.find((d: any) => d.day === "2026-10-31")?.total).toBe(S_OCT.total);
+    expect(oct.daily.find((d: any) => d.day === "2026-10-31")?.total).toBe(
+      S_OCT.total,
+    );
   });
   it("consulta de un solo día (30-nov) trae sólo la venta de las 23:30", async () => {
     const day = await dash({ from: "2026-11-30", to: "2026-11-30" });
@@ -519,7 +642,9 @@ describe("Límites de fecha en America/Santo_Domingo", () => {
     expect(withTime.invoices).toBe(ownerNov.invoices);
   });
   it("rango invertido se rechaza", async () => {
-    await expect(dash({ from: "2026-11-30", to: "2026-11-01" })).rejects.toThrow(/inválido/);
+    await expect(
+      dash({ from: "2026-11-30", to: "2026-11-01" }),
+    ).rejects.toThrow(/inválido/);
   });
   it("ingresos por día: la venta de las 23:30 cae en el 30-nov", async () => {
     const rows = await income(NOV);
@@ -591,13 +716,27 @@ describe("Informe de ingresos por día (income-report)", () => {
   // devuelta en diciembre) los dos informes no cuadran. Visto: noviembre
   // tablero 4422.00 vs ingresos 5012.00; diciembre tablero 800.00 vs
   // ingresos 210.00 (diferencia 590.00 = R1 en ambos meses).
-  it.fails("M2: noviembre vendido neto es igual en el tablero y en ingresos por día", async () => {
-    expect(await incomeSold(NOV)).toBe(ownerNov.revenue);
-  });
-  it.fails("M2: diciembre vendido neto es igual en el tablero y en ingresos por día", async () => {
-    const dec = await dash(DEC);
-    expect(await incomeSold(DEC)).toBe(dec.revenue);
-  });
+  // Sigue abierto (18-dic): necesita decisión de la dueña. El tablero, el
+  // informe formal, los informes por vendedor y por forma de pago y los de
+  // dinero usan la «opción A» (la devolución va al período de la venta;
+  // docs/auditoria/reportes/PLAN_AUDITORIA_REPORTES_2NOV.md y
+  // tests/credito-api.test.ts «3z-sincronía»), mientras «ingresos por día» es
+  // un flujo de dinero por fecha del evento (MATRIZ.md, S-17 abierto). Mover
+  // sólo el tablero a la fecha de la devolución lo descuadraría con todos los
+  // demás informes.
+  it.fails(
+    "M2: noviembre vendido neto es igual en el tablero y en ingresos por día",
+    async () => {
+      expect(await incomeSold(NOV)).toBe(ownerNov.revenue);
+    },
+  );
+  it.fails(
+    "M2: diciembre vendido neto es igual en el tablero y en ingresos por día",
+    async () => {
+      const dec = await dash(DEC);
+      expect(await incomeSold(DEC)).toBe(dec.revenue);
+    },
+  );
   it("M2 (detalle): la diferencia entre ambos informes es exactamente la devolución de otro mes", async () => {
     const dec = await dash(DEC);
     expect(ownerNov.revenue).toBe(4422);
@@ -644,27 +783,36 @@ describe("Merma: clasificación por el texto del motivo (A2)", () => {
   // palabras sueltas en el motivo (conteo|teddy|auditor|reversa|…). Un robo
   // real cuyo motivo dice «conteo» desaparece de la merma. Visto el 26-nov:
   // inventoryLoss 0.00 y countCorrections 80.00.
-  it.fails("A2: un robo descubierto «durante el conteo» cuenta como merma", async () => {
-    const d = await dash({ from: "2026-11-26", to: "2026-11-26" });
-    expect(d.inventoryLoss).toBe(THEFT_WITH_WORD_COUNT);
-  });
+  it.fails(
+    "A2: un robo descubierto «durante el conteo» cuenta como merma",
+    async () => {
+      const d = await dash({ from: "2026-11-26", to: "2026-11-26" });
+      expect(d.inventoryLoss).toBe(THEFT_WITH_WORD_COUNT);
+    },
+  );
   // HALLAZGO A2 (al revés): una corrección de un error de captura sin
   // ninguna de esas palabras cuenta como merma y baja la ganancia neta.
   // Visto el 27-nov: inventoryLoss 60.00 y countCorrections 0.00.
-  it.fails("A2: una corrección de captura («se cargó doble») no cuenta como merma", async () => {
-    const d = await dash({ from: "2026-11-27", to: "2026-11-27" });
-    expect(d.countCorrections).toBe(CORRECTION_WITHOUT_WORD);
-    expect(d.inventoryLoss).toBe(0);
-  });
+  it.fails(
+    "A2: una corrección de captura («se cargó doble») no cuenta como merma",
+    async () => {
+      const d = await dash({ from: "2026-11-27", to: "2026-11-27" });
+      expect(d.countCorrections).toBe(CORRECTION_WITHOUT_WORD);
+      expect(d.inventoryLoss).toBe(0);
+    },
+  );
   it("A2 (detalle): cifras observadas en noviembre", () => {
     expect(ownerNov.inventoryLoss).toBe(300);
     expect(ownerNov.countCorrections).toBe(80);
   });
-  it.fails("A2: la merma de noviembre incluye el robo y excluye la corrección de captura", () => {
-    expect(ownerNov.inventoryLoss).toBe(
-      r2(LOSS_WASTE + LOSS_SUPPLIER + LOSS_COUNT + THEFT_WITH_WORD_COUNT),
-    );
-  });
+  it.fails(
+    "A2: la merma de noviembre incluye el robo y excluye la corrección de captura",
+    () => {
+      expect(ownerNov.inventoryLoss).toBe(
+        r2(LOSS_WASTE + LOSS_SUPPLIER + LOSS_COUNT + THEFT_WITH_WORD_COUNT),
+      );
+    },
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -720,7 +868,8 @@ describe("M3 · lo que ve cada rol del mismo período", () => {
 // ---------------------------------------------------------------------------
 describe("Estado de resultados (income-statement) y etiquetas", () => {
   let rows: any[];
-  const monto = (label: RegExp) => rows.find((r) => label.test(r.Concepto))?.Monto;
+  const monto = (label: RegExp) =>
+    rows.find((r) => label.test(r.Concepto))?.Monto;
   beforeAll(async () => {
     rows = await reportRows("income-statement", NOV);
   });
@@ -744,13 +893,20 @@ describe("Estado de resultados (income-statement) y etiquetas", () => {
       ),
     ).toBe(monto(/^Ganancia neta/));
   });
-  // HALLAZGO etiqueta (reports.ts, income-statement): la fila se llama
-  // «Ganancia bruta (ventas con ITBIS − costo)» pero muestra grossProfit,
-  // que es ventas SIN ITBIS − costo. Con la etiqueta, bruta − gastos −
-  // comisiones − merma no da la neta mostrada. Visto: 1937.46 en la fila;
-  // ventas con ITBIS − costo sería 2612.00 (diferencia = ITBIS 674.54).
-  it.fails("la fila «Ganancia bruta (ventas con ITBIS − costo)» muestra ventas con ITBIS − costo", () => {
-    expect(monto(/^Ganancia bruta/)).toBe(r2(ownerNov.revenue - ownerNov.costTotal));
+  // HALLAZGO etiqueta (corregido; reports.ts, income-statement): la fila se
+  // llamaba «Ganancia bruta (ventas con ITBIS − costo)» pero mostraba
+  // grossProfit, que es ventas SIN ITBIS − costo (1937.46; con ITBIS sería
+  // 2612.00). Se corrigió el rótulo, no la cifra: ahora dice «sin ITBIS» y
+  // bruta − gastos − comisiones − merma = la neta mostrada.
+  it("la fila «Ganancia bruta» dice lo que muestra: ventas sin ITBIS − costo", () => {
+    const row = rows.find((r) => /^Ganancia bruta/.test(r.Concepto));
+    expect(row.Concepto).toBe("Ganancia bruta (ventas sin ITBIS − costo)");
+    expect(row.Monto).toBe(r2(ownerNov.netSales - ownerNov.costTotal));
+    expect(
+      r2(
+        row.Monto - monto(/^Gastos/) - monto(/^Comisiones/) - monto(/^Mermas/),
+      ),
+    ).toBe(monto(/^Ganancia neta/));
   });
   it("detalle: la fila de ganancia bruta muestra ventas SIN ITBIS − costo", () => {
     expect(monto(/^Ganancia bruta/)).toBe(ownerNov.grossProfit);

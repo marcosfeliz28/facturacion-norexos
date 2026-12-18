@@ -111,12 +111,11 @@ describe("money: redondeo a centavos mitad hacia arriba", () => {
   it("-0.004 redondea a cero (en valor)", () => {
     expect(money(-0.004) === 0).toBe(true);
   });
-  // HALLAZGO (menor): money (packages/shared/src/index.ts:14-15) devuelve -0
-  // para importes en (-0.005, 0): decimal.js conserva el signo al redondear y
-  // toNumber() da -0. formatMoney/formatAmount (index.ts:857 y 798) lo
-  // imprimen como «RD$ -0.00». Sólo ocurre con entradas de menos de un centavo
-  // (p. ej. cashDifference con importes de 3 decimales).
-  it.fails("un cero redondeado no se imprime como «RD$ -0.00»", () => {
+  // HALLAZGO (menor, corregido): money (packages/shared/src/index.ts) devolvía
+  // -0 para importes en (-0.005, 0): decimal.js conserva el signo al redondear
+  // y toNumber() da -0. formatMoney/formatAmount lo imprimían como
+  // «RD$ -0.00». Ahora money suma 0 y devuelve +0.
+  it("un cero redondeado no se imprime como «RD$ -0.00»", () => {
     expect(Object.is(money(-0.004), 0)).toBe(true);
     expect(formatMoney(money(-0.004))).toBe("RD$ 0.00");
   });
@@ -344,16 +343,38 @@ describe("splitCents: reparto al centavo", () => {
       for (const x of shares) expect(x.decimalPlaces()).toBeLessThanOrEqual(2);
     }
   });
-  // HALLAZGO: splitCents (packages/shared/src/index.ts:147-161) redondea cada
-  // parte salvo la última a centavos y deja en la última «lo que falta». Con
-  // muchas partes iguales y un total pequeño, los redondeos hacia arriba se
-  // pasan del total y la última parte queda NEGATIVA: 0.04 entre 6 da
-  // [0.01, 0.01, 0.01, 0.01, 0.01, -0.01]. bookedLineCosts y replayReturns la
-  // usan para repartir costos: una línea podría quedar con costo negativo.
-  it.fails("ninguna parte es negativa con total y pesos no negativos", () => {
+  // HALLAZGO (corregido): splitCents redondeaba cada parte salvo la última a
+  // centavos y dejaba en la última «lo que falta». Con muchas partes iguales y
+  // un total pequeño, los redondeos hacia arriba se pasaban del total y la
+  // última parte quedaba NEGATIVA: 0.04 entre 6 daba
+  // [0.01, 0.01, 0.01, 0.01, 0.01, -0.01]. Ahora, sólo en ese caso, se
+  // reparte por el mayor resto (packages/shared/src/index.ts).
+  it("ninguna parte es negativa con total y pesos no negativos", () => {
     const shares = splitCents(0.04, [1, 1, 1, 1, 1, 1]);
     expect(shares.reduce((s, x) => s.plus(x), d(0)).toNumber()).toBe(0.04);
     for (const x of shares) expect(x.gte(0)).toBe(true);
+    expect(shares.map(str)).toEqual(["0", "0", "0.01", "0.01", "0.01", "0.01"]);
+  });
+  it("con total negativo y desborde, todas las partes quedan entre el total y 0", () => {
+    const shares = splitCents(-0.04, [1, 1, 1, 1, 1, 1]);
+    expect(shares.reduce((s, x) => s.plus(x), d(0)).toNumber()).toBe(-0.04);
+    for (const x of shares) expect(x.lte(0) && x.gte(-0.04)).toBe(true);
+  });
+  it("propiedad: con totales pequeños y muchas partes ninguna sale de [0, total]", () => {
+    const rnd = prng(404);
+    for (let n = 0; n < 300; n++) {
+      const total = randInt(rnd, 0, 30) / 100;
+      const parts = randInt(rnd, 1, 12);
+      const weights = Array.from({ length: parts }, () =>
+        rnd() < 0.2 ? 0 : randInt(rnd, 1, 5),
+      );
+      const shares = splitCents(total, weights);
+      expect(shares.reduce((s, x) => s.plus(x), d(0)).eq(total)).toBe(true);
+      for (const x of shares) {
+        expect(x.gte(0) && x.lte(total)).toBe(true);
+        expect(x.decimalPlaces()).toBeLessThanOrEqual(2);
+      }
+    }
   });
 });
 

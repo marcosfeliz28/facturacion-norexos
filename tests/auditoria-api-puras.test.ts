@@ -338,7 +338,14 @@ describe("normalizeReplacementPayments", () => {
     expect(() =>
       normalizeReplacementPayments(
         600,
-        [{ method: "cash", currency: "USD", amount: 600, amountUsd: 10 } as any],
+        [
+          {
+            method: "cash",
+            currency: "USD",
+            amount: 600,
+            amountUsd: 10,
+          } as any,
+        ],
         [60],
       ),
     ).toThrow(/necesita los US\$ recibidos y la tasa/);
@@ -395,9 +402,9 @@ describe("normalizeReplacementPayments", () => {
     ).toThrow(/son RD\$ 2,418.28, no RD\$ 2,400.00/);
   });
   it("la suma aplicada debe coincidir al centavo con el total", () => {
-    expect(() =>
-      normalizeReplacementPayments(3500, [cash(3000)], []),
-    ).toThrow(/deben coincidir al centavo/);
+    expect(() => normalizeReplacementPayments(3500, [cash(3000)], [])).toThrow(
+      /deben coincidir al centavo/,
+    );
   });
   it("0.1 + 0.2 aplicado contra 0.30 no falla por coma flotante", () => {
     expect(
@@ -468,10 +475,9 @@ describe("promotionDiscount", () => {
     expect(promotionDiscount(promo("amount", 150), variant, 1)).toBe(100);
   });
   it("precio especial 80 sobre 100 es 20 %", () => {
-    expect(promotionDiscount(promo("special_price", 80), variant, 1)).toBeCloseTo(
-      20,
-      10,
-    );
+    expect(
+      promotionDiscount(promo("special_price", 80), variant, 1),
+    ).toBeCloseTo(20, 10);
   });
   it("precio especial mayor que el precio no da recargo (0 %)", () => {
     expect(promotionDiscount(promo("special_price", 120), variant, 1)).toBe(0);
@@ -515,7 +521,12 @@ describe("priceSaleLine", () => {
     taxRate: 18,
     ...over,
   });
-  const v = (id: string, price: number, costAvg: number, over: object = {}) => ({
+  const v = (
+    id: string,
+    price: number,
+    costAvg: number,
+    over: object = {},
+  ) => ({
     id,
     productId: "p-" + id,
     sku: id.toUpperCase(),
@@ -539,12 +550,19 @@ describe("priceSaleLine", () => {
 
   it("producto inexistente da error 400 limpio", () => {
     expect(() =>
-      priceSaleLine(base({ item: { variantId: "x", qty: 1, discountPercent: 0 } })),
+      priceSaleLine(
+        base({ item: { variantId: "x", qty: 1, discountPercent: 0 } }),
+      ),
     ).toThrow("Producto no encontrado.");
   });
   it("sin descuentos, ITBIS incluido: 118 son 100 de neto y 18 de ITBIS", () => {
     const r = priceSaleLine(base());
-    expect(r.totals).toMatchObject({ total: 118, net: 100, tax: 18, discount: 0 });
+    expect(r.totals).toMatchObject({
+      total: 118,
+      net: 100,
+      tax: 18,
+      discount: 0,
+    });
     expect(r.promotionName).toBeNull();
     expect(r.loyaltyLine).toBeNull();
   });
@@ -565,7 +583,12 @@ describe("priceSaleLine", () => {
   it("descuento por monto se convierte a porcentaje del bruto", () => {
     const r = priceSaleLine(
       base({
-        item: { variantId: "v1", qty: 2, discountPercent: 0, discountAmount: 15 },
+        item: {
+          variantId: "v1",
+          qty: 2,
+          discountPercent: 0,
+          discountAmount: 15,
+        },
         variants: new Map([["v1", v("v1", 100, 50)]]),
       }),
     );
@@ -590,7 +613,9 @@ describe("priceSaleLine", () => {
       base({
         item: { variantId: "v1", qty: 1, discountPercent: 10 },
         variants: new Map([["v1", v("v1", 100, 50)]]),
-        promos: [{ name: "Black Friday", type: "percent", value: 20, scope: {} }],
+        promos: [
+          { name: "Black Friday", type: "percent", value: 20, scope: {} },
+        ],
       }),
     );
     expect(r.promotionName).toBe("Black Friday");
@@ -601,7 +626,9 @@ describe("priceSaleLine", () => {
       base({
         item: { variantId: "v1", qty: 1, discountPercent: 20 },
         variants: new Map([["v1", v("v1", 100, 50)]]),
-        promos: [{ name: "Black Friday", type: "percent", value: 20, scope: {} }],
+        promos: [
+          { name: "Black Friday", type: "percent", value: 20, scope: {} },
+        ],
       }),
     );
     expect(r.promotionName).toBeNull();
@@ -646,7 +673,9 @@ describe("priceSaleLine", () => {
         base({
           item: { variantId: "kit", qty: 1, discountPercent: 0 },
           variants: new Map([["kit", v("kit", 500, 0)]]),
-          components: [{ kitVariantId: "kit", componentVariantId: "zz", qty: 1 }],
+          components: [
+            { kitVariantId: "kit", componentVariantId: "zz", qty: 1 },
+          ],
         }),
       ),
     ).toThrow("Falta un componente del combo Whey 5 lb.");
@@ -917,7 +946,8 @@ describe("allocateCredit", () => {
     for (const amount of [1, 9999, 10000, 10001, 29999, 45000, 59999]) {
       const out = allocateCredit(sales, amount);
       const byId = new Map(sales.map((s) => [s.id, s.availableCents]));
-      for (const a of out) expect(a.amountCents).toBeLessThanOrEqual(byId.get(a.saleId)!);
+      for (const a of out)
+        expect(a.amountCents).toBeLessThanOrEqual(byId.get(a.saleId)!);
       expect(out.reduce((t, a) => t + a.amountCents, 0)).toBe(amount);
     }
   });
@@ -942,7 +972,11 @@ describe("isReceivableSalePayment", () => {
       { entryType: "sale", method: "transfer", status: "ok" },
       false,
     ],
-    ["transferencia sin estado", { entryType: "sale", method: "transfer" }, false],
+    [
+      "transferencia sin estado",
+      { entryType: "sale", method: "transfer" },
+      false,
+    ],
     ["efectivo", { entryType: "sale", method: "cash" }, false],
     ["abono a crédito", { entryType: "installment", method: "credit" }, false],
     [
@@ -1010,7 +1044,9 @@ describe("cashCloseRequiresNote", () => {
     );
   });
   it("cajera con diferencia en tarjeta: pide nota", () => {
-    expect(cashCloseRequiresNote(cashier, { ...zero, card: 10 }, 500)).toBe(true);
+    expect(cashCloseRequiresNote(cashier, { ...zero, card: 10 }, 500)).toBe(
+      true,
+    );
   });
   it("cajera con diferencia en dólares aunque no haya tasa: pide nota", () => {
     expect(cashCloseRequiresNote(cashier, { ...zero, usd: 1 }, 500, 0)).toBe(
@@ -1033,21 +1069,27 @@ describe("cashCloseRequiresNote", () => {
     ).toBe(true);
   });
   it("gerencia: los dólares se comparan en su equivalente en pesos", () => {
-    expect(
-      cashCloseRequiresNote(manager, { ...zero, usd: 10 }, 500, 60),
-    ).toBe(true);
+    expect(cashCloseRequiresNote(manager, { ...zero, usd: 10 }, 500, 60)).toBe(
+      true,
+    );
     expect(cashCloseRequiresNote(manager, { ...zero, usd: 5 }, 500, 60)).toBe(
       false,
     );
   });
   it("acepta diferencias guardadas como texto (Decimal)", () => {
     expect(
-      cashCloseRequiresNote(manager, { cash: "-600", card: "0", transfer: "0" }, 500),
+      cashCloseRequiresNote(
+        manager,
+        { cash: "-600", card: "0", transfer: "0" },
+        500,
+      ),
     ).toBe(true);
   });
   it("quien ve utilidades también usa el umbral", () => {
     const owner = { permissions: ["profit:read"], role: "admin" } as any;
-    expect(cashCloseRequiresNote(owner, { ...zero, cash: 100 }, 500)).toBe(false);
+    expect(cashCloseRequiresNote(owner, { ...zero, cash: 100 }, 500)).toBe(
+      false,
+    );
   });
 });
 
@@ -1284,9 +1326,9 @@ describe("incomeOptions", () => {
     expect(() => incomeOptions(q as any)).toThrow(/AAAA-MM-DD/);
   });
   it("acepta el 29 de febrero de un año bisiesto", () => {
-    expect(
-      incomeOptions({ from: "2028-02-29", to: "2028-02-29" }).from,
-    ).toBe("2028-02-29");
+    expect(incomeOptions({ from: "2028-02-29", to: "2028-02-29" }).from).toBe(
+      "2028-02-29",
+    );
   });
   it("rechaza un rango invertido", () => {
     expect(() =>
@@ -1308,7 +1350,11 @@ describe("incomeOptions", () => {
   });
   it("un alcance sin identificador pide elegir", () => {
     expect(() =>
-      incomeOptions({ from: "2026-11-19", to: "2026-11-19", scope: "equipment" }),
+      incomeOptions({
+        from: "2026-11-19",
+        to: "2026-11-19",
+        scope: "equipment",
+      }),
     ).toThrow(/Selecciona una caja/);
   });
   it("caja y usuario exigen un UUID", () => {
@@ -1352,10 +1398,18 @@ describe("incomeOptions", () => {
   });
   it("el día pedido debe estar dentro del rango", () => {
     expect(() =>
-      incomeOptions({ from: "2026-11-01", to: "2026-11-30", day: "2026-12-01" }),
+      incomeOptions({
+        from: "2026-11-01",
+        to: "2026-11-30",
+        day: "2026-12-01",
+      }),
     ).toThrow(/fuera del rango/);
     expect(() =>
-      incomeOptions({ from: "2026-11-01", to: "2026-11-30", day: "2026-11-30" }),
+      incomeOptions({
+        from: "2026-11-01",
+        to: "2026-11-30",
+        day: "2026-11-30",
+      }),
     ).not.toThrow();
   });
 });
@@ -1389,7 +1443,7 @@ describe("csvCell (inyección de fórmulas en CSV)", () => {
     expect(csvCell("línea 1\nlínea 2")).toBe('"línea 1\nlínea 2"');
   });
   it("retorno de carro inicial: se neutraliza Y se entrecomilla", () => {
-    expect(csvCell("\r=1+1")).toBe("\"'\r=1+1\"");
+    expect(csvCell("\r=1+1")).toBe('"\'\r=1+1"');
   });
   it("fórmula con comillas y comas: prefijo y escape a la vez", () => {
     expect(csvCell('=HYPERLINK("http://x","y")')).toBe(
@@ -1397,7 +1451,7 @@ describe("csvCell (inyección de fórmulas en CSV)", () => {
     );
   });
   it("un negativo con separador de miles no es número puro: se neutraliza", () => {
-    expect(csvCell("-1,500.00")).toBe("\"'-1,500.00\"");
+    expect(csvCell("-1,500.00")).toBe('"\'-1,500.00"');
   });
 });
 
@@ -1437,9 +1491,9 @@ describe("dateRange", () => {
     );
   });
   it("rango invertido se rechaza", () => {
-    expect(() =>
-      dateRange({ from: "2026-11-20", to: "2026-11-19" }),
-    ).toThrow("Rango de fechas inválido.");
+    expect(() => dateRange({ from: "2026-11-20", to: "2026-11-19" })).toThrow(
+      "Rango de fechas inválido.",
+    );
   });
   it.each([
     ["texto", "ayer"],
@@ -1450,18 +1504,19 @@ describe("dateRange", () => {
       "Rango de fechas inválido.",
     );
   });
-  // HALLAZGO: «2026-02-30» no existe y dateRange lo acepta corriéndolo al
-  // 2 de marzo (Date de JS desborda el día); incomeOptions sí lo rechaza
-  // (apps/api/src/reports.ts:120-128).
-  it.fails("una fecha inexistente (30 de febrero) se rechaza", () => {
+  // HALLAZGO (corregido): «2026-02-30» no existe y dateRange lo aceptaba
+  // corriéndolo al 2 de marzo (Date de JS desborda el día); ahora se rechaza
+  // como en incomeOptions (apps/api/src/reports.ts, withTime).
+  it("una fecha inexistente (30 de febrero) se rechaza", () => {
     expect(() => dateRange({ from: "2026-02-30", to: "2026-03-05" })).toThrow(
       "Rango de fechas inválido.",
     );
   });
-  // HALLAZGO: una fecha con hora pero sin zona («2026-11-19T00:00:00») se
-  // interpreta con la zona del servidor (UTC en la nube), no la del negocio:
-  // el período empieza 4 horas antes de lo pedido (apps/api/src/reports.ts:118-123).
-  it.fails("fecha con hora sin zona se interpreta en hora de Santo Domingo", () => {
+  // HALLAZGO (corregido): una fecha con hora pero sin zona
+  // («2026-11-19T00:00:00») se interpretaba con la zona del servidor (UTC en
+  // la nube), no la del negocio; ahora se lee en UTC-4
+  // (apps/api/src/reports.ts, withTime).
+  it("fecha con hora sin zona se interpreta en hora de Santo Domingo", () => {
     const tz = process.env.TZ;
     process.env.TZ = "UTC";
     try {
@@ -1547,15 +1602,14 @@ describe("Estado de resultados (reports/income-statement)", () => {
   it("las ventas sin ITBIS y la ganancia neta salen del resumen", async () => {
     const r = await rows();
     expect(r.find((x) => x.Concepto === "Ventas sin ITBIS")?.Monto).toBe(1000);
-    expect(r.find((x) => x.Concepto === "Ganancia neta (sin ITBIS)")?.Monto).toBe(
-      250,
-    );
+    expect(
+      r.find((x) => x.Concepto === "Ganancia neta (sin ITBIS)")?.Monto,
+    ).toBe(250);
   });
-  // HALLAZGO: la fila dice «Ganancia bruta (ventas con ITBIS − costo)» pero
-  // su monto es grossProfit = ventas SIN ITBIS − costo (400, no 580). La
-  // etiqueta o el valor está mal (apps/api/src/reports.ts:1131; valor en
-  // reports.ts:617).
-  it.fails("la ganancia bruta coincide con lo que dice su etiqueta", async () => {
+  // HALLAZGO (corregido): la fila decía «Ganancia bruta (ventas con ITBIS −
+  // costo)» pero su monto es grossProfit = ventas SIN ITBIS − costo (400, no
+  // 580). Se corrigió el rótulo en apps/api/src/reports.ts (income-statement).
+  it("la ganancia bruta coincide con lo que dice su etiqueta", async () => {
     const gross = (await rows()).find((x) =>
       x.Concepto.startsWith("Ganancia bruta"),
     )!;
@@ -1614,14 +1668,16 @@ describe("parseInvoiceNumber", () => {
   it("«1.250» sin saber el separador es ambiguo", () => {
     expect(parseInvoiceNumber("1.250")).toBeNaN();
   });
-  // HALLAZGO: si el archivo declara la coma como decimal, «1,250» no es
-  // ambiguo (1.25), pero se rechaza como si lo fuera. Lo mismo «1.250» con
-  // punto decimal. El parámetro `decimal` sólo resuelve un lado
-  // (apps/api/src/invoice.ts:76-85).
-  it.fails("«1,250» en archivo con coma decimal es 1.25", () => {
+  // HALLAZGO (corregido): con la coma decimal declarada, «1,250» no es
+  // ambiguo (1.25), pero se rechazaba como si lo fuera. Lo mismo «1.250» con
+  // punto decimal. Ahora parseInvoiceNumber respeta el separador declarado
+  // (apps/api/src/invoice.ts). Al leer un CSV con «;», donde la coma decimal
+  // sólo se deduce, «1,250» sigue rechazándose como ambiguo (R9-facturas-7,
+  // tests/invoice.test.ts).
+  it("«1,250» en archivo con coma decimal es 1.25", () => {
     expect(parseInvoiceNumber("1,250", ",")).toBe(1.25);
   });
-  it.fails("«1.250» en archivo con punto decimal es 1.25", () => {
+  it("«1.250» en archivo con punto decimal es 1.25", () => {
     expect(parseInvoiceNumber("1.250", ".")).toBe(1.25);
   });
 });
@@ -1761,11 +1817,11 @@ describe("tasa del dólar", () => {
   it("redondea al centavo", () => {
     expect(usdPrice(19.99, 58.75)).toBe(1174.41);
   });
-  // HALLAZGO: usdPrice redondea en coma flotante y pierde el medio centavo:
-  // 3 × 58.425 = 175.275 da 175.27, mientras usdToDop (Decimal, mitad hacia
-  // arriba), con el que la caja cobra los dólares, da 175.28
-  // (apps/api/src/usd-rate.ts:18-19).
-  it.fails("usdPrice coincide con usdToDop en el medio centavo", () => {
+  // HALLAZGO (corregido): usdPrice redondeaba en coma flotante y perdía el
+  // medio centavo: 3 × 58.425 = 175.275 daba 175.27, mientras usdToDop
+  // (Decimal, mitad hacia arriba), con el que la caja cobra los dólares, da
+  // 175.28. Ahora usdPrice usa usdToDop (apps/api/src/usd-rate.ts).
+  it("usdPrice coincide con usdToDop en el medio centavo", () => {
     expect(usdToDop(3, 58.425)).toBe(175.28);
     expect(usdPrice(3, 58.425)).toBe(usdToDop(3, 58.425));
   });
@@ -1874,7 +1930,11 @@ describe("parseNumber (importador de inventario)", () => {
     ["letras", "doce", /número no válido/],
     ["prefijo US$ no admitido", "US$ 10", /número no válido/],
     ["error de Excel", { error: "#N/A" }, /el error #N\/A/],
-    ["fórmula sin calcular", { formula: "A1*2" }, /fórmula sin valor calculado/],
+    [
+      "fórmula sin calcular",
+      { formula: "A1*2" },
+      /fórmula sin valor calculado/,
+    ],
     ["objeto desconocido", { foo: 1 }, /no se puede leer/],
   ])("%s → mensaje, nunca un número inventado", (_n, cell, msg) => {
     const out = parseNumber(cell as any);

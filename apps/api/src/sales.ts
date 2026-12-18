@@ -88,6 +88,7 @@ import {
   type LoyaltyLineDecision,
 } from "./loyalty";
 import { captureApiException } from "./monitoring";
+import { safeErrorSummary } from "./safe-log";
 import {
   databaseUnavailable,
   isDatabaseDown,
@@ -488,6 +489,26 @@ function cashCollected(
       .filter((p) => p.method === "cash" && p.entryType !== "installment")
       .reduce((sum, p) => sum.plus(p.amount as any), d(0)),
   );
+}
+// Un cobro cuenta en el esperado de su caja con el mismo filtro que
+// cashExpected (cash.ts): sin rechazadas y los abonos sólo si están «ok».
+function countsInDrawer(p: { status: string; entryType: string }) {
+  return (
+    p.status !== "rejected" && (p.entryType !== "installment" || p.status === "ok")
+  );
+}
+// Cajas que toca una anulación: las de sus cobros y la de la venta, por id.
+function voidSessionIds(
+  rows: { cashSessionId: string | null }[],
+  saleSession: string | null,
+) {
+  return [
+    ...new Set(
+      [...rows.map((p) => p.cashSessionId), saleSession].filter(
+        (v): v is string => !!v,
+      ),
+    ),
+  ].sort();
 }
 // Efectivo en dólares (dueña, 25-oct): la tasa la pone Configuración, no la
 // caja. En línea la caja debe cobrar con esa misma tasa; una venta offline
@@ -2026,10 +2047,14 @@ export class SalesController {
         // gerencia la revisa), pero ahora deja rastro: el stack va a la consola
         // y a Sentry. Sin esto sólo se veía una alerta con un mensaje genérico.
         if (isUnexpectedError(e)) {
+          // Al registro sólo va el resumen seguro (B7): el error completo
+          // puede traer datos de la venta y del cliente. Sentry recibe el
+          // error con su propio filtro (captureApiException).
           console.error(
             "[ventas/sync] Error inesperado al sincronizar la venta offline " +
-              sale.offlineUuid,
-            e,
+              sale.offlineUuid +
+              ": " +
+              safeErrorSummary(e),
           );
           captureApiException(e, "sales");
         }
@@ -3599,31 +3624,52 @@ export class SalesController {
     });
     if (pending?.requestedById === actor.id)
       denied("No puedes aprobar tu propia solicitud de anulación.");
+    // A1 (auditoría de dinero): cada cobro se revierte en la caja donde de
+    // verdad quedó registrado (Payment.cashSessionId), que puede no ser la de
+    // la venta si se movió con move-cash-session. Se bloquean todas esas cajas
+    // y la de la venta, en orden de id y antes que la venta, igual que al
+    // corregir el método o mover un cobro de caja.
     const saleRef = await tx.sale.findFirstOrThrow({
       where: { id: parse(uuid, id), branchId: actor.branchId },
-      select: { cashSessionId: true, payments: true },
+      select: { cashSessionId: true, payments: { select: { cashSessionId: true } } },
     });
-    let originalCash: any = null;
-    if (saleRef.cashSessionId) {
-      await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${saleRef.cashSessionId}::uuid FOR UPDATE`;
-      originalCash = await tx.cashSession.findUnique({
-        where: { id: saleRef.cashSessionId },
-      });
+    const lockedIds = voidSessionIds(saleRef.payments, saleRef.cashSessionId);
+    const sessions = new Map<string, any>();
+    for (const sessionId of lockedIds) {
+      await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${sessionId}::uuid FOR UPDATE`;
+      sessions.set(
+        sessionId,
+        await tx.cashSession.findUnique({ where: { id: sessionId } }),
+      );
     }
-    // D-02: si la caja de la venta ya cerró, el efectivo del reembolso sale
-    // de la caja abierta de quien anula. Se bloquea antes que la venta, en el
-    // mismo orden que una devolución (caja que reembolsa y luego venta).
-    // Pago en dólares: anularla con la caja cerrada recalcularía ese cierre
-    // como si los US$ nunca hubieran entrado. Se devuelve con una devolución.
+    const originalCash: any = saleRef.cashSessionId
+      ? (sessions.get(saleRef.cashSessionId) ?? null)
+      : null;
+    // Con las cajas ya bloqueadas nadie puede mover ni corregir estos cobros;
+    // si cambiaron entre la primera lectura y el bloqueo, no se sigue.
+    const lockedPayments = await tx.payment.findMany({ where: { saleId: id } });
     if (
-      originalCash?.closedAt &&
-      saleRef.payments.some((p) => p.currency === "USD")
+      voidSessionIds(lockedPayments, saleRef.cashSessionId).join() !==
+      lockedIds.join()
     )
+      conflict("Los cobros de la venta cambiaron de caja. Actualiza la venta y vuelve a anular.");
+    const inClosedCash = (p: { cashSessionId: string | null }) =>
+      !!p.cashSessionId && !!sessions.get(p.cashSessionId)?.closedAt;
+    // D-02: el efectivo que quedó en una caja ya cerrada sale de la caja
+    // abierta de quien anula. Se bloquea antes que la venta, en el mismo
+    // orden que una devolución (caja que reembolsa y luego venta).
+    // Pago en dólares: anularla con su caja cerrada recalcularía ese cierre
+    // como si los US$ nunca hubieran entrado. Se devuelve con una devolución.
+    if (lockedPayments.some((p) => p.currency === "USD" && inClosedCash(p)))
       bad(
         "Esta venta se cobró en dólares y su caja ya cerró: no se puede anular. Haz una devolución.",
       );
     let refundCash: any = null;
-    if (originalCash?.closedAt && cashCollected(saleRef.payments) > 0) {
+    if (
+      cashCollected(
+        lockedPayments.filter((p) => inClosedCash(p) && countsInDrawer(p)),
+      ) > 0
+    ) {
       const own = await tx.cashSession.findFirst({
         where: {
           branchId: actor.branchId,
@@ -3645,7 +3691,25 @@ export class SalesController {
     });
     if (sale.status !== "completed" || sale.returns.length)
       bad("La venta ya está anulada o tiene devoluciones.");
-    const refundAmount = refundCash ? cashCollected(sale.payments) : 0;
+    // Efectivo a compensar por cada caja cerrada que lo recibió.
+    const closedCashBySession = new Map<string, number>();
+    for (const sessionId of lockedIds) {
+      if (!sessions.get(sessionId)?.closedAt) continue;
+      const amount = cashCollected(
+        sale.payments.filter(
+          (p) => p.cashSessionId === sessionId && countsInDrawer(p),
+        ),
+      );
+      if (amount > 0) closedCashBySession.set(sessionId, amount);
+    }
+    const refundAmount = refundCash
+      ? money(
+          [...closedCashBySession.values()].reduce(
+            (sum, v) => sum.plus(v),
+            d(0),
+          ),
+        )
+      : 0;
     if (
       refundCash &&
       d(refundAmount).gt((await cashExpected(tx, refundCash)).cash)
@@ -3733,18 +3797,6 @@ export class SalesController {
         voidedBy: actor.id,
       },
     });
-    // La venta anulada ya no cuenta en el esperado de su caja; si esa caja
-    // sigue abierta y el efectivo ya salió (retiro, vale), quedaría negativo.
-    // La caja está bloqueada: ningún retiro se cuela entre medias. Sin cifras
-    // en el mensaje (arqueo ciego).
-    if (
-      originalCash &&
-      !originalCash.closedAt &&
-      d((await cashExpected(tx, originalCash)).cash).lt(0)
-    )
-      bad(
-        "No se puede anular: la caja ya entregó ese efectivo. Pide a un gerente que lo reponga en la caja (entrada) y vuelve a anular, o anula después del cierre.",
-      );
     await refreshReceivableAlert(tx, id, actor.branchId);
     // D6 (auditoría 19-nov): una transferencia por verificar de una venta
     // anulada ya no se puede verificar ni rechazar; su alerta se cierra.
@@ -3752,21 +3804,23 @@ export class SalesController {
       if (p.method === "transfer" && p.status === "pending_verification")
         await resolveTransferAlert(tx, p.id);
     await reverseIncentives(tx, actor, "void", id, id);
-    let cashDifferences: Record<string, number> | undefined;
     if (refundCash && refundAmount > 0) {
-      // D-02: el cierre aprobado no se reescribe. La caja cerrada recibió ese
-      // efectivo y lo entregó: la entrada compensa la venta que ya no cuenta
-      // y su esperado sigue igual. La caja abierta registra la salida del
-      // reembolso. Ambos movimientos nombran la venta original.
-      await tx.cashMovement.create({
-        data: {
-          sessionId: originalCash.id,
-          type: "in",
-          amount: refundAmount,
-          reason: `Venta ${sale.number} anulada después del cierre: su efectivo entró en este turno y se reembolsó desde otra caja.`,
-          userId: actor.id,
-        },
-      });
+      // D-02: el cierre aprobado no se reescribe. Cada caja cerrada que
+      // recibió efectivo de esta venta lo entregó: la entrada compensa la
+      // venta que ya no cuenta y su esperado sigue igual. La caja abierta de
+      // quien anula registra una sola salida por el total reembolsado. Ambos
+      // movimientos nombran la venta original. A1: la entrada va a la caja
+      // donde quedó el cobro, no a la de la venta (pudo moverse de caja).
+      for (const [sessionId, amount] of closedCashBySession)
+        await tx.cashMovement.create({
+          data: {
+            sessionId,
+            type: "in",
+            amount,
+            reason: `Venta ${sale.number} anulada después del cierre: su efectivo entró en este turno y se reembolsó desde otra caja.`,
+            userId: actor.id,
+          },
+        });
       await tx.cashMovement.create({
         data: {
           sessionId: refundCash.id,
@@ -3777,29 +3831,99 @@ export class SalesController {
         },
       });
     }
-    if (originalCash?.closedAt) {
-      cashDifferences = await refreshClosedCash(tx, originalCash);
+    // La venta anulada ya no cuenta en el esperado de las cajas abiertas que
+    // tenían sus cobros (la de la venta o a la que se movió el cobro): allí
+    // la reversión es la salida natural del reembolso. Si el efectivo ya
+    // salió (retiro, vale), quedaría negativo. Las cajas están bloqueadas:
+    // ningún retiro se cuela entre medias. Sin cifras en el mensaje (arqueo
+    // ciego).
+    // Se comprueba después de la salida del reembolso, por si la caja de quien
+    // anula también tenía un cobro de esta venta.
+    for (const session of [
+      ...sessions.values(),
+      ...(refundCash && !sessions.has(refundCash.id) ? [refundCash] : []),
+    ])
+      if (
+        session &&
+        !session.closedAt &&
+        d((await cashExpected(tx, session)).cash).lt(0)
+      )
+        bad(
+          "No se puede anular: la caja ya entregó ese efectivo. Pide a un gerente que lo reponga en la caja (entrada) y vuelve a anular, o anula después del cierre.",
+        );
+    // Cajas cerradas afectadas: la de la venta y las que tenían sus cobros.
+    let cashDifferences: Record<string, number> | undefined;
+    const closedDifferences: Record<string, Record<string, number>> = {};
+    for (const sessionId of lockedIds) {
+      const closed = sessions.get(sessionId);
+      if (!closed?.closedAt) continue;
+      // M1 (auditoría de dinero): la tarjeta no sale de ninguna gaveta y no
+      // hay movimiento de tarjeta con que compensarla. Lo contado en el
+      // verifón incluía este cobro; al dejar de contar la venta en el
+      // esperado, también se descuenta de lo contado, así la diferencia que
+      // dejó la cajera al cerrar no cambia (no aparece un sobrante que nunca
+      // existió). Lo contado al cierre y cada descuento quedan en
+      // closeDetails para que el cierre original siga a la vista.
+      const card = money(
+        sale.payments
+          .filter(
+            (p) =>
+              p.cashSessionId === sessionId &&
+              p.method === "card" &&
+              p.currency !== "USD" &&
+              countsInDrawer(p),
+          )
+          .reduce((sum, p) => sum.plus(p.amount as any), d(0)),
+      );
+      if (card > 0) {
+        const details = (closed.closeDetails as any) ?? {};
+        await tx.cashSession.update({
+          where: { id: sessionId },
+          data: {
+            countedCard: money(d(closed.countedCard ?? 0).minus(card)),
+            closeDetails: {
+              ...details,
+              countedCardAtClose:
+                details.countedCardAtClose ?? money(closed.countedCard ?? 0),
+              cardVoidedAfterClose: [
+                ...(Array.isArray(details.cardVoidedAfterClose)
+                  ? details.cardVoidedAfterClose
+                  : []),
+                { saleId: id, number: sale.number, amount: card },
+              ],
+            },
+          },
+        });
+      }
+      const fresh = await tx.cashSession.findUniqueOrThrow({
+        where: { id: sessionId },
+      });
+      const differences = await refreshClosedCash(tx, fresh);
+      closedDifferences[sessionId] = differences;
+      if (sessionId === originalCash?.id) cashDifferences = differences;
+      const refunded = closedCashBySession.get(sessionId) ?? 0;
       await audit(
         tx,
         actor,
         "void_after_close",
         "cash",
-        originalCash.id,
-        originalCash,
+        sessionId,
+        closed,
         {
           saleId: id,
-          ...cashDifferences,
-          ...(refundCash
-            ? { refundCashSessionId: refundCash.id, refundAmount }
+          ...differences,
+          ...(refundCash && refunded > 0
+            ? { refundCashSessionId: refundCash.id, refundAmount: refunded }
             : {}),
+          ...(card > 0 ? { cardVoided: card } : {}),
           reason: reasonText,
         },
       );
-      await closedCashChanged(tx, actor, originalCash, {
+      await closedCashChanged(tx, actor, fresh, {
         ref: "void:" + id,
         what: `se anuló la venta ${sale.number} por RD$ ${formatAmount(Number(sale.total))}`,
         reason: reasonText,
-        differences: cashDifferences,
+        differences,
       });
     }
     await audit(tx, actor, "void", "sale", id, sale, {
@@ -3808,6 +3932,9 @@ export class SalesController {
       cashSessionId: sale.cashSessionId,
       afterCashClose: Boolean(originalCash?.closedAt),
       ...(cashDifferences ? { cashDifferences } : {}),
+      ...(Object.keys(closedDifferences).some((k) => k !== originalCash?.id)
+        ? { closedCashDifferences: closedDifferences }
+        : {}),
     });
     if (pending) {
       await tx.saleVoidRequest.update({
@@ -4943,6 +5070,9 @@ export class SalesController {
     ]);
     const business = (settings?.data as any) ?? {};
     res.setHeader("Content-Type", "application/pdf");
+    // Nota de crédito con su código de canje: que ningún navegador ni proxy
+    // compartido la guarde.
+    res.setHeader("Cache-Control", "private, no-store");
     const doc = new PDFDocument({ size: "A4", margin: 48 });
     doc.pipe(res);
     doc.fontSize(22).text(business.name || "Nexora POS", { align: "center" });
@@ -5950,6 +6080,8 @@ export class SalesController {
       bufferPages: true,
     });
     res.setHeader("Content-Type", "application/pdf");
+    // Recibo con datos de la venta y del cliente: sin caché compartida.
+    res.setHeader("Cache-Control", "private, no-store");
     res.setHeader(
       "Content-Disposition",
       `inline; filename="${sale.number}.pdf"`,

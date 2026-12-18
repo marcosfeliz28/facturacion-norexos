@@ -252,8 +252,7 @@ async function liveDifference(sessionId: string) {
 }
 const voidIt = (id: string, actor = owner) =>
   sales.voidSale(id, { reason: "Anulación de prueba" }, actor);
-const futureDate = () =>
-  new Date(Date.now() + 15 * 86400000).toISOString();
+const futureDate = () => new Date(Date.now() + 15 * 86400000).toISOString();
 
 beforeAll(async () => {
   dataDir = await mkdtemp(join(tmpdir(), "nexora-auditoria-dinero-"));
@@ -314,9 +313,8 @@ beforeAll(async () => {
     receivableShiftLimit: 1000000,
     cardFeePercent: 2.5,
   });
-  customerId = (
-    await db.customer.create({ data: { name: "Clienta Prueba" } })
-  ).id;
+  customerId = (await db.customer.create({ data: { name: "Clienta Prueba" } }))
+    .id;
   category = (
     await db.category.create({ data: { name: "Suplementos " + randomUUID() } })
   ).id;
@@ -464,9 +462,12 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
   );
 
   it("efectivo con vuelto: el pago guarda lo cobrado y el vuelto aparte", async () => {
-    const sale = await sell(actor, session, [{ v: v.a }], [
-      { method: "cash", amount: 1000, tendered: 1000 },
-    ]);
+    const sale = await sell(
+      actor,
+      session,
+      [{ v: v.a }],
+      [{ method: "cash", amount: 1000, tendered: 1000 }],
+    );
     const row = await saleRow(sale.id);
     expect(n(row.payments[0].amount)).toBe(590);
     expect(n(row.payments[0].change)).toBe(410);
@@ -474,10 +475,12 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
   });
 
   it("efectivo + tarjeta: Σ pagos = total y la comisión de tarjeta es 2.5 %", async () => {
-    const sale = await sell(actor, session, [{ v: v.a, qty: 2 }], [
-      { method: "cash", amount: 180, tendered: 180 },
-      card(1000),
-    ]);
+    const sale = await sell(
+      actor,
+      session,
+      [{ v: v.a, qty: 2 }],
+      [{ method: "cash", amount: 180, tendered: 180 }, card(1000)],
+    );
     const row = await saleRow(sale.id);
     expect(
       row.payments.reduce((s: number, p: any) => s + cents(p.amount), 0),
@@ -497,9 +500,12 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
     const before = await db.sale.count();
     expect(
       await messageOf(
-        sell(actor, session, [{ v: v.a }], [
-          { method: "cash", amount: 500, tendered: 500 },
-        ]),
+        sell(
+          actor,
+          session,
+          [{ v: v.a }],
+          [{ method: "cash", amount: 500, tendered: 500 }],
+        ),
       ),
     ).toMatch(/Falta completar el pago/);
     expect(await db.sale.count()).toBe(before);
@@ -514,9 +520,12 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
   it("tarjeta sin últimos 4 dígitos ni aprobación se rechaza", async () => {
     expect(
       await messageOf(
-        sell(actor, session, [{ v: v.a }], [
-          { method: "card", amount: 590, tendered: 590 },
-        ]),
+        sell(
+          actor,
+          session,
+          [{ v: v.a }],
+          [{ method: "card", amount: 590, tendered: 590 }],
+        ),
       ),
     ).toMatch(/4 dígitos/);
   });
@@ -524,9 +533,12 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
   it("transferencia sin banco ni referencia se rechaza", async () => {
     expect(
       await messageOf(
-        sell(actor, session, [{ v: v.a }], [
-          { method: "transfer", amount: 590, tendered: 590 },
-        ]),
+        sell(
+          actor,
+          session,
+          [{ v: v.a }],
+          [{ method: "transfer", amount: 590, tendered: 590 }],
+        ),
       ),
     ).toMatch(/banco y referencia/);
   });
@@ -544,9 +556,12 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
       await messageOf(
         sales.complete(
           owner,
-          buildSale(owner, session, [{ v: v.a, discountPercent: 100 }], [
-            { method: "cash", amount: 0.01, tendered: 0.01 },
-          ]),
+          buildSale(
+            owner,
+            session,
+            [{ v: v.a, discountPercent: 100 }],
+            [{ method: "cash", amount: 0.01, tendered: 0.01 }],
+          ),
         ),
       ),
     ).not.toBe("");
@@ -563,9 +578,7 @@ describe("Invariantes de la venta: total, líneas, ITBIS, costo y pagos", () => 
   it("sin cliente no se vende", async () => {
     const input = buildSale(actor, session, [{ v: v.a }]);
     delete (input as any).customerId;
-    expect(await messageOf(sales.complete(actor, input))).toMatch(
-      /cliente/,
-    );
+    expect(await messageOf(sales.complete(actor, input))).toMatch(/cliente/);
   });
 });
 
@@ -578,9 +591,13 @@ describe("Ventas por cobrar: crédito y contraentrega", () => {
   });
 
   it("crédito total: Σ pagos (incluido el crédito) = total y el saldo es la parte a crédito", async () => {
-    const sale = await sell(owner, session, [{ v, qty: 2 }], [
-      { method: "credit", amount: 1000, tendered: 1000 },
-    ], { creditDueDate: futureDate() });
+    const sale = await sell(
+      owner,
+      session,
+      [{ v, qty: 2 }],
+      [{ method: "credit", amount: 1000, tendered: 1000 }],
+      { creditDueDate: futureDate() },
+    );
     const row = await saleRow(sale.id);
     expect(n(row.creditBalance)).toBe(1000);
     expect(
@@ -590,37 +607,55 @@ describe("Ventas por cobrar: crédito y contraentrega", () => {
   });
 
   it("mixto efectivo + crédito: el saldo por cobrar es sólo la parte a crédito", async () => {
-    const sale = await sell(owner, session, [{ v }], [
-      { method: "cash", amount: 200, tendered: 200 },
-      { method: "credit", amount: 300, tendered: 300 },
-    ], { creditDueDate: futureDate() });
+    const sale = await sell(
+      owner,
+      session,
+      [{ v }],
+      [
+        { method: "cash", amount: 200, tendered: 200 },
+        { method: "credit", amount: 300, tendered: 300 },
+      ],
+      { creditDueDate: futureDate() },
+    );
     const row = await saleRow(sale.id);
     expect(n(row.creditBalance)).toBe(300);
     expect(n(row.total)).toBe(500);
   });
 
   it("contraentrega: el saldo por cobrar = monto contraentrega", async () => {
-    const sale = await sell(owner, session, [{ v }], [
-      { method: "cod", amount: 500, tendered: 500 },
-    ], { receivableKind: "cod" });
+    const sale = await sell(
+      owner,
+      session,
+      [{ v }],
+      [{ method: "cod", amount: 500, tendered: 500 }],
+      { receivableKind: "cod" },
+    );
     const row = await saleRow(sale.id);
     expect(n(row.creditBalance)).toBe(500);
   });
 
   it("el crédito no suma al efectivo esperado de la caja", async () => {
     const before = await expectedOf(session);
-    await sell(owner, session, [{ v }], [
-      { method: "credit", amount: 500, tendered: 500 },
-    ], { creditDueDate: futureDate() });
+    await sell(
+      owner,
+      session,
+      [{ v }],
+      [{ method: "credit", amount: 500, tendered: 500 }],
+      { creditDueDate: futureDate() },
+    );
     const after = await expectedOf(session);
     expect(n(after.cash)).toBe(n(before.cash));
     expect(n(after.card)).toBe(n(before.card));
   });
 
   it("un abono en efectivo entra al esperado de la caja donde se cobra y baja el saldo", async () => {
-    const sale = await sell(owner, session, [{ v }], [
-      { method: "credit", amount: 500, tendered: 500 },
-    ], { creditDueDate: futureDate() });
+    const sale = await sell(
+      owner,
+      session,
+      [{ v }],
+      [{ method: "credit", amount: 500, tendered: 500 }],
+      { creditDueDate: futureDate() },
+    );
     const before = await expectedOf(session);
     await sales.installment(
       sale.id,
@@ -641,9 +676,13 @@ describe("Ventas por cobrar: crédito y contraentrega", () => {
     // A1 por la vía «cuenta por cobrar pagada después en otra caja» NO se
     // reproduce: voidSaleTx rechaza toda venta con abonos («Usa una
     // devolución»), así que nunca revierte dinero contra la caja equivocada.
-    const sale = await sell(owner, session, [{ v }], [
-      { method: "credit", amount: 500, tendered: 500 },
-    ], { creditDueDate: futureDate() });
+    const sale = await sell(
+      owner,
+      session,
+      [{ v }],
+      [{ method: "credit", amount: 500, tendered: 500 }],
+      { creditDueDate: futureDate() },
+    );
     const other = await cajera("Cajera Abono");
     const otherSession = await openCash(other, 0);
     await db.payment.create({
@@ -719,7 +758,9 @@ describe("Numeración FS-xxxxxxx", () => {
     });
     const results = await Promise.allSettled(
       Array.from({ length: 10 }, (_, i) =>
-        sell(actors[i % 5].a, actors[i % 5].s, [{ v: i % 3 === 0 ? scarce : v }]),
+        sell(actors[i % 5].a, actors[i % 5].s, [
+          { v: i % 3 === 0 ? scarce : v },
+        ]),
       ),
     );
     const ok = results.filter((r) => r.status === "fulfilled") as any[];
@@ -735,7 +776,9 @@ describe("Numeración FS-xxxxxxx", () => {
       where: { branchId: BRANCH, number: { startsWith: "FS-" } },
       select: { number: true },
     });
-    const numbers = rows.map((r: any) => num(r.number)).sort((x: number, y: number) => x - y);
+    const numbers = rows
+      .map((r: any) => num(r.number))
+      .sort((x: number, y: number) => x - y);
     expect(new Set(numbers).size).toBe(numbers.length);
     expect(numbers[numbers.length - 1] - numbers[0] + 1).toBe(numbers.length);
     const counter = await db.counter.findUniqueOrThrow({
@@ -817,10 +860,13 @@ describe("Inventario: la venta descuenta y la anulación/devolución reponen", (
   beforeAll(async () => {
     actor = await cajera("Cajera Inventario");
     session = await openCash(actor, 500);
-    ownerSession = await openCash(owner, 0).catch(async () =>
-      (await db.cashSession.findFirstOrThrow({
-        where: { userId: owner.id, closedAt: null },
-      })).id,
+    ownerSession = await openCash(owner, 0).catch(
+      async () =>
+        (
+          await db.cashSession.findFirstOrThrow({
+            where: { userId: owner.id, closedAt: null },
+          })
+        ).id,
     );
   });
 
@@ -904,9 +950,13 @@ describe("Inventario: la venta descuenta y la anulación/devolución reponen", (
       },
     });
     const sale = await sell(actor, session, [{ v, qty: 2 }]);
-    expect(n((await db.lot.findUniqueOrThrow({ where: { id: lot.id } })).qty)).toBe(3);
+    expect(
+      n((await db.lot.findUniqueOrThrow({ where: { id: lot.id } })).qty),
+    ).toBe(3);
     await voidIt(sale.id);
-    expect(n((await db.lot.findUniqueOrThrow({ where: { id: lot.id } })).qty)).toBe(5);
+    expect(
+      n((await db.lot.findUniqueOrThrow({ where: { id: lot.id } })).qty),
+    ).toBe(5);
   });
 
   it("la devolución con reingreso repone la existencia y marca lo devuelto", async () => {
@@ -926,7 +976,13 @@ describe("Inventario: la venta descuenta y la anulación/devolución reponen", (
     );
     expect(await stockOf(v)).toBe(9);
     expect(
-      n((await db.saleItem.findUniqueOrThrow({ where: { id: row.items[0].id } })).returnedQty),
+      n(
+        (
+          await db.saleItem.findUniqueOrThrow({
+            where: { id: row.items[0].id },
+          })
+        ).returnedQty,
+      ),
     ).toBe(2);
   });
 
@@ -942,7 +998,12 @@ describe("Inventario: la venta descuenta y la anulación/devolución reponen", (
         reason: "Producto dañado",
         refundMethod: "credit_note",
         items: [
-          { saleItemId: row.items[0].id, qty: 1, restock: false, damaged: true },
+          {
+            saleItemId: row.items[0].id,
+            qty: 1,
+            restock: false,
+            damaged: true,
+          },
         ],
       },
       owner,
@@ -1069,7 +1130,12 @@ describe("Caja: apertura, esperado, movimientos y cierre", () => {
     const a = await cajera("Cajera Esperado");
     const s = await openCash(a, 1000);
     const v = await variant(10, 590);
-    await sell(a, s, [{ v }], [{ method: "cash", amount: 1000, tendered: 1000 }]);
+    await sell(
+      a,
+      s,
+      [{ v }],
+      [{ method: "cash", amount: 1000, tendered: 1000 }],
+    );
     await sell(a, s, [{ v }], [card(590)]);
     await cash.movement(
       s,
@@ -1092,7 +1158,12 @@ describe("Caja: apertura, esperado, movimientos y cierre", () => {
     const msg = await messageOf(
       cash.movement(
         s,
-        { operationId: randomUUID(), type: "out", amount: 150, reason: "Retiro" },
+        {
+          operationId: randomUUID(),
+          type: "out",
+          amount: 150,
+          reason: "Retiro",
+        },
         a,
       ),
     );
@@ -1227,7 +1298,9 @@ describe("Caja: apertura, esperado, movimientos y cierre", () => {
     const tiny = { cash: 0.01, card: 0, transfer: 0 };
     expect(cashCloseRequiresNote(cashier, tiny, 100)).toBe(true);
     expect(cashCloseRequiresNote(boss, tiny, 100)).toBe(false);
-    expect(cashCloseRequiresNote(boss, { cash: 101, card: 0, transfer: 0 }, 100)).toBe(true);
+    expect(
+      cashCloseRequiresNote(boss, { cash: 101, card: 0, transfer: 0 }, 100),
+    ).toBe(true);
   });
 
   it("con ventas con tarjeta el cierre exige el número de lote", async () => {
@@ -1237,7 +1310,11 @@ describe("Caja: apertura, esperado, movimientos y cierre", () => {
     await sell(a, s, [{ v }], [card(100)]);
     expect(
       await messageOf(
-        cash.close(s, { countedCash: 0, countedCard: 100, countedTransfer: 0 }, owner),
+        cash.close(
+          s,
+          { countedCash: 0, countedCard: 100, countedTransfer: 0 },
+          owner,
+        ),
       ),
     ).toMatch(/lote/);
   });
@@ -1247,7 +1324,11 @@ describe("Caja: apertura, esperado, movimientos y cierre", () => {
     const s = await openCash(a, 0);
     const v = await variant(10, 100);
     await sell(a, s, [{ v }], [transfer(100)]);
-    await cash.close(s, { countedCash: 0, countedCard: 0, countedTransfer: 0 }, owner);
+    await cash.close(
+      s,
+      { countedCash: 0, countedCard: 0, countedTransfer: 0 },
+      owner,
+    );
     const row = await sessionRow(s);
     expect(n(row.countedTransfer)).toBe(100);
     expect(n(row.differenceTransfer)).toBe(0);
@@ -1265,7 +1346,12 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     // Fondo para poder reembolsar anulaciones después del cierre.
     await cash.movement(
       ownerSession,
-      { operationId: randomUUID(), type: "in", amount: 50000, reason: "Fondo de reembolsos" },
+      {
+        operationId: randomUUID(),
+        type: "in",
+        amount: 50000,
+        reason: "Fondo de reembolsos",
+      },
       owner,
     );
   });
@@ -1304,7 +1390,11 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     const s = await openCash(a, 0);
     const v = await variant(10, 300, 10);
     const sale = await sell(a, s, [{ v, qty: 2 }]);
-    const results = await Promise.allSettled([voidIt(sale.id), voidIt(sale.id), voidIt(sale.id)]);
+    const results = await Promise.allSettled([
+      voidIt(sale.id),
+      voidIt(sale.id),
+      voidIt(sale.id),
+    ]);
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     expect(await stockOf(v)).toBe(10);
   });
@@ -1351,10 +1441,12 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     const a = await cajera("Cajera Mixta cerrada");
     const s = await openCash(a, 0);
     const v = await variant(10, 500);
-    const sale = await sell(a, s, [{ v }], [
-      { method: "cash", amount: 200, tendered: 200 },
-      transfer(300),
-    ]);
+    const sale = await sell(
+      a,
+      s,
+      [{ v }],
+      [{ method: "cash", amount: 200, tendered: 200 }, transfer(300)],
+    );
     await closeExact(s);
     const ownerBefore = n((await expectedOf(ownerSession)).cash);
     await voidIt(sale.id);
@@ -1362,11 +1454,13 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     expect((await liveDifference(s)).cash).toBe(0);
   });
 
-  // HALLAZGO M1: anular una venta con tarjeta después del cierre recalcula la
-  // caja cerrada (refreshClosedCash, cash.ts) con el esperado de tarjeta sin
-  // esa venta, pero lo contado en el verifón queda igual: aparece un
-  // «sobrante» de tarjeta que nunca existió. Visto: differenceCard 0 → +450.
-  it.fails("M1: anular con tarjeta después del cierre no inventa un sobrante de tarjeta", async () => {
+  // HALLAZGO M1 (corregido): anular una venta con tarjeta después del cierre
+  // recalculaba la caja cerrada con el esperado de tarjeta sin esa venta,
+  // pero lo contado en el verifón quedaba igual: aparecía un «sobrante» de
+  // tarjeta que nunca existió (differenceCard 0 → +450). Ahora voidSaleTx
+  // (sales.ts) descuenta ese cobro también de lo contado y guarda lo contado
+  // al cierre en closeDetails.
+  it("M1: anular con tarjeta después del cierre no inventa un sobrante de tarjeta", async () => {
     const a = await cajera("Cajera M1");
     const s = await openCash(a, 0);
     const v = await variant(10, 450);
@@ -1377,7 +1471,7 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     expect(n((await sessionRow(s)).differenceCard)).toBe(0);
   });
 
-  it("M1 (detalle): tras anular con tarjeta la caja cerrada queda con sobrante igual al cobro", async () => {
+  it("M1 (detalle): tras anular con tarjeta la caja cerrada conserva su diferencia y lo contado al cierre", async () => {
     const a = await cajera("Cajera M1 detalle");
     const s = await openCash(a, 0);
     const v = await variant(10, 450);
@@ -1385,19 +1479,26 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     await closeExact(s);
     await voidIt(sale.id);
     const row = await sessionRow(s);
-    // Documenta el valor observado (ver HALLAZGO M1).
+    // El cobro deja de contar en lo esperado y en lo contado; el verifón
+    // contado al cierre queda en closeDetails (ver HALLAZGO M1).
     expect(n(row.expectedCard)).toBe(0);
-    expect(n(row.differenceCard)).toBe(450);
+    expect(n(row.countedCard)).toBe(0);
+    expect(n(row.differenceCard)).toBe(0);
+    expect((await liveDifference(s)).card).toBe(0);
+    expect((row.closeDetails as any).countedCardAtClose).toBe(450);
+    expect((row.closeDetails as any).cardVoidedAfterClose).toEqual([
+      expect.objectContaining({ saleId: sale.id, amount: 450 }),
+    ]);
   });
 
-  // HALLAZGO A1 (caja de la venta cerrada, cobro movido a otra caja abierta):
-  // voidSaleTx decide el reembolso con la caja de la VENTA. Si el cobro en
-  // efectivo se movió con move-cash-session a otra caja, la caja de la venta
-  // recibe una entrada compensatoria de un efectivo que nunca tuvo
-  // (faltante fantasma) y la caja que sí tenía el cobro lo pierde del esperado
-  // además del reembolso de quien anula. Visto: diferencia de la caja de la
-  // venta 0 → −300.
-  it.fails("A1: con el cobro movido a otra caja, la caja de la venta no queda con faltante fantasma", async () => {
+  // HALLAZGO A1 (corregido; caja de la venta cerrada, cobro movido a otra
+  // caja abierta): voidSaleTx decidía el reembolso con la caja de la VENTA.
+  // Si el cobro en efectivo se movió con move-cash-session a otra caja, la
+  // caja de la venta recibía una entrada compensatoria de un efectivo que
+  // nunca tuvo (faltante fantasma, 0 → −300) y la caja que sí tenía el cobro
+  // lo perdía del esperado además del reembolso de quien anula. Ahora cada
+  // cobro se revierte en la caja donde quedó registrado.
+  it("A1: con el cobro movido a otra caja, la caja de la venta no queda con faltante fantasma", async () => {
     const a = await cajera("Cajera A1 venta");
     const b = await cajera("Cajera A1 cobro");
     const sa = await openCash(a, 0);
@@ -1416,7 +1517,7 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     expect(n((await sessionRow(sa)).differenceCash)).toBe(0);
   });
 
-  it.fails("A1: con el cobro movido a otra caja, el efectivo no se revierte dos veces", async () => {
+  it("A1: con el cobro movido a otra caja, el efectivo no se revierte dos veces", async () => {
     const a = await cajera("Cajera A1 doble venta");
     const b = await cajera("Cajera A1 doble cobro");
     const sa = await openCash(a, 0);
@@ -1439,7 +1540,7 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     expect(bBefore - bAfter + (ownerBefore - ownerAfter)).toBe(300);
   });
 
-  it("A1 (detalle): cifras observadas con el cobro movido y la caja de la venta cerrada", async () => {
+  it("A1 (detalle): con el cobro movido a una caja abierta, sólo esa caja lo revierte", async () => {
     const a = await cajera("Cajera A1 cifras venta");
     const b = await cajera("Cajera A1 cifras cobro");
     const sa = await openCash(a, 0);
@@ -1456,17 +1557,17 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     const bBefore = n((await expectedOf(sb)).cash);
     const ownerBefore = n((await expectedOf(ownerSession)).cash);
     await voidIt(sale.id);
-    expect(n((await sessionRow(sa)).differenceCash)).toBe(-300);
+    expect(n((await sessionRow(sa)).differenceCash)).toBe(0);
     expect(bBefore - n((await expectedOf(sb)).cash)).toBe(300);
-    expect(ownerBefore - n((await expectedOf(ownerSession)).cash)).toBe(300);
+    expect(ownerBefore - n((await expectedOf(ownerSession)).cash)).toBe(0);
   });
 
-  // HALLAZGO A1 (caja de la venta abierta, cobro movido a una caja ya
-  // cerrada): la anulación sólo bloquea y recalcula la caja de la venta. La
-  // caja cerrada que tenía el cobro no se recalcula ni recibe la entrada
-  // compensatoria: su diferencia guardada sigue en 0, pero recalculada desde
-  // cero queda con sobrante de 300 (contado 300, esperado 0).
-  it.fails("A1: con el cobro en una caja ya cerrada, esa caja no queda descuadrada al anular", async () => {
+  // HALLAZGO A1 (corregido; caja de la venta abierta, cobro movido a una caja
+  // ya cerrada): la anulación sólo bloqueaba y recalculaba la caja de la
+  // venta; la caja cerrada que tenía el cobro quedaba, recalculada desde
+  // cero, con sobrante de 300. Ahora esa caja recibe la entrada
+  // compensatoria y el reembolso sale de la caja abierta de quien anula.
+  it("A1: con el cobro en una caja ya cerrada, esa caja no queda descuadrada al anular", async () => {
     const a = await cajera("Cajera A1 abierta venta");
     const b = await cajera("Cajera A1 cerrada cobro");
     const sa = await openCash(a, 0);
@@ -1480,8 +1581,13 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
       owner,
     );
     await closeExact(sb);
+    const ownerBefore = n((await expectedOf(ownerSession)).cash);
     await voidIt(sale.id);
     expect((await liveDifference(sb)).cash).toBe(0);
+    expect(n((await sessionRow(sb)).differenceCash)).toBe(0);
+    // El reembolso sale una sola vez, de la caja abierta de quien anula.
+    expect(ownerBefore - n((await expectedOf(ownerSession)).cash)).toBe(300);
+    expect(n((await expectedOf(sa)).cash)).toBe(0);
   });
 
   it("mover un cobro entre cajas abiertas no cambia el total esperado entre ambas", async () => {
@@ -1515,7 +1621,11 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
         reason: "Cambio por nota",
         refundMethod: "credit_note",
         items: [
-          { saleItemId: (await saleRow(first.id)).items[0].id, qty: 1, restock: true },
+          {
+            saleItemId: (await saleRow(first.id)).items[0].id,
+            qty: 1,
+            restock: true,
+          },
         ],
       },
       owner,
@@ -1523,18 +1633,33 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     const note = await db.creditNote.findFirstOrThrow({
       where: { returnId: ret.id },
     });
-    const sale = await sell(owner, ownerSession, [{ v }], [
-      {
-        method: "credit_note",
-        amount: 200,
-        tendered: 200,
-        creditNoteId: note.id,
-        creditNoteCode: note.redemptionCode,
-      },
-    ]);
-    expect(n((await db.creditNote.findUniqueOrThrow({ where: { id: note.id } })).balance)).toBe(0);
+    const sale = await sell(
+      owner,
+      ownerSession,
+      [{ v }],
+      [
+        {
+          method: "credit_note",
+          amount: 200,
+          tendered: 200,
+          creditNoteId: note.id,
+          creditNoteCode: note.redemptionCode,
+        },
+      ],
+    );
+    expect(
+      n(
+        (await db.creditNote.findUniqueOrThrow({ where: { id: note.id } }))
+          .balance,
+      ),
+    ).toBe(0);
     await voidIt(sale.id);
-    expect(n((await db.creditNote.findUniqueOrThrow({ where: { id: note.id } })).balance)).toBe(200);
+    expect(
+      n(
+        (await db.creditNote.findUniqueOrThrow({ where: { id: note.id } }))
+          .balance,
+      ),
+    ).toBe(200);
   });
 });
 
@@ -1563,7 +1688,11 @@ describe("Devoluciones y dinero de la caja", () => {
         reason: "Talla equivocada",
         refundMethod: "cash",
         items: [
-          { saleItemId: (await saleRow(sale.id)).items[0].id, qty: 1, restock: true },
+          {
+            saleItemId: (await saleRow(sale.id)).items[0].id,
+            qty: 1,
+            restock: true,
+          },
         ],
       },
       owner,
@@ -1586,12 +1715,18 @@ describe("Devoluciones y dinero de la caja", () => {
         reason: "Sobraba una",
         refundMethod: "credit_note",
         items: [
-          { saleItemId: (await saleRow(sale.id)).items[0].id, qty: 1, restock: true },
+          {
+            saleItemId: (await saleRow(sale.id)).items[0].id,
+            qty: 1,
+            restock: true,
+          },
         ],
       },
       owner,
     );
-    const row = await db.saleReturn.findUniqueOrThrow({ where: { id: ret.id } });
+    const row = await db.saleReturn.findUniqueOrThrow({
+      where: { id: ret.id },
+    });
     expect(n(row.total)).toBe(118);
     expect(n(row.taxTotal)).toBe(18);
     expect(n(row.costTotal)).toBe(10);
@@ -1615,8 +1750,14 @@ describe("Devoluciones y dinero de la caja", () => {
       owner,
     );
     const after = await saleRow(sale.id);
-    const returned = after.returns.reduce((s: number, r: any) => s + cents(r.total), 0);
-    const returnedCost = after.returns.reduce((s: number, r: any) => s + cents(r.costTotal), 0);
+    const returned = after.returns.reduce(
+      (s: number, r: any) => s + cents(r.total),
+      0,
+    );
+    const returnedCost = after.returns.reduce(
+      (s: number, r: any) => s + cents(r.costTotal),
+      0,
+    );
     expect(cents(after.total) - returned).toBe(0);
     expect(cents(after.costTotal) - returnedCost).toBe(0);
   });
@@ -1633,10 +1774,17 @@ describe("Numeración con más de una sucursal", () => {
     const branch = "suc2-" + randomUUID().slice(0, 6);
     await setSettings({ taxIncluded: true }, branch);
     const cust = (
-      await db.customer.create({ data: { name: "Clienta Sucursal 2", branchId: branch } })
+      await db.customer.create({
+        data: { name: "Clienta Sucursal 2", branchId: branch },
+      })
     ).id;
     const v = await variant(50, 100, 10, { branchId: branch });
-    const a = await person("Cajera Sucursal 2", ["sale:write", "cash:write"], "135791", branch);
+    const a = await person(
+      "Cajera Sucursal 2",
+      ["sale:write", "cash:write"],
+      "135791",
+      branch,
+    );
     const s = await db.cashSession.create({
       data: { userId: a.id, openingAmount: 0, branchId: branch },
     });

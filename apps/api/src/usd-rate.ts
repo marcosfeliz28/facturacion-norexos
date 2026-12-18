@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { businessDate } from "@fitstore/shared";
+import { businessDate, usdToDop } from "@fitstore/shared";
 import { Database } from "./common";
 
 // Tasa del dólar del día (orden de la dueña, 20-oct): se busca sola en
@@ -15,8 +15,10 @@ export function parseUsdRate(body: any): number {
   return Math.round(rate * 10000) / 10000;
 }
 
-export const usdPrice = (usd: number, rate: number) =>
-  Math.round(usd * rate * 100) / 100;
+// Auditoría de dinero (18-dic): el mismo redondeo que la caja (usdToDop,
+// Decimal con mitad hacia arriba). En coma flotante 3 × 58.425 daba 175.27 y
+// la caja cobraba 175.28.
+export const usdPrice = (usd: number, rate: number) => usdToDop(usd, rate);
 
 /** Guarda la tasa en Configuración y recalcula los precios en dólares. */
 export async function applyUsdRate(
