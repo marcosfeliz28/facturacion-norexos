@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
+import { ropaSnapshotDate } from "./catalog-live";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
@@ -82,8 +83,9 @@ function featuredProducts(catalog: Catalog): Product[] {
   };
   take((product) => product.area === "maquillaje", 2);
   take((product) => product.area === "suplementos", 2);
-  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 2);
-  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 2);
+  take((product) => product.area === "ropa", 2);
+  take((product) => product.area === "fajas-tenis" && /faja/i.test(product.category), 1);
+  take((product) => product.area === "fajas-tenis" && /tenis/i.test(product.category), 1);
   take(() => true, 8 - chosen.length);
   if (chosen.length === 8) return chosen;
   const chosenIds = new Set(chosen.map((product) => product.id));
@@ -95,20 +97,19 @@ function featuredProducts(catalog: Catalog): Product[] {
   ].slice(0, 8);
 }
 
-/** Las 4 entradas del índice del Hero. Fajas y Tenis comparten el área «fajas-tenis» y filtran por su categoría. */
+/** Las 4 entradas del índice del Hero. Fajas y tenis comparten una entrada. */
 const INDEX = [
   { n: "01", label: "Maquillaje", to: "/maquillaje", match: (p: Product) => p.area === "maquillaje" },
   { n: "02", label: "Suplementos", to: "/suplementos", match: (p: Product) => p.area === "suplementos" },
-  { n: "03", label: "Fajas", to: "/fajas-tenis?cat=Fajas", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Fajas" },
-  { n: "04", label: "Tenis", to: "/fajas-tenis?cat=Tenis", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Tenis" },
+  { n: "03", label: "Fajas y tenis", to: "/fajas-tenis", match: (p: Product) => p.area === "fajas-tenis" },
+  { n: "04", label: "Ropa", to: "/ropa", match: (p: Product) => p.area === "ropa" },
 ];
-// Fotos elegidas a mano. Fajas usa la foto de tienda del Chaleco Génesis a sangre (pedido de Marcos, 14-dic) hasta que haya foto de estudio.
 const INDEX_PHOTO: Record<string, string | undefined> = {
   Maquillaje: "/products/fotos/INV-1284.webp",
   Suplementos: "/products/fotos/INV-1218.webp",
-  Tenis: "/products/fotos/tenis/nike-free-crema.webp",
+  Ropa: "/products/fotos/fajas/jumpsuit-corto-sq3003-rojo-cereza.webp",
+  "Fajas y tenis": "/products/fotos/tenis/nike-free-crema.webp",
 };
-const INDEX_COVER: Record<string, string | undefined> = { Fajas: "/products/fotos/fajas/chaleco-genesis.webp" };
 const TRUST = [
   ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
   ["Precios en RD$ con ITBIS incluido", ""],
@@ -119,14 +120,14 @@ const TRUST = [
 const WHY: Record<string, string> = {
   Maquillaje: "Bases, labiales y polvos de las marcas que ya usas.",
   Suplementos: "Proteínas, creatinas y vitaminas con precio en RD$.",
-  Fajas: "Fajas, chalecos y cinturillas por talla.",
-  Tenis: "Para entrenar y para la calle, por talla.",
+  "Fajas y tenis": "Fajas, chalecos, cinturillas y tenis por talla.",
+  Ropa: "Prendas deportivas por color y talla.",
 };
 // shortcut: sin reseñas reales en el repo; la sección aparece sola cuando Marcos las entregue aquí.
 const RESENAS: { texto: string; autor: string }[] = [];
 
 export function HomePage({ catalog }: { catalog: Catalog }) {
-  useHead("MACGEN | Maquillaje, suplementos, fajas y tenis", "Elige maquillaje, suplementos, fajas y tenis y pide tu cotización por WhatsApp.");
+  useHead("MACGEN | Maquillaje, suplementos, fajas, tenis y ropa", "Elige maquillaje, suplementos, fajas, tenis y ropa y pide tu cotización por WhatsApp.");
   const counts = INDEX.map((entry) => catalog.items.filter(entry.match).length);
   return (
     <>
@@ -134,7 +135,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
         <div className="mg-hero-copy">
           <p className="mg-kicker"><b>MACGEN</b> Santo Domingo</p>
           <h1 id="mg-hero-title">Belleza y rendimiento, <em>en un solo lugar.</em></h1>
-          <p className="mg-hero-sub">Maquillaje, suplementos, fajas y tenis. Eliges aquí y cotizas directo por WhatsApp.</p>
+          <p className="mg-hero-sub">Elige tus productos y cotiza por WhatsApp.</p>
           <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
         </div>
         <nav className="mg-index" aria-label="Áreas destacadas">
@@ -142,8 +143,8 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
             const photo = INDEX_PHOTO[entry.label];
             return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
               <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : INDEX_COVER[entry.label] ? <img className="mg-index-cover" src={INDEX_COVER[entry.label]} alt="" width={320} height={400} decoding="async" /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
-              <span className="mg-index-label">{entry.label}<small>{counts[i]} productos</small></span>
+              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
+              <span className="mg-index-label">{entry.label}{entry.to === "/ropa" && " →"}<small>{entry.to === "/ropa" ? "Ver colección" : counts[i] + " productos"}</small></span>
             </Link>;
           })}
         </nav>
@@ -300,11 +301,18 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   );
 }
 
+export function RopaSource({ catalog }: { catalog: Catalog }) {
+  const date = ropaSnapshotDate(catalog);
+  if (!date) return null;
+  const day = date.slice(0, 10).split("-").reverse().join("/");
+  return <p className="muted">Ropa · Catálogo de referencia del {day}. Confirma precio y disponibilidad.</p>;
+}
+
 export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
   const p = findProduct(catalog, slug) ?? undefined;
   const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
   const [msg, setMsg] = useState("");
-  const stamp = availabilityStamp(catalog.updatedAt);
+  const stamp = p?.area === "ropa" && ropaSnapshotDate(catalog) ? null : availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]} | MACGEN` : "Producto no encontrado | MACGEN", p ? productMetaDescription(p) : "", ld, p ? `p/${p.slug}` : undefined);
   if (!p) return <NotFoundPage title="Producto no encontrado" />;
@@ -342,6 +350,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
           </label>
         ))}
       </fieldset>
+      {p.area === "ropa" && <RopaSource catalog={catalog} />}
       {stamp && <p className="muted">{stamp}</p>}
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
       <button className="buy availability-action" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
@@ -398,7 +407,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
           <div className="cart-empty-kicker"><span>PLATAFORMA VACÍA</span><strong>{distinct} / {MAX_SELECTION}</strong></div>
           <div className="cart-empty-art" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>
           <h2 id="cart-empty-title">Tu selección empieza aquí.</h2>
-          <p>Aún no has añadido productos. Explora una de las tres áreas y elige lo que te interese.</p>
+          <p>Aún no has añadido productos. Explora una de las cuatro áreas y elige lo que te interese.</p>
           <Link to="/" className="cart-empty-explore">Explorar productos <span aria-hidden="true">→</span></Link>
         </section>
         <aside className="cart-empty-summary" aria-label="Resumen de selección vacía">
@@ -414,6 +423,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
       {AREAS.filter(area => !any || carts[area].length).map((a) => (
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group" data-area={a}>
           <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
+          {a === "ropa" && catalog && <RopaSource catalog={catalog} />}
           {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
             <ol className="checkout-products">
               {checked[a]!.map((c) => {
@@ -440,7 +450,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
         <div><span>Total de referencia · ITBIS incluido</span><strong>{formatRD(total)}</strong></div>
         <p>Solo se suman las opciones disponibles.</p>
         {availableAreas.length > 0 && <details><summary>Continuar al checkout →</summary>
-          <p>Elige un área para revisar los datos antes de solicitar la cotización por WhatsApp.</p>
+          <p>Elige un área para revisar los datos de tu cotización.</p>
           {availableAreas.map(area => <Link key={area} to={`/cotizacion/${area}`}>{AREA_LABEL[area]} →</Link>)}
         </details>}
       </section>}
@@ -449,7 +459,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
 }
 
 /** Descargar o compartir la proforma en PDF; WhatsApp no deja adjuntar archivos desde un enlace. */
-function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumber: string; area: string; lines: CartLine[]; whatsappUrl?: string }) {
+function ProformaActions({ orderNumber, area, lines, whatsappUrl, local = false }: { local?: boolean; orderNumber: string; area: string; lines: CartLine[]; whatsappUrl?: string }) {
   const [error, setError] = useState(false);
   const file = async () => {
     const { buildProformaPdf } = await import("./proforma-pdf");
@@ -463,7 +473,7 @@ function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumbe
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch { setError(true); }
   };
-  const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+  const canShare = !local && typeof navigator !== "undefined" && typeof navigator.canShare === "function";
   const share = async () => {
     try {
       const pdf = await file();
@@ -472,11 +482,11 @@ function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumbe
     } catch (e) { if ((e as Error).name !== "AbortError") setError(true); }
   };
   return <div className="proforma-actions">
-    <p>Si quieres, guarda tu cotización en PDF y adjúntala en el chat.</p>
+    <p>{local ? "Guarda una proforma local. No se enviará ni registrará un pedido." : "Si quieres, guarda tu cotización en PDF y adjúntala en el chat."}</p>
     <button type="button" className="btn" onClick={download}>Descargar PDF</button>
     {canShare && <button type="button" className="btn" onClick={share}>Compartir PDF</button>}
     {whatsappUrl && <a className="btn" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp otra vez</a>}
-    {error && <p role="alert" className="error">No se pudo preparar el PDF. El mensaje de WhatsApp tiene todo el detalle.</p>}
+    {error && <p role="alert" className="error">No se pudo preparar el PDF. Intenta de nuevo.</p>}
   </div>;
 }
 
@@ -491,7 +501,9 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
   const [pending, setPending] = useState(false);
   const [trimmed, setTrimmed] = useState(false);
   // A qué WhatsApp va (pedido de Marcos, 16-dic): se elige entre las áreas activas; por defecto, la de esta cotización.
-  const targets = whatsappTargets();
+  const active = whatsappTargets();
+  const ropaPending = group === "ropa" && !active.includes(group);
+  const targets = ropaPending ? [] : active;
   const [to, setTo] = useState<Area>(targets.includes(group) ? group : targets[0] ?? group);
   const [sent, setSent] = useState<{ lines: CartLine[]; url?: string }>();
   // La cotización usa el precio vigente del catálogo y deja fuera lo agotado o retirado.
@@ -506,6 +518,7 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
     if (Object.keys(er).length || !lines.length) return;
     setNoItems(!quotable.length);
     if (!quotable.length) return;
+    if (ropaPending) return;
     const r = await submitQuote(group, quotable, c, channel);
     const w = channel === "whatsapp" ? whatsappFor(group, quotable, c, r.orderNumber, to) : undefined;
     if (w ? "pending" in w : r.configPending) return setPending(true);
@@ -527,7 +540,7 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
       <div className="quote-hero-copy">
         <span className="quote-eyebrow">Vista previa · Sin envío</span>
         <h1 id="quote-title" tabIndex={-1}>Tu selección,<br /><em>lista para revisar.</em></h1>
-        <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} antes de solicitar tu cotización por WhatsApp.</p>
+        <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} {ropaPending ? "antes de descargar tu proforma." : "antes de solicitar tu cotización por WhatsApp."}</p>
         <a href="#quote-detail" className="quote-hero-link">Ver detalle <span aria-hidden="true">↓</span></a>
       </div>
       <div className="quote-hero-scene" aria-hidden="true"><div className="quote-stage"><span>01</span><strong>{AREA_LABEL[group]}</strong><small>Selección por área</small></div></div>
@@ -555,7 +568,13 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
         <div className="quote-stat"><span>Productos distintos</span><strong>{distinct}</strong></div>
         <div className="quote-stat quote-stat-total"><span>Total de referencia</span><strong>{formatRD(total)}</strong></div>
         <p className="quote-legal">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
-        <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
+        {group === "ropa" && <RopaSource catalog={catalog} />}
+        {ropaPending ? <div className="quote-form">
+          <p role="status">Configuración pendiente: el WhatsApp de esta área aún no está activo.</p>
+          {quotable.length > 0
+            ? <ProformaActions local orderNumber="BORRADOR" area={AREA_LABEL[group]} lines={quotable} />
+            : <p>No hay prendas disponibles para la proforma.</p>}
+        </div> : <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
           <label>Nombre<input value={c.name} maxLength={MAX_NAME} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
           {errors.name && <p role="alert" className="error">{errors.name}</p>}
           <label>Teléfono<input type="tel" value={c.phone} maxLength={MAX_PHONE} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
@@ -566,10 +585,10 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
           {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
             {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
           </fieldset>}
-          {FEATURES.whatsapp && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
+          {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
           {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
-        </form>
+        </form>}
       </aside>
     </div>
   </div>;

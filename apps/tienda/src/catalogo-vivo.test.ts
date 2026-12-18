@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
-import { STATIC_TIMEOUT_MS, loadCatalog, mergeImages, sanitizeCatalog } from "./catalog-live";
+import { STATIC_TIMEOUT_MS, ropaSnapshotDate, refreshCatalog, loadCatalog, mergeImages, sanitizeCatalog } from "./catalog-live";
 import { availabilityStamp } from "./format";
 import type { Catalog } from "./types";
 
@@ -176,5 +176,41 @@ describe("E-03: catalog.json colgado no deja la pantalla cargando para siempre",
     const slow = vi.fn(() => new Promise<Response>((res) => setTimeout(() => res(json(stat)), 30))) as unknown as typeof fetch;
     expect((await loadCatalog({ staticUrl: STATIC, staticTimeoutMs: 500, fetchImpl: slow })).items.length).toBeGreaterThan(0);
     expect(STATIC_TIMEOUT_MS).toBe(15000);
+  });
+});
+
+describe("Ropa de escaparate", () => {
+  const row = product({ area: "ropa", category: "Ropa deportiva", id: "r", slug: "r",
+    imageUrl: "/products/fotos/fajas/top-sq3003-rojo.webp", variants: [variant({ id: "vr", quantity: 3 })] });
+  const snapshot = { ...live([product(), row, { ...row, id: "extra", slug: "extra" }], "2026-11-20"),
+    ropaSelection: { apiUrl: API, ids: ["r"] } };
+  const request = (items: unknown[], data: unknown = snapshot): typeof fetch =>
+    async url => json(url === STATIC ? data : live(items));
+  it("conserva solo las prendas aprobadas sin cantidad al actualizar", async () => {
+    const f = request([product()]);
+    const first = await loadCatalog({ ...opts, fetchImpl: f });
+    const again = await refreshCatalog(first, API, f);
+    for (const c of [first, again]) {
+      expect(ropaSnapshotDate(c!)).toBe(snapshot.updatedAt);
+      expect(c?.items.map(p => p.id)).toEqual(["p1", "r"]);
+      expect(c?.items[1]?.variants[0]).not.toHaveProperty("quantity");
+    }
+  });
+  it("mantiene el día de exportación de Ropa separado de la fecha global", async () => {
+    const data = { ...snapshot, ropaSelection: { ...snapshot.ropaSelection, exportDate: "2026-11-19" } };
+    const f = request([product()], data);
+    const c = await loadCatalog({ ...opts, fetchImpl: f });
+    expect(ropaSnapshotDate(c)).toBe("2026-11-19");
+    expect(ropaSnapshotDate((await refreshCatalog(c, API, f))!)).toBe("2026-11-19");
+  });
+  it("no completa otra fuente ni recupera artículos retirados", async () => {
+    const other = await loadCatalog({ ...opts, apiUrl: API + "/otro", fetchImpl: request([product()]) });
+    expect(other.items).toHaveLength(1);
+    const first = await loadCatalog({ ...opts, fetchImpl: request([product()]) });
+    const next = await refreshCatalog(first, API, request([product(), { ...row,
+      variants: [variant({ id: "vr", price: 89, availability: "agotado" })] }]));
+    expect(ropaSnapshotDate(next!)).toBeUndefined();
+    expect(next?.items[1]?.variants[0]).toMatchObject({ price: 89, availability: "agotado" });
+    expect((await refreshCatalog(next!, API, request([product()])))?.items).toHaveLength(1);
   });
 });

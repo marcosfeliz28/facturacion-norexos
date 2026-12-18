@@ -2,6 +2,8 @@
 // docs/coordinacion/TIENDA_ONLINE.md. Lista blanca estricta: solo se COPIAN los
 // campos públicos; nada se pasa "tal cual" desde el sistema.
 
+import ropaUrls from "../src/ropa-fotos.json" with { type: "json" };
+
 export const LOW_STOCK_MAX = 3; // igual que apps/api/src/public-catalog-config.ts
 
 // Categoría del sistema (plegada) -> área. Sin entrada = NO se publica
@@ -9,6 +11,7 @@ export const LOW_STOCK_MAX = 3; // igual que apps/api/src/public-catalog-config.
 export const AREA_BY_CATEGORY = {
   maquillaje: "maquillaje",
   suplementos: "suplementos",
+  "ropa deportiva": "ropa",
   fajas: "fajas-tenis",
   tenis: "fajas-tenis",
   calzado: "fajas-tenis",
@@ -159,7 +162,7 @@ export const newStats = () => ({
   },
   descriptionsHidden: 0,
   attrsOmitted: 0,
-  byArea: { maquillaje: 0, suplementos: 0, "fajas-tenis": 0 },
+  byArea: { maquillaje: 0, suplementos: 0, "fajas-tenis": 0, ropa: 0 },
 });
 
 /** Producto del sistema -> item público v1, o null (y cuenta el motivo). */
@@ -212,6 +215,7 @@ export function toPublicItem(p, stats = newStats(), overrides = new Map(), quita
   // foto-quitar: solo si no hay override y el producto está publicado (aquí ya lo está).
   const quitarIt = !override && skus.some((k) => k && quitar.has(k));
   if (quitarIt) stats.photoRemoved.applied++;
+  const photo = override ?? (quitarIt ? null : safeImagePath(p.imageUrl));
   return {
     id: String(p.id),
     slug: slugOf(p.name, p.id),
@@ -221,7 +225,7 @@ export function toPublicItem(p, stats = newStats(), overrides = new Map(), quita
     description: hide ? "" : rawDesc,
     area,
     category: cleanText(p.category.name, 80),
-    imageUrl: override ?? (quitarIt ? null : safeImagePath(p.imageUrl)),
+    imageUrl: area === "ropa" && !ropaUrls.includes(photo) ? null : photo,
     variants,
   };
 }

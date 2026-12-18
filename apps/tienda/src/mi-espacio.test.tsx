@@ -10,12 +10,12 @@ import { AREAS, AREA_LABEL, type Area } from "./types";
 // React separa los textos con comentarios; se quitan para comparar el texto visible.
 const renderToString = (node: Parameters<typeof render>[0]) => render(node).replaceAll("<!-- -->", "");
 
-// Productos de prueba repartidos por las tres áreas; no usan ni modifican el catálogo real.
+// Productos de prueba repartidos por las cuatro áreas; no usan ni modifican el catálogo real.
 function cartsWith(count: number): Carts {
   let carts = emptyCarts();
   for (let i = 0; i < count; i += 1) {
     const area = AREAS[i % AREAS.length]!;
-    const base = mockCatalog.items.find((p) => p.area === area)!;
+    const base = area === "ropa" ? { ...mockCatalog.items[0]!, area, name: "Prueba S" } : mockCatalog.items.find((p) => p.area === area)!;
     const variant = base.variants.find((v) => v.availability !== "agotado")!;
     const product = { ...base, id: `prueba-${i}`, slug: `prueba-${i}`, name: `Producto de prueba ${i}`, variants: [{ ...variant, id: `prueba-v-${i}` }] };
     const r = addToCart(carts, area, product, `prueba-v-${i}`);
@@ -25,7 +25,7 @@ function cartsWith(count: number): Carts {
   return carts;
 }
 
-describe.each([0, 3, 10, 20])("recorrido con %i productos de prueba", (count) => {
+describe.each([0, 3, 4, 10, 20])("recorrido con %i productos de prueba", (count) => {
   const carts = cartsWith(count);
   const perArea = (a: Area) => carts[a].length;
 
@@ -33,9 +33,15 @@ describe.each([0, 3, 10, 20])("recorrido con %i productos de prueba", (count) =>
     expect(selectionCount(carts)).toBe(count);
   });
 
-  it("Carrito tiene un ancla y un título h-{area} para las tres áreas, aunque estén vacías", () => {
+  it("Caja agrupa las áreas con productos y permite explorar las vacías", () => {
     const html = renderToString(<CartView carts={carts} />);
     for (const a of AREAS) {
+      if (count && !perArea(a)) {
+        expect(html).toContain(`href="/${a}"`);
+        expect(html).not.toContain(`href="/cotizacion/${a}"`);
+        expect(html).not.toContain(`data-area="${a}"`);
+        continue;
+      }
       expect(html).toContain(`id="h-${a}"`);
       expect(html).toContain(`aria-labelledby="h-${a}"`);
       expect(html).toContain(`${AREA_LABEL[a]} (${perArea(a)})`);
@@ -43,7 +49,7 @@ describe.each([0, 3, 10, 20])("recorrido con %i productos de prueba", (count) =>
       expect(html.includes(`href="/cotizacion/${a}"`)).toBe(perArea(a) > 0);
     }
     expect(html.includes("PLATAFORMA VACÍA")).toBe(count === 0);
-    expect(html.includes("Aún no hay productos de")).toBe(AREAS.some((a) => perArea(a) === 0));
+    expect(html.includes("Aún no hay productos de")).toBe(count === 0);
   });
 
   it("Carrito conserva cada línea en su carrito de área", () => {
@@ -51,7 +57,7 @@ describe.each([0, 3, 10, 20])("recorrido con %i productos de prueba", (count) =>
     for (const a of AREAS) for (const l of carts[a]) expect(html).toContain(l.name);
   });
 
-  it("Mi espacio enlaza carrito y cotización de las tres áreas y deja cuenta/puntos deshabilitados", () => {
+  it("Mi espacio enlaza carrito y cotización de las cuatro áreas y deja cuenta/puntos deshabilitados", () => {
     const html = renderToString(<MySpaceView carts={carts} />);
     expect(html).toContain("<h1");
     for (const a of AREAS) {
@@ -74,20 +80,21 @@ describe.each([0, 3, 10, 20])("recorrido con %i productos de prueba", (count) =>
   });
 });
 
-describe("tres carritos independientes en Mi espacio", () => {
+describe("cuatro carritos independientes en Mi espacio", () => {
   it("cada área muestra solo sus unidades", () => {
     let carts = emptyCarts();
     const add = (area: Area, idx: number, qty: number) => {
-      const base = mockCatalog.items.find((p) => p.area === area)!;
+      const base = area === "ropa" ? { ...mockCatalog.items[0]!, area, name: "Prueba S" } : mockCatalog.items.find((p) => p.area === area)!;
       const v = base.variants.find((x) => x.availability !== "agotado")!;
       const r = addToCart(carts, area, { ...base, id: `x${idx}`, variants: [{ ...v, id: `xv${idx}` }] }, `xv${idx}`, qty);
       if (r.ok) carts = r.carts;
     };
-    add("maquillaje", 1, 2); add("suplementos", 2, 1); add("fajas-tenis", 3, 4);
+    add("maquillaje", 1, 2); add("suplementos", 2, 1); add("fajas-tenis", 3, 4); add("ropa", 4, 5);
     const html = renderToString(<MySpaceView carts={carts} />);
     expect(html).toContain("2 unidades");
     expect(html).toContain("1 unidad<");
     expect(html).toContain("4 unidades");
+    expect(html).toContain("5 unidades");
   });
 });
 

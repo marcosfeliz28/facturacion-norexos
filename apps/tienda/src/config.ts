@@ -8,12 +8,14 @@ const env = import.meta.env as Record<string, string | undefined>;
 // (formato libre, p. ej. +1 809 555 0100). Mientras sigan siendo de prueba, el
 // botón de WhatsApp muestra «configuración pendiente» y no abre nada.
 export const WHATSAPP_PLACEHOLDER: Record<Area, string> = {
+  ropa: "",
   maquillaje: "+1-000-000-0001",
   suplementos: "+1-000-000-0002",
   "fajas-tenis": "+1-000-000-0003",
 };
 
 export const WHATSAPP_BY_AREA: Record<Area, string> = {
+  ropa: env.VITE_WHATSAPP_ROPA || WHATSAPP_PLACEHOLDER.ropa,
   maquillaje: env.VITE_WHATSAPP_MAQUILLAJE || WHATSAPP_PLACEHOLDER.maquillaje,
   suplementos: env.VITE_WHATSAPP_SUPLEMENTOS || WHATSAPP_PLACEHOLDER.suplementos,
   "fajas-tenis": env.VITE_WHATSAPP_FAJAS_TENIS || WHATSAPP_PLACEHOLDER["fajas-tenis"],
