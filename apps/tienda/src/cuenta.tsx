@@ -11,6 +11,7 @@ import {
   type AccountsClient,
   type Me,
 } from "./accounts";
+import { SavedQuotesPanel } from "./cotizaciones-guardadas";
 
 type Mode = "entrar" | "crear" | "olvide" | "nueva";
 
@@ -27,11 +28,15 @@ export function AccountPanel({
   client,
   initial,
   phone = FEATURES.accountsPhone,
+  privacy = FEATURES.accountPrivacy,
+  quotes = FEATURES.quotes,
 }: {
   client?: AccountsClient;
   initial?: { mode?: Mode; me?: Me };
   /** Modo teléfono: sin correo, sin verificación ni «olvidé mi contraseña». */
   phone?: boolean;
+  privacy?: boolean;
+  quotes?: boolean;
 }) {
   const api = useRef(client ?? accountsClient()).current;
   const [mode, setMode] = useState<Mode>(initial?.mode ?? "entrar");
@@ -102,6 +107,7 @@ export function AccountPanel({
         ...(phone ? {} : { email: field(f, "email") }),
         password: String(f.get("password") ?? ""),
         ...(field(f, "phone") ? { phone: field(f, "phone") } : {}),
+        ...(privacy ? { consent: f.get("consent") === "on" } : {}),
       });
       setInfo(r.message);
       setMode("entrar");
@@ -157,23 +163,45 @@ export function AccountPanel({
       setInfo("Tu cuenta fue borrada.");
     });
   };
+  const onConsent = () =>
+    void run(async () => {
+      if (!token) return;
+      await api.consent(token);
+      await load(token);
+    });
 
   if (me)
     return (
       <section className="account-panel" aria-labelledby="account-title">
         <h2 id="account-title">Mi cuenta</h2>
         <p>Hola, {me.name}.</p>
-        {me.loyalty && <>
-        <p className="price" aria-live="polite">
-          {loyaltyHeadline(me.loyalty)}
-        </p>
-        {me.loyalty.eligible ? (
-          <p className="notice">{LOYALTY_EXCEPTIONS_NOTE}</p>
-        ) : (
-          <p className="muted">{LOYALTY_EXCEPTIONS_NOTE}</p>
+        {me.loyalty && (
+          <>
+            <p className="price" aria-live="polite">
+              {loyaltyHeadline(me.loyalty)}
+            </p>
+            {me.loyalty.eligible ? (
+              <p className="notice">{LOYALTY_EXCEPTIONS_NOTE}</p>
+            ) : (
+              <p className="muted">{LOYALTY_EXCEPTIONS_NOTE}</p>
+            )}
+            <p className="muted">{LOYALTY_HOW_NOTE}</p>
+          </>
         )}
-        <p className="muted">{LOYALTY_HOW_NOTE}</p>
-        </>}
+        {privacy && !me.privacy?.consentAt ? (
+          <div className="notice">
+            <p>
+              Acepta el uso de tus datos para guardar y mostrar tus
+              cotizaciones. No guardamos datos de pago.
+            </p>
+            <button type="button" disabled={busy} onClick={onConsent}>
+              Aceptar y continuar
+            </button>
+          </div>
+        ) : null}
+        {quotes && token && (!privacy || me.privacy?.consentAt) ? (
+          <SavedQuotesPanel client={api} token={token} />
+        ) : null}
         {error ? (
           <p className="error" role="alert">
             {error}
@@ -208,8 +236,8 @@ export function AccountPanel({
     <section className="account-panel" aria-labelledby="account-title">
       <h2 id="account-title">Cuenta</h2>
       <p className="muted">
-        Usa tu {phone ? "teléfono" : "correo"} para crear tu cuenta o iniciar sesión. Puedes seguir comprando como
-        visitante, sin cuenta.
+        Usa tu {phone ? "teléfono" : "correo"} para crear tu cuenta o iniciar
+        sesión. Puedes seguir comprando como visitante, sin cuenta.
       </p>
       {info ? (
         <p className="notice" role="status">
@@ -237,7 +265,7 @@ export function AccountPanel({
             <label>
               Correo
               <input name="email" type="email" autoComplete="email" required />
-          </label>
+            </label>
           )}
           <label>
             Contraseña (mínimo 10 caracteres)
@@ -253,7 +281,13 @@ export function AccountPanel({
           {phone ? (
             <label>
               Teléfono (809, 829 o 849)
-              <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
+              <input
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+              />
             </label>
           ) : (
             <label>
@@ -261,6 +295,13 @@ export function AccountPanel({
               <input name="phone" type="tel" autoComplete="tel" />
             </label>
           )}
+          {privacy ? (
+            <label className="account-consent">
+              <input name="consent" type="checkbox" required />
+              Acepto que MACGEN guarde los datos de mi cuenta y mis cotizaciones
+              para mostrármelos y permitir que los repita.
+            </label>
+          ) : null}
           <button type="submit" className="buy" disabled={busy}>
             Crear mi cuenta
           </button>
@@ -303,13 +344,19 @@ export function AccountPanel({
           {phone ? (
             <label>
               Teléfono
-              <input name="phone" type="tel" autoComplete="tel" inputMode="tel" required />
+              <input
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                inputMode="tel"
+                required
+              />
             </label>
           ) : (
             <label>
               Correo
               <input name="email" type="email" autoComplete="email" required />
-          </label>
+            </label>
           )}
           <label>
             Contraseña

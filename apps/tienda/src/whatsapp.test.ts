@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { buildSummary, buildSummaryDetailed, buildWhatsAppUrl, isPlaceholderNumber } from "./whatsapp";
 import { robotsMeta, robotsTxt, sitemapXml } from "../scripts/robots";
 import { FEATURES, WHATSAPP_BY_AREA } from "./config";
+import { submitQuote } from "./orders";
 
 const line = (n: number, name = "Base Mate") => ({
   variantId: `v${n}`, productId: "p", slug: "s", name, label: "Beige", price: 1234.5, qty: 2,
@@ -9,6 +10,25 @@ const line = (n: number, name = "Base Mate") => ({
 const cust = { name: "Ana Pérez", phone: "809-555-0100", note: "Entrega mañana & rápido" };
 
 describe("WhatsApp", () => {
+  it("abre WhatsApp aunque falle el guardado auxiliar", async () => {
+    const previous = WHATSAPP_BY_AREA.maquillaje;
+    (WHATSAPP_BY_AREA as Record<string, string>).maquillaje = "18095550100";
+    try {
+      const result = await submitQuote("maquillaje", [line(1)], cust, "whatsapp", async () => {
+        throw new Error("caida ficticia");
+      });
+      expect(result.orderNumber).toMatch(/^WEB-\d{6}-\d{4}$/);
+      expect(result.whatsappUrl).toMatch(/^https:\/\/wa\.me\/18095550100\?text=/);
+    } finally {
+      (WHATSAPP_BY_AREA as Record<string, string>).maquillaje = previous;
+    }
+  });
+  it("usa el numero asignado por el servidor cuando se guarda", async () => {
+    const result = await submitQuote("maquillaje", [line(1)], cust, "transferencia", async () => ({
+      orderNumber: "WEB-261216-123456",
+    }));
+    expect(result.orderNumber).toBe("WEB-261216-123456");
+  });
   it("URL wa.me con solo dígitos y texto codificado", () => {
     const url = buildWhatsAppUrl("+1 (809) 555-0100", buildSummary("maquillaje", [line(1)], cust, "WEB-1"));
     expect(url.startsWith("https://wa.me/18095550100?text=")).toBe(true);
@@ -41,6 +61,10 @@ describe("WhatsApp", () => {
   it("transferencia y pago por internet ocultos por defecto", () => {
     expect(FEATURES.transferencia).toBe(false);
     expect(FEATURES.pagoInternet).toBe(false);
+  });
+  it("cotizaciones guardadas y privacidad están apagadas por defecto", () => {
+    expect(FEATURES.quotes).toBe(false);
+    expect(FEATURES.accountPrivacy).toBe(false);
   });
 });
 

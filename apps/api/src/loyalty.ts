@@ -24,6 +24,14 @@ export const storeAccountsEnabled = () =>
 /** ACCOUNTS_LOGIN_MODE=phone: la cuenta se identifica con el teléfono de RD. Por defecto «email» (comportamiento anterior). */
 export const accountsPhoneMode = () =>
   (process.env.ACCOUNTS_LOGIN_MODE ?? "").trim().toLowerCase() === "phone";
+export const storeQuotesEnabled = () =>
+  ["true", "1", "on"].includes(
+    (process.env.STORE_QUOTES_ENABLED ?? "").trim().toLowerCase(),
+  );
+export const storeAccountPrivacyEnabled = () =>
+  ["true", "1", "on"].includes(
+    (process.env.STORE_ACCOUNT_PRIVACY_ENABLED ?? "").trim().toLowerCase(),
+  );
 export const loyaltyBranchId = () =>
   process.env.LOYALTY_BRANCH_ID?.trim() || "main";
 export const loyaltyTenantId = () =>
