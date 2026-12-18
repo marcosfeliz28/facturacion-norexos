@@ -30,6 +30,8 @@ export const FEATURES = {
   // con los botones «Próximamente». Encenderlo es decisión de Marcos y exige que
   // el servidor tenga STORE_ACCOUNTS_ENABLED=true o fidelidad activa.
   accounts: ["1", "true"].includes(String(env.VITE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase()),
+  // Cuentas por teléfono (WhatsApp). Debe coincidir con ACCOUNTS_LOGIN_MODE=phone en la API; sin él, por correo.
+  accountsPhone: String(env.VITE_ACCOUNTS_LOGIN_MODE ?? "").trim().toLowerCase() === "phone",
   // «Avísame cuando llegue». Dos interruptores: este (tienda) y STOCK_ALERTS_ENABLED
   // en la API (apagada responde 404 y el formulario no se muestra).
   avisos: env.VITE_FEATURE_STOCK_ALERTS === "1",

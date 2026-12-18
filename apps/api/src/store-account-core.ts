@@ -26,6 +26,14 @@ export function phoneKey(phone: unknown) {
   return digits.length >= 10 ? digits.slice(-10) : null;
 }
 
+/** Teléfono de RD (809/829/849 + 7 dígitos, con o sin +1): devuelve su llave de 10 dígitos o null. */
+export function rdPhoneKey(phone: unknown) {
+  const key = phoneKey(phone);
+  return key && /^(809|829|849)\d{7}$/.test(key)
+    ? key
+    : null;
+}
+
 const COMMON = new Set([
   "1234567890",
   "0123456789",

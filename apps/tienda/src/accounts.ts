@@ -10,7 +10,7 @@ export interface Loyalty {
 }
 export interface Me {
   name: string;
-  email: string;
+  email: string | null;
   emailVerified: boolean;
   loyalty: Loyalty | null;
 }
@@ -98,14 +98,15 @@ export function accountsClient({
   return {
     register: (b: {
       name: string;
-      email: string;
+      email?: string;
       password: string;
       phone?: string;
     }) => call<{ message: string }>("/register", "POST", b),
     verify: (token: string) => call<{ ok: true }>("/verify", "POST", { token }),
-    login: (email: string, password: string) =>
+    /** `byPhone`: modo teléfono (VITE_ACCOUNTS_LOGIN_MODE=phone); `id` es el teléfono. */
+    login: (id: string, password: string, byPhone = false) =>
       call<{ token: string; expiresAt: string }>("/login", "POST", {
-        email,
+        ...(byPhone ? { phone: id } : { email: id }),
         password,
       }),
     me: (token: string) => call<Me>("/me", "GET", undefined, token),

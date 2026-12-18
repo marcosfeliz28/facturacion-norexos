@@ -1306,7 +1306,7 @@ model StoreAccount {
   id              String    @id @default(uuid()) @db.Uuid
   tenantId        String    @default("main")
   branchId        String    @default("main")
-  email           String
+  email           String?
   name            String
   phone           String?
   phoneKey        String?
@@ -1323,7 +1323,7 @@ model StoreAccount {
   sessions        StoreAccountSession[]
 
   @@unique([tenantId, email])
-  @@index([phoneKey])
+  @@unique([tenantId, phoneKey])
 }
 
 model StoreAccountToken {

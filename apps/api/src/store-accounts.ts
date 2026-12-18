@@ -25,6 +25,7 @@ import { applyPublicCors } from "./public-catalog";
 import { limitKey, parseOrigins } from "./public-catalog-core";
 import { deliverAccountMail } from "./mailer";
 import {
+  accountsPhoneMode,
   loyaltyBranchId,
   loyaltyContextFor,
   loyaltyEnabled,
@@ -44,6 +45,7 @@ import {
   normalizeEmail,
   passwordProblem,
   phoneKey,
+  rdPhoneKey,
 } from "./store-account-core";
 
 // Cuentas de la tienda en línea (pedido de Marcos, 30-nov-2026). Rutas públicas
@@ -61,6 +63,11 @@ import {
 const GENERIC_SENT =
   "Si el correo es válido, te enviamos un mensaje. Revisa tu bandeja de entrada.";
 const LOGIN_FAILED = "Correo o contraseña incorrectos.";
+const PHONE_SENT =
+  "Si el número es nuevo, tu cuenta quedó creada. Entra con tu teléfono y tu contraseña.";
+const PHONE_LOGIN_FAILED = "Teléfono o contraseña incorrectos.";
+const PHONE_INVALID =
+  "Escribe un teléfono de República Dominicana (809, 829 o 849) con sus 10 dígitos.";
 const TOO_MANY = "Demasiados intentos. Espera unos minutos.";
 
 const minute = () => new ValidatedRateLimitStore({ windowMs: 60_000 });
@@ -75,6 +82,8 @@ function makeLimits() {
     registerEmail: hour(),
     loginIp: minute(),
     loginEmail: quarter(),
+    registerPhone: hour(),
+    loginPhone: quarter(),
     forgotIp: minute(),
     forgotEmail: hour(),
     tokenIp: minute(),
@@ -124,15 +133,20 @@ export class StoreAccountsGuard implements CanActivate {
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Escribe tu nombre.").max(80),
-  email: z.string().max(254),
+  email: z.string().max(254).optional(),
   password: z.string().max(200),
   phone: z.string().trim().max(30).optional(),
 });
 const loginSchema = z.object({
-  email: z.string().max(254),
+  email: z.string().max(254).optional(),
+  phone: z.string().max(30).optional(),
   password: z.string().max(200),
 });
 const emailOnly = z.object({ email: z.string().max(254) });
+/** Verificar y recuperar son por correo: con ACCOUNTS_LOGIN_MODE=phone no existen (404). */
+const emailFlowOnly = () => {
+  if (accountsPhoneMode()) throw new NotFoundException();
+};
 const tokenOnly = z.object({ token: z.string().min(20).max(200) });
 const resetSchema = z.object({
   token: z.string().min(20).max(200),
@@ -189,12 +203,13 @@ export class StoreAccountsController {
     const ip = limitKey(clientIp(req));
     hit(limits.registerIp, "accounts-register", ip, 5);
     const data = parse(registerSchema, body);
+    if (accountsPhoneMode()) return this.registerByPhone(data);
     const email = normalizeEmail(data.email);
     if (!isEmail(email)) bad("Escribe un correo válido.");
     const problem = passwordProblem(data.password, email);
     if (problem) bad(problem);
-    const key = data.phone ? phoneKey(data.phone) : null;
-    if (data.phone && !key) bad("Escribe el teléfono con sus 10 dígitos.");
+    const wanted = data.phone ? phoneKey(data.phone) : null;
+    if (data.phone && !wanted) bad("Escribe el teléfono con sus 10 dígitos.");
     hit(limits.registerEmail, "accounts-register-email", emailKey(email), 3);
     // Mismo trabajo (y mismo tiempo) exista o no el correo.
     const passwordHash = await hash(data.password, 12);
@@ -203,6 +218,18 @@ export class StoreAccountsController {
       where: { tenantId_email: { tenantId, email } },
       select: { id: true, emailVerifiedAt: true },
     });
+    // phoneKey es único: si otra cuenta ya lo tiene, esta guarda el teléfono sin llave.
+    const taken = wanted
+      ? await this.db.storeAccount.findFirst({
+          where: {
+            tenantId,
+            phoneKey: wanted,
+            ...(existing ? { id: { not: existing.id } } : {}),
+          },
+          select: { id: true },
+        })
+      : null;
+    const key = taken ? null : wanted;
     if (!existing) {
       try {
         const account = await this.db.storeAccount.create({
@@ -257,10 +284,53 @@ export class StoreAccountsController {
     return { ok: true, message: GENERIC_SENT };
   }
 
+  /** Registro por teléfono: sin correo, sin verificación; contesta lo mismo exista o no el número. */
+  private async registerByPhone(data: z.infer<typeof registerSchema>) {
+    const key = rdPhoneKey(data.phone);
+    if (!key) bad(PHONE_INVALID);
+    const problem = passwordProblem(data.password);
+    if (problem) bad(problem);
+    hit(limits.registerPhone, "accounts-register-phone", emailKey("phone:" + key), 3);
+    const passwordHash = await hash(data.password, 12);
+    const tenantId = loyaltyTenantId();
+    const existing = await this.db.storeAccount.findUnique({
+      where: { tenantId_phoneKey: { tenantId, phoneKey: key! } },
+      select: { id: true },
+    });
+    if (!existing) {
+      try {
+        const account = await this.db.storeAccount.create({
+          data: {
+            tenantId,
+            branchId: loyaltyBranchId(),
+            name: data.name,
+            phone: data.phone!,
+            phoneKey: key,
+            passwordHash,
+          },
+        });
+        await this.db.auditLog.create({
+          data: {
+            userId: "store-account:" + account.id,
+            action: "store_account_created",
+            entity: "store_account",
+            entityId: account.id,
+            branchId: loyaltyBranchId(),
+          },
+        });
+      } catch (e: any) {
+        // Dos registros a la vez con el mismo número: gana uno; el otro calla.
+        if (e?.code !== "P2002") throw e;
+      }
+    }
+    return { ok: true, message: PHONE_SENT };
+  }
+
   @Public()
   @Post("verify")
   @HttpCode(200)
   async verify(@Body() body: unknown, @Req() req: Request) {
+    emailFlowOnly();
     hit(limits.tokenIp, "accounts-token", limitKey(clientIp(req)), 20);
     const { token } = parse(tokenOnly, body);
     const tokenHash = hashToken(token);
@@ -282,10 +352,11 @@ export class StoreAccountsController {
       });
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${"store-link:" + row.account.branchId}))`;
       const account = row.account;
+      if (!account.email) bad("El enlace no es válido o ya venció.");
       let customerId = account.customerId;
       let linkedBy = "existing";
       if (!customerId) {
-        const linked = await linkCustomer(tx, account);
+        const linked = await linkCustomer(tx, account as any);
         customerId = linked.id;
         linkedBy = linked.by;
         // El teléfono no vincula solo: si hay UN cliente del POS con ese
@@ -334,16 +405,28 @@ export class StoreAccountsController {
   async login(@Body() body: unknown, @Req() req: Request) {
     hit(limits.loginIp, "accounts-login", limitKey(clientIp(req)), 10);
     const data = parse(loginSchema, body);
+    const byPhone = accountsPhoneMode();
     const email = normalizeEmail(data.email);
-    // El mismo cupo para correos que existen y que no: no delata cuentas.
-    hit(limits.loginEmail, "accounts-login-email", emailKey(email), 10);
-    const account = isEmail(email)
-      ? await this.db.storeAccount.findUnique({
-          where: {
-            tenantId_email: { tenantId: loyaltyTenantId(), email },
-          },
-        })
-      : null;
+    const pKey = byPhone ? rdPhoneKey(data.phone) : null;
+    // El mismo cupo para correos/números que existen y que no: no delata cuentas.
+    hit(
+      byPhone ? limits.loginPhone : limits.loginEmail,
+      byPhone ? "accounts-login-phone" : "accounts-login-email",
+      emailKey(byPhone ? "phone:" + (pKey ?? String(data.phone ?? "")) : email),
+      10,
+    );
+    const tenantId = loyaltyTenantId();
+    const account = byPhone
+      ? pKey
+        ? await this.db.storeAccount.findUnique({
+            where: { tenantId_phoneKey: { tenantId, phoneKey: pKey } },
+          })
+        : null
+      : isEmail(email)
+        ? await this.db.storeAccount.findUnique({
+            where: { tenantId_email: { tenantId, email } },
+          })
+        : null;
     const matches = await compare(
       String(data.password),
       account?.passwordHash ?? (await decoyHash()),
@@ -363,9 +446,11 @@ export class StoreAccountsController {
               : { failedAttempts: failed },
         });
       }
-      throw new UnauthorizedException(LOGIN_FAILED);
+      throw new UnauthorizedException(
+        byPhone ? PHONE_LOGIN_FAILED : LOGIN_FAILED,
+      );
     }
-    if (!account.emailVerifiedAt)
+    if (account.email && !account.emailVerifiedAt)
       throw new HttpException(
         "Confirma tu correo antes de entrar: revisa tu bandeja.",
         403,
@@ -413,14 +498,14 @@ export class StoreAccountsController {
   async me(@Req() req: Request) {
     const { account } = await this.session(req);
     if (!loyaltyEnabled()) {
-      return { name: account.name, email: account.email, emailVerified: !!account.emailVerifiedAt, loyalty: null };
+      return { name: account.name, email: account.email ?? null, emailVerified: !!account.emailVerifiedAt, loyalty: null };
     }
     const progress = account.customerId
       ? await loyaltyContextFor(this.db, account.customerId, account.branchId)
       : null;
     return {
       name: account.name,
-      email: account.email,
+      email: account.email ?? null,
       emailVerified: !!account.emailVerifiedAt,
       loyalty: {
         counted: progress?.counted ?? 0,
@@ -445,6 +530,7 @@ export class StoreAccountsController {
   @Post("forgot")
   @HttpCode(202)
   async forgot(@Body() body: unknown, @Req() req: Request) {
+    emailFlowOnly();
     hit(limits.forgotIp, "accounts-forgot", limitKey(clientIp(req)), 5);
     const email = normalizeEmail(parse(emailOnly, body).email);
     hit(limits.forgotEmail, "accounts-forgot-email", emailKey(email), 3);
@@ -463,6 +549,7 @@ export class StoreAccountsController {
   @Post("reset")
   @HttpCode(200)
   async reset(@Body() body: unknown, @Req() req: Request) {
+    emailFlowOnly();
     hit(limits.tokenIp, "accounts-token", limitKey(clientIp(req)), 20);
     const data = parse(resetSchema, body);
     const tokenHash = hashToken(data.token);
@@ -477,7 +564,7 @@ export class StoreAccountsController {
       current.expiresAt <= new Date()
     )
       bad("El enlace no es válido o ya venció.");
-    const problem = passwordProblem(data.password, current!.account.email);
+    const problem = passwordProblem(data.password, current!.account.email ?? "");
     if (problem) bad(problem);
     const passwordHash = await hash(data.password, 12);
     await this.db.$transaction(async (tx) => {
@@ -521,7 +608,9 @@ export class StoreAccountsController {
     const { account } = await this.session(req);
     const { password } = parse(deleteSchema, body);
     if (!(await compare(password, account.passwordHash)))
-      throw new UnauthorizedException(LOGIN_FAILED);
+      throw new UnauthorizedException(
+        account.email ? LOGIN_FAILED : PHONE_LOGIN_FAILED,
+      );
     await this.db.$transaction([
       this.db.storeAccount.delete({ where: { id: account.id } }),
       this.db.auditLog.create({
