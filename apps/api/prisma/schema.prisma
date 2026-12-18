@@ -115,6 +115,10 @@ model Product {
   updatedAt   DateTime  @updatedAt
 
   @@index([name])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, active, name])
+  @@index([categoryId])
 }
 
 model Variant {
@@ -153,6 +157,9 @@ model Variant {
 
   // Migración 202610200001_perf_indexes_links (enlaces entre tablas).
   @@index([productId])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, active])
 }
 
 model KitComponent {
@@ -309,6 +316,9 @@ model Customer {
   creditNotes  CreditNote[]
   // Cuenta de la tienda en línea (migración 202611300001_cuentas_fidelidad).
   storeAccount StoreAccount?
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, active, name])
 }
 
 model Sale {
@@ -381,6 +391,10 @@ model Sale {
   @@index([sellerId, createdAt])
   // Migración 202610200001_perf_indexes_links (enlaces entre tablas).
   @@index([cashSessionId])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, createdAt])
+  @@index([branchId, status, createdAt])
 }
 
 model SaleVoidRequest {
@@ -494,6 +508,9 @@ model Payment {
   // Migración 202610200001_perf_indexes_links (enlaces entre tablas).
   @@index([saleId])
   @@index([cashSessionId])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([entryType, createdAt])
 }
 
 // Un cobro por cliente puede abarcar varias ventas; conserva la respuesta y
@@ -590,6 +607,9 @@ model PurchaseOrder {
   createdBy       String?
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, createdAt])
 }
 
 model PurchaseItem {
@@ -658,6 +678,9 @@ model SupplierPayment {
   createdAt  DateTime @default(now())
   // D-M4: clave del formulario; un reintento devuelve el mismo pago.
   operationId String? @unique @db.Uuid
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, createdAt])
 }
 
 model InventoryCount {
@@ -670,6 +693,9 @@ model InventoryCount {
   warehouseId String? @db.Uuid
   warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
   createdAt DateTime @default(now())
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, createdAt])
 }
 
 model CashSession {
@@ -701,6 +727,10 @@ model CashSession {
   movements          CashMovement[]
 
   @@index([userId, closedAt])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, openedAt])
+  @@index([branchId, closedAt])
 }
 
 model CashMovement {
@@ -747,6 +777,9 @@ model Expense {
   operationId String?         @unique @db.Uuid
 
   @@index([date])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, date])
 }
 
 model Promotion {
@@ -808,6 +841,10 @@ model AuditLog {
   // Migración 202610210001_datos_indices (venta offline en conflicto,
   // anonimización).
   @@index([entityId, entity])
+
+  // Migración 202612180001_perf_indexes_auditoria (búsqueda y orden).
+  @@index([branchId, createdAt])
+  @@index([branchId, action, createdAt])
 }
 
 model Settings {
