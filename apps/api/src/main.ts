@@ -41,6 +41,20 @@ async function bootstrap() {
   app.getHttpAdapter().getInstance().set("trust proxy", trustedProxies());
   app.setGlobalPrefix("api");
   app.use(helmet());
+  // Ninguna respuesta de la API se guarda en caché salvo que la ruta lo pida:
+  // aquí sólo se pone el valor por defecto y la ruta que fija su propio
+  // Cache-Control (catálogo público, eventos, descargas) lo reemplaza al
+  // responder, porque se escribe después.
+  app.use(
+    (
+      _req: unknown,
+      res: { setHeader(n: string, v: string): void },
+      next: () => void,
+    ) => {
+      res.setHeader("Cache-Control", "no-store");
+      next();
+    },
+  );
   // La importación de GV (Excel en JSON) y los pagos y cierre de GV (foto del
   // voucher en base64) admiten 4 MB, por debajo de Nginx (5 MB), sólo en esas
   // rutas exactas y con sesión (B4, ver largeJsonBody). El resto, 100 kb.

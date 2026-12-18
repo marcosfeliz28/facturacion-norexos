@@ -19,6 +19,7 @@ import { randomUUID } from "node:crypto";
 import { Actor, CurrentUser, Database, Permit, denied } from "./common";
 import { ReportsController, mySales } from "./reports";
 import { costUsd } from "./ai-usage";
+import { safeErrorSummary } from "./safe-log";
 
 // «Preguntar a Norexos» (T33): la IA solo llama funciones de lectura con
 // parámetros; las cifras salen de dashboardBreakdown / mySales, no del modelo.
@@ -634,7 +635,7 @@ export const usageStore = (db: Database): AssistantDeps["usage"] => ({
         },
       })
       .catch((e: unknown) =>
-        console.error("[ia-ventas] no se pudo guardar el uso", e),
+        console.error("[ia-ventas] no se pudo guardar el uso", safeErrorSummary(e)),
       );
   },
 });

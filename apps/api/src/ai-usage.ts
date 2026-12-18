@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { AI_PRICES_USD_PER_MTOK } from "./ai-prices";
+import { safeErrorSummary } from "./safe-log";
 import { Controller, Get, Inject, Query } from "@nestjs/common";
 import { businessDate } from "@fitstore/shared";
 import { bad, type Actor, CurrentUser, Database, Permit } from "./common";
@@ -77,7 +78,10 @@ export async function recordAiUsage(
       },
     });
   } catch (error) {
-    console.error("[ai-usage] no se pudo guardar el uso de IA", error);
+    console.error(
+      "[ai-usage] no se pudo guardar el uso de IA",
+      safeErrorSummary(error),
+    );
   }
 }
 
