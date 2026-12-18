@@ -155,7 +155,7 @@ Cuadrícula de métodos (`:2535-2574`). Se elige el método, se escribe el monto
    - **«Número de lote del verifón»**: obligatorio si hubo cobros con tarjeta (`cash.ts:1427-1465`).
    - **«Entregado»** (efectivo que se le entrega a la dueña) y **«Dejado en caja»** (calculado; será el fondo sugerido de la próxima apertura) (`packages/shared/src/index.ts:745-758`).
    - **«Notas del cierre»**, y la casilla obligatoria «Confirmo que conté efectivo y tarjeta. Las transferencias las suma el sistema.»
-5. Botón **«Cerrar caja e imprimir cuadre»** (`Tienda.tsx:489-492`). `POST /cash-sessions/:id/close` (`cash.ts:1326`).
+5. Botón **«Cerrar caja e imprimir cuadre»** (`Tienda.tsx:548-551`). `POST /cash-sessions/:id/close` (`cash.ts:1326`).
 6. Reglas del cierre en el servidor:
    - Las **transferencias las suma el sistema**, no la cajera (`cash.ts:1404`). Si después del cierre se verifica un abono por transferencia o se rechaza una transferencia, la transferencia contada sigue a la esperada y su diferencia queda en 0; efectivo y tarjeta no se tocan. Los cierres anteriores al 16-oct (cuando la cajera aún escribía la transferencia) no se pisan (`cash.ts:257-266`).
    - Si tarjeta, efectivo o dólares **no cuadran** y quien cierra es cajera (o gerente cerrando SU caja, salvo `*`): no cierra sin el **PIN de otra persona con permiso** y una **justificación del descuadre** (mín. 10 letras). El mensaje no dice cuánto falta ni sobra (`cash.ts:1422-1474`). Mensajes: «El total de tarjeta no coincide con el sistema…», «La caja no cuadra con el sistema. Vuelve a contar…» (`:1320-1326`).

@@ -4,6 +4,7 @@
 // ven al imprimir.
 import { createPortal } from "react-dom";
 import type { ReactNode } from "react";
+import { SharedTerminalNotice } from "./SharedTerminal";
 import {
   courierCharge,
   privacyNoticeText,
@@ -187,6 +188,7 @@ export function CuadrePrint({ c }: { c: any }) {
           }
         />
       )}
+      <SharedTerminalNotice detail={c.sharedTerminal} />
       {c.descuadre && <DescuadreBanner d={c.descuadre} />}
       <h4>Detalles de monedas</h4>
       <div className="tp-row tp-head">

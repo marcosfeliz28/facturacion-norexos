@@ -6,5 +6,53 @@
   {
     "before": "      await post(\"/cash-sessions/\" + session.id + \"/close\", {\n        denominations,\n        countedCash: subtotal,\n        vouchers: parse(form.vouchers),\n        countedUsd: parse(form.countedUsd),\n        countedEur: parse(form.countedEur),\n        countedCard: parse(form.countedCard),\n        countedTransfer: parse(form.countedTransfer),\n        ...(delivered === null ? {} : { delivered }),\n        notes: form.notes,\n        differenceReason: form.differenceReason,\n        batchNumber: form.batchNumber.trim(),\n        ...(voucherNeedsPin || cardNeedsPin || cashNeedsPin\n          ? { managerPin: form.managerPin }\n          : {}),\n      });\n      const cuadre = await api(\"/cash-sessions/\" + session.id + \"/cuadre\");\n      await client.invalidateQueries();\n      onClosed(cuadre);\n",
     "after": "      const result = await completeCashClose(\n        () =>\n          post(\"/cash-sessions/\" + session.id + \"/close\", {\n            denominations,\n            countedCash: subtotal,\n            vouchers: parse(form.vouchers),\n            countedUsd: parse(form.countedUsd),\n            countedEur: parse(form.countedEur),\n            countedCard: parse(form.countedCard),\n            countedTransfer: parse(form.countedTransfer),\n            ...(delivered === null ? {} : { delivered }),\n            notes: form.notes,\n            differenceReason: form.differenceReason,\n            batchNumber: form.batchNumber.trim(),\n            ...(voucherNeedsPin || cardNeedsPin || cashNeedsPin\n              ? { managerPin: form.managerPin }\n              : {}),\n          }),\n        () => api(\"/cash-sessions/\" + session.id + \"/cuadre\"),\n      );\n      if (result.status === \"ready\") onClosed(result.cuadre);\n      else {\n        toast(\n          \"Caja cerrada correctamente, pero no se pudo cargar el cuadre. Vuelve a abrirlo desde Historial de cajas.\",\n          true,\n        );\n        onClose();\n      }\n      await client.invalidateQueries().catch(() => {});\n"
+  },
+  {
+    "before": "import { completeCashClose } from \"./cashCloseFlow\";\nimport { CreditAccounts } from \"./CreditAccounts\";\n",
+    "after": "import { completeCashClose } from \"./cashCloseFlow\";\nimport {\n  discrepancyMessage,\n  SharedTerminalFields,\n  SharedTerminalNotice,\n  terminalGroup,\n  type TerminalOptions,\n} from \"./SharedTerminal\";\nimport { CreditAccounts } from \"./CreditAccounts\";\n"
+  },
+  {
+    "before": "  const user = useStore((s) => s.user);\n  // Igual que cash.ts (canViewCashExpected).\n",
+    "after": "  const user = useStore((s) => s.user);\n  const [selected, setSelected] = useState<string[]>([]);\n  const manages = can(user?.permissions ?? [], \"sale:manage\");\n  const terminals = useQuery({\n    queryKey: [\"shared-terminal\", user?.id, session.id],\n    queryFn: () => api<TerminalOptions>(\"/cash-sessions/shared-terminal\"),\n    enabled: manages,\n    retry: false,\n    gcTime: 0,\n    refetchOnWindowFocus: false,\n    refetchOnReconnect: false,\n  });\n  const group = terminalGroup(\n    session.id,\n    manages ? terminals.data : undefined,\n    selected,\n  );\n  const sharedNeedsPin =\n    group.ids.length > 0 && !can(user?.permissions ?? [], \"*\");\n  // Igual que cash.ts (canViewCashExpected).\n"
+  },
+  {
+    "before": "    setError(\"\");\n    if (delivered !== null && delivered > subtotal) {\n",
+    "after": "    setError(\"\");\n    if (group.stale) {\n      setError(\"Vuelve a abrir el cierre para revisar las cajas del grupo.\");\n      return;\n    }\n    if (delivered !== null && delivered > subtotal) {\n"
+  },
+  {
+    "before": "      );\n      const result = await completeCashClose(\n        () =>\n          post(\"/cash-sessions/\" + session.id + \"/close\", {\n            denominations,\n",
+    "after": "      );\n      let discrepancy = false;\n      const result = await completeCashClose(\n        async () => {\n          const closed = await post(\"/cash-sessions/\" + session.id + \"/close\", {\n            denominations,\n"
+  },
+  {
+    "before": "            batchNumber: form.batchNumber.trim(),\n            ...(voucherNeedsPin || cardNeedsPin || cashNeedsPin\n              ? { managerPin: form.managerPin }\n              : {}),\n          }),\n        () => api(\"/cash-sessions/\" + session.id + \"/cuadre\"),\n      );\n      if (result.status === \"ready\") onClosed(result.cuadre);\n      else {\n        toast(\n          \"Caja cerrada correctamente, pero no se pudo cargar el cuadre. Vuelve a abrirlo desde Historial de cajas.\",\n          true,\n",
+    "after": "            batchNumber: form.batchNumber.trim(),\n            ...(group.ids.length\n              ? { sharedTerminal: { withSessionIds: group.ids } }\n              : {}),\n            ...(sharedNeedsPin ||\n            voucherNeedsPin ||\n            cardNeedsPin ||\n            cashNeedsPin\n              ? { managerPin: form.managerPin }\n              : {}),\n          });\n          discrepancy = !!closed?.closeDetails?.sharedTerminal?.discrepancy;\n        },\n        () => api(\"/cash-sessions/\" + session.id + \"/cuadre\"),\n      );\n      if (result.status === \"ready\") {\n        onClosed(result.cuadre);\n        if (discrepancy) toast(discrepancyMessage, true);\n      } else {\n        toast(\n          (discrepancy ? discrepancyMessage + \" \" : \"\") +\n            \"Caja cerrada correctamente, pero no se pudo cargar el cuadre. Vuelve a abrirlo desde Historial de cajas.\",\n          true,\n"
+  },
+  {
+    "before": "      hasData={\n        Object.values(counts).some((v) => v !== \"\") ||\n",
+    "after": "      hasData={\n        selected.length > 0 ||\n        Object.values(counts).some((v) => v !== \"\") ||\n"
+  },
+  {
+    "before": "            )}\n          {(voucherNeedsPin || cardNeedsPin || cashNeedsPin) && (\n            <label className=\"field\">\n              <span>\n                {voucherNeedsPin\n                  ? \"PIN de otro gerente (vale de caja)\"\n                  : cardNeedsPin\n                    ? \"PIN de gerente (tarjeta no coincide)\"\n                    : \"PIN de gerente (la caja no cuadra)\"}\n              </span>\n",
+    "after": "            )}\n          {(sharedNeedsPin ||\n            voucherNeedsPin ||\n            cardNeedsPin ||\n            cashNeedsPin) && (\n            <label className=\"field\">\n              <span>\n                {sharedNeedsPin\n                  ? \"PIN de otro gerente (terminal compartido)\"\n                  : voucherNeedsPin\n                    ? \"PIN de otro gerente (vale de caja)\"\n                    : cardNeedsPin\n                      ? \"PIN de gerente (tarjeta no coincide)\"\n                      : \"PIN de gerente (la caja no cuadra)\"}\n              </span>\n"
+  },
+  {
+    "before": "              aria-describedby=\"batch-help\"\n            />\n",
+    "after": "              aria-describedby=\"batch-help\"\n              required={group.ids.length > 0}\n            />\n"
+  },
+  {
+    "before": "          </label>\n          {money(\n",
+    "after": "          </label>\n          <SharedTerminalFields\n            group={group}\n            declared={form.countedCard}\n            onSelect={(ids) => {\n              setSelected(ids);\n              setConfirmBlindClose(false);\n              setForm({ ...form, managerPin: \"\" });\n            }}\n          />\n          {money(\n"
+  },
+  {
+    "before": "              el sistema. Los campos vacíos representan RD$ 0.00.\n            </span>\n",
+    "after": "              el sistema. Los campos vacíos representan RD$ 0.00.\n              {group.ids.length > 0 &&\n                \" Confirmo que estas cajas comparten el lote y que declaré el total del voucher.\"}\n            </span>\n"
+  },
+  {
+    "before": "          </Button>\n          <Button disabled={busy} className=\"print-big\">\n            <Printer size={18} />\n",
+    "after": "          </Button>\n          <Button disabled={busy || terminals.isLoading} className=\"print-big\">\n            <Printer size={18} />\n"
+  },
+  {
+    "before": "    <div className=\"cash-history-actions\">\n      {session.closedAt && (\n",
+    "after": "    <div className=\"cash-history-actions\">\n      <SharedTerminalNotice detail={session.closeDetails?.sharedTerminal} />\n      {session.closedAt && (\n"
   }
 ]

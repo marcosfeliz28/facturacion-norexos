@@ -14,6 +14,13 @@ import { api, apiBlob, post, localDB, useStore } from "./api";
 import { FormModal, QueryState, toast, mutate, today } from "./helpers";
 import { closeCashIntro } from "./managementMessages";
 import { completeCashClose } from "./cashCloseFlow";
+import {
+  discrepancyMessage,
+  SharedTerminalFields,
+  SharedTerminalNotice,
+  terminalGroup,
+  type TerminalOptions,
+} from "./SharedTerminal";
 import { CreditAccounts } from "./CreditAccounts";
 import { pendingCloseMessage } from "./pendingSales";
 import {
@@ -200,6 +207,24 @@ export function CloseCashModal({
     batchNumber: "",
   });
   const user = useStore((s) => s.user);
+  const [selected, setSelected] = useState<string[]>([]);
+  const manages = can(user?.permissions ?? [], "sale:manage");
+  const terminals = useQuery({
+    queryKey: ["shared-terminal", user?.id, session.id],
+    queryFn: () => api<TerminalOptions>("/cash-sessions/shared-terminal"),
+    enabled: manages,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const group = terminalGroup(
+    session.id,
+    manages ? terminals.data : undefined,
+    selected,
+  );
+  const sharedNeedsPin =
+    group.ids.length > 0 && !can(user?.permissions ?? [], "*");
   // Igual que cash.ts (canViewCashExpected).
   const canSeeExpected =
     can(user?.permissions ?? [], "profit:read") ||
@@ -232,6 +257,10 @@ export function CloseCashModal({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (group.stale) {
+      setError("Vuelve a abrir el cierre para revisar las cajas del grupo.");
+      return;
+    }
     if (delivered !== null && delivered > subtotal) {
       setError("Lo entregado no puede superar el efectivo contado.");
       return;
@@ -265,9 +294,10 @@ export function CloseCashModal({
           .map(([k, v]) => [k, Math.floor(parse(v))] as const)
           .filter(([, v]) => v > 0),
       );
+      let discrepancy = false;
       const result = await completeCashClose(
-        () =>
-          post("/cash-sessions/" + session.id + "/close", {
+        async () => {
+          const closed = await post("/cash-sessions/" + session.id + "/close", {
             denominations,
             countedCash: subtotal,
             vouchers: parse(form.vouchers),
@@ -279,16 +309,27 @@ export function CloseCashModal({
             notes: form.notes,
             differenceReason: form.differenceReason,
             batchNumber: form.batchNumber.trim(),
-            ...(voucherNeedsPin || cardNeedsPin || cashNeedsPin
+            ...(group.ids.length
+              ? { sharedTerminal: { withSessionIds: group.ids } }
+              : {}),
+            ...(sharedNeedsPin ||
+            voucherNeedsPin ||
+            cardNeedsPin ||
+            cashNeedsPin
               ? { managerPin: form.managerPin }
               : {}),
-          }),
+          });
+          discrepancy = !!closed?.closeDetails?.sharedTerminal?.discrepancy;
+        },
         () => api("/cash-sessions/" + session.id + "/cuadre"),
       );
-      if (result.status === "ready") onClosed(result.cuadre);
-      else {
+      if (result.status === "ready") {
+        onClosed(result.cuadre);
+        if (discrepancy) toast(discrepancyMessage, true);
+      } else {
         toast(
-          "Caja cerrada correctamente, pero no se pudo cargar el cuadre. Vuelve a abrirlo desde Historial de cajas.",
+          (discrepancy ? discrepancyMessage + " " : "") +
+            "Caja cerrada correctamente, pero no se pudo cargar el cuadre. Vuelve a abrirlo desde Historial de cajas.",
           true,
         );
         onClose();
@@ -332,6 +373,7 @@ export function CloseCashModal({
       onClose={onClose}
       title="Cuadre y cierre de caja"
       hasData={
+        selected.length > 0 ||
         Object.values(counts).some((v) => v !== "") ||
         Object.values(form).some((v) => v !== "")
       }
@@ -390,14 +432,19 @@ export function CloseCashModal({
               "vouchers",
               "Comprobantes de salida que están en la gaveta. Requiere una nota y, para cajeras, el PIN de un gerente; mejor regístralos como «Salida» antes de cerrar.",
             )}
-          {(voucherNeedsPin || cardNeedsPin || cashNeedsPin) && (
+          {(sharedNeedsPin ||
+            voucherNeedsPin ||
+            cardNeedsPin ||
+            cashNeedsPin) && (
             <label className="field">
               <span>
-                {voucherNeedsPin
-                  ? "PIN de otro gerente (vale de caja)"
-                  : cardNeedsPin
-                    ? "PIN de gerente (tarjeta no coincide)"
-                    : "PIN de gerente (la caja no cuadra)"}
+                {sharedNeedsPin
+                  ? "PIN de otro gerente (terminal compartido)"
+                  : voucherNeedsPin
+                    ? "PIN de otro gerente (vale de caja)"
+                    : cardNeedsPin
+                      ? "PIN de gerente (tarjeta no coincide)"
+                      : "PIN de gerente (la caja no cuadra)"}
               </span>
               <input
                 type="password"
@@ -427,6 +474,7 @@ export function CloseCashModal({
               onChange={set("batchNumber")}
               maxLength={40}
               aria-describedby="batch-help"
+              required={group.ids.length > 0}
             />
             <small id="batch-help">
               Obligatorio si hubo cobros con tarjeta (venta sola o mixta): el
@@ -435,6 +483,15 @@ export function CloseCashModal({
               justificación y el PIN de un gerente.
             </small>
           </label>
+          <SharedTerminalFields
+            group={group}
+            declared={form.countedCard}
+            onSelect={(ids) => {
+              setSelected(ids);
+              setConfirmBlindClose(false);
+              setForm({ ...form, managerPin: "" });
+            }}
+          />
           {money(
             "Entregado",
             "delivered",
@@ -474,6 +531,8 @@ export function CloseCashModal({
             <span>
               Confirmo que conté efectivo y tarjeta. Las transferencias las suma
               el sistema. Los campos vacíos representan RD$ 0.00.
+              {group.ids.length > 0 &&
+                " Confirmo que estas cajas comparten el lote y que declaré el total del voucher."}
             </span>
           </label>
         </div>
@@ -486,7 +545,7 @@ export function CloseCashModal({
           <Button type="button" variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
-          <Button disabled={busy} className="print-big">
+          <Button disabled={busy || terminals.isLoading} className="print-big">
             <Printer size={18} />
             {busy ? "Cerrando…" : "Cerrar caja e imprimir cuadre"}
           </Button>
@@ -515,6 +574,7 @@ export function SessionPrintButtons({
   };
   return (
     <div className="cash-history-actions">
+      <SharedTerminalNotice detail={session.closeDetails?.sharedTerminal} />
       {session.closedAt && (
         <Button variant="secondary" onClick={() => open("cuadre")}>
           <Printer size={15} />

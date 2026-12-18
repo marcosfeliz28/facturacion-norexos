@@ -133,6 +133,12 @@ def resumen(ventas, usr, cat):
     return r
 
 
+def terminal_compartido(c):
+    # La API reparte differenceCard al cerrar y recalcular el grupo. No sumar
+    # vouchers ni reconstruir grupos desde una lista filtrada por fecha.
+    return (c.get("closeDetails") or {}).get("sharedTerminal") or {}
+
+
 def hallazgos(ventas, cajas, usr, cat):
     H = []  # (severidad, titulo, detalle)
     act = [s for s in ventas if s["status"] != "voided"]
@@ -177,10 +183,23 @@ def hallazgos(ventas, cajas, usr, cat):
         if s.get("returns"):
             H.append(("Media", f"{s['number']}: tiene {len(s['returns'])} devolución(es)", f"{u}, total {rd(s['total'])}"))
     # 7. cajas
+    tarjetas_informadas = {}
     for c in cajas:
+        grupo = terminal_compartido(c)
+        if grupo.get("pending"):
+            H.append(("Baja", f"Caja {c['registerName']}: grupo pendiente",
+                      "Faltan cierres del terminal compartido."))
+        elif grupo.get("discrepancy") and not grupo.get("included"):
+            H.append(("Alta", f"Caja {c['registerName']}: totales distintos en el terminal compartido",
+                      "Verificar los importes declarados contra el voucher del grupo."))
         for k, n in (("differenceCash", "efectivo"), ("differenceCard", "tarjeta"), ("differenceTransfer", "transferencia")):
             d = f(c.get(k))
-            if abs(d) >= 1:
+            tarjeta_grupo = grupo and k == "differenceCard"
+            if abs(d) >= 1 or (tarjeta_grupo and d != 0):
+                if tarjeta_grupo:
+                    n = "tarjeta del grupo"
+                    if c.get("id"):
+                        tarjetas_informadas[c["id"]] = c
                 H.append(("Alta" if d < 0 else "Media", f"Caja {c['registerName']} ({c['userName']}): diferencia en {n} de {rd(d)}",
                           "Faltante" if d < 0 else "Sobrante"))
         if c.get("closedAt") is None:
@@ -194,7 +213,18 @@ def hallazgos(ventas, cajas, usr, cat):
             if a.get("type") in RUIDO:
                 continue
             if dia and local(a["createdAt"]).strftime("%Y-%m-%d") == dia:
-                H.append(("Media", f"Alerta del sistema: {a.get('title') or a.get('type')}", (a.get("message") or "")[:140]))
+                mensaje = a.get("message") or ""
+                caja = tarjetas_informadas.get(a.get("entityId"))
+                if a.get("type") == "cash_difference" and caja:
+                    # No repetir la tarjeta que ya figura en los hallazgos.
+                    # En una alerta mixta conservar el resto del mensaje de cashDifferenceMessage.
+                    if not any(f(v) for v in (caja.get("differenceCash"), caja.get("differenceTransfer"),
+                                               caja["closeDetails"].get("differenceUsd"))):
+                        continue
+                    antes, marca, resto = mensaje.partition(", tarjeta RD$ ")
+                    if marca and ", transferencia RD$ " in resto:
+                        mensaje = antes + resto[resto.index(", transferencia RD$ "):]
+                H.append(("Media", f"Alerta del sistema: {a.get('title') or a.get('type')}", mensaje[:140]))
     except Exception:
         pass
     orden = {"Alta": 0, "Media": 1, "Baja": 2}
@@ -331,11 +361,17 @@ def diario(dia, salida="."):
     d = [["Caja", "Cajero", "Apertura", "Cierre", "Esperado", "Contado", "Dif. efect.", "Dif. tarj."]]
     for c in cajas:
         ex = (c.get("expected") or {}).get("cash")
+        grupo = terminal_compartido(c)
+        tarjeta = rd(c["differenceCard"]) if c.get("differenceCard") is not None else "—"
+        if grupo:
+            estado = ("pendiente" if grupo.get("pending") else
+                      "incluida en el grupo" if grupo.get("included") else "del grupo")
+            tarjeta = Paragraph(f"{tarjeta}<br/>{estado}", E["sm"])
         d.append([c["registerName"], c["userName"], local(c["openedAt"]).strftime("%d/%m %H:%M"),
                   local(c["closedAt"]).strftime("%d/%m %H:%M") if c.get("closedAt") else "Abierta",
                   rd(ex) if ex is not None else "—", rd(c["countedCash"]) if c.get("countedCash") is not None else "—",
                   rd(c["differenceCash"]) if c.get("differenceCash") is not None else "—",
-                  rd(c["differenceCard"]) if c.get("differenceCard") is not None else "—"])
+                  tarjeta])
     el += [tabla(d, [30 * mm, 24 * mm, 20 * mm, 20 * mm, 24 * mm, 24 * mm, 18 * mm, 18 * mm], [4, 5, 6, 7])]
     el += [Paragraph("5. Créditos: quién debe", E["h2"])]
     d = [["Factura", "Cliente", "Vendedor", "Saldo"]]

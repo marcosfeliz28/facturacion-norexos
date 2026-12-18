@@ -36,6 +36,7 @@ import {
   audit,
   bad,
   denied,
+  conflict,
   canViewCashExpected,
   seesOpenCashExpected,
 } from "./common";
@@ -235,8 +236,212 @@ export async function cashExpectedMany(db: any, sessions: any[]) {
   }
   return result;
 }
+const sharedEnabled = () => process.env.CASH_SHARED_TERMINAL_ENABLED === "true";
+const sharedInput = z.object({
+  sharedTerminal: z
+    .object({
+      withSessionIds: z.array(uuid).min(1),
+    })
+    .strict()
+    .optional(),
+});
+const DUPLICATE_BATCH =
+  "Ese número de lote ya está registrado en otra caja cerrada de este comercio. Revisa el voucher del verifón.";
+const OTHER_GROUP =
+  "Esta caja pertenece a otro lote compartido. Revisa el lote y selecciona todas las cajas del grupo.";
+
+type SharedMark = {
+  group: string;
+  withSessionIds: string[];
+  withLabels: string[];
+  markedBy: string;
+  markedAt: string;
+  approvedBy: string;
+  pending: boolean;
+  discrepancy: boolean;
+  included: boolean;
+};
+
+const sharedMark = (session: any): SharedMark | undefined =>
+  session.closeDetails?.sharedTerminal;
+
+async function lockBatches(tx: any, branchId: string) {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"cash-batch-correction:" + branchId}))::text AS locked`;
+}
+
+async function sessionLabels(tx: any, branchId: string, sessions: any[]) {
+  const names = await terminalNames(
+    tx,
+    sessions.map((s) => s.registerId),
+  );
+  const users: { id: string; name: string }[] = await tx.user.findMany({
+    where: { branchId, id: { in: sessions.map((s) => s.userId) } },
+    select: { id: true, name: true },
+  });
+  const byId = new Map(users.map((u) => [u.id, u.name]));
+  return (s: any) =>
+    [names(s.registerId), byId.get(s.userId)].filter(Boolean).join(" · ");
+}
+
+// El lote y el conjunto de sesiones quedan fijados por la primera declaración.
+// Una sesión reservada no puede salir del grupo cerrando en otro lote.
+async function checkBatch(
+  tx: any,
+  branchId: string,
+  id: string,
+  batch: string,
+  others?: string[],
+) {
+  const enabled = sharedEnabled();
+  const key = batch && !isNoBatch(batch) ? batchKey(batch) : "";
+  const ids = new Set([id, ...(others ?? [])]);
+  const rows = (await tx.$queryRaw`
+    SELECT id, "closeDetails"->>'batchNumber' AS batch,
+      "closeDetails"->'sharedTerminal' AS mark FROM "CashSession"
+    WHERE "branchId" = ${branchId} AND "closedAt" IS NOT NULL
+      AND "closeDetails"->>'batchNumber' IS NOT NULL
+      AND (${enabled} OR "closeDetails"->'sharedTerminal' IS NOT NULL)
+  `) as { id: string; batch: string; mark: SharedMark | null }[];
+  for (const row of rows) {
+    const same = key && batchKey(row.batch) === key;
+    const mark = row.mark;
+    if (!others) {
+      if (same) bad(DUPLICATE_BATCH);
+      if (mark?.pending && mark.withSessionIds.includes(id)) bad(OTHER_GROUP);
+      continue;
+    }
+    if (same && !mark) bad(DUPLICATE_BATCH);
+    if (
+      !mark ||
+      (!same &&
+        !ids.has(row.id) &&
+        !mark.withSessionIds.some((x) => ids.has(x)))
+    )
+      continue;
+    if (
+      !same ||
+      !mark.pending ||
+      mark.group !== key ||
+      !ids.has(row.id) ||
+      mark.withSessionIds.length !== others.length ||
+      !mark.withSessionIds.every((x) => ids.has(x))
+    )
+      bad(OTHER_GROUP);
+  }
+}
+
+async function lockMembers(tx: any, branchId: string, ids: string[]) {
+  // Una sincronización puede tomar primero la fila de su caja y después
+  // pedir el bloqueo de sucursal. No esperamos una fila ya tomada bajo
+  // ese bloqueo, ni aceptamos jamás un grupo parcial.
+  const locked =
+    (await tx.$queryRaw`SELECT id FROM "CashSession" WHERE "branchId"=${branchId}
+    AND id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`) as {
+      id: string;
+    }[];
+  const members: any[] = await tx.cashSession.findMany({
+    where: { branchId, id: { in: ids } },
+    orderBy: { id: "asc" },
+  });
+  if (members.length !== ids.length)
+    bad("Selecciona únicamente cajas de esta sucursal.");
+  if (locked.length !== ids.length)
+    conflict(
+      "Otra operación está actualizando una caja del grupo. Vuelve a intentar.",
+    );
+  return members;
+}
+
+// El último cierre se identifica al serializar las declaraciones. No depende
+// de marcas horarias empatadas ni del orden de una consulta posterior.
+export function groupCardDifference(
+  sessions: any[],
+  expectedBySession: ReadonlyMap<string, { card: number }>,
+) {
+  const result = new Map<string, number>();
+  let total = d(0);
+  for (const s of sessions) {
+    const expected = expectedBySession.get(s.id);
+    if (!expected) bad("No se pudo calcular la tarjeta del grupo.");
+    total = total.plus(expected.card);
+    result.set(s.id, 0);
+  }
+  const reporter = sessions.find((s) => !sharedMark(s)?.included);
+  if (reporter)
+    result.set(reporter.id, money(d(reporter.countedCard).minus(total)));
+  return result;
+}
+
+async function sharedClose(
+  tx: any,
+  session: any,
+  others: string[],
+  batch: string,
+  countedCard: number,
+  actor: Actor,
+  approvedBy: string,
+  expectedCard: number,
+) {
+  const peers = await lockMembers(tx, actor.branchId, others);
+  const closed = peers.filter((s) => s.closedAt);
+  const group = batchKey(batch);
+  if (
+    closed.some(
+      (s) => sharedMark(s)?.group !== group || !sharedMark(s)?.pending,
+    )
+  )
+    bad(OTHER_GROUP);
+  const pending = peers.length !== closed.length;
+  const discrepancy = closed.some((s) => !d(s.countedCard).eq(countedCard));
+  const label = await sessionLabels(tx, actor.branchId, peers);
+  const mark: SharedMark = {
+    group,
+    withSessionIds: others,
+    withLabels: others.map((id) => label(peers.find((s) => s.id === id))),
+    markedBy: actor.id,
+    markedAt: new Date().toISOString(),
+    approvedBy,
+    pending,
+    discrepancy,
+    included: pending,
+  };
+  const declarations = [
+    ...closed,
+    { id: session.id, countedCard, closeDetails: { sharedTerminal: mark } },
+  ];
+  const expected = new Map<string, { card: number }>(
+    closed.map((s) => [s.id, { card: s.expectedCard }]),
+  );
+  expected.set(session.id, { card: expectedCard });
+  const card = groupCardDifference(declarations, expected).get(session.id)!;
+  for (const peer of closed) {
+    const before = sharedMark(peer)!;
+    if (before.pending === pending && before.discrepancy === discrepancy)
+      continue;
+    await tx.cashSession.update({
+      where: { id: peer.id },
+      data: {
+        closeDetails: {
+          ...peer.closeDetails,
+          sharedTerminal: { ...before, pending, discrepancy },
+        },
+      },
+    });
+  }
+  await audit(
+    tx,
+    actor,
+    "shared_terminal",
+    "cash",
+    session.id,
+    undefined,
+    mark,
+  );
+  return { mark, card };
+}
+
 // Diferencias de una caja cerrada: contado (+ vales) contra lo esperado.
-function closeDifferences(session: any, expected: any) {
+function closeDifferences(session: any, expected: any, groupCard?: number) {
   const vouchers = (session.closeDetails as any)?.vouchers ?? 0;
   return {
     cash: money(
@@ -244,7 +449,7 @@ function closeDifferences(session: any, expected: any) {
         .plus(vouchers)
         .minus(expected.cash),
     ),
-    card: money(d(session.countedCard ?? 0).minus(expected.card)),
+    card: groupCard ?? money(d(session.countedCard ?? 0).minus(expected.card)),
     transfer: money(d(session.countedTransfer ?? 0).minus(expected.transfer)),
     usd: money(
       d((session.closeDetails as any)?.countedUsd ?? 0).minus(
@@ -295,7 +500,42 @@ export function transferCountedBySystem(session: any) {
 // Recalcula lo esperado de una caja ya cerrada (venta offline sincronizada o
 // transferencia verificada después del cierre) y guarda las diferencias.
 export async function refreshClosedCash(tx: any, session: any) {
-  const expected = await cashExpected(tx, session);
+  const mark = sharedMark(session);
+  if (mark) {
+    await lockBatches(tx, session.branchId);
+    const group = await lockMembers(tx, session.branchId, [
+      session.id,
+      ...mark.withSessionIds,
+    ]);
+    const closed = group.filter((s) => s.closedAt);
+    if (
+      !closed.length ||
+      closed.some((s) => sharedMark(s)?.group !== mark.group)
+    )
+      bad(OTHER_GROUP);
+    const expected = await cashExpectedMany(tx, closed);
+    const cards = groupCardDifference(closed, expected);
+    const saved = new Map<string, ReturnType<typeof closeDifferences>>();
+    for (const member of closed) {
+      const diff = await saveClosedCash(
+        tx,
+        member,
+        expected.get(member.id)!,
+        cards.get(member.id),
+      );
+      saved.set(member.id, diff);
+    }
+    return saved.get(session.id)!;
+  }
+  return saveClosedCash(tx, session, await cashExpected(tx, session));
+}
+
+async function saveClosedCash(
+  tx: any,
+  session: any,
+  expected: Awaited<ReturnType<typeof cashExpected>>,
+  groupCard?: number,
+) {
   // A2 (auditoría 19-nov): desde el 14-oct la transferencia «contada» la pone
   // el sistema al cerrar (= esperada), no la cajera. Si después se verifica un
   // abono o se rechaza una transferencia, lo contado sigue a lo esperado para
@@ -305,6 +545,7 @@ export async function refreshClosedCash(tx: any, session: any) {
   const differences = closeDifferences(
     autoTransfer ? { ...session, countedTransfer: expected.transfer } : session,
     expected,
+    groupCard,
   );
   const details = (session.closeDetails as any) ?? {};
   await tx.cashSession.update({
@@ -801,6 +1042,9 @@ export async function buildCuadre(db: any, actor: Actor, session: any) {
     title: "Cuadre de Caja",
     descuadre,
     // CPC-2: lote del verifón.
+    ...(details.sharedTerminal
+      ? { sharedTerminal: details.sharedTerminal }
+      : {}),
     cardBatch: details.batchNumber ? { number: details.batchNumber } : null,
     footer: "FIN DEL CUADRE",
     business: {
@@ -1072,6 +1316,50 @@ export class CashController {
         };
       }),
     );
+  }
+  @Get("shared-terminal")
+  @Permit("sale:manage")
+  async sharedTerminal(@CurrentUser() actor: Actor) {
+    if (!can(actor.permissions, "sale:manage")) denied();
+    if (!sharedEnabled()) return { enabled: false, sessions: [] };
+    const sessions = await this.db.cashSession.findMany({
+      where: {
+        branchId: actor.branchId,
+        OR: [
+          { closedAt: null },
+          {
+            closeDetails: { path: ["sharedTerminal", "pending"], equals: true },
+          },
+        ],
+      },
+      select: {
+        id: true,
+        userId: true,
+        registerId: true,
+        closeDetails: true,
+        countedCard: true,
+      },
+    });
+    const label = await sessionLabels(this.db, actor.branchId, sessions);
+    return {
+      enabled: true,
+      sessions: sessions.map((s) => {
+        const mark = sharedMark(s);
+        return {
+          id: s.id,
+          label: label(s),
+          ...(mark
+            ? {
+                sharedTerminal: {
+                  withSessionIds: mark.withSessionIds,
+                  group: mark.group,
+                  declaredCard: String(s.countedCard),
+                },
+              }
+            : {}),
+        };
+      }),
+    };
   }
   @Post("open")
   @RequireTerminal()
@@ -1360,6 +1648,22 @@ export class CashController {
     @CurrentUser() actor: Actor,
   ) {
     const input = parse(cashCloseSchema, body);
+    const peers = parse(sharedInput, body).sharedTerminal?.withSessionIds;
+    if (peers) {
+      if (!sharedEnabled())
+        bad("El cierre con terminal compartido no está habilitado.");
+      if (!can(actor.permissions, "sale:manage")) denied();
+      if (!input.batchNumber || isNoBatch(input.batchNumber))
+        bad("Escribe un número de lote real para compartir el terminal.");
+      if (
+        new Set(peers).size !== peers.length ||
+        peers.includes(parse(uuid, id))
+      )
+        bad("Selecciona otras cajas distintas para compartir el terminal.");
+      if (!can(actor.permissions, "*") && !input.managerPin)
+        bad("Compartir el terminal requiere el PIN de otro gerente.");
+    }
+
     // Conteo por denominaciones: el subtotal es el efectivo contado.
     const counted = input.denominations
       ? countDenominations(input.denominations).total
@@ -1423,6 +1727,7 @@ export class CashController {
       settings: unknown;
     } | null;
     const closing = moneyDb(this.db).$transaction(async (tx) => {
+      await lockBatches(tx, actor.branchId);
       const session = await cashLock(
         tx,
         actor,
@@ -1523,7 +1828,36 @@ export class CashController {
           transferBySystem: true,
         },
       };
-      const differences = closeDifferences(data, expected);
+      await checkBatch(
+        tx,
+        actor.branchId,
+        session.id,
+        input.batchNumber,
+        peers,
+      );
+      const sharedApprover = peers
+        ? can(actor.permissions, "*")
+          ? actor.id
+          : (voucherApprovedBy ??
+            (await managerPinApproval(this.db, actor, input.managerPin!, [
+              session.userId,
+            ])))
+        : null;
+      const shared =
+        peers && sharedApprover
+          ? await sharedClose(
+              tx,
+              session,
+              peers,
+              input.batchNumber,
+              input.countedCard,
+              actor,
+              sharedApprover,
+              expected.card,
+            )
+          : null;
+      if (shared) (data.closeDetails as any).sharedTerminal = shared.mark;
+      const differences = closeDifferences(data, expected, shared?.card);
       const differenceLimit = Number(settings?.cashDifferenceLimit ?? 100);
       // Tarjeta = lo que imprimió el verifón. Si la cajera declara un total
       // distinto del sistema, no cierra sola: necesita el PIN de un gerente
@@ -1538,7 +1872,9 @@ export class CashController {
       const usdOff = Number(differences.usd) !== 0;
       (data.closeDetails as any).expectedUsd = expected.usd;
       (data.closeDetails as any).differenceUsd = differences.usd;
-      const anyOff = cardOff || cashOff || usdOff;
+      // La primera declaración en cero conserva la justificación de seguridad
+      // aun cuando la diferencia del lote todavía esté pendiente.
+      const anyOff = cardOff || cashOff || usdOff || cardZero;
       // #5: desde el 2.º intento que no cuadró, todo cierre (cuadre o no) pide
       // justificación y el PIN de otra persona, con la misma respuesta, para
       // que el mensaje no diga si este conteo es el bueno.
@@ -1547,6 +1883,7 @@ export class CashController {
       // Un PIN enviado siempre se valida, cuadre o no: si no, «PIN incorrecto»
       // sólo saldría con el conteo malo y delataría el bueno.
       const approver =
+        sharedApprover ??
         noBatchApprover ??
         (needsPin && input.managerPin
           ? await managerPinApproval(this.db, actor, input.managerPin, [
@@ -1564,7 +1901,8 @@ export class CashController {
                   ? "La caja no cuadra con el sistema. Vuelve a contar; para cerrar con esta diferencia se necesita el PIN de un gerente."
                   : "Los dólares contados no coinciden con el sistema. Vuelve a contar; para cerrar con esta diferencia se necesita el PIN de un gerente.",
           );
-        if (cardOff) (data.closeDetails as any).cardApprovedBy = approver;
+        if (cardOff || cardZero)
+          (data.closeDetails as any).cardApprovedBy = approver;
         if (cashOff) (data.closeDetails as any).cashApprovedBy = approver;
         if (usdOff) (data.closeDetails as any).usdApprovedBy = approver;
         if (guessed) {
@@ -1573,7 +1911,9 @@ export class CashController {
         }
       } else if (anyOff) {
         // Un gerente que cierra con descuadre queda como quien lo aprobó.
-        if (cardOff) (data.closeDetails as any).cardApprovedBy = actor.id;
+        if (cardOff || cardZero)
+          (data.closeDetails as any).cardApprovedBy =
+            sharedApprover ?? actor.id;
         if (cashOff) (data.closeDetails as any).cashApprovedBy = actor.id;
         if (usdOff) (data.closeDetails as any).usdApprovedBy = actor.id;
       }
@@ -1822,8 +2162,12 @@ export class CashController {
       body,
     );
     return this.db.$transaction(async (tx) => {
+      // Conservar la marca que acaba de actualizar el último cierre o la sincronización.
+      const sessionId = parse(uuid, id);
+      await tx.$queryRaw`SELECT id FROM "CashSession"
+        WHERE id = ${sessionId}::uuid AND "branchId" = ${actor.branchId} FOR UPDATE`;
       const session = await tx.cashSession.findFirstOrThrow({
-        where: { id: parse(uuid, id), branchId: actor.branchId },
+        where: { id: sessionId, branchId: actor.branchId },
       });
       if (!session.closedAt) bad("La caja sigue abierta.");
       const details = (session.closeDetails ?? {}) as Record<string, unknown>;
@@ -1894,7 +2238,7 @@ export class CashController {
     return this.db.$transaction(async (tx) => {
       // La caja y las correcciones de la sucursal se serializan: dos
       // correcciones a la vez no pueden dejar el mismo lote en dos cajas.
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"cash-batch-correction:" + actor.branchId}))::text AS locked`;
+      await lockBatches(tx, actor.branchId);
       await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id = ${sessionId}::uuid FOR UPDATE`;
       const session = await tx.cashSession.findFirstOrThrow({
         where: { id: sessionId, branchId: actor.branchId },
@@ -1905,6 +2249,10 @@ export class CashController {
       if (details.noBatch)
         bad(
           "Este cierre se hizo con «SIN LOTE» justificado: no se corrige por aquí.",
+        );
+      if (details.sharedTerminal)
+        bad(
+          "No se puede cambiar el lote de una sola caja de un terminal compartido.",
         );
       const from = (details.batchNumber ?? null) as string | null;
       const to = input.batchNumber;

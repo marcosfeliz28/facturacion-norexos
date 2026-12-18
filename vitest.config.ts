@@ -121,6 +121,7 @@ export default defineConfig({
       "tests/reports-memory-postgres.test.ts",
       "tests/ventas-caja-ciega-postgres.test.ts",
       "tests/antirrobo-postgres.test.ts",
+      "tests/shared-terminal-postgres.test.ts",
       "tests/fidelidad-postgres.test.ts",
       "tests/fidelidad-vista-venta-postgres.test.ts",
       "tests/fidelidad-bandera-valores.test.ts",

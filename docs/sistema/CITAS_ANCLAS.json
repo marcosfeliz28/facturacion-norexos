@@ -560,7 +560,7 @@
   "Tienda.tsx:333": "title=\"Cuadre y cierre de caja\"",
   "Tienda.tsx:345": "{session.userId !== user?.id && (",
   "Tienda.tsx:358": "<h3>Detalles de monedas</h3>",
-  "Tienda.tsx:489": "<Button disabled={busy} className=\"print-big\">",
+  "Tienda.tsx:548": "<Button disabled={busy || terminals.isLoading} className=\"print-big\">",
   "Tienda.tsx:500": "export function SessionPrintButtons({",
   "warehouses.ts:112": "@Post(\"inventory/transfers\")",
   "warehouses.ts:94": "@Get(\"inventory/transfers\")",
