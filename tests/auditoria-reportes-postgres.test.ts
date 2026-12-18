@@ -12,6 +12,7 @@ import EmbeddedPostgres from "embedded-postgres";
 import { permissions as ROLE_PERMISSIONS } from "../packages/shared/src/index";
 import { ReportsController } from "../apps/api/src/reports";
 import { incomeOptions, incomeSummary } from "../apps/api/src/income-report";
+import { FormalReportController } from "../apps/api/src/formal-report";
 import { canViewCashExpected } from "../apps/api/src/common";
 
 // Auditoría de reportes (18-dic-2026) con PostgreSQL real: el tablero
@@ -77,11 +78,13 @@ const LOSS_WASTE = 100,
 const sum = (xs: number[]) => r2(xs.reduce((a, b) => a + b, 0));
 // Lo que debería dar el tablero de noviembre, a mano.
 const novGrossSales = sum(NOV_SALES.map((s) => s.total));
-const novReturns = R1.total + R2.total; // por fecha de la VENTA (así lo hace)
+// DECISIONES 13 (18-dic): la devolución cuenta en el período de SU fecha. En
+// noviembre sólo R2; R1 (venta de noviembre devuelta en diciembre) baja diciembre.
+const novReturns = R2.total;
 const novRevenue = r2(novGrossSales - novReturns);
-const novTax = r2(sum(NOV_SALES.map((s) => s.tax)) - R1.tax - R2.tax);
+const novTax = r2(sum(NOV_SALES.map((s) => s.tax)) - R2.tax);
 const novNet = r2(novRevenue - novTax);
-const novCost = r2(sum(NOV_SALES.map((s) => s.cost)) - R1.cost - R2.cost);
+const novCost = r2(sum(NOV_SALES.map((s) => s.cost)) - R2.cost);
 const novExpenses = sum(EXPENSES_NOV);
 const novFees = r2(S2.fee + INSTALLMENT_FEE);
 // Como lo clasifica hoy el código (texto libre del motivo).
@@ -501,7 +504,7 @@ describe("Tablero de noviembre: totales contra los datos sembrados", () => {
   it("cuenta 4 facturas vigentes (sin la anulada ni la de GV)", () => {
     expect(ownerNov.invoices).toBe(4);
   });
-  it("ventas (revenue) = Σ totales − devoluciones de esas ventas", () => {
+  it("ventas (revenue) = Σ totales − devoluciones hechas en el mes", () => {
     expect(ownerNov.revenue).toBe(novRevenue);
   });
   it("ITBIS = Σ ITBIS − ITBIS devuelto", () => {
@@ -605,7 +608,8 @@ describe("Límites de fecha en America/Santo_Domingo", () => {
   it("la venta de las 23:30 del 30-nov no aparece en diciembre", async () => {
     const dec = await dash(DEC);
     expect(dec.daily.find((d: any) => d.day === "2026-11-30")).toBeUndefined();
-    expect(dec.revenue).toBe(S_DEC.total);
+    // Diciembre: su venta menos R1, devuelta el 5-dic (DECISIONES 13).
+    expect(dec.revenue).toBe(r2(S_DEC.total - R1.total));
   });
   it("la venta de las 00:30 del 1-dic cuenta en diciembre y no en noviembre", async () => {
     const dec = await dash(DEC);
@@ -709,41 +713,37 @@ describe("Informe de ingresos por día (income-report)", () => {
     );
   });
 
-  // HALLAZGO M2: el tablero descuenta cada devolución en el mes de la VENTA
-  // (reports.ts, saleReturn.aggregate con `sale: { createdAt: range }`),
-  // pero el informe de ingresos la descuenta en el mes en que se HIZO
-  // (income-report.ts, `r."createdAt"`). Con R1 (venta de noviembre,
-  // devuelta en diciembre) los dos informes no cuadran. Visto: noviembre
-  // tablero 4422.00 vs ingresos 5012.00; diciembre tablero 800.00 vs
-  // ingresos 210.00 (diferencia 590.00 = R1 en ambos meses).
-  // Sigue abierto (18-dic): necesita decisión de la dueña. El tablero, el
-  // informe formal, los informes por vendedor y por forma de pago y los de
-  // dinero usan la «opción A» (la devolución va al período de la venta;
-  // docs/auditoria/reportes/PLAN_AUDITORIA_REPORTES_2NOV.md y
-  // tests/credito-api.test.ts «3z-sincronía»), mientras «ingresos por día» es
-  // un flujo de dinero por fecha del evento (MATRIZ.md, S-17 abierto). Mover
-  // sólo el tablero a la fecha de la devolución lo descuadraría con todos los
-  // demás informes.
-  it.fails(
-    "M2: noviembre vendido neto es igual en el tablero y en ingresos por día",
-    async () => {
-      expect(await incomeSold(NOV)).toBe(ownerNov.revenue);
-    },
-  );
-  it.fails(
-    "M2: diciembre vendido neto es igual en el tablero y en ingresos por día",
-    async () => {
-      const dec = await dash(DEC);
-      expect(await incomeSold(DEC)).toBe(dec.revenue);
-    },
-  );
-  it("M2 (detalle): la diferencia entre ambos informes es exactamente la devolución de otro mes", async () => {
+  // HALLAZGO M2 (resuelto el 18-dic): el tablero descontaba cada devolución en
+  // el mes de la VENTA («opción A»), pero el informe de ingresos la descuenta
+  // en el mes en que se HIZO (income-report.ts, `r."createdAt"`). Con R1 (venta
+  // de noviembre, devuelta en diciembre) los dos informes no cuadraban
+  // (noviembre 4422.00 vs 5012.00; diciembre 800.00 vs 210.00). La dueña
+  // decidió contar la devolución en el período de SU fecha (DECISIONES 13) y
+  // todos los informes de ventas y dinero la siguen: el tablero, el año, el
+  // desglose, el informe formal, por vendedor y por forma de pago, los grupos
+  // Ventas, Margen y Dinero (net-lines.ts).
+  it("M2: noviembre vendido neto es igual en el tablero y en ingresos por día", async () => {
+    expect(await incomeSold(NOV)).toBe(ownerNov.revenue);
+  });
+  it("M2: diciembre vendido neto es igual en el tablero y en ingresos por día", async () => {
     const dec = await dash(DEC);
-    expect(ownerNov.revenue).toBe(4422);
+    expect(await incomeSold(DEC)).toBe(dec.revenue);
+  });
+  it("M2 (detalle): la devolución de otro mes (R1) baja diciembre, no noviembre", async () => {
+    const dec = await dash(DEC);
+    expect(ownerNov.revenue).toBe(r2(novGrossSales - R2.total));
+    expect(ownerNov.revenue).toBe(5012);
     expect(await incomeSold(NOV)).toBe(5012);
-    expect(dec.revenue).toBe(800);
+    expect(dec.revenue).toBe(r2(S_DEC.total - R1.total));
+    expect(dec.revenue).toBe(210);
     expect(await incomeSold(DEC)).toBe(210);
-    expect(r2((await incomeSold(NOV)) - ownerNov.revenue)).toBe(R1.total);
+    // El día de diciembre en que se hizo R1 lleva la resta.
+    expect(dec.daily.find((d: any) => d.day === "2026-12-05")?.total).toBe(
+      -R1.total,
+    );
+    expect(
+      ownerNov.daily.find((d: any) => d.day === "2026-11-05")?.total,
+    ).toBe(S1.total);
   });
   it("M2: sumando octubre a diciembre los dos informes sí coinciden", async () => {
     const q = { from: "2026-10-01", to: "2026-12-31" };
@@ -754,6 +754,146 @@ describe("Informe de ingresos por día (income-report)", () => {
     const rows = await income(NOV);
     const day20 = rows.find((r) => r.day === "2026-11-20");
     expect(day20?.returns).toBe(-R2.total);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// DECISIONES 13 (18-dic): R1 (venta S1 del 5-nov, cajera «Cajera Reportes»,
+// categoría «Suplementos reportes», reembolso en efectivo) se devolvió el
+// 5-dic. Baja diciembre en cada informe y dimensión (día de la devolución,
+// cajera y categoría de la venta original, forma del reembolso) y no toca
+// noviembre.
+describe("Devolución de un mes anterior: cuenta en el mes de la devolución", () => {
+  let dec: any;
+  const decNet = r2(S_DEC.total - R1.total);
+  const formal = async (date: string) => {
+    const res = fakeRes();
+    await new FormalReportController(db as any).get(
+      owner,
+      { period: "month", date },
+      res,
+    );
+    return res.body;
+  };
+  beforeAll(async () => {
+    dec = await dash(DEC);
+  });
+  it("tablero: ventas, ITBIS y costo de diciembre bajan con R1", () => {
+    expect(dec.revenue).toBe(decNet);
+    expect(dec.tax).toBe(r2(S_DEC.tax - R1.tax));
+    expect(dec.costTotal).toBe(r2(S_DEC.cost - R1.cost));
+    expect(dec.profit).toBe(r2(decNet - (S_DEC.cost - R1.cost)));
+    expect(dec.invoices).toBe(1);
+  });
+  it("tablero: noviembre no la descuenta (sigue con su venta S1 entera)", () => {
+    expect(ownerNov.revenue).toBe(r2(novGrossSales - R2.total));
+    expect(ownerNov.costTotal).toBe(r2(sum(NOV_SALES.map((x) => x.cost)) - R2.cost));
+  });
+  it("tablero: la resta va al día de la devolución (5-dic)", () => {
+    expect(dec.daily.find((d: any) => d.day === "2026-12-05")?.total).toBe(
+      -R1.total,
+    );
+    expect(sum(dec.daily.map((d: any) => d.total))).toBe(decNet);
+  });
+  it("tablero: vendedora y categoría son las de la venta original", () => {
+    expect(dec.sellers).toEqual([{ name: seller.name, total: decNet }]);
+    expect(
+      dec.category.find((c: any) => c.name === "Suplementos reportes")?.total,
+    ).toBe(decNet);
+  });
+  it("tablero: el reembolso en efectivo resta del efectivo de diciembre", () => {
+    expect(dec.payments.find((p: any) => p.name === "cash")?.amount).toBe(
+      decNet,
+    );
+    expect(sum(dec.payments.map((p: any) => p.amount))).toBe(decNet);
+  });
+  it("tablero anual: R1 baja diciembre (venta y costo), no noviembre", async () => {
+    const year: any = await reports.dashboardYear({ year: "2026" }, owner);
+    expect(year.months[10].revenue).toBe(ownerNov.revenue);
+    expect(year.months[11].revenue).toBe(decNet);
+    expect(year.months[11].cost).toBe(r2(S_DEC.cost - R1.cost));
+    expect(year.months[11].profit).toBe(dec.profit);
+  });
+  it("desglose del mes: la categoría de la venta original baja en diciembre", async () => {
+    const nov: any = await reports.dashboardBreakdown(NOV, owner);
+    const d: any = await reports.dashboardBreakdown(DEC, owner);
+    expect(nov.revenue).toBe(ownerNov.revenue);
+    expect(d.revenue).toBe(decNet);
+    expect(d.cost).toBe(r2(S_DEC.cost - R1.cost));
+    expect(
+      d.categories.find((c: any) => c.name === "Suplementos reportes")?.revenue,
+    ).toBe(decNet);
+    expect(
+      sum(
+        d.payments
+          .filter((p: any) => p.method === "cash")
+          .map((p: any) => p.amount),
+      ),
+    ).toBe(decNet);
+  });
+  it("informes por vendedor y por forma de pago: R1 en diciembre", async () => {
+    expect(await reportRows("by-seller", DEC)).toEqual([
+      { Vendedor: seller.name, Ventas: decNet },
+    ]);
+    expect(
+      (await reportRows("by-seller", NOV)).find(
+        (r) => r.Vendedor === seller.name,
+      )?.Ventas,
+    ).toBe(ownerNov.revenue);
+    const pay = await reportRows("by-payment", DEC);
+    expect(pay.find((r) => r.Método === "cash")?.Ventas).toBe(decNet);
+  });
+  it("estado de resultados de diciembre = tablero de diciembre", async () => {
+    const rows = await reportRows("income-statement", DEC);
+    expect(rows.find((r) => /^Ventas sin ITBIS/.test(r.Concepto))?.Monto).toBe(
+      dec.netSales,
+    );
+    expect(dec.netSales).toBe(r2(decNet - (S_DEC.tax - R1.tax)));
+  });
+  it("informe formal: R1 resta en diciembre (total y categoría), no en noviembre", async () => {
+    const [nov, d] = [await formal("2026-11"), await formal("2026-12")];
+    expect(nov.totals.sold).toBe(ownerNov.revenue);
+    expect(nov.totals.returns).toBe(1);
+    expect(d.totals.sold).toBe(decNet);
+    expect(d.totals.cost).toBe(r2(S_DEC.cost - R1.cost));
+    expect(d.totals.returns).toBe(1);
+    expect(
+      d.categories.find((c: any) => c.name === "Suplementos reportes")?.sold,
+    ).toBe(decNet);
+    // El formal y el informe de ingresos por día ya cuentan lo mismo.
+    expect(await incomeSold(DEC)).toBe(d.totals.sold);
+  });
+  it("grupo Ventas: cajera y categoría de diciembre netas de R1, una factura", async () => {
+    const ranking = await reportRows("ranking-cajeras", DEC);
+    expect(ranking).toHaveLength(1);
+    expect(ranking[0]["Ventas netas"]).toBe(decNet);
+    expect(ranking[0].Facturas).toBe(1);
+    const cat = await reportRows("ventas-categoria-mes", DEC);
+    expect(
+      cat.find((r) => r.Categoría === "Suplementos reportes")?.["Ventas netas"],
+    ).toBe(decNet);
+    const hours = await reportRows("ventas-por-hora", DEC);
+    expect(sum(hours.map((r) => r["Ventas netas"]))).toBe(decNet);
+    expect(sum(hours.map((r) => r.Facturas))).toBe(1);
+  });
+  it("grupo Margen y Dinero: R1 resta en diciembre", async () => {
+    const margin = await reportRows("margen-por-categoria", DEC);
+    expect(
+      margin.find((r) => r.Categoría === "Suplementos reportes")?.Venta,
+    ).toBe(decNet);
+    const months = await reportRows("formas-pago-mes", {
+      from: "2026-11-01",
+      to: "2026-12-31",
+    });
+    expect(months.find((r) => r.Mes === "2026-11")?.Total).toBe(
+      ownerNov.revenue,
+    );
+    expect(months.find((r) => r.Mes === "2026-12")?.Total).toBe(decNet);
+    expect(months.find((r) => r.Mes === "2026-12")?.Efectivo).toBe(decNet);
+    const byCategory = await reportRows("formas-pago-categoria", DEC);
+    expect(
+      byCategory.find((r) => r.Categoría === "Suplementos reportes")?.Total,
+    ).toBe(decNet);
   });
 });
 
@@ -895,8 +1035,8 @@ describe("Estado de resultados (income-statement) y etiquetas", () => {
   });
   // HALLAZGO etiqueta (corregido; reports.ts, income-statement): la fila se
   // llamaba «Ganancia bruta (ventas con ITBIS − costo)» pero mostraba
-  // grossProfit, que es ventas SIN ITBIS − costo (1937.46; con ITBIS sería
-  // 2612.00). Se corrigió el rótulo, no la cifra: ahora dice «sin ITBIS» y
+  // grossProfit, que es ventas SIN ITBIS − costo (2187.46; con ITBIS sería
+  // 2952.00; cifras con R1 en diciembre, DECISIONES 13). Se corrigió el rótulo, no la cifra: ahora dice «sin ITBIS» y
   // bruta − gastos − comisiones − merma = la neta mostrada.
   it("la fila «Ganancia bruta» dice lo que muestra: ventas sin ITBIS − costo", () => {
     const row = rows.find((r) => /^Ganancia bruta/.test(r.Concepto));
@@ -910,8 +1050,8 @@ describe("Estado de resultados (income-statement) y etiquetas", () => {
   });
   it("detalle: la fila de ganancia bruta muestra ventas SIN ITBIS − costo", () => {
     expect(monto(/^Ganancia bruta/)).toBe(ownerNov.grossProfit);
-    expect(monto(/^Ganancia bruta/)).toBe(1937.46);
-    expect(r2(ownerNov.revenue - ownerNov.costTotal)).toBe(2612);
+    expect(monto(/^Ganancia bruta/)).toBe(2187.46);
+    expect(r2(ownerNov.revenue - ownerNov.costTotal)).toBe(2952);
   });
   it("el informe de gastos suma lo mismo que el tablero", async () => {
     const expenses = await reportRows("expenses", NOV);

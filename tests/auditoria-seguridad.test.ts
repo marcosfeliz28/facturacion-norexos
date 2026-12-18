@@ -953,7 +953,7 @@ const passesRawError = (call: string) =>
   /[(,]\s*(?:error|e|err)\s*,?\s*\)$/.test(call);
 
 const RAW_ERROR_LOGS: [string, number][] = [
-  ["reports.ts", 2115],
+  ["reports.ts", 2132],
   ["alerts.ts", 376],
   ["assistant.ts", 638],
   ["ai-usage.ts", 81],
@@ -1014,9 +1014,9 @@ describe("auditoría de seguridad · registros sin datos personales", () => {
   // HALLAZGO (corregido): console.error(error) volcaba el error completo; un
   // error de Prisma copia en su mensaje los datos de la consulta (nombres,
   // teléfonos, cédulas), lo mismo que B7 evitó en el filtro de excepciones.
-  // Ahora registra safeErrorSummary(error) (apps/api/src/reports.ts:2115).
+  // Ahora registra safeErrorSummary(error) (apps/api/src/reports.ts:2132).
   it("HALLAZGO: reports.ts no registra el objeto de error completo al cortar una descarga", () => {
-    const found = consoleErrorNear("reports.ts", 2115)!;
+    const found = consoleErrorNear("reports.ts", 2132)!;
     expect(passesRawError(found.call)).toBe(false);
     expect(found.call).toContain("safeErrorSummary(");
   });
