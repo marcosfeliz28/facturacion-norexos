@@ -1,7 +1,7 @@
 Hola Dot. Soy Marcos Félix (Grupo Macgen, Santo Domingo). Esta noche quiero que trabajes, una por una, las guías de Norexos 1 (Claude) para que podamos publicar la aplicación y la tienda este año. Responde en español, corto y honesto: dime qué comprobaste, qué NO comprobaste y tus errores.
 
 DÓNDE ESTÁN LAS GUÍAS
-Repositorio marcosfeliz28/awesome-outbid, rama `claude/guias-dot-17dic`, carpeta `docs/coordinacion/guias-dot-17dic/`. Empieza por `00-LEEME-REGLAS-Y-ORDEN.md` (reglas, orden y estado). Lee la guía completa antes de empezar cada tarea.
+Repositorio marcosfeliz28/facturacion-norexos, rama `claude/guias-dot-17dic`, carpeta `docs/coordinacion/guias-dot-17dic/`. Empieza por `00-LEEME-REGLAS-Y-ORDEN.md` (reglas, orden y estado). Lee la guía completa antes de empezar cada tarea.
 
 ORDEN (una a la vez; no empieces la siguiente sin dejar la anterior con rama, SHA y reporte)
 
