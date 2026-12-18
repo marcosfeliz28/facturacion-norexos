@@ -2048,3 +2048,28 @@ describe("reglas del importador de inventario", () => {
     ]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Catálogo público: notas de carga internas (auditoría 18-dic). En vivo se
+// veían descripciones como «Código anterior 2829 · cargado del Excel tenis_3
+// (16-oct)». Con el filtro, esa descripción no sale; el producto sí.
+import { hasInternalText as catalogInternal } from "../apps/api/src/public-catalog-core";
+describe("Catálogo público · notas de carga internas", () => {
+  it.each([
+    "Código anterior 2829 · cargado del Excel tenis_3 (16-oct)",
+    "Codigo anterior 2913",
+    "Creado del conteo de maquillaje 14-oct. ",
+    "cargada del inventario viejo",
+    "Lista en EXCEL",
+  ])("se detecta como interna: %s", (t) => {
+    expect(catalogInternal(t)).toBe(true);
+  });
+  it.each([
+    "Excelente para recuperación muscular",
+    "Proteína de suero sabor vainilla, 5 lb",
+    "Polvo compacto de acabado mate",
+    "Cargador portátil incluido",
+  ])("texto normal no se filtra: %s", (t) => {
+    expect(catalogInternal(t)).toBe(false);
+  });
+});

@@ -68,6 +68,12 @@ export const INTERNAL_WORDS = [
   "banco",
   "bancari[oa]s?",
   "precio de",
+  // Notas de carga (auditoría 18-dic): «Código anterior 2829 · cargado del
+  // Excel tenis_3», «Creado del conteo de maquillaje 14-oct».
+  "codigos? anterior(?:es)?",
+  "excel",
+  "cargad[oa]s? del",
+  "creado del conteo",
 ];
 export const INTERNAL_PATTERNS: RegExp[] = [
   new RegExp(`\\b(?:${INTERNAL_WORDS.join("|")})\\b`),

@@ -4,7 +4,7 @@ Rama: `claude/auditoria-pos-web` (sale de `nexora-cloud` en 6bc3ab1). Nada de es
 
 ## En una línea
 
-La app está sana en lo grande (permisos cerrados por defecto, totales cuadran), pero encontré dos fallos de dinero reales que ya quedan arreglados en la rama, varios ajustes de seguridad y rendimiento, y tres puntos que necesitan una decisión del dueño.
+La app está sana en lo grande (permisos cerrados por defecto, totales cuadran), pero encontré dos fallos de dinero reales que ya quedan arreglados en la rama, varios ajustes de seguridad y rendimiento, y algunos puntos que necesitaban decisión (ver «Decisiones tomadas después del informe»).
 
 ## Qué se hizo
 
@@ -73,16 +73,25 @@ Los hallazgos que siguen abiertos están escritos como `it.fails` con un comenta
 - Rótulo del Resumen: «Ganancia bruta (con ITBIS)», para que no se confunda con el estado de resultados.
 - El logo ya no se lee dos veces con lector de pantalla.
 
+## Decisiones tomadas después del informe (18-dic, tarde)
+
+1. **M2 · Una devolución cuenta en el mes en que se hace la devolución**, no en el de la venta original, en todos los informes de ventas y de dinero (tablero, estado de resultados, informe formal, por vendedor, por forma de pago, por categoría, márgenes y clientes). Cada desglose resta la devolución en su dimensión: el día de la devolución, el vendedor y la categoría de la venta original, y la forma de pago del reembolso (o el crédito de la venta si lo devuelto bajó una deuda). Así queda igual a `docs/DECISIONES.md` punto 13. El costo de lo devuelto se mueve con la devolución, para que la ganancia cuadre. Nuevo `apps/api/src/net-lines.ts` arma las líneas netas del período. Los dos `it.fails` de M2 ya pasan como pruebas normales, más 12 pruebas nuevas.
+   - Quedan como estaban, a propósito: los informes atados a cierres de caja (venta diaria por usuario, ventas por categoría y forma de pago de caja), las vistas de una venta (recibo, detalle, listados por factura) y la rotación de inventario.
+   - Las devoluciones viejas sin costo guardado se tratan como merma en márgenes y como costo en el tablero; solo pueden diferir en esos datos viejos.
+2. **PIN desde cualquier equipo, por ahora**, para no dejar a las cajeras fuera. Para exigir equipo registrado más adelante:
+   1. Registrar y aprobar cada equipo de la tienda en Configuración › Equipos.
+   2. Poner `@RequireTerminal()` (de `apps/api/src/common.ts`) en el método `@Post("pin")` de `apps/api/src/auth.ts`.
+   3. Ajustar las 5 suites de integración que llaman `/auth/pin` para que envíen el equipo, y cambiar el `it.fails` «POST /auth/pin exige equipo registrado» de `tests/auditoria-seguridad.test.ts` a `it`.
+3. **Catálogo público:** las notas de carga («Código anterior … cargado del Excel …», «Creado del conteo …») ahora las detecta el filtro de textos internos (`apps/api/src/public-catalog-config.ts`), así que esa descripción no sale y el producto sí. La cantidad exacta **se mantiene**: mostrarla («Quedan 7», tope 99) fue una decisión del dueño del 30-nov que usa la tienda en línea (`apps/tienda/src/existencias.ts`); cambiarla le toca a él.
+
 ## Abierto: necesita una decisión
 
-1. **M2 · ¿En qué mes cuenta una devolución?** Hoy se resta en el mes de la venta original. `docs/DECISIONES.md` (punto 13) dice lo contrario. Hay que elegir una regla y dejar el código y el documento iguales.
-2. **A2 · Correcciones de conteo:** se clasifican leyendo el texto libre del motivo. Un error de escritura cambia el reporte. Propongo un campo de motivo con opciones fijas.
-3. **`/auth/pin` sin equipo registrado:** el PIN se acepta desde cualquier equipo. Probé exigir `@RequireTerminal` y rompe 5 suites y puede cambiar el flujo de las cajeras, así que lo dejé como hallazgo documentado.
+1. **A2 · Correcciones de conteo:** se clasifican leyendo el texto libre del motivo. Un error de escritura cambia el reporte. Propongo un campo de motivo con opciones fijas.
 
 ## Abierto: técnico, sin decisión de producto
 
 - **Número de factura por sucursal:** el número es único en toda la base pero el contador es por sucursal; la primera venta de una segunda sucursal chocaría. No afecta hoy con una sola sucursal.
-- **Catálogo público** (`/api/public/catalog`): devuelve la cantidad exacta en existencia de cada producto y notas internas de carga en la descripción (código anterior, nombre del Excel). Si la tienda en línea solo necesita «disponible / pocas / agotado», conviene quitar la cantidad y limpiar esas notas. También pesa unos 470 KB sin paginar (tiene caché y tope, así que no es urgente).
+- **Catálogo público:** pesa unos 470 KB sin paginar; tiene caché y tope, así que no es urgente.
 - Categorías sin filtro por sucursal en `GET /categories`.
 - Contraseñas de cajeras de 6 dígitos y entrada desde equipo no aprobado: riesgo medio.
 - Sin `limit_req` en nginx; `style-src 'unsafe-inline'` en la política de contenido.
