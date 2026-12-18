@@ -58,6 +58,14 @@ import {
 import { warehouseIncludesVariant } from "../apps/web/src/warehouseInventory";
 import { dashboardSevenDayStart } from "../apps/web/src/dashboardPeriod";
 import {
+  DASHBOARD_QUERY_KEYS,
+  coalescedInvalidator,
+} from "../apps/web/src/liveInvalidation";
+import {
+  CASH_AMOUNT_HINT,
+  parseCashAmount,
+} from "../apps/web/src/cashAmountInput";
+import {
   DRAFT_MAX_AGE_MS,
   draftExpired,
   inactivityWaits,
@@ -105,7 +113,10 @@ vi.mock("../apps/web/src/api", () => ({
 }));
 vi.mock("../apps/web/src/Incentives", () => ({
   useWholesale: {
-    getState: () => ({ on: false, set: (v: boolean) => wholesaleCalls.push(v) }),
+    getState: () => ({
+      on: false,
+      set: (v: boolean) => wholesaleCalls.push(v),
+    }),
   },
 }));
 vi.mock("../apps/web/src/helpers", () => ({
@@ -293,7 +304,8 @@ describe("reportSecondaryCopy.ts: textos secundarios de reportes", () => {
 
   it("en español devuelve el texto tal cual, también los que tienen traducción", () => {
     expect(entries.length).toBeGreaterThan(60);
-    for (const [es] of entries) expect(reportSecondaryLabel(es, false)).toBe(es);
+    for (const [es] of entries)
+      expect(reportSecondaryLabel(es, false)).toBe(es);
   });
   it("en inglés cada etiqueta del diccionario se traduce a un texto no vacío", () => {
     for (const [es, en] of entries) {
@@ -350,7 +362,9 @@ describe("mobileTables.ts: tablas como tarjetas en el móvil", () => {
     const classes = new Set<string>();
     const t = {
       classes,
-      parentElement: parent ? { classList: { add: (c: string) => classes.add(c) } } : null,
+      parentElement: parent
+        ? { classList: { add: (c: string) => classes.add(c) } }
+        : null,
       body,
       querySelectorAll: (sel: string) =>
         sel === "thead th"
@@ -383,7 +397,8 @@ describe("mobileTables.ts: tablas como tarjetas en el móvil", () => {
       },
     );
   });
-  const root = (...tables: any[]) => ({ querySelectorAll: () => tables }) as any;
+  const root = (...tables: any[]) =>
+    ({ querySelectorAll: () => tables }) as any;
 
   it("pone a cada celda la etiqueta de su columna y marca el contenedor", () => {
     const row = [cell(), cell()];
@@ -572,7 +587,10 @@ describe("cartDraft.ts: borrador del carrito por usuario", () => {
     expect(toasts).toEqual(["Se recuperó tu venta en curso (1 artículo)."]);
   });
   it("un borrador de más de 12 h es de otro turno: se borra y no se recupera", async () => {
-    rows.set("cart-draft:u1", draft({ savedAt: Date.now() - DRAFT_MAX_AGE_MS - 60_000 }));
+    rows.set(
+      "cart-draft:u1",
+      draft({ savedAt: Date.now() - DRAFT_MAX_AGE_MS - 60_000 }),
+    );
     m.keepCartDraft();
     await login();
     expect(state.cart).toEqual([]);
@@ -580,7 +598,10 @@ describe("cartDraft.ts: borrador del carrito por usuario", () => {
     expect(toasts).toEqual([]);
   });
   it("uno de 11 h 59 min todavía se recupera", async () => {
-    rows.set("cart-draft:u1", draft({ savedAt: Date.now() - DRAFT_MAX_AGE_MS + 60_000 }));
+    rows.set(
+      "cart-draft:u1",
+      draft({ savedAt: Date.now() - DRAFT_MAX_AGE_MS + 60_000 }),
+    );
     m.keepCartDraft();
     await login();
     expect(state.cart).toHaveLength(2);
@@ -600,7 +621,10 @@ describe("cartDraft.ts: borrador del carrito por usuario", () => {
     expect(rows.has("cart-draft:u1")).toBe(false);
   });
   it("un descuento global ilegible vuelve a 0 y un cliente ausente a null", async () => {
-    rows.set("cart-draft:u1", draft({ globalDiscount: "abc", customerId: undefined }));
+    rows.set(
+      "cart-draft:u1",
+      draft({ globalDiscount: "abc", customerId: undefined }),
+    );
     m.keepCartDraft();
     await login();
     expect(state.globalDiscount).toBe(0);
@@ -893,35 +917,112 @@ describe("passwordChange.ts: contraseñas por rol", () => {
     expect(passwordRules("12345a", "cashier-six-digits")[0].met).toBe(false);
   });
   it.each([
-    ["12345", "123456", "000000", "required", "cashier-six-digits", /exactamente 6 números/],
-    ["123456", "123456", "000000", "required", "cashier-six-digits", /secuencia/],
+    [
+      "12345",
+      "123456",
+      "000000",
+      "required",
+      "cashier-six-digits",
+      /exactamente 6 números/,
+    ],
+    [
+      "123456",
+      "123456",
+      "000000",
+      "required",
+      "cashier-six-digits",
+      /secuencia/,
+    ],
     ["abc", "abc", "x", "required", "strong", /cinco reglas/],
-    ["Aa1!" + "x".repeat(69), "Aa1!" + "x".repeat(69), "x", "required", "strong", /demasiado larga/],
-    ["Abcdefghij1!", "Abcdefghij1!", "Abcdefghij1!", "required", "strong", /la temporal/],
-    ["Abcdefghij1!", "Abcdefghij1!", "Abcdefghij1!", "voluntary", "strong", /la actual/],
-    ["Abcdefghij1!", "Abcdefghij1?", "Old", "required", "strong", /no coinciden/],
-    ["583920", "583921", "000000", "required", "cashier-six-digits", /no coinciden/],
+    [
+      "Aa1!" + "x".repeat(69),
+      "Aa1!" + "x".repeat(69),
+      "x",
+      "required",
+      "strong",
+      /demasiado larga/,
+    ],
+    [
+      "Abcdefghij1!",
+      "Abcdefghij1!",
+      "Abcdefghij1!",
+      "required",
+      "strong",
+      /la temporal/,
+    ],
+    [
+      "Abcdefghij1!",
+      "Abcdefghij1!",
+      "Abcdefghij1!",
+      "voluntary",
+      "strong",
+      /la actual/,
+    ],
+    [
+      "Abcdefghij1!",
+      "Abcdefghij1?",
+      "Old",
+      "required",
+      "strong",
+      /no coinciden/,
+    ],
+    [
+      "583920",
+      "583921",
+      "000000",
+      "required",
+      "cashier-six-digits",
+      /no coinciden/,
+    ],
   ] as const)(
     "passwordChangeError(%s, …, %s, %s) da el mensaje esperado",
     (value, confirm, current, mode, policy, message) => {
-      expect(passwordChangeError(value, confirm, current, mode, policy)).toMatch(message);
+      expect(
+        passwordChangeError(value, confirm, current, mode, policy),
+      ).toMatch(message);
     },
   );
   it("passwordChangeError devuelve vacío cuando todo está bien", () => {
     expect(passwordChangeError("Abcdefghij1!", "Abcdefghij1!", "Old")).toBe("");
     expect(
-      passwordChangeError("583920", "583920", "000000", "required", "cashier-six-digits"),
+      passwordChangeError(
+        "583920",
+        "583920",
+        "000000",
+        "required",
+        "cashier-six-digits",
+      ),
     ).toBe("");
   });
   it.each([
     [new Error("Failed to fetch"), "required", "strong", /la temporal/],
     [new Error("network error"), "voluntary", "strong", /la anterior/],
     [new Error("429 Too Many Requests"), "voluntary", "strong", /15 minutos/],
-    [new Error("demasiados intentos"), "required", "strong", /Espera un momento/],
-    [new Error("Las contraseñas no coinciden"), "required", "strong", /no coinciden/],
+    [
+      new Error("demasiados intentos"),
+      "required",
+      "strong",
+      /Espera un momento/,
+    ],
+    [
+      new Error("Las contraseñas no coinciden"),
+      "required",
+      "strong",
+      /no coinciden/,
+    ],
     [new Error("Debe ser distinta"), "voluntary", "strong", /la actual/],
-    [new Error("La contraseña actual no es correcta"), "voluntary", "strong", /actual no es correcta/],
-    [new Error("Debe tener 6 dígitos"), "required", "cashier-six-digits", /ni números repetidos/],
+    [
+      new Error("La contraseña actual no es correcta"),
+      "voluntary",
+      "strong",
+      /actual no es correcta/,
+    ],
+    [
+      new Error("Debe tener 6 dígitos"),
+      "required",
+      "cashier-six-digits",
+      /ni números repetidos/,
+    ],
     [{ message: "Failed to fetch" }, "required", "strong", /cinco reglas/],
   ] as const)(
     "friendlyPasswordChangeError(%s, %s, %s) no expone detalles del servidor",
@@ -933,7 +1034,9 @@ describe("passwordChange.ts: contraseñas por rol", () => {
   );
   it("«actual no es correcta» en el cambio obligatorio cae al mensaje general", () => {
     expect(
-      friendlyPasswordChangeError(new Error("La contraseña actual no es correcta")),
+      friendlyPasswordChangeError(
+        new Error("La contraseña actual no es correcta"),
+      ),
     ).toMatch(/la contraseña temporal y las cinco reglas/);
   });
 });
@@ -944,7 +1047,6 @@ describe("reportPresentationCopy.ts: títulos y columnas de reportes", () => {
   it.each([
     ["Ventas detalladas", "Detailed sales"],
     ["Consumo mensual", "Monthly consumption"],
-    ["Utilidad por producto", "Profit by product"],
     ["Inventario valorizado", "Inventory value"],
     ["Kardex", "Stock ledger"],
     ["Stock bajo y reposición", "Low stock and replenishment"],
@@ -978,65 +1080,90 @@ describe("reportPresentationCopy.ts: títulos y columnas de reportes", () => {
   });
   it("cada título de la lista fija de Management.tsx tiene traducción", () => {
     const src = read("apps/web/src/Management.tsx");
-    const block = src.slice(src.indexOf("const reportList = ["), src.indexOf("const REPORT_GROUPS"));
-    const titles = [...block.matchAll(/\[\s*"[^"]+",\s*"([^"]+)",?\s*\]/g)].map((m) => m[1]);
+    const block = src.slice(
+      src.indexOf("const reportList = ["),
+      src.indexOf("const REPORT_GROUPS"),
+    );
+    const titles = [...block.matchAll(/\[\s*"[^"]+",\s*"([^"]+)",?\s*\]/g)].map(
+      (m) => m[1],
+    );
     expect(titles).toHaveLength(20);
-    for (const title of titles) expect(reportLabel(title, true)).not.toBe(title);
+    for (const title of titles)
+      expect(reportLabel(title, true)).not.toBe(title);
   });
   it("los títulos de los 40 reportes del servidor llegan en español y no se traducen", () => {
     // Comportamiento actual documentado: reportLabel solo cubre la lista fija.
     const dir = "apps/api/src/reportes";
     const titles = readdirSync(dir)
       .filter((f) => f.endsWith(".ts"))
-      .flatMap((f) => [...read(`${dir}/${f}`).matchAll(/title: "([^"]+)"/g)].map((m) => m[1]));
+      .flatMap((f) =>
+        [...read(`${dir}/${f}`).matchAll(/title: "([^"]+)"/g)].map((m) => m[1]),
+      );
     expect(titles.length).toBeGreaterThan(35);
     for (const title of titles) expect(reportLabel(title, true)).toBe(title);
   });
 
   // ITBIS: la utilidad de «Utilidad por producto» es venta CON ITBIS − costo
   // (apps/api/src/reports.ts, «Regla de la dueña (#8)»).
-  const profitLabels = ["Utilidad por producto", "Ganancia", "Margen", "Margen y resultados"];
-  it.each(profitLabels)("«%s» en inglés no afirma que la utilidad excluye el ITBIS", (es) => {
-    expect(reportLabel(es, true)).not.toMatch(/excl|before tax|net of tax|pre-tax|without tax/i);
-    expect(reportLabel(es, false)).not.toMatch(/sin ITBIS/i);
-  });
+  const profitLabels = [
+    "Utilidad por producto",
+    "Ganancia",
+    "Margen",
+    "Margen y resultados",
+  ];
+  it.each(profitLabels)(
+    "«%s» en inglés no afirma que la utilidad excluye el ITBIS",
+    (es) => {
+      expect(reportLabel(es, true)).not.toMatch(
+        /excl|before tax|net of tax|pre-tax|without tax/i,
+      );
+      expect(reportLabel(es, false)).not.toMatch(/sin ITBIS/i);
+    },
+  );
   it("la ganancia bruta del tablero dice con o sin ITBIS según el ajuste, en ambos idiomas", () => {
     expect(grossProfitLabel(true, "es")).toBe("Ganancia bruta (con ITBIS)");
-    expect(grossProfitLabel(false, "es")).toBe("Ganancia bruta (sin ITBIS)");
+    expect(grossProfitLabel(false, "es")).toBe("Ganancia bruta (con ITBIS)");
     expect(grossProfitLabel(true, "en")).toMatch(/tax included/);
-    expect(grossProfitLabel(false, "en")).toMatch(/tax excluded/);
+    expect(grossProfitLabel(false, "en")).toMatch(/tax included/);
   });
   it("el título del servidor «Utilidad bruta por mes» dice que la venta lleva ITBIS", () => {
     const title = "Utilidad bruta por mes (venta con ITBIS − costo)";
     expect(read("apps/api/src/reportes/margen.ts")).toContain(title);
     expect(reportLabel(title, true)).toContain("con ITBIS");
   });
-  // HALLAZGO: el reporte «Utilidad por producto» calcula Ventas CON ITBIS y
-  // Utilidad = Ventas − Costo, pero ni el título ni la columna «Utilidad» lo
-  // dicen, a diferencia del tablero (grossProfitLabel) y de «Utilidad bruta por
-  // mes (venta con ITBIS − costo)» (reportPresentationCopy.ts:15,
-  // Management.tsx:2824; cálculo en apps/api/src/reports.ts:1556-1563).
-  it.fails("HALLAZGO: «Utilidad por producto» no indica que la utilidad incluye ITBIS", () => {
-    expect(read("apps/api/src/reports.ts")).toMatch(/Ventas,\s*Costo,\s*Utilidad: money\(d\(Ventas\)\.minus\(Costo\)\)/);
-    expect(reportLabel("Utilidad por producto", false)).toMatch(/ITBIS/);
+  // CORREGIDO (antes HALLAZGO): el reporte «Utilidad por producto» calcula
+  // Ventas CON ITBIS y Utilidad = Ventas − Costo; ahora el título lo dice en
+  // ambos idiomas (reportPresentationCopy.ts, spanishCopy y copy).
+  it("«Utilidad por producto» indica que la utilidad incluye ITBIS", () => {
+    expect(read("apps/api/src/reports.ts")).toMatch(
+      /Ventas,\s*Costo,\s*Utilidad: money\(d\(Ventas\)\.minus\(Costo\)\)/,
+    );
+    expect(reportLabel("Utilidad por producto", false)).toBe(
+      "Utilidad por producto (con ITBIS)",
+    );
+    expect(reportLabel("Utilidad por producto", true)).toBe(
+      "Profit by product (tax included)",
+    );
   });
   // HALLAZGO: el Estado de resultados rotula «Ganancia bruta (ventas con ITBIS
   // − costo)» la cifra summary.grossProfit, que el dashboard calcula como
   // ventas SIN ITBIS − costo (net = revenue − tax). La etiqueta dice lo
   // contrario del cálculo (apps/api/src/reports.ts:1131 y :618).
-  it.fails("HALLAZGO: la «Ganancia bruta» del Estado de resultados dice «con ITBIS» pero se calcula sin ITBIS", () => {
+  it("Corregido: la «Ganancia bruta» del Estado de resultados ya no dice «con ITBIS» cuando se calcula sin ITBIS", () => {
     const api = read("apps/api/src/reports.ts");
     expect(api).toMatch(/net = money\(d\(revenue\)\.minus\(tax\)\)/);
     expect(api).toMatch(/grossProfit: money\(d\(net\)\.minus\(cost\)\)/);
-    const label = api.match(/Concepto: "([^"]+)",\s*Monto: summary\.grossProfit/)![1];
+    const label = api.match(
+      /Concepto: "([^"]+)",\s*Monto: summary\.grossProfit/,
+    )![1];
     expect(label).toMatch(/sin ITBIS/);
   });
-  // HALLAZGO: en inglés la columna «Utilidad» del reporte de utilidad y
-  // «Cobros de crédito» de Ventas por método de pago quedan en español
-  // (reportPresentationCopy.ts:3-56 no las incluye).
-  it.fails("HALLAZGO: las columnas «Utilidad» y «Cobros de crédito» no se traducen al inglés", () => {
-    expect(reportLabel("Utilidad", true)).not.toBe("Utilidad");
-    expect(reportLabel("Cobros de crédito", true)).not.toBe("Cobros de crédito");
+  // CORREGIDO (antes HALLAZGO): en inglés la columna «Utilidad» del reporte de
+  // utilidad y «Cobros de crédito» de Ventas por método de pago se traducen.
+  it("las columnas «Utilidad» y «Cobros de crédito» se traducen al inglés", () => {
+    expect(reportLabel("Utilidad", true)).toBe("Profit");
+    expect(reportLabel("Cobros de crédito", true)).toBe("Credit collections");
+    expect(reportLabel("Utilidad", false)).toBe("Utilidad");
   });
 
   it.each([
@@ -1046,9 +1173,12 @@ describe("reportPresentationCopy.ts: títulos y columnas de reportes", () => {
     ["returns-discounts", "Evento", "discount_approved", "Discount approved"],
     ["kardex", "Tipo", "return_waste", "Returned item written off"],
     ["kardex", "Tipo", "transfer_out", "Transfer sent"],
-  ])("en inglés %s/%s traduce el código «%s» a «%s»", (report, key, code, en) => {
-    expect(reportCellTextForLanguage(report, key, code, true)).toBe(en);
-  });
+  ])(
+    "en inglés %s/%s traduce el código «%s» a «%s»",
+    (report, key, code, en) => {
+      expect(reportCellTextForLanguage(report, key, code, true)).toBe(en);
+    },
+  );
   it("en español usa el mismo texto que Excel y PDF (reportCellText compartido)", () => {
     for (const [report, key, code] of [
       ["by-payment", "Método", "card"],
@@ -1058,13 +1188,23 @@ describe("reportPresentationCopy.ts: títulos y columnas de reportes", () => {
       expect(reportCellTextForLanguage(report, key, code, false)).toBe(
         reportCellText(report, key, code),
       );
-    expect(reportCellTextForLanguage("by-payment", "Método", "card", false)).not.toBe("card");
+    expect(
+      reportCellTextForLanguage("by-payment", "Método", "card", false),
+    ).not.toBe("card");
   });
   it("no traduce columnas ajenas, códigos desconocidos ni valores no textuales", () => {
-    expect(reportCellTextForLanguage("sales", "Método", "cash", true)).toBe("cash");
-    expect(reportCellTextForLanguage("by-payment", "Método", "crypto", true)).toBe("crypto");
-    expect(reportCellTextForLanguage("by-payment", "Método", 42, true)).toBe(42);
-    expect(reportCellTextForLanguage("by-payment", "Método", null, true)).toBeNull();
+    expect(reportCellTextForLanguage("sales", "Método", "cash", true)).toBe(
+      "cash",
+    );
+    expect(
+      reportCellTextForLanguage("by-payment", "Método", "crypto", true),
+    ).toBe("crypto");
+    expect(reportCellTextForLanguage("by-payment", "Método", 42, true)).toBe(
+      42,
+    );
+    expect(
+      reportCellTextForLanguage("by-payment", "Método", null, true),
+    ).toBeNull();
   });
 
   it.each([
@@ -1083,21 +1223,30 @@ describe("reportPresentationCopy.ts: títulos y columnas de reportes", () => {
   ])("reportColumnIsMoney(%s, %s) es %s", (report, key, expected) => {
     expect(reportColumnIsMoney(report, key)).toBe(expected);
   });
-  // HALLAZGO: columnas de dinero que el reporte entrega sin reconocer como tal,
-  // así que se ven como número suelto (1,500) en vez de RD$ 1,500.00:
+  // CORREGIDO (antes HALLAZGO): columnas de dinero que el reporte entrega y
+  // antes se veían como número suelto (1,500) en vez de RD$ 1,500.00:
   // «Esperado» y «Contado» de Cierres y diferencias (reports.ts:1119-1120),
   // «Compras», «Pagado» y «Pendiente» de Compras y cuentas por pagar
   // (reports.ts:1183-1185) y «Cobros_de_crédito» de Ventas por método de pago
   // (reports.ts:1332). La lista de palabras está en reportPresentationCopy.ts:119.
-  it.fails.each([
+  it.each([
     ["cash", "Esperado"],
     ["cash", "Contado"],
     ["purchases", "Compras"],
     ["purchases", "Pagado"],
     ["purchases", "Pendiente"],
     ["by-payment", "Cobros_de_crédito"],
-  ])("HALLAZGO: %s/%s es dinero pero no se formatea como RD$", (report, key) => {
+    ["by-payment", "Cobros de crédito"],
+  ])("%s/%s es dinero y se formatea como RD$", (report, key) => {
     expect(reportColumnIsMoney(report, key)).toBe(true);
+  });
+  it.each([
+    ["customers", "Compras"],
+    ["x", "Cobros"],
+    ["x", "Pagados"],
+    ["x", "Pendientes"],
+  ])("%s/%s sigue siendo un conteo, no dinero", (report, key) => {
+    expect(reportColumnIsMoney(report, key)).toBe(false);
   });
 });
 
@@ -1203,7 +1352,10 @@ describe("Módulos pequeños sin pruebas propias", () => {
     expect(img.setAttribute).toHaveBeenCalledTimes(1);
   });
   it("cashCloseFlow: con cuadre cargado devuelve «ready»", async () => {
-    const result = await completeCashClose(async () => {}, async () => ({ total: 1 }));
+    const result = await completeCashClose(
+      async () => {},
+      async () => ({ total: 1 }),
+    );
     expect(result).toEqual({ status: "ready", cuadre: { total: 1 } });
   });
   it("cashCloseFlow: si el cuadre no carga, la caja queda cerrada y no se reintenta el cierre", async () => {
@@ -1235,32 +1387,47 @@ describe("Módulos pequeños sin pruebas propias", () => {
     ).toEqual({ visibleTotal: 150, hiddenCount: 2 });
   });
   it("codPendingSummary: lista vacía da cero", () => {
-    expect(creditPendingSummary([])).toEqual({ visibleTotal: 0, hiddenCount: 0 });
+    expect(creditPendingSummary([])).toEqual({
+      visibleTotal: 0,
+      hiddenCount: 0,
+    });
   });
   it.each([
     [0, true, false, true],
     [3, false, false, true],
     [3, true, true, true],
     [3, true, false, false],
-  ])("posChargeDisabled(%i artículos, caja=%s, en otro equipo=%s) es %s", (n, has, elsewhere, expected) => {
-    expect(posChargeDisabled(n, has, elsewhere)).toBe(expected);
-  });
-  it.each(MODAL_BLOCKED_POS_KEYS)("posKeyboard: %s queda bloqueada con un modal abierto", (key) => {
-    const preventDefault = vi.fn();
-    const blocked = blockPosShortcutWithModal(
-      { key, preventDefault },
-      { querySelector: () => ({}) as any },
-    );
-    expect(blocked).toBe(true);
-    expect(preventDefault).toHaveBeenCalled();
-  });
+  ])(
+    "posChargeDisabled(%i artículos, caja=%s, en otro equipo=%s) es %s",
+    (n, has, elsewhere, expected) => {
+      expect(posChargeDisabled(n, has, elsewhere)).toBe(expected);
+    },
+  );
+  it.each(MODAL_BLOCKED_POS_KEYS)(
+    "posKeyboard: %s queda bloqueada con un modal abierto",
+    (key) => {
+      const preventDefault = vi.fn();
+      const blocked = blockPosShortcutWithModal(
+        { key, preventDefault },
+        { querySelector: () => ({}) as any },
+      );
+      expect(blocked).toBe(true);
+      expect(preventDefault).toHaveBeenCalled();
+    },
+  );
   it("posKeyboard: sin modal abierto o con otra tecla no bloquea", () => {
     const preventDefault = vi.fn();
     expect(
-      blockPosShortcutWithModal({ key: "F4", preventDefault }, { querySelector: () => null }),
+      blockPosShortcutWithModal(
+        { key: "F4", preventDefault },
+        { querySelector: () => null },
+      ),
     ).toBe(false);
     expect(
-      blockPosShortcutWithModal({ key: "Enter", preventDefault }, { querySelector: () => ({}) as any }),
+      blockPosShortcutWithModal(
+        { key: "Enter", preventDefault },
+        { querySelector: () => ({}) as any },
+      ),
     ).toBe(false);
     expect(preventDefault).not.toHaveBeenCalled();
   });
@@ -1287,14 +1454,18 @@ describe("Módulos pequeños sin pruebas propias", () => {
     });
   });
   it("reportDateRange: respeta las fechas elegidas", () => {
-    expect(reportAppliedRange("2026-12-01", "2026-12-10", "2026-12-18")).toEqual({
+    expect(
+      reportAppliedRange("2026-12-01", "2026-12-10", "2026-12-18"),
+    ).toEqual({
       from: "2026-12-01",
       to: "2026-12-10",
       usedDefaultFrom: false,
     });
   });
   it("reportDateRange: cruza el año al restar 30 días", () => {
-    expect(reportAppliedRange("", "2026-01-15", "2026-01-15").from).toBe("2025-12-16");
+    expect(reportAppliedRange("", "2026-01-15", "2026-01-15").from).toBe(
+      "2025-12-16",
+    );
   });
   it.each([
     [{ status: 409, message: "Revisa el monto en dólares: US$ 900" }, true],
@@ -1307,7 +1478,10 @@ describe("Módulos pequeños sin pruebas propias", () => {
     expect(isLargeForeignConfirmationError(error)).toBe(expected);
   });
   it("largeForeignRetryInput agrega la confirmación y el PIN solo si existe", () => {
-    expect(largeForeignRetryInput({ a: 1 }, "")).toEqual({ a: 1, confirmLargeForeign: true });
+    expect(largeForeignRetryInput({ a: 1 }, "")).toEqual({
+      a: 1,
+      confirmLargeForeign: true,
+    });
     expect(largeForeignRetryInput({ a: 1 }, "123456")).toEqual({
       a: 1,
       confirmLargeForeign: true,
@@ -1320,9 +1494,21 @@ describe("Módulos pequeños sin pruebas propias", () => {
   });
   it("warehouseInventory: otro almacén incluye la variante con registro aunque su saldo sea 0", () => {
     const casa = { id: "casa", kind: "warehouse" };
-    expect(warehouseIncludesVariant({ warehouseStocks: [{ warehouseId: "casa", qty: "0" }] }, casa)).toBe(true);
-    expect(warehouseIncludesVariant({ warehouseStocks: [{ warehouseId: "otro", qty: 9 }] }, casa)).toBe(false);
-    expect(warehouseIncludesVariant({ warehouseStocks: null }, casa)).toBe(false);
+    expect(
+      warehouseIncludesVariant(
+        { warehouseStocks: [{ warehouseId: "casa", qty: "0" }] },
+        casa,
+      ),
+    ).toBe(true);
+    expect(
+      warehouseIncludesVariant(
+        { warehouseStocks: [{ warehouseId: "otro", qty: 9 }] },
+        casa,
+      ),
+    ).toBe(false);
+    expect(warehouseIncludesVariant({ warehouseStocks: null }, casa)).toBe(
+      false,
+    );
   });
   it.each([
     ["2026-12-18", "2026-12-12"],
@@ -1339,21 +1525,39 @@ describe("Módulos pequeños sin pruebas propias", () => {
 
 describe("Imágenes: carga diferida debajo del pliegue", () => {
   const lazy = /loading=(?:"lazy"|\{"lazy"\})/;
-  // HALLAZGO: imágenes de listas y paneles que no se ven al abrir la pantalla
-  // se descargan todas de inmediato; falta loading="lazy" (y decoding="async"),
-  // como ya tiene InventoryProduct.tsx:21.
-  it.fails.each([
+  // CORREGIDO (antes HALLAZGO): imágenes de listas y paneles que no se ven al
+  // abrir la pantalla ya cargan diferidas, con loading="lazy" y
+  // decoding="async", como InventoryProduct.tsx:21.
+  it.each([
     ["apps/web/src/POS.tsx", 1166, "miniatura de cada línea del carrito"],
-    ["apps/web/src/POS.tsx", 1660, "foto de cada producto de la cuadrícula del POS"],
-    ["apps/web/src/Management.tsx", 452, "foto en cada fila de la tabla de productos"],
+    [
+      "apps/web/src/POS.tsx",
+      1660,
+      "foto de cada producto de la cuadrícula del POS",
+    ],
+    [
+      "apps/web/src/Management.tsx",
+      452,
+      "foto en cada fila de la tabla de productos",
+    ],
     ["apps/web/src/Management.tsx", 615, "foto del detalle del producto"],
     ["apps/web/src/Management.tsx", 2607, "foto de cada tarjeta del catálogo"],
-    ["apps/web/src/CatalogPresentation.tsx", 95, "foto grande de la presentación del catálogo"],
-    ["apps/web/src/Tienda.tsx", 918, "evidencia de pago en la lista de transferencias"],
+    [
+      "apps/web/src/CatalogPresentation.tsx",
+      95,
+      "foto grande de la presentación del catálogo",
+    ],
+    [
+      "apps/web/src/Tienda.tsx",
+      918,
+      "evidencia de pago en la lista de transferencias",
+    ],
     ["apps/web/src/Tienda.tsx", 989, "vista previa de la evidencia subida"],
     ["apps/web/src/Tienda.tsx", 1363, "logo en la configuración del negocio"],
-  ])("HALLAZGO: %s:%i (%s) no tiene loading=\"lazy\"", (file, line) => {
-    expect(imgTagNear(file, line)).toMatch(lazy);
+  ])('%s:%i (%s) tiene loading="lazy" y decoding="async"', (file, line) => {
+    const tag = imgTagNear(file, line);
+    expect(tag).toMatch(lazy);
+    expect(tag).toContain('decoding="async"');
   });
   it("el logo del recibo impreso (Prints.tsx:83) se carga enseguida: imprimir no espera a que se vea", () => {
     const tag = imgTagNear("apps/web/src/Prints.tsx", 83);
@@ -1370,65 +1574,117 @@ describe("Imágenes: carga diferida debajo del pliegue", () => {
 
 describe("App.tsx: carga y accesibilidad del armazón", () => {
   const app = read("apps/web/src/App.tsx");
-  // HALLAZGO: App.tsx importa de forma estática todas las pantallas pesadas
-  // (Dashboard, POS, Management, Merchandise, Gv, Tienda…), así que el primer
-  // ingreso descarga todo; no hay React.lazy ni import() (App.tsx:12-13, 78-86).
-  it.fails("HALLAZGO: no hay división de código (React.lazy) para pantallas pesadas", () => {
+  // CORREGIDO (antes HALLAZGO): las pantallas de oficina (Gestión, Mercancía,
+  // GV, reportes del mes, anulaciones, transferencias, mensajeros, demo) se
+  // cargan con React.lazy dentro de un Suspense.
+  it("hay división de código (React.lazy) para pantallas pesadas", () => {
     expect(app).toMatch(/\blazy\(\s*\(\)\s*=>\s*import\(/);
+    for (const screen of [
+      "Merchandise",
+      "Gv",
+      "MonthReport",
+      "VoidRequests",
+      "CourierPayouts",
+      "Demo",
+    ])
+      expect(app).toMatch(
+        new RegExp(
+          `const ${screen} = lazy\\(\\(\\) => import\\("\\./${screen}"\\)`,
+        ),
+      );
+    for (const screen of [
+      "Catalog",
+      "Inventory",
+      "Cash",
+      "Reports",
+      "Alerts",
+      "Configuration",
+      "SalesHistory",
+    ])
+      expect(app).toContain(
+        `const ${screen} = lazy(() => import("./Management").then((m) => ({ default: m.${screen} })));`,
+      );
+    expect(app).not.toMatch(/^import [^;]*from "\.\/Management";/m);
+    expect(app).toMatch(
+      /<Suspense fallback=\{<Loading \/>\}>\s*\{pages\[page\.split\("\?"\)\[0\]\] \|\| <Dashboard go=\{go\} \/>\}\s*<\/Suspense>/,
+    );
   });
-  it("hoy las pantallas pesadas se importan de forma estática (contexto del hallazgo)", () => {
-    for (const screen of ["Dashboard", "POS", "Merchandise", "Gv"])
+  it("la Caja (POS) y el Inicio siguen en el paquete principal: abren sin espera y sin conexión", () => {
+    for (const screen of ["Dashboard", "POS"])
       expect(app).toContain(`import { ${screen} } from "./${screen}"`);
+    // Workbox precachea todos los .js, también los de pantallas diferidas.
+    expect(read("apps/web/vite.config.ts")).toContain(
+      'globPatterns: ["**/*.{js,css,html,svg,woff2}"]',
+    );
   });
-  // HALLAZGO: el enlace del logo del menú lee «n • Norexos» en el lector de
-  // pantalla: el ícono decorativo «n•» no lleva aria-hidden (App.tsx:1082-1084).
-  it.fails("HALLAZGO: el «n•» decorativo del logo del menú no está oculto al lector", () => {
-    const link = app.slice(app.indexOf('<a className="brand" href="#dashboard">'));
+  // CORREGIDO (antes HALLAZGO): el ícono decorativo «n•» del logo del menú
+  // lleva aria-hidden, así que el lector de pantalla dice solo «Norexos».
+  it("el «n•» decorativo del logo del menú está oculto al lector", () => {
+    const link = app.slice(
+      app.indexOf('<a className="brand" href="#dashboard">'),
+    );
     const icon = link.slice(0, link.indexOf("</a>"));
     expect(icon).toMatch(/className="brand-icon"[^>]*aria-hidden="true"/);
   });
   it("la barra de idioma sigue en Inicio con nombre accesible (no contradice inicio-integrado)", () => {
-    expect(app).toContain('{page === "dashboard" && <div className="fusion-preferences"');
+    expect(app).toContain(
+      '{page === "dashboard" && <div className="fusion-preferences"',
+    );
     expect(app).toContain(
       'aria-label={language === "en" ? "Interface language" : "Idioma de la interfaz"}',
     );
-    expect(app).toContain('<option value="es">Español</option><option value="en">English</option>');
+    expect(app).toContain(
+      '<option value="es">Español</option><option value="en">English</option>',
+    );
   });
-  // HALLAZGO: «Cerrar sesión» hace await endSession() dentro de un onClick
-  // async sin try/catch; si IndexedDB falla al borrar la caché
-  // (forgetSessionData), la promesa rechazada queda sin manejar y el menú no
-  // se cierra (App.tsx:1291-1297).
-  it.fails("HALLAZGO: el botón de cerrar sesión no maneja el rechazo de endSession()", () => {
-    const block = slice("apps/web/src/App.tsx", 1289, 1300);
+  // CORREGIDO (antes HALLAZGO): «Cerrar sesión» envuelve await endSession()
+  // en try/catch/finally; si IndexedDB falla al borrar la caché, igual se
+  // cierra la sesión local, se avisa y se cierra el menú.
+  it("el botón de cerrar sesión maneja el rechazo de endSession()", () => {
+    const end = app.indexOf('{t("Cerrar sesión")}');
+    const block = app.slice(app.lastIndexOf("<button", end), end);
     expect(block).toContain("await endSession();");
-    expect(block).toMatch(/try\s*\{|\.catch\(/);
+    expect(block).toMatch(
+      /try\s*\{\s*await endSession\(\);\s*\}\s*catch\s*\{[\s\S]*useStore\.getState\(\)\.clearSession\(\);[\s\S]*toast\([\s\S]*\}\s*finally\s*\{\s*client\.clear\(\);\s*setAccount\(false\);/,
+    );
   });
 });
 
 describe("Dashboard.tsx: decoración y anulaciones", () => {
   const dash = read("apps/web/src/Dashboard.tsx");
   it("los glifos «n•», ✦ y ✧ de «Tu siguiente meta» están dentro de un bloque aria-hidden", () => {
-    const start = dash.indexOf('<div className="banner-illustration" aria-hidden="true">');
+    const start = dash.indexOf(
+      '<div className="banner-illustration" aria-hidden="true">',
+    );
     expect(start).toBeGreaterThan(-1);
-    const block = dash.slice(start, dash.indexOf('<div className="floating-ticket">', start));
+    const block = dash.slice(
+      start,
+      dash.indexOf('<div className="floating-ticket">', start),
+    );
     expect(block).toContain("Tu siguiente meta");
     expect(block).toContain("n<span>•</span>");
     expect(block).toContain("✦");
     expect(block).toContain("✧");
   });
   it("«Anular venta» en la tarjeta de solicitudes abre una confirmación antes de anular", () => {
-    const card = dash.slice(dash.indexOf('className="void-request-dashboard-row"'));
+    const card = dash.slice(
+      dash.indexOf('className="void-request-dashboard-row"'),
+    );
     const button = card.slice(0, card.indexOf('{t("Anular venta")}'));
     expect(button).toContain("setVoidToApprove(row)");
     expect(button).not.toContain("/approve");
     const modal = dash.slice(dash.indexOf("{voidToApprove && ("));
     expect(modal).toContain("Confirma la anulación.");
     expect(modal).toContain('{t("Confirmar anulación")}');
-    expect(modal.indexOf('"/void-requests/" + voidToApprove.id + "/approve"')).toBeGreaterThan(-1);
+    expect(
+      modal.indexOf('"/void-requests/" + voidToApprove.id + "/approve"'),
+    ).toBeGreaterThan(-1);
   });
   it("la confirmación de anular muestra el error en vez de cerrarse en silencio", () => {
     const modal = dash.slice(dash.indexOf("{voidToApprove && ("));
-    expect(modal).toMatch(/catch \(error: any\) \{\s*setVoidError\(error\.message\)/);
+    expect(modal).toMatch(
+      /catch \(error: any\) \{\s*setVoidError\(error\.message\)/,
+    );
     expect(modal).toContain('role="alert"');
   });
 });
@@ -1449,31 +1705,90 @@ describe("realtime.tsx: qué consultas refresca un aviso en vivo", () => {
   const invalidated = (client: QueryClient, key: unknown[]) =>
     client.getQueryState(key)?.isInvalidated;
 
-  it("el código invalida [\"dashboard\"] ante stock.changed y alert.created", () => {
-    expect(rt).toMatch(/for \(const key of \[\s*"stock",\s*"dashboard",/);
-    expect(rt).toContain('void client.invalidateQueries({ queryKey: ["dashboard"] });');
+  it("el código refresca todas las claves del Inicio ante stock.changed y alert.created", () => {
+    expect(rt).toMatch(
+      /type === "stock\.changed"[\s\S]*?live\.invalidate\(\[\s*"stock",\s*\.\.\.DASHBOARD_QUERY_KEYS,/,
+    );
+    expect(rt).toMatch(
+      /type === "alert\.created"[\s\S]*?live\.invalidate\(\[\s*"alerts",\s*"alert-bell",\s*\.\.\.DASHBOARD_QUERY_KEYS,/,
+    );
+    expect(rt).toContain("const live = coalescedInvalidator(client);");
+    expect(rt).toContain("live.cancel();");
+    expect([...DASHBOARD_QUERY_KEYS]).toEqual([
+      "dashboard",
+      "dashboard-day",
+      "dashboard-year",
+      "dashboard-breakdown",
+    ]);
   });
-  it("[\"dashboard\"] sí refresca el resumen por período [\"dashboard\", desde, hasta]", async () => {
+  it('["dashboard"] sí refresca el resumen por período ["dashboard", desde, hasta]', async () => {
     const client = seed();
     await client.invalidateQueries({ queryKey: ["dashboard"] });
-    expect(invalidated(client, ["dashboard", "2026-12-01", "2026-12-18"])).toBe(true);
+    expect(invalidated(client, ["dashboard", "2026-12-01", "2026-12-18"])).toBe(
+      true,
+    );
   });
-  // HALLAZGO: la clave es por prefijo de arreglo, no de texto: invalidar
-  // ["dashboard"] no toca ["dashboard-day", fecha] (Dashboard.tsx:64,
+  // CORREGIDO (antes HALLAZGO): la clave es por prefijo de arreglo, no de
+  // texto: ["dashboard"] no toca ["dashboard-day", fecha] (Dashboard.tsx:64,
   // KpiStrip.tsx:25), ["dashboard-year", año] (YearPie.tsx:42) ni
-  // ["dashboard-breakdown", …] (MonthReport.tsx:50). Tras una venta o una
-  // alerta en otra caja, esas tarjetas siguen viejas (realtime.tsx:217-224, 228).
-  it.fails.each([
+  // ["dashboard-breakdown", …] (MonthReport.tsx:50). Ahora realtime.tsx
+  // invalida DASHBOARD_QUERY_KEYS (liveInvalidation.ts), y una ráfaga de
+  // avisos se junta en una sola invalidación por clave.
+  it('react-query: ["dashboard"] solo no alcanza a ["dashboard-day", …] (base del hallazgo)', async () => {
+    const client = seed();
+    await client.invalidateQueries({ queryKey: ["dashboard"] });
+    expect(invalidated(client, ["dashboard-day", "2026-12-18"])).toBe(false);
+  });
+  it.each([
+    [["dashboard", "2026-12-01", "2026-12-18"]],
     [["dashboard-day", "2026-12-18"]],
     [["dashboard-year", 2026]],
     [["dashboard-breakdown", "2026-12-01", "2026-12-31"]],
-  ])("HALLAZGO: invalidar [\"dashboard\"] no refresca %j", async (key) => {
-    const client = seed();
-    await client.invalidateQueries({ queryKey: ["dashboard"] });
-    expect(invalidated(client, key)).toBe(true);
+  ])("un aviso en vivo refresca %j", async (key) => {
+    vi.useFakeTimers();
+    try {
+      const client = seed();
+      const live = coalescedInvalidator(client);
+      live.invalidate(["stock", ...DASHBOARD_QUERY_KEYS]);
+      expect(invalidated(client, key)).toBe(false);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(invalidated(client, key)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+  it("una ráfaga de avisos invalida cada clave una sola vez, y cancel() no deja nada pendiente", async () => {
+    vi.useFakeTimers();
+    try {
+      const calls: unknown[] = [];
+      const client = {
+        invalidateQueries: async (filters: any) =>
+          void calls.push(filters.queryKey),
+      };
+      const live = coalescedInvalidator(client as any, 400);
+      for (let i = 0; i < 20; i++)
+        live.invalidate(["stock", ...DASHBOARD_QUERY_KEYS]);
+      live.invalidate(["alerts"]);
+      await vi.advanceTimersByTimeAsync(399);
+      expect(calls).toEqual([]);
+      await vi.advanceTimersByTimeAsync(1);
+      expect(calls).toEqual([
+        ["stock"],
+        ...DASHBOARD_QUERY_KEYS.map((k) => [k]),
+        ["alerts"],
+      ]);
+      live.invalidate(["stock"]);
+      live.cancel();
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(calls).toHaveLength(6);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("el evento «ready» invalida todo, incluido dashboard-day", async () => {
-    expect(rt).toMatch(/type === "ready"[\s\S]*?void client\.invalidateQueries\(\);/);
+    expect(rt).toMatch(
+      /type === "ready"[\s\S]*?void client\.invalidateQueries\(\);/,
+    );
     const client = seed();
     await client.invalidateQueries();
     expect(invalidated(client, ["dashboard-day", "2026-12-18"])).toBe(true);
@@ -1481,48 +1796,127 @@ describe("realtime.tsx: qué consultas refresca un aviso en vivo", () => {
 });
 
 describe("Promesas sin catch en botones", () => {
-  // HALLAZGO: onClick async que hace await de una petición sin try/catch ni
-  // .catch: si la API responde error, la promesa queda rechazada sin manejar
-  // y la persona no ve ningún aviso.
-  it.fails.each([
-    ["apps/web/src/Management.tsx", 3302, "await mutate(", "Marcar vista (alertas)"],
-    ["apps/web/src/Management.tsx", 3318, "await mutate(", "Resolver (alertas)"],
-    ["apps/web/src/Merchandise.tsx", 1378, "await localDB.merchandise.update(", "Reintentar mercancía en conflicto"],
-  ])("HALLAZGO: %s:%i (%s → %s) no maneja el error", (file, line, call) => {
-    const block = slice(file, line, line + 10);
+  // CORREGIDO (antes HALLAZGO): los onClick que hacen await de una petición
+  // ahora la envuelven en try/catch y muestran el error con toast.
+  it.each([
+    [
+      "apps/web/src/Management.tsx",
+      3239,
+      "await mutate(",
+      "Marcar vista y Resolver (alertas)",
+    ],
+    [
+      "apps/web/src/Merchandise.tsx",
+      1378,
+      "await localDB.merchandise.update(",
+      "Reintentar mercancía en conflicto",
+    ],
+  ])("%s:%i (%s → %s) maneja el error", (file, line, call) => {
+    const block = slice(file, line, line + 16);
     expect(block).toContain(call);
-    expect(block).toMatch(/try\s*\{|\.catch\(/);
+    expect(block).toMatch(/try\s*\{/);
+    expect(block).toMatch(/catch \((?:e|error): any\) \{[\s\S]*toast\(/);
+  });
+  it("las alertas cambian al instante (optimista) y vuelven como estaban si el servidor falla", () => {
+    const mgmt = read("apps/web/src/Management.tsx");
+    const helper = mgmt.slice(
+      mgmt.indexOf("const setAlertStatus = async"),
+      mgmt.indexOf("return (", mgmt.indexOf("const setAlertStatus = async")),
+    );
+    expect(helper).toContain("const previous = client.getQueryData(key);");
+    expect(helper.indexOf("client.setQueryData(key, (old: any)")).toBeLessThan(
+      helper.indexOf("await mutate("),
+    );
+    expect(helper).toMatch(
+      /catch \(error: any\) \{\s*client\.setQueryData\(key, previous\);/,
+    );
+    expect(mgmt).toContain('onClick={() => void setAlertStatus(a.id, "seen")}');
+    expect(mgmt).toContain(
+      'onClick={() => void setAlertStatus(a.id, "resolved")}',
+    );
+    expect(mgmt).not.toMatch(
+      /onClick=\{async \(\) => \{\s*await mutate\(\s*"\/alerts\/"/,
+    );
   });
   it("como contraste, Exportar del tablero sí captura el error y lo muestra", () => {
     const dash = read("apps/web/src/Dashboard.tsx");
-    expect(dash).toMatch(/"ventas\.xlsx",\s*\)\.catch\(\(e\) => toast\(e\.message, true\)\)/);
+    expect(dash).toMatch(
+      /"ventas\.xlsx",\s*\)\.catch\(\(e\) => toast\(e\.message, true\)\)/,
+    );
   });
 });
 
 describe("GvCaja.tsx: montos escritos a mano", () => {
   const gv = read("apps/web/src/GvCaja.tsx");
-  it("Number(\"\") es 0 y Number(\"1,500\") es NaN (base del hallazgo)", () => {
+  it('Number("") es 0 y Number("1,500") es NaN (base del hallazgo)', () => {
     expect(Number("")).toBe(0);
     expect(Number("   ")).toBe(0);
     expect(Number("1,500")).toBeNaN();
   });
-  // HALLAZGO: si se borra el fondo inicial, Number("") manda openingAmount 0
-  // sin aviso; el botón «Abrir caja GV» no se desactiva con el campo vacío
-  // (GvCaja.tsx:100-114).
-  it.fails("HALLAZGO: abrir la caja GV con el fondo vacío envía 0 sin avisar", () => {
-    expect(gv).toContain("openingAmount: Number(opening),");
-    const button = slice("apps/web/src/GvCaja.tsx", 106, 117);
-    expect(button).toMatch(/disabled=\{[^}]*opening/);
+  it.each([
+    ["0", 0],
+    ["1500", 1500],
+    ["1500.5", 1500.5],
+    ["1,500", 1500],
+    [" 1,500.50 ", 1500.5],
+    ["12,345,678.90", 12345678.9],
+    ["RD$ 2,000", 2000],
+  ])("parseCashAmount(%j) es %s", (text, value) => {
+    expect(parseCashAmount(text)).toBe(value);
   });
-  // HALLAZGO: el cierre exige que cada conteo no esté vacío, pero «   » (solo
-  // espacios) pasa la validación y Number("   ") cuenta como 0; «1,500» llega
-  // como NaN (GvCaja.tsx:160-172).
-  it.fails("HALLAZGO: un conteo de cierre con solo espacios o con coma no se rechaza", () => {
-    expect(gv).toContain("countedCash: Number(counted.cash),");
-    const guard = slice("apps/web/src/GvCaja.tsx", 158, 166);
-    expect(guard).toMatch(/trim\(\)|Number\.isFinite|isNaN/);
+  it.each([
+    "",
+    "   ",
+    "abc",
+    "1.500,50",
+    "1,50",
+    "15,00",
+    "-5",
+    "1e3",
+    "1500.555",
+    "NaN",
+    "Infinity",
+    "1,5000",
+  ])("parseCashAmount(%j) se rechaza (null): ni 0 ni NaN", (text) => {
+    expect(parseCashAmount(text)).toBeNull();
+  });
+  // CORREGIDO (antes HALLAZGO): con el fondo inicial vacío o mal escrito,
+  // «Abrir caja GV» se desactiva y se muestra cómo escribirlo; nunca manda 0.
+  it("abrir la caja GV con el fondo vacío no envía 0: el botón espera un número", () => {
+    expect(gv).toContain("const openingAmount = parseCashAmount(opening);");
+    expect(gv).not.toContain("Number(opening)");
+    const open = gv.slice(
+      gv.indexOf("{openingAmount === null && <p"),
+      gv.indexOf("Abrir caja GV"),
+    );
+    expect(open).toContain("{CASH_AMOUNT_HINT}");
+    expect(open).toMatch(/disabled=\{openingAmount === null\}/);
+    expect(open).toContain('await post("/gv/cash/open", { openingAmount });');
+  });
+  // CORREGIDO (antes HALLAZGO): «   » (solo espacios) ya no cuenta como 0 y
+  // «1,500» se lee como 1500; lo que no se entiende desactiva el cierre.
+  it("un conteo de cierre con solo espacios no pasa y «1,500» se entiende", () => {
+    expect(gv).not.toMatch(/Number\(counted\./);
+    expect(gv).toMatch(
+      /cash: parseCashAmount\(counted\.cash\),\s*card: parseCashAmount\(counted\.card\),\s*transfer: parseCashAmount\(counted\.transfer\),/,
+    );
+    const close = gv.slice(
+      gv.indexOf("disabled={\n                !countsReady"),
+      gv.indexOf("Cerrar caja GV"),
+    );
+    expect(close).toContain("!countsReady ||");
+    expect(close).toContain(
+      "if (cash === null || card === null || transfer === null)",
+    );
+    expect(close).toMatch(
+      /countedCash: cash,\s*countedCard: card,\s*countedTransfer: transfer,/,
+    );
+    expect(CASH_AMOUNT_HINT).toMatch(/1,500/);
   });
   it("el cierre no permite enviar conteos vacíos (esto sí se cumple)", () => {
-    expect(gv).toMatch(/!counted\.cash \|\|\s*!counted\.card \|\|\s*!counted\.transfer/);
+    expect(gv).toMatch(
+      /const countsReady =\s*countedAmounts\.cash !== null &&\s*countedAmounts\.card !== null &&\s*countedAmounts\.transfer !== null;/,
+    );
+    expect(parseCashAmount("")).toBeNull();
   });
 });

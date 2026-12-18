@@ -1,0 +1,58 @@
+{
+  "POS": [
+    {
+      "before": "                  alt=\"\"\n",
+      "after": "                  alt=\"\" loading=\"lazy\" decoding=\"async\"\n"
+    },
+    {
+      "before": "                alt={p.name}\n",
+      "after": "                alt={p.name} loading=\"lazy\" decoding=\"async\"\n"
+    }
+  ],
+  "Management": [
+    {
+      "before": "                      alt=\"\"\n",
+      "after": "                      alt=\"\" loading=\"lazy\" decoding=\"async\"\n"
+    },
+    {
+      "before": "              <img src={detail.imageUrl} alt={detail.name} />\n",
+      "after": "              <img src={detail.imageUrl} alt={detail.name} loading=\"lazy\" decoding=\"async\" />\n"
+    },
+    {
+      "before": "                  <img src={c.imageUrl || \"/products/accessories.svg\"} alt={c.name} onError={(event) => handleCatalogImageError(event.currentTarget)} />\n",
+      "after": "                  <img src={c.imageUrl || \"/products/accessories.svg\"} alt={c.name} loading=\"lazy\" decoding=\"async\" onError={(event) => handleCatalogImageError(event.currentTarget)} />\n"
+    },
+    {
+      "before": "  const selected = rows.find((a: any) => a.id === selectedId);\n  return (\n",
+      "after": "  const selected = rows.find((a: any) => a.id === selectedId);\n  // Interfaz optimista (solo alertas, nunca dinero): la alerta cambia al\n  // instante y, si el servidor falla, vuelve como estaba y se avisa.\n  const setAlertStatus = async (id: string, next: \"seen\" | \"resolved\") => {\n    const key = [\"alerts\", status];\n    await client.cancelQueries({ queryKey: key });\n    const previous = client.getQueryData(key);\n    client.setQueryData(key, (old: any) =>\n      Array.isArray(old)\n        ? old.map((row: any) => (row.id === id ? { ...row, status: next } : row))\n        : old,\n    );\n    try {\n      await mutate(\"/alerts/\" + id, { status: next }, \"PATCH\");\n    } catch (error: any) {\n      client.setQueryData(key, previous);\n      toast(error?.message || (en ? \"Could not update the alert.\" : \"No se pudo actualizar la alerta.\"), true);\n      return;\n    }\n    await client.invalidateQueries();\n  };\n  return (\n"
+    },
+    {
+      "before": "                        onClick={async () => {\n                          await mutate(\n                            \"/alerts/\" + a.id,\n                            { status: \"seen\" },\n                            \"PATCH\",\n                          );\n                          await client.invalidateQueries();\n                        }}\n",
+      "after": "                        onClick={() => void setAlertStatus(a.id, \"seen\")}\n"
+    },
+    {
+      "before": "                        onClick={async () => {\n                          await mutate(\n                            \"/alerts/\" + a.id,\n                            { status: \"resolved\" },\n                            \"PATCH\",\n                          );\n                          await client.invalidateQueries();\n                        }}\n",
+      "after": "                        onClick={() => void setAlertStatus(a.id, \"resolved\")}\n"
+    }
+  ],
+  "Tienda": [
+    {
+      "before": "        <img src={blobUrl} alt=\"Evidencia del pago\" />\n",
+      "after": "        <img src={blobUrl} alt=\"Evidencia del pago\" loading=\"lazy\" decoding=\"async\" />\n"
+    },
+    {
+      "before": "          {preview && <img src={preview} alt=\"\" />}\n",
+      "after": "          {preview && <img src={preview} alt=\"\" loading=\"lazy\" decoding=\"async\" />}\n"
+    },
+    {
+      "before": "          <img src={config.data.logo} alt={st(\"Logo del negocio\")} />\n",
+      "after": "          <img src={config.data.logo} alt={st(\"Logo del negocio\")} loading=\"lazy\" decoding=\"async\" />\n"
+    }
+  ],
+  "Merchandise": [
+    {
+      "before": "                        await localDB.merchandise.update(row.id, {\n                          status: \"pending\",\n                          message: undefined,\n                        });\n                        await registerTerminal();\n                        await syncMerchandise();\n                        await client.invalidateQueries();\n",
+      "after": "                        try {\n                          await localDB.merchandise.update(row.id, {\n                            status: \"pending\",\n                            message: undefined,\n                          });\n                          await registerTerminal();\n                          await syncMerchandise();\n                        } catch (e: any) {\n                          toast(e?.message || \"No se pudo reintentar.\", true);\n                        } finally {\n                          await client.invalidateQueries();\n                        }\n"
+    }
+  ]
+}

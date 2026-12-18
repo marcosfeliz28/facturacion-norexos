@@ -3,12 +3,13 @@ import { merchandiseText } from "../apps/web/src/merchandiseLanguage";
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
+import { reverseAuditoriaWeb } from "./auditoria-web-preservation";
 const source = readFileSync("apps/web/src/Merchandise.tsx", "utf8");
 const css = readFileSync("apps/web/src/merchandisePremium.css", "utf8");
 const ledger = JSON.parse(readFileSync("tests/merchandise-premium.ledger.json", "utf8"));
 describe("Mercancía high4K: presentation-only contract", () => {
   it("preserves the entire original workflow byte-for-byte after reversing decorative edits", () => {
-    let original = source;
+    let original = reverseAuditoriaWeb(source, "Merchandise");
     for (const edit of [...ledger.edits].reverse()) {
       expect(original.split(edit.after).length - 1).toBe(1);
       original = original.replace(edit.after, edit.before);

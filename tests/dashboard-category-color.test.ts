@@ -61,8 +61,9 @@ describe("DD-06 · porcentajes visibles por categoría", () => {
 describe("DD-07 · alcance visible de la ganancia bruta", () => {
   it("aclara el tratamiento del ITBIS en ambos idiomas", () => {
     expect(grossProfitLabel(true, "es")).toBe("Ganancia bruta (con ITBIS)");
-    expect(grossProfitLabel(false, "es")).toBe("Ganancia bruta (sin ITBIS)");
+    // La cifra siempre incluye ITBIS (total cobrado − costo): auditoría 18-dic.
+    expect(grossProfitLabel(false, "es")).toBe("Ganancia bruta (con ITBIS)");
     expect(grossProfitLabel(true, "en")).toBe("Gross profit (tax included)");
-    expect(grossProfitLabel(false, "en")).toBe("Gross profit (tax excluded)");
+    expect(grossProfitLabel(false, "en")).toBe("Gross profit (tax included)");
   });
 });

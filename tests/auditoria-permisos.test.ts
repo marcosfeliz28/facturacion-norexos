@@ -8,7 +8,10 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createAppModule } from "../apps/api/src/app";
 import { AuthGuard } from "../apps/api/src/common";
-import { can, permissions as rolePermissions } from "../packages/shared/src/index";
+import {
+  can,
+  permissions as rolePermissions,
+} from "../packages/shared/src/index";
 
 const requireApi = createRequire(
   new URL("../apps/api/package.json", import.meta.url),
@@ -97,9 +100,11 @@ function sourceFiles(dir: string): string[] {
 const apiSrc = join(process.cwd(), "apps", "api", "src");
 const sourceControllers = sourceFiles(apiSrc).flatMap((file) => {
   const text = readFileSync(file, "utf8");
-  return [...text.matchAll(/@Controller\([^)]*\)(?:\s*@\w+\([^)]*\))*\s*export class (\w+)/g)].map(
-    (m) => m[1],
-  );
+  return [
+    ...text.matchAll(
+      /@Controller\([^)]*\)(?:\s*@\w+\([^)]*\))*\s*export class (\w+)/g,
+    ),
+  ].map((m) => m[1]);
 });
 
 // ── Listas explícitas de la auditoría ───────────────────────────────────────
@@ -392,12 +397,7 @@ type Opts = {
   role?: string;
   permissions?: string[];
   terminal?:
-    | "none"
-    | "approved"
-    | "pending"
-    | "noSecret"
-    | "revoked"
-    | "otherBranch";
+    "none" | "approved" | "pending" | "noSecret" | "revoked" | "otherBranch";
   user?: Record<string, unknown>;
   sessionUserId?: string;
   payload?: Record<string, unknown>;
@@ -478,7 +478,10 @@ function harness(target: { handler: any; controller: any }, opts: Opts = {}) {
 // Permitido (true) o denegado (false) para cada rol, escrito a mano.
 // Orden de columnas: admin, manager, seller, warehouse, gv, gerente_gv.
 const ACCESS: [string, boolean[]][] = [
-  ["POST /void-requests/:id/approve", [true, false, false, false, false, false]],
+  [
+    "POST /void-requests/:id/approve",
+    [true, false, false, false, false, false],
+  ],
   ["POST /void-requests/:id/reject", [true, false, false, false, false, false]],
   ["POST /sales/:id/void", [true, false, false, false, false, false]],
   ["POST /sales/:id/void-requests", [true, true, true, false, false, false]],
@@ -553,9 +556,9 @@ describe("auditoría de permisos · AuthGuard con contexto simulado", () => {
 
   it("«authenticated» deja pasar a cualquier rol con sesión válida (gv incluido)", async () => {
     for (const role of ROLES)
-      await expect(harness(route("GET /auth/me"), { role }).run()).resolves.toBe(
-        true,
-      );
+      await expect(
+        harness(route("GET /auth/me"), { role }).run(),
+      ).resolves.toBe(true);
   });
 
   it("rol personalizado con «*» pasa rutas de administración", async () => {

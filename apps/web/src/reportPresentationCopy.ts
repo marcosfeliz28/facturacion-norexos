@@ -11,7 +11,8 @@ const copy: Record<string, string> = {
   "Margen y resultados": "Margin and results",
   "Ventas detalladas": "Detailed sales",
   "Consumo mensual": "Monthly consumption",
-  "Utilidad por producto": "Profit by product",
+  // Ventas CON ITBIS − costo (apps/api/src/reports.ts, «Regla de la dueña #8»).
+  "Utilidad por producto": "Profit by product (tax included)",
   "Inventario valorizado": "Inventory value",
   Kardex: "Stock ledger",
   "Stock bajo y reposición": "Low stock and replenishment",
@@ -46,6 +47,8 @@ const copy: Record<string, string> = {
   Costo: "Cost",
   Margen: "Margin",
   Ganancia: "Profit",
+  Utilidad: "Profit",
+  "Cobros de crédito": "Credit collections",
   Cliente: "Customer",
   Cantidad: "Quantity",
   Monto: "Amount",
@@ -95,8 +98,13 @@ const englishCodeColumns: Record<
   kardex: { Tipo: kardexCopy },
 };
 
+/** Títulos que en español también aclaran cómo se calcula la cifra. */
+const spanishCopy: Record<string, string> = {
+  "Utilidad por producto": "Utilidad por producto (con ITBIS)",
+};
+
 export function reportLabel(value: string, english: boolean) {
-  return english ? (copy[value] ?? value) : value;
+  return english ? (copy[value] ?? value) : (spanishCopy[value] ?? value);
 }
 
 /**
@@ -117,12 +125,18 @@ export function reportCellTextForLanguage(
 const nonMoneyColumn =
   /(?:^|\s)(?:facturas?|unidades?|cantidad|días?|mes(?:es)?|años?|horas?|productos?|clientes?|transacciones?|movimientos?|margen|porcentaje)(?:\s|$)|%/i;
 const moneyColumn =
-  /(?:^|\s)(?:total|itbis|monto|importe|costo|precio|valor|utilidad|ganancia|ingresos?|egresos?|vendido|ventas?|efectivo|tarjeta|transferencia|devoluciones?|descuentos?|saldo|presupuesto|gastos?|cobrado|deuda|capital)(?:\s|$)/i;
+  /(?:^|\s)(?:total|itbis|monto|importe|costo|precio|valor|utilidad|ganancia|ingresos?|egresos?|vendido|ventas?|efectivo|tarjeta|transferencia|devoluciones?|descuentos?|saldo|presupuesto|gastos?|cobrado|deuda|capital|esperado|contado|pagado|pendiente)(?:\s|$)|^cobros de crédito$/i;
+// «Compras» es dinero solo en Compras y cuentas por pagar; en Clientes es
+// cuántas compras hizo la persona.
+const reportMoneyColumns: Record<string, string[] | undefined> = {
+  purchases: ["Compras"],
+};
 
 /** Identifies numeric report columns that represent DOP, not counts or rates. */
 export function reportColumnIsMoney(report: string, key: string) {
   const label = key.replace(/_/g, " ").trim();
   if (report === "kardex" && label === "Saldo") return false;
+  if (reportMoneyColumns[report]?.includes(label)) return true;
   if (nonMoneyColumn.test(label)) return false;
   return moneyColumn.test(label);
 }

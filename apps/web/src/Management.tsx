@@ -453,7 +453,7 @@ export function Catalog() {
                       key={p.imageUrl}
                       src={p.imageUrl || "/products/accessories.svg"}
                       onError={(event) => handleCatalogImageError(event.currentTarget)}
-                      alt=""
+                      alt="" loading="lazy" decoding="async"
                     />
                     <div>
                       <strong>{p.name}</strong>
@@ -612,7 +612,7 @@ export function Catalog() {
         {detail &&
           (tab === "General" ? (
             <div className="product-detail">
-              <img src={detail.imageUrl} alt={detail.name} />
+              <img src={detail.imageUrl} alt={detail.name} loading="lazy" decoding="async" />
               <div>
                 <Badge tone="violet">{detail.category.name}</Badge>
                 <h2>{detail.name}</h2>
@@ -2604,7 +2604,7 @@ export function Promotions() {
             {query.data?.map((c: any) => (
               <article className="panel clearance-card" key={c.variantId}>
                 <div className="clearance-top">
-                  <img src={c.imageUrl || "/products/accessories.svg"} alt={c.name} onError={(event) => handleCatalogImageError(event.currentTarget)} />
+                  <img src={c.imageUrl || "/products/accessories.svg"} alt={c.name} loading="lazy" decoding="async" onError={(event) => handleCatalogImageError(event.currentTarget)} />
                   <div>
                     <Badge
                       tone={
@@ -3234,6 +3234,26 @@ export function Alerts({ go }: { go?: (page: string) => void }) {
     (a: any) => status === "all" || a.status === status,
   );
   const selected = rows.find((a: any) => a.id === selectedId);
+  // Interfaz optimista (solo alertas, nunca dinero): la alerta cambia al
+  // instante y, si el servidor falla, vuelve como estaba y se avisa.
+  const setAlertStatus = async (id: string, next: "seen" | "resolved") => {
+    const key = ["alerts", status];
+    await client.cancelQueries({ queryKey: key });
+    const previous = client.getQueryData(key);
+    client.setQueryData(key, (old: any) =>
+      Array.isArray(old)
+        ? old.map((row: any) => (row.id === id ? { ...row, status: next } : row))
+        : old,
+    );
+    try {
+      await mutate("/alerts/" + id, { status: next }, "PATCH");
+    } catch (error: any) {
+      client.setQueryData(key, previous);
+      toast(error?.message || (en ? "Could not update the alert." : "No se pudo actualizar la alerta."), true);
+      return;
+    }
+    await client.invalidateQueries();
+  };
   return (
     <PremiumWorkspace area="alerts">
       <Heading
@@ -3299,14 +3319,7 @@ export function Alerts({ go }: { go?: (page: string) => void }) {
                     a.status !== "resolved" && (
                       <button
                         className="text-link"
-                        onClick={async () => {
-                          await mutate(
-                            "/alerts/" + a.id,
-                            { status: "seen" },
-                            "PATCH",
-                          );
-                          await client.invalidateQueries();
-                        }}
+                        onClick={() => void setAlertStatus(a.id, "seen")}
                       >
                         {en ? "Mark as seen" : "Marcar vista"}
                       </button>
@@ -3315,14 +3328,7 @@ export function Alerts({ go }: { go?: (page: string) => void }) {
                     a.status !== "resolved" && (
                       <button
                         className="text-link"
-                        onClick={async () => {
-                          await mutate(
-                            "/alerts/" + a.id,
-                            { status: "resolved" },
-                            "PATCH",
-                          );
-                          await client.invalidateQueries();
-                        }}
+                        onClick={() => void setAlertStatus(a.id, "resolved")}
                       >
                         {en ? "Resolve" : "Resolver"}
                       </button>

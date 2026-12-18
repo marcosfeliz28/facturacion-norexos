@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { reverseAuditoriaWeb } from "./auditoria-web-preservation";
 
 type It003File = "Management" | "Incentives" | "Tienda";
 type Edit = { before: string; after: string };
@@ -56,6 +57,7 @@ function reverseEdits(source: string, edits: Edit[], label: string) {
  * byte por byte, incluso cuando varias capas visuales conviven en el archivo.
  */
 export function reverseIt003(source: string, file: It003File) {
+  if (file !== "Incentives") source = reverseAuditoriaWeb(source, file);
   if (file === "Management") {
     source = reverseEdits(
       source,
