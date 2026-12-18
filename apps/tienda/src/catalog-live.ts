@@ -113,7 +113,7 @@ export function ropaSnapshotDate(c: Catalog) {
   return selections.get(c)?.date;
 }
 
-function staticCatalog(raw: unknown): Catalog | null {
+function staticCatalog(raw: unknown, configuredUrl: string): Catalog | null {
   const c = sanitizeCatalog(raw);
   if (!c || !isObj(raw)) return c;
   const policy = raw.ropaSelection;
@@ -127,8 +127,9 @@ function staticCatalog(raw: unknown): Catalog | null {
   const day = policy.exportDate;
   const validDay = str(day) && /^\d{4}-\d\d-\d\d$/.test(day) &&
     Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
-  if (str(policy.apiUrl) && policy.apiUrl)
-    selections.set(c, { apiUrl: policy.apiUrl, date: validDay ? day : c.updatedAt });
+  const apiUrl = policy.source === "build" ? configuredUrl : policy.apiUrl;
+  if (str(apiUrl) && (apiUrl || policy.source === "build"))
+    selections.set(c, { apiUrl, date: validDay ? day : c.updatedAt });
   return c.items.length ? c : null;
 }
 
@@ -187,7 +188,7 @@ async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number)
  */
 export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   const f = o.fetchImpl ?? fetch;
-  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(staticCatalog, () => null);
+  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(raw => staticCatalog(raw, o.apiUrl ?? ""), () => null);
   if (o.apiUrl) {
     const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
     if (live) return combine(live, await staticP, o.apiUrl);

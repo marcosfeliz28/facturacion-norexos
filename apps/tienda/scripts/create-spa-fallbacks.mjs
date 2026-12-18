@@ -1,11 +1,19 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { applyRopa } from "./ropa-build.mjs";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dist = join(root, "dist");
 const index = await readFile(join(dist, "index.html"));
-const catalog = JSON.parse(await readFile(join(dist, "catalog.json"), "utf8"));
+const catalogPath = join(dist, "catalog.json");
+const base = JSON.parse(await readFile(catalogPath, "utf8"));
+const catalog = applyRopa(base, process.env, process.argv.includes("--ropa"));
+if (catalog !== base) {
+  const images = new Set(catalog.items.filter(p => p.area === "ropa").map(p => p.imageUrl));
+  await Promise.all([...images].map(url => access(join(dist, url))));
+  await writeFile(catalogPath, JSON.stringify(catalog));
+}
 
 const routes = new Set([
   "buscar",
