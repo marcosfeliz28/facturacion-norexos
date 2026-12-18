@@ -47,6 +47,10 @@ it("conserva ambas tallas al migrar tres carritos, quitar otra área y recargar"
   const pdf = new TextDecoder("latin1").decode(
     buildProformaPdf({ orderNumber: "QA", date: new Date(), area: "Ropa", lines: saved.ropa }),
   );
+  for (const amount of ["RD$ 20.00", "RD$ 30.00", "RD$ 50.00"]) {
+    expect(text).toContain(amount);
+    expect(pdf).toContain(amount);
+  }
   for (const name of ["Prueba S", "Prueba M"]) {
     expect(text).toContain(name);
     expect(pdf).toContain(name);

@@ -104,6 +104,46 @@ export function mergeImages(live: Catalog, fallback: Catalog | null): Catalog {
   };
 }
 
+// Solo la copia estática puede declarar un lote aprobado para un origen sin Ropa.
+// La fecha de esa copia no cambia cuando se actualizan las demás áreas.
+const selections = new WeakMap<Catalog, { apiUrl: string; date: string }>();
+export function ropaSnapshotDate(c: Catalog) {
+  return selections.get(c)?.date;
+}
+
+function staticCatalog(raw: unknown): Catalog | null {
+  const c = sanitizeCatalog(raw);
+  if (!c || !isObj(raw)) return c;
+  const policy = raw.ropaSelection;
+  if (!isObj(policy)) return c;
+  const ids = new Set(Array.isArray(policy.ids) ? policy.ids.filter(str) : []);
+  c.items = c.items.filter(p => p.area !== "ropa" ||
+    (ids.has(p.id) && p.category === "Ropa deportiva" && p.imageUrl && ropaPhotos.has(p.imageUrl)));
+  for (const p of c.items) {
+    if (p.area === "ropa") for (const v of p.variants) delete v.quantity;
+  }
+  if (str(policy.apiUrl) && policy.apiUrl)
+    selections.set(c, { apiUrl: policy.apiUrl, date: c.updatedAt });
+  return c.items.length ? c : null;
+}
+
+function combine(live: Catalog, fallback: Catalog | null, url: string): Catalog {
+  const result = mergeImages(live, fallback);
+  const policy = fallback && selections.get(fallback);
+  // Si el origen ya sirve Ropa, no heredar la política en refrescos posteriores.
+  if (!fallback || !policy || policy.apiUrl !== url || live.items.some(p => p.area === "ropa")) return result;
+  const ids = new Set(result.items.map(p => p.id));
+  const slugs = new Set(result.items.map(p => p.slug));
+  const variants = new Set(result.items.flatMap(p => p.variants.map(v => v.id)));
+  for (const p of fallback.items) {
+    if (p.area !== "ropa" || ids.has(p.id) || slugs.has(p.slug) || p.variants.some(v => variants.has(v.id))) continue;
+    result.items.push(p);
+    for (const v of p.variants) variants.add(v.id);
+  }
+  selections.set(result, policy);
+  return result;
+}
+
 const backups = new WeakSet<Catalog>();
 export const isBackup = (catalog: Catalog) => backups.has(catalog);
 
@@ -142,10 +182,10 @@ async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number)
  */
 export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   const f = o.fetchImpl ?? fetch;
-  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(sanitizeCatalog, () => null);
+  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(staticCatalog, () => null);
   if (o.apiUrl) {
     const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
-    if (live) return mergeImages(live, await staticP);
+    if (live) return combine(live, await staticP, o.apiUrl);
   }
   const fallback = await staticP;
   if (!fallback) throw new Error("Catálogo no disponible");
@@ -157,7 +197,7 @@ export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
 export async function refreshCatalog(previous: Catalog, url: string, request: typeof fetch = fetch): Promise<Catalog | null> {
   const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
   if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
-  return mergeImages(incoming, previous);
+  return combine(incoming, previous, url);
 }
 
 const ropaPhotos = new Set([

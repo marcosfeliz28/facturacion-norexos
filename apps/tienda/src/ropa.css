@@ -5,6 +5,7 @@
   color: #55209e;
 }
 .ropa {
+  overflow-wrap: anywhere;
   padding: 12px 0 48px;
 }
 .ropa-heading {

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent }
 import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
+import { ropaSnapshotDate } from "./catalog-live";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
@@ -300,11 +301,17 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   );
 }
 
+export function RopaSource({ catalog }: { catalog: Catalog }) {
+  const date = ropaSnapshotDate(catalog);
+  if (!date) return null;
+  return <p className="muted">Ropa · Catálogo de referencia. {availabilityStamp(date)}. Confirma precio y disponibilidad.</p>;
+}
+
 export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
   const p = findProduct(catalog, slug) ?? undefined;
   const [variantId, setVariantId] = useState<string>(() => p?.variants.length === 1 ? p.variants[0]?.id ?? "" : "");
   const [msg, setMsg] = useState("");
-  const stamp = availabilityStamp(catalog.updatedAt);
+  const stamp = p?.area === "ropa" && ropaSnapshotDate(catalog) ? null : availabilityStamp(catalog.updatedAt);
   const ld = useMemo(() => (p ? productJsonLd(p) : undefined), [p]);
   useHead(p ? `${p.name} | ${AREA_LABEL[p.area]} | MACGEN` : "Producto no encontrado | MACGEN", p ? productMetaDescription(p) : "", ld, p ? `p/${p.slug}` : undefined);
   if (!p) return <NotFoundPage title="Producto no encontrado" />;
@@ -342,6 +349,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
           </label>
         ))}
       </fieldset>
+      {p.area === "ropa" && <RopaSource catalog={catalog} />}
       {stamp && <p className="muted">{stamp}</p>}
       {variant && <p className="price">{formatRD(variant.price)} <span className="muted">ITBIS incluido</span></p>}
       <button className="buy availability-action" type="button" disabled={soldOut || needsChoice} onClick={onAdd}
@@ -414,6 +422,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
       {AREAS.filter(area => !any || carts[area].length).map((a) => (
         <section key={a} aria-labelledby={`h-${a}`} className="cart-group" data-area={a}>
           <h2 id={`h-${a}`} tabIndex={-1}>{AREA_LABEL[a]} ({groupCount(carts[a])})</h2>
+          {a === "ropa" && catalog && <RopaSource catalog={catalog} />}
           {carts[a].length === 0 ? <><p className="muted">Aún no hay productos de {AREA_LABEL[a]} en tu selección.</p><Link to={`/${a}`} className="btn">Explorar {AREA_LABEL[a]}</Link></> : <>
             <ol className="checkout-products">
               {checked[a]!.map((c) => {
@@ -440,7 +449,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
         <div><span>Total de referencia · ITBIS incluido</span><strong>{formatRD(total)}</strong></div>
         <p>Solo se suman las opciones disponibles.</p>
         {availableAreas.length > 0 && <details><summary>Continuar al checkout →</summary>
-          <p>Elige un área para revisar los datos antes de solicitar la cotización por WhatsApp.</p>
+          <p>Elige un área para revisar los datos de tu cotización.</p>
           {availableAreas.map(area => <Link key={area} to={`/cotizacion/${area}`}>{AREA_LABEL[area]} →</Link>)}
         </details>}
       </section>}
@@ -449,7 +458,7 @@ export function CartView({ carts, catalog }: { carts: Carts; catalog?: Catalog }
 }
 
 /** Descargar o compartir la proforma en PDF; WhatsApp no deja adjuntar archivos desde un enlace. */
-function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumber: string; area: string; lines: CartLine[]; whatsappUrl?: string }) {
+function ProformaActions({ orderNumber, area, lines, whatsappUrl, local = false }: { local?: boolean; orderNumber: string; area: string; lines: CartLine[]; whatsappUrl?: string }) {
   const [error, setError] = useState(false);
   const file = async () => {
     const { buildProformaPdf } = await import("./proforma-pdf");
@@ -463,7 +472,7 @@ function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumbe
       setTimeout(() => URL.revokeObjectURL(url), 10000);
     } catch { setError(true); }
   };
-  const canShare = typeof navigator !== "undefined" && typeof navigator.canShare === "function";
+  const canShare = !local && typeof navigator !== "undefined" && typeof navigator.canShare === "function";
   const share = async () => {
     try {
       const pdf = await file();
@@ -472,11 +481,11 @@ function ProformaActions({ orderNumber, area, lines, whatsappUrl }: { orderNumbe
     } catch (e) { if ((e as Error).name !== "AbortError") setError(true); }
   };
   return <div className="proforma-actions">
-    <p>Si quieres, guarda tu cotización en PDF y adjúntala en el chat.</p>
+    <p>{local ? "Guarda una proforma local. No se enviará ni registrará un pedido." : "Si quieres, guarda tu cotización en PDF y adjúntala en el chat."}</p>
     <button type="button" className="btn" onClick={download}>Descargar PDF</button>
     {canShare && <button type="button" className="btn" onClick={share}>Compartir PDF</button>}
     {whatsappUrl && <a className="btn" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Abrir WhatsApp otra vez</a>}
-    {error && <p role="alert" className="error">No se pudo preparar el PDF. El mensaje de WhatsApp tiene todo el detalle.</p>}
+    {error && <p role="alert" className="error">No se pudo preparar el PDF. Intenta de nuevo.</p>}
   </div>;
 }
 
@@ -530,7 +539,7 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
       <div className="quote-hero-copy">
         <span className="quote-eyebrow">Vista previa · Sin envío</span>
         <h1 id="quote-title" tabIndex={-1}>Tu selección,<br /><em>lista para revisar.</em></h1>
-        <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} antes de solicitar tu cotización por WhatsApp.</p>
+        <p>Confirma productos, variantes y cantidades de {AREA_LABEL[group]} {ropaPending ? "antes de descargar tu proforma." : "antes de solicitar tu cotización por WhatsApp."}</p>
         <a href="#quote-detail" className="quote-hero-link">Ver detalle <span aria-hidden="true">↓</span></a>
       </div>
       <div className="quote-hero-scene" aria-hidden="true"><div className="quote-stage"><span>01</span><strong>{AREA_LABEL[group]}</strong><small>Selección por área</small></div></div>
@@ -558,7 +567,13 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
         <div className="quote-stat"><span>Productos distintos</span><strong>{distinct}</strong></div>
         <div className="quote-stat quote-stat-total"><span>Total de referencia</span><strong>{formatRD(total)}</strong></div>
         <p className="quote-legal">Cotización / Proforma, documento no fiscal, sujeto a disponibilidad, ITBIS incluido.</p>
-        <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
+        {group === "ropa" && <RopaSource catalog={catalog} />}
+        {ropaPending ? <div className="quote-form">
+          <p role="status">Configuración pendiente: el WhatsApp de esta área aún no está activo.</p>
+          {quotable.length > 0
+            ? <ProformaActions local orderNumber="BORRADOR" area={AREA_LABEL[group]} lines={quotable} />
+            : <p>No hay prendas disponibles para la proforma.</p>}
+        </div> : <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
           <label>Nombre<input value={c.name} maxLength={MAX_NAME} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
           {errors.name && <p role="alert" className="error">{errors.name}</p>}
           <label>Teléfono<input type="tel" value={c.phone} maxLength={MAX_PHONE} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
@@ -571,8 +586,8 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
           </fieldset>}
           {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
-          {(pending || ropaPending) && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
-        </form>
+          {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
+        </form>}
       </aside>
     </div>
   </div>;

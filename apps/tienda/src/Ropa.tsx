@@ -2,7 +2,7 @@ import { useState } from "react";
 import { add, MAX_SELECTION } from "./cart";
 import { foldText } from "./catalogView";
 import { formatRD } from "./format";
-import { Photo } from "./pages";
+import { Photo, RopaSource } from "./pages";
 import { Link } from "./router";
 import { useHead } from "./seo";
 import type { Catalog, Product } from "./types";
@@ -131,6 +131,7 @@ export function RopaPage({ catalog }: { catalog: Catalog }) {
         </div>
         <p>Filtra por prenda, color o talla. Elige tu talla antes de añadir a tu selección.</p>
       </div>
+      <RopaSource catalog={catalog} />
       {rows.length === 0 ? (
         <p role="status">
           Todavía no hay prendas en este catálogo. <Link to="/">Volver a Inicio</Link>
