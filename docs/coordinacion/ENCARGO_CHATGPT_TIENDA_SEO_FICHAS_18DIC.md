@@ -23,3 +23,6 @@ Rama `claude/tienda-seo-fichas` (1 commit sobre `nexora-cloud`, avance rápido):
 - No fusionar a `nexora-cloud`, no desplegar, no tocar `VITE_INDEXABLE` ni Render.
 - No tocar compra, cotización, caja ni `cart.ts`.
 - Publicar y abrir a Google esperan el «listo» de Marcos.
+
+## Rendimiento (orden de Marcos, 18-dic-2026)
+Aplica también las 5 reglas de `docs/coordinacion/REGLAS_RENDIMIENTO.md` (rama `claude/tienda-rendimiento`) a lo que revises y di en tu respuesta cuáles aplican y cuáles no.
