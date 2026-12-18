@@ -52,7 +52,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`.
 
 - Todo el menú, incluida «Conciliar transferencias» y «Envíos del mensajero», que solo existen para `*` (`App.tsx:234-244`).
 - Es la única que: anula ventas, verifica/rechaza transferencias, registra abonos, corrige el método de pago y banco/referencia, traspasa Casa↔Tienda, cambia la configuración, administra usuarios/roles/equipos, cierra el mes de incentivos y paga al mensajero (ver §4).
-- Su propio PIN **sí** sirve para aprobarse a sí misma (`apps/api/src/security.ts:131-134`, «La dueña («*») sí puede usar su propio PIN»). Un gerente cerrando su propia caja necesita el PIN de otra persona; la dueña no (`apps/api/src/cash.ts:1422-1424`).
+- Su propio PIN **sí** sirve para aprobarse a sí misma (`apps/api/src/security.ts:131-134`, «La dueña («*») sí puede usar su propio PIN»). Un gerente cerrando su propia caja necesita el PIN de otra persona; la dueña no (`apps/api/src/cash.ts:1751-1752`).
 
 ### Gerente (`manager`)
 
@@ -118,7 +118,7 @@ Nota (pendiente de comprobar en vivo): el botón «Configuración» lo ve un ger
 | Crédito/contraentrega sobre el umbral (RD$ 1,000), deuda del cliente, tope del turno (RD$ 3,000) o ventas a crédito deshabilitadas     | `packages/shared/src/index.ts:408-449`                                  |
 | Pagar con nota de crédito sin escribir su código impreso                                                                               | `POS.tsx:1976-1988`; `sales.ts:943-945`                                 |
 | Salida de efectivo del turno sobre el límite (RD$ 1,000 de fábrica)                                                                    | `apps/api/src/cash.ts:1189-1227`, `:1060`                                |
-| Cerrar la caja con descuadre de tarjeta, efectivo o dólares (cajera, o gerente cerrando SU caja); desde el 2.º intento fallido siempre | `cash.ts:1422-1474`                                                     |
+| Cerrar la caja con descuadre de tarjeta, efectivo o dólares (cajera, o gerente cerrando SU caja); desde el 2.º intento fallido siempre | `cash.ts:1888-2040`                                                     |
 | Cerrar con «Vale de caja» (PIN de **otro** gerente)                                                                                    | `cash.ts:1353-1379`                                                     |
 | Trasladar la caja a otro equipo                                                                                                        | `cash.ts:1275-1289`                                                     |
 | Devolver efectivo desde la caja abierta de otra persona (PIN de su dueña o de otro gerente)                                            | `sales.ts:3581-3595`                                                    |

@@ -128,6 +128,59 @@ export async function managerPinApproval(
   exclude: (string | null | undefined)[] = [],
   also: string[] = [],
 ): Promise<string> {
+  return (await verifyApproval(db, actor, pin, exclude, also)).id;
+}
+
+// @claude revisa: el cierre vuelve a validar dentro de la transacción. La
+// huella solo vive durante esta solicitud y nunca se devuelve en la respuesta.
+export async function verifyManagerPin(
+  db: any,
+  actor: Actor,
+  pin: string,
+  exclude: string[],
+) {
+  const { id, managers, excluded } = await verifyApproval(
+    db,
+    actor,
+    pin,
+    exclude,
+    [],
+  );
+  // Si cambia un excluido tampoco podemos reutilizar la comparación: el
+  // mismo PIN podría corresponder ahora al titular o al solicitante.
+  type Participant = { id: string; pinHash: string; permissions: string[] };
+  const checked: Participant[] = managers
+    .filter((u: any) => u.id === id || excluded.has(u.id))
+    .map((u: any) => ({
+      id: u.id,
+      pinHash: u.pinHash,
+      permissions: u.role.permissions,
+    }));
+  return {
+    id,
+    stillMatches: (current: Participant[]) =>
+      current.length === checked.length &&
+      current.every((row) => {
+        const prior = checked.find((u) => u.id === row.id);
+        return (
+          prior &&
+          prior.pinHash === row.pinHash &&
+          prior.permissions.length === row.permissions.length &&
+          prior.permissions.every(
+            (permission, index) => permission === row.permissions[index],
+          )
+        );
+      }),
+  };
+}
+
+async function verifyApproval(
+  db: any,
+  actor: Actor,
+  pin: string,
+  exclude: (string | null | undefined)[],
+  also: string[],
+) {
   // La dueña («*») sí puede usar su propio PIN: la regla es para el personal.
   const excluded = new Set(
     can(actor.permissions, "*") ? exclude : [actor.id, ...exclude],
@@ -138,7 +191,7 @@ export async function managerPinApproval(
   });
   let own = false;
   try {
-    return (await verifyPinAttempt(
+    const id = await verifyPinAttempt(
       db,
       "approval:" + actor.id,
       async () => {
@@ -160,7 +213,8 @@ export async function managerPinApproval(
         return null;
       },
       { pin, actor },
-    )) as string;
+    );
+    return { id, managers, excluded };
   } catch (error) {
     if (own) bad(SELF_PIN_MESSAGE);
     throw error;

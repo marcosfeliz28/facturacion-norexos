@@ -2,6 +2,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Inject,
   Param,
   Post,
@@ -9,6 +10,7 @@ import {
   Res,
 } from "@nestjs/common";
 import type { Response } from "express";
+import { Prisma } from "@prisma/client";
 import {
   d,
   money,
@@ -42,7 +44,7 @@ import {
 } from "./common";
 import { cashLock, terminalName, terminalNames } from "./sales";
 import { STORE_REPORTS, storeReport, sendStoreReport } from "./reports";
-import { managerPinApproval } from "./security";
+import { managerPinApproval, verifyManagerPin } from "./security";
 
 // Revisión 25-oct #5: intentos de cierre sin cuadrar antes de exigir PIN.
 const CLOSE_ATTEMPTS = 2;
@@ -79,6 +81,21 @@ export function isNoBatch(raw: string): boolean {
 // mayúsculas). «030» y «30» siguen siendo lotes distintos.
 export const batchKey = (raw: string) =>
   raw.toLowerCase().replace(/[\s./\\_-]/g, "");
+// Mismo orden de operaciones que batchKey y misma expresión que el índice
+// CashSession_branch_batch_key_idx. ICU raíz convierte también fuera de ASCII.
+// Se enumeran los espacios ECMAScript porque los de PostgreSQL no coinciden.
+const sqlBatchKey = Prisma.sql`translate(lower(("closeDetails"->>'batchNumber') COLLATE "und-x-icu"),
+    U&'\\0009\\000A\\000B\\000C\\000D\\0020\\00A0\\1680\\2000\\2001\\2002\\2003\\2004\\2005\\2006\\2007\\2008\\2009\\200A\\2028\\2029\\202F\\205F\\3000\\FEFF\\002E\\002F\\005C\\005F\\002D', '') COLLATE "C"`;
+// ICU del servidor y Node pueden reconocer distintas mayúsculas Unicode.
+// Para lotes no ASCII añadimos sólo los candidatos con los mismos dígitos
+// ASCII (invariantes al normalizar) y verificamos la igualdad con batchKey.
+const nonAsciiBatch = Prisma.sql`octet_length("closeDetails"->>'batchNumber') <> length("closeDetails"->>'batchNumber')`;
+const rawUnicodeBatch = Prisma.sql`CASE WHEN ${nonAsciiBatch} THEN "closeDetails"->>'batchNumber' END`;
+const matchingBatch = (key: string) => Prisma.sql`(
+  ${sqlBatchKey} = ${key} OR
+  (${nonAsciiBatch} AND
+    regexp_replace(("closeDetails"->>'batchNumber') COLLATE "C", '[^0-9]', '', 'g') = ${key.replace(/[^0-9]/g, "")})
+)`;
 // Corrección del lote de una caja ya cerrada (la cajera escribió «029» y el
 // voucher decía «030»). Mismo criterio de motivo que «SIN LOTE»: 10 letras.
 export const cashBatchCorrectionSchema = z.object({
@@ -295,15 +312,25 @@ async function checkBatch(
   const enabled = sharedEnabled();
   const key = batch && !isNoBatch(batch) ? batchKey(batch) : "";
   const ids = new Set([id, ...(others ?? [])]);
+  // Otro lote también puede reservar una de las cajas del grupo. Incluir
+  // ambas direcciones de la relación, incluso con la función apagada.
+  const members = [...ids];
   const rows = (await tx.$queryRaw`
-    SELECT id, "closeDetails"->>'batchNumber' AS batch,
+    SELECT id, ${sqlBatchKey} = ${key} AS same, ${rawUnicodeBatch} AS original,
       "closeDetails"->'sharedTerminal' AS mark FROM "CashSession"
     WHERE "branchId" = ${branchId} AND "closedAt" IS NOT NULL
       AND "closeDetails"->>'batchNumber' IS NOT NULL
       AND (${enabled} OR "closeDetails"->'sharedTerminal' IS NOT NULL)
-  `) as { id: string; batch: string; mark: SharedMark | null }[];
+      AND (
+        (${key} <> '' AND ${matchingBatch(key)}) OR
+        ("closeDetails"->'sharedTerminal' IS NOT NULL AND (
+          id = ANY(${members}::uuid[]) OR
+          ("closeDetails" #> '{sharedTerminal,withSessionIds}') ?| ${members}::text[]
+        ))
+      )
+  `) as { id: string; same: boolean; original: string | null; mark: SharedMark | null }[];
   for (const row of rows) {
-    const same = key && batchKey(row.batch) === key;
+    const same = key && (row.original === null ? row.same : batchKey(row.original) === key);
     const mark = row.mark;
     if (!others) {
       if (same) bad(DUPLICATE_BATCH);
@@ -330,26 +357,34 @@ async function checkBatch(
   }
 }
 
-async function lockMembers(tx: any, branchId: string, ids: string[]) {
-  // Una sincronización puede tomar primero la fila de su caja y después
-  // pedir el bloqueo de sucursal. No esperamos una fila ya tomada bajo
-  // ese bloqueo, ni aceptamos jamás un grupo parcial.
-  const locked =
-    (await tx.$queryRaw`SELECT id FROM "CashSession" WHERE "branchId"=${branchId}
-    AND id = ANY(${ids}::uuid[]) ORDER BY id FOR UPDATE SKIP LOCKED`) as {
-      id: string;
-    }[];
-  const members: any[] = await tx.cashSession.findMany({
-    where: { branchId, id: { in: ids } },
-    orderBy: { id: "asc" },
-  });
-  if (members.length !== ids.length)
+async function lockMembers(
+  tx: any,
+  branchId: string,
+  ids: string[],
+  closedOnly = false,
+) {
+  // El cierre reserva también las abiertas. El recálculo sólo bloquea las
+  // cerradas: otra caja del grupo puede estar cobrando. El LEFT JOIN comprueba
+  // pertenencia y distingue una abierta de una cerrada ocupada, sin esperarla.
+  // Para calcular usamos los valores de la fila bloqueada, no los de la revisión.
+  const rows: any[] = await tx.$queryRaw`
+    WITH locked AS (
+      SELECT * FROM "CashSession"
+      WHERE "branchId" = ${branchId} AND id = ANY(${ids}::uuid[])
+        AND (NOT ${closedOnly} OR "closedAt" IS NOT NULL)
+      ORDER BY id FOR UPDATE SKIP LOCKED
+    )
+    SELECT locked.*, s."closedAt" IS NOT NULL AS "wasClosed"
+    FROM "CashSession" s LEFT JOIN locked ON locked.id = s.id
+    WHERE s."branchId" = ${branchId} AND s.id = ANY(${ids}::uuid[])
+    ORDER BY s.id`;
+  if (rows.length !== ids.length)
     bad("Selecciona únicamente cajas de esta sucursal.");
-  if (locked.length !== ids.length)
+  if (rows.some((row) => !row.id && (!closedOnly || row.wasClosed)))
     conflict(
       "Otra operación está actualizando una caja del grupo. Vuelve a intentar.",
     );
-  return members;
+  return rows.filter((row) => row.id);
 }
 
 // El último cierre se identifica al serializar las declaraciones. No depende
@@ -414,19 +449,21 @@ async function sharedClose(
   );
   expected.set(session.id, { card: expectedCard });
   const card = groupCardDifference(declarations, expected).get(session.id)!;
-  for (const peer of closed) {
-    const before = sharedMark(peer)!;
-    if (before.pending === pending && before.discrepancy === discrepancy)
-      continue;
-    await tx.cashSession.update({
-      where: { id: peer.id },
-      data: {
-        closeDetails: {
-          ...peer.closeDetails,
-          sharedTerminal: { ...before, pending, discrepancy },
-        },
-      },
-    });
+  const changed = closed
+    .filter((peer) => {
+      const before = sharedMark(peer)!;
+      return before.pending !== pending || before.discrepancy !== discrepancy;
+    })
+    .map((peer) => peer.id);
+  if (changed.length) {
+    const flags = JSON.stringify({ pending, discrepancy });
+    const updated = await tx.$executeRaw`
+      UPDATE "CashSession"
+      SET "closeDetails" = jsonb_set("closeDetails", '{sharedTerminal}',
+        ("closeDetails"->'sharedTerminal') || ${flags}::jsonb)
+      WHERE "branchId" = ${actor.branchId} AND id = ANY(${changed}::uuid[])
+        AND "closedAt" IS NOT NULL`;
+    if (updated !== changed.length) conflict(OTHER_GROUP);
   }
   await audit(
     tx,
@@ -503,35 +540,56 @@ export async function refreshClosedCash(tx: any, session: any) {
   const mark = sharedMark(session);
   if (mark) {
     await lockBatches(tx, session.branchId);
-    const group = await lockMembers(tx, session.branchId, [
-      session.id,
-      ...mark.withSessionIds,
-    ]);
-    const closed = group.filter((s) => s.closedAt);
+    const closed = await lockMembers(
+      tx,
+      session.branchId,
+      [session.id, ...mark.withSessionIds],
+      true,
+    );
     if (
-      !closed.length ||
+      !closed.some((s) => s.id === session.id) ||
       closed.some((s) => sharedMark(s)?.group !== mark.group)
     )
       bad(OTHER_GROUP);
     const expected = await cashExpectedMany(tx, closed);
     const cards = groupCardDifference(closed, expected);
-    const saved = new Map<string, ReturnType<typeof closeDifferences>>();
-    for (const member of closed) {
-      const diff = await saveClosedCash(
-        tx,
-        member,
-        expected.get(member.id)!,
-        cards.get(member.id),
-      );
-      saved.set(member.id, diff);
-    }
-    return saved.get(session.id)!;
+    const updates = closed.map((member) => ({
+      id: member.id,
+      ...closedCashUpdate(member, expected.get(member.id)!, cards.get(member.id)),
+    }));
+    // Una única escritura con los mismos importes redondeados que el cierre
+    // individual. Si no aplica USD o transferencia automática, conservar el dato.
+    const values = updates.map(({ id, data }) => ({ id, ...data }));
+    const updated = await tx.$executeRaw`
+      UPDATE "CashSession" AS s SET
+        "countedTransfer" = COALESCE(v."countedTransfer", s."countedTransfer"),
+        "closeDetails" = COALESCE(v."closeDetails", s."closeDetails"),
+        "expectedCash" = v."expectedCash",
+        "expectedCard" = v."expectedCard",
+        "expectedTransfer" = v."expectedTransfer",
+        "differenceCash" = v."differenceCash",
+        "differenceCard" = v."differenceCard",
+        "differenceTransfer" = v."differenceTransfer",
+        difference = v.difference
+      FROM jsonb_to_recordset(${JSON.stringify(values)}::jsonb) AS v(
+        id uuid, "countedTransfer" numeric, "closeDetails" jsonb,
+        "expectedCash" numeric, "expectedCard" numeric, "expectedTransfer" numeric,
+        "differenceCash" numeric, "differenceCard" numeric,
+        "differenceTransfer" numeric, difference numeric)
+      WHERE s.id = v.id AND s."branchId" = ${session.branchId}
+        AND s."closedAt" IS NOT NULL`;
+    if (updated !== closed.length) conflict(OTHER_GROUP);
+    return updates.find((u) => u.id === session.id)!.differences;
   }
-  return saveClosedCash(tx, session, await cashExpected(tx, session));
+  const { data, differences } = closedCashUpdate(
+    session,
+    await cashExpected(tx, session),
+  );
+  await tx.cashSession.update({ where: { id: session.id }, data });
+  return differences;
 }
 
-async function saveClosedCash(
-  tx: any,
+function closedCashUpdate(
   session: any,
   expected: Awaited<ReturnType<typeof cashExpected>>,
   groupCard?: number,
@@ -548,8 +606,8 @@ async function saveClosedCash(
     groupCard,
   );
   const details = (session.closeDetails as any) ?? {};
-  await tx.cashSession.update({
-    where: { id: session.id },
+  return {
+    differences,
     data: {
       ...(autoTransfer ? { countedTransfer: expected.transfer } : {}),
       // Los cierres anteriores al pago en dólares no esperaban US$: no se
@@ -573,8 +631,7 @@ async function saveClosedCash(
         d(differences.cash).plus(differences.card).plus(differences.transfer),
       ),
     },
-  });
-  return differences;
+  };
 }
 // A3 (auditoría 19-nov): abrir con menos fondo del que dejó el último cierre
 // no se bloquea (solo pide nota, dueña 15-oct), pero deja una alerta alta con
@@ -1318,28 +1375,27 @@ export class CashController {
     );
   }
   @Get("shared-terminal")
+  @Header("Cache-Control", "private, no-store")
   @Permit("sale:manage")
   async sharedTerminal(@CurrentUser() actor: Actor) {
     if (!can(actor.permissions, "sale:manage")) denied();
     if (!sharedEnabled()) return { enabled: false, sessions: [] };
-    const sessions = await this.db.cashSession.findMany({
-      where: {
-        branchId: actor.branchId,
-        OR: [
-          { closedAt: null },
-          {
-            closeDetails: { path: ["sharedTerminal", "pending"], equals: true },
-          },
-        ],
-      },
-      select: {
-        id: true,
-        userId: true,
-        registerId: true,
-        closeDetails: true,
-        countedCard: true,
-      },
-    });
+    // Ruta JSON y valor constantes para usar el índice parcial incluso
+    // al reutilizar el plan de la consulta preparada.
+    const sessions = await this.db.$queryRaw<
+      {
+        id: string;
+        userId: string;
+        registerId: string;
+        closeDetails: unknown;
+        countedCard: Prisma.Decimal | null;
+      }[]
+    >`
+      SELECT id, "userId", "registerId", "closeDetails", "countedCard"
+      FROM "CashSession"
+      WHERE "branchId" = ${actor.branchId}
+        AND ("closedAt" IS NULL OR ("closeDetails" #> '{sharedTerminal,pending}') = 'true'::jsonb)
+    `;
     const label = await sessionLabels(this.db, actor.branchId, sessions);
     return {
       enabled: true,
@@ -1685,33 +1741,79 @@ export class CashController {
     // en 0. Todo vale exige una nota; el de quien no gestiona ventas, además,
     // el PIN de un gerente (como las salidas sobre el tope, D-04). Queda en la
     // bitácora y como alerta alta que sólo una persona resuelve.
-    let voucherApprovedBy: string | null = null;
-    if (d(input.vouchers).gt(0)) {
-      if (!input.notes.trim())
-        bad(
-          "Explica en las notas del cierre qué comprobantes forman el vale de caja.",
-        );
-      const owner = await this.db.cashSession.findFirst({
-        where: { id: parse(uuid, id), branchId: actor.branchId },
-        select: { userId: true },
-      });
-      // Un gerente tampoco cubre con un vale el faltante de SU caja.
-      if (
-        !can(actor.permissions, "sale:manage") ||
-        (owner?.userId === actor.id && !can(actor.permissions, "*"))
-      ) {
-        if (!input.managerPin)
-          bad(
-            "Cerrar con un vale de caja requiere el PIN de otro gerente. Si fue una salida de efectivo, regístrala en «Salida» antes de cerrar.",
-          );
-        voucherApprovedBy = await managerPinApproval(
-          this.db,
-          actor,
-          input.managerPin!,
-          [owner?.userId],
-        );
+    const hasVoucher = d(input.vouchers).gt(0);
+    if (hasVoucher && !input.notes.trim())
+      bad(
+        "Explica en las notas del cierre qué comprobantes forman el vale de caja.",
+      );
+    const manager = can(actor.permissions, "sale:manage");
+    const admin = can(actor.permissions, "*");
+    const pinRequired = (userId?: string) =>
+      !manager || (userId === actor.id && !admin);
+    const owner =
+      (hasVoucher || input.managerPin) && !admin
+        ? await this.db.cashSession.findFirst({
+            where: { id: parse(uuid, id), branchId: actor.branchId },
+            select: { userId: true, closedAt: true },
+          })
+        : null;
+    const voucherNeedsPin = hasVoucher && pinRequired(owner?.userId);
+    if (voucherNeedsPin && !input.managerPin)
+      bad(
+        "Cerrar con un vale de caja requiere el PIN de otro gerente. Si fue una salida de efectivo, regístrala en «Salida» antes de cerrar.",
+      );
+
+    const noBatchUsed = isNoBatch(input.batchNumber);
+    const cardWhere = {
+      cashSessionId: parse(uuid, id),
+      method: "card",
+      sale: { status: "completed" },
+      status: { not: "rejected" },
+      // Mismo filtro que cashExpected: un abono pendiente de verificar no cuenta.
+      OR: [{ entryType: { not: "installment" } }, { status: "ok" }],
+    };
+    // bcrypt y los límites de intentos se ejecutan una sola vez, sin tener
+    // bloqueada la sucursal. La lectura preliminar nunca autoriza un cierre.
+    let proof: Awaited<ReturnType<typeof verifyManagerPin>> | undefined;
+    let pinError: unknown;
+    if (
+      input.managerPin &&
+      owner &&
+      !owner.closedAt &&
+      (manager || owner.userId === actor.id) &&
+      (peers || pinRequired(owner.userId))
+    ) {
+      // No consumir intentos en lotes olvidados ni en un SIN LOTE inválido.
+      const checkPin =
+        voucherNeedsPin ||
+        (input.batchNumber && !noBatchUsed) ||
+        (noBatchUsed
+          ? input.differenceReason.replace(/\s/g, "").length >= 10 &&
+            !!(await this.db.payment.findFirst({
+              where: cardWhere,
+              select: { id: true },
+            }))
+          : !(await this.db.payment.findFirst({
+              where: cardWhere,
+              select: { id: true },
+            })));
+      if (checkPin) {
+        try {
+          proof = await verifyManagerPin(this.db, actor, input.managerPin, [
+            owner.userId,
+          ]);
+        } catch (error) {
+          if (voucherNeedsPin) throw error;
+          // Conservar el orden de errores y el contador ciego de descuadres.
+          pinError = error;
+        }
       }
     }
+    const approvedId = () => {
+      if (pinError) throw pinError;
+      if (!proof) conflict("Cambió la caja. Repite la aprobación del cierre.");
+      return proof.id;
+    };
     // Revisión 25-oct #5: los intentos de cierre que no cuadran se cuentan en
     // el servidor por caja (la respuesta 400 no guarda nada, así que sin
     // contador se podía adivinar el esperado reintentando).
@@ -1736,6 +1838,37 @@ export class CashController {
         undefined,
         { closing: true },
       );
+      if (owner && owner.userId !== session.userId)
+        conflict("Cambió la caja. Repite la aprobación del cierre.");
+      if (proof) {
+        // @claude revisa: si cambió el PIN, la sucursal, el estado o los
+        // permisos durante la espera, la aprobación previa deja de valer.
+        // FOR SHARE mantiene vigentes usuario y rol hasta confirmar o revertir.
+        const rows = await tx.$queryRaw<
+          { id: string; pinHash: string; permissions: string[] }[]
+        >`
+          SELECT u.id, u."pinHash", r.permissions
+          FROM "User" u JOIN "Role" r ON r.id = u."roleId"
+          WHERE u.id IN (${proof.id}::uuid, ${actor.id}::uuid, ${session.userId}::uuid)
+            AND u.active AND u."branchId" = ${actor.branchId}
+          ORDER BY u.id FOR SHARE OF u, r`;
+        const approver = rows.find((row) => row.id === proof.id);
+        const requester = rows.find((row) => row.id === actor.id);
+        if (
+          !approver ||
+          !requester ||
+          approver.id === actor.id ||
+          approver.id === session.userId ||
+          !proof.stillMatches(rows) ||
+          !can(approver.permissions, "sale:manage") ||
+          !can(requester.permissions, "cash:write") ||
+          (manager && !can(requester.permissions, "sale:manage"))
+        )
+          conflict(
+            "La aprobación ya no es válida. Solicita otra autorización.",
+          );
+      }
+      const voucherApprovedBy = voucherNeedsPin ? approvedId() : null;
       // Con la caja bloqueada: dos intentos a la vez no leen el mismo conteo.
       const failedBefore =
         (await tx.authAttempt.findUnique({ where: { key: attemptKey } }))
@@ -1752,22 +1885,10 @@ export class CashController {
       // (olvido) se rechaza sin contar como intento fallido.
       // Dueña (25-oct): nadie aprueba su propio descuadre. Un gerente que cierra
       // SU caja necesita el PIN de otra persona; la dueña («*») no.
-      const ownClose =
-        session.userId === actor.id && !can(actor.permissions, "*");
-      const needsPin = ownClose || !can(actor.permissions, "sale:manage");
-      const noBatchUsed = isNoBatch(input.batchNumber);
+      const needsPin = pinRequired(session.userId);
       let noBatchApprover: string | null = null;
       if (!input.batchNumber || noBatchUsed) {
-        const cardPayments = await tx.payment.count({
-          where: {
-            cashSessionId: session.id,
-            method: "card",
-            sale: { status: "completed" },
-            status: { not: "rejected" },
-            // Mismo filtro que cashExpected: un abono pendiente de verificar no cuenta.
-            OR: [{ entryType: { not: "installment" } }, { status: "ok" }],
-          },
-        });
+        const cardPayments = await tx.payment.count({ where: cardWhere });
         if (!input.batchNumber && cardPayments > 0)
           bad(
             "Hubo ventas con tarjeta: escribe el número de lote del verifón (cierra el lote en el verifón y copia el número del voucher). Si el verifón anuló el cobro y no hay lote, escribe SIN LOTE: pide una justificación y el PIN de un gerente (la dueña, solo la justificación).",
@@ -1781,12 +1902,7 @@ export class CashController {
           const reasonOk =
             input.differenceReason.replace(/\s/g, "").length >= 10;
           if (needsPin && input.managerPin && cardPayments > 0 && reasonOk)
-            noBatchApprover = await managerPinApproval(
-              this.db,
-              actor,
-              input.managerPin,
-              [session.userId],
-            );
+            noBatchApprover = approvedId();
           if (
             cardPayments === 0 ||
             !reasonOk ||
@@ -1838,10 +1954,7 @@ export class CashController {
       const sharedApprover = peers
         ? can(actor.permissions, "*")
           ? actor.id
-          : (voucherApprovedBy ??
-            (await managerPinApproval(this.db, actor, input.managerPin!, [
-              session.userId,
-            ])))
+          : approvedId()
         : null;
       const shared =
         peers && sharedApprover
@@ -1885,11 +1998,7 @@ export class CashController {
       const approver =
         sharedApprover ??
         noBatchApprover ??
-        (needsPin && input.managerPin
-          ? await managerPinApproval(this.db, actor, input.managerPin, [
-              session.userId,
-            ])
-          : null);
+        (needsPin && input.managerPin ? approvedId() : null);
       if ((anyOff || guessed) && needsPin) {
         if (!approver)
           bad(
@@ -2258,12 +2367,13 @@ export class CashController {
       const to = input.batchNumber;
       if (from !== null && batchKey(String(from)) === batchKey(to))
         bad("La caja ya tiene ese número de lote.");
+      const key = batchKey(to);
       const others = (await tx.$queryRaw`
-        SELECT "closeDetails"->>'batchNumber' AS batch FROM "CashSession"
+        SELECT ${rawUnicodeBatch} AS original FROM "CashSession"
         WHERE "branchId" = ${actor.branchId} AND "closedAt" IS NOT NULL
-          AND id <> ${sessionId}::uuid AND "closeDetails"->>'batchNumber' IS NOT NULL
-      `) as { batch: string }[];
-      if (others.some((o) => batchKey(String(o.batch)) === batchKey(to)))
+          AND id <> ${sessionId}::uuid AND ${matchingBatch(key)}
+      `) as { original: string | null }[];
+      if (others.some((o) => o.original === null || batchKey(o.original) === key))
         bad(
           "Ese número de lote ya está registrado en otra caja cerrada de este comercio. Revisa el voucher del verifón.",
         );
