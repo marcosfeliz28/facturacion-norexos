@@ -122,8 +122,11 @@ function staticCatalog(raw: unknown): Catalog | null {
   for (const p of c.items) {
     if (p.area === "ropa") for (const v of p.variants) delete v.quantity;
   }
+  const day = policy.exportDate;
+  const validDay = str(day) && /^\d{4}-\d\d-\d\d$/.test(day) &&
+    Number.isFinite(Date.parse(day)) && new Date(day).toISOString().startsWith(day);
   if (str(policy.apiUrl) && policy.apiUrl)
-    selections.set(c, { apiUrl: policy.apiUrl, date: c.updatedAt });
+    selections.set(c, { apiUrl: policy.apiUrl, date: validDay ? day : c.updatedAt });
   return c.items.length ? c : null;
 }
 

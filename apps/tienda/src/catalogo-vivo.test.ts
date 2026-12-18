@@ -196,6 +196,13 @@ describe("Ropa de escaparate", () => {
       expect(c?.items[1]?.variants[0]).not.toHaveProperty("quantity");
     }
   });
+  it("mantiene el día de exportación de Ropa separado de la fecha global", async () => {
+    const data = { ...snapshot, ropaSelection: { ...snapshot.ropaSelection, exportDate: "2026-11-19" } };
+    const f = request([product()], data);
+    const c = await loadCatalog({ ...opts, fetchImpl: f });
+    expect(ropaSnapshotDate(c)).toBe("2026-11-19");
+    expect(ropaSnapshotDate((await refreshCatalog(c, API, f))!)).toBe("2026-11-19");
+  });
   it("no completa otra fuente ni recupera artículos retirados", async () => {
     const other = await loadCatalog({ ...opts, apiUrl: API + "/otro", fetchImpl: request([product()]) });
     expect(other.items).toHaveLength(1);

@@ -304,7 +304,8 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
 export function RopaSource({ catalog }: { catalog: Catalog }) {
   const date = ropaSnapshotDate(catalog);
   if (!date) return null;
-  return <p className="muted">Ropa · Catálogo de referencia. {availabilityStamp(date)}. Confirma precio y disponibilidad.</p>;
+  const day = date.slice(0, 10).split("-").reverse().join("/");
+  return <p className="muted">Ropa · Catálogo de referencia del {day}. Confirma precio y disponibilidad.</p>;
 }
 
 export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string }) {
