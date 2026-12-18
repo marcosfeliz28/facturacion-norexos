@@ -8,6 +8,7 @@
     "build": "tsc --noEmit && vite build && node scripts/create-spa-fallbacks.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "images:ropa": "node scripts/build-ropa-responsive.mjs",
     "qa:responsive": "node scripts/qa-responsive-reflow.mjs",
     "preview": "vite preview --host 0.0.0.0"
   },

@@ -102,13 +102,13 @@ describe("contrato y SEO", () => {
     for (const product of mockCatalog.items) expect(html).toContain(`href="/p/${product.slug}"`);
   });
 
-  it("en Inicio carga primero las dos primeras fotos de áreas y deja las de abajo para cuando se baja", () => {
+  it("en Inicio no difiere las cuatro fotos de áreas visibles en el primer viewport", () => {
     const html = renderToString(<HomePage catalog={mockCatalog} />);
     const nav = html.match(/<nav class="mg-index"[\s\S]*?<\/nav>/)?.[0] ?? "";
     const imgs = nav.match(/<img\b[^>]*>/g) ?? [];
-    expect(imgs.length).toBeGreaterThanOrEqual(3);
+    expect(imgs).toHaveLength(4);
     imgs.slice(0, 2).forEach((img) => { expect(img).toMatch(/fetchpriority="high"/i); expect(img).not.toContain('loading="lazy"'); });
-    imgs.slice(2).forEach((img) => { expect(img).toContain('loading="lazy"'); expect(img).not.toMatch(/fetchpriority/i); });
+    imgs.slice(2).forEach((img) => { expect(img).not.toContain('loading="lazy"'); expect(img).not.toMatch(/fetchpriority/i); });
   });
 
   it("muestra Agotado en la acción cuando ninguna variante está disponible", () => {

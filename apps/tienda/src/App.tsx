@@ -7,7 +7,7 @@ import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocu
 import { MySpacePage } from "./mi-espacio";
 import { RopaPage } from "./Ropa";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
-import { CartPage, CatalogPage, HomePage, NotFoundPage, ProductPage, QuotePage, SearchPage } from "./pages";
+import { CartPage, CatalogPage, HomePage, NotFoundPage, ProductPage, QuotePage, SearchPage, SelectionTrayPhoto } from "./pages";
 
 function useCatalog() {
   const [state, set] = useState<{ catalog?: Catalog; error?: string }>({});
@@ -33,8 +33,9 @@ function useCatalog() {
       const next = await refreshCatalog(current, API_URL);
       busy = false;
       if (disposed) return;
-      setStale(!next);
-      if (next) set({ catalog: next });
+      if (!next) { setStale(true); return; }
+      setStale(false);
+      if (next !== current) set({ catalog: next });
     };
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
@@ -185,7 +186,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
       </form>}
       {total > 0 && (path.startsWith("/p/") || path === "/buscar" || path === "/especiales" || AREAS.some(area => path === "/" + area)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
         <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20</strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
-        <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
+        <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <SelectionTrayPhoto src={images.get(line.productId)!} /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
       </aside>}
       <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
         <Link to="/" ariaCurrent={path === "/" ? "page" : undefined}><MobileNavIcon kind="inicio" /><span>Inicio</span></Link>

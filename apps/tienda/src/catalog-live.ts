@@ -173,12 +173,38 @@ async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number)
   const timer = ctl && setTimeout(() => ctl.abort(), timeoutMs);
   try {
     // Solo GET, sin cookies ni credenciales: la ruta pública no las usa.
-    const r = await fetchImpl(url, { method: "GET", headers: { accept: "application/json" }, credentials: "omit", signal: ctl?.signal });
+    // `default` deja la revalidación HTTP en manos del navegador. No mandamos
+    // If-None-Match a mano: CORS no expone ETag y un 304 crudo no trae JSON.
+    const r = await fetchImpl(url, { method: "GET", headers: { accept: "application/json" }, credentials: "omit", cache: "default", signal: ctl?.signal });
     if (!r.ok) throw new Error(`Catálogo no disponible (${r.status})`);
     return await r.json();
   } finally {
     if (timer) clearTimeout(timer);
   }
+}
+
+function sameAttributes(a: Record<string, string>, b: Record<string, string>): boolean {
+  const ak = Object.keys(a);
+  const bk = Object.keys(b);
+  return ak.length === bk.length && ak.every((key) => a[key] === b[key]);
+}
+
+/** Compara el contenido visible, no updatedAt: la API renueva ese sello aunque nada cambie. */
+function sameCatalogContent(a: Catalog, b: Catalog): boolean {
+  if (a.items.length !== b.items.length) return false;
+  return a.items.every((product, index) => {
+    const other = b.items[index];
+    if (!other || product.id !== other.id || product.slug !== other.slug || product.name !== other.name ||
+      product.brand !== other.brand || product.description !== other.description || product.area !== other.area ||
+      product.category !== other.category || product.imageUrl !== other.imageUrl || product.variants.length !== other.variants.length)
+      return false;
+    return product.variants.every((variant, variantIndex) => {
+      const next = other.variants[variantIndex];
+      return !!next && variant.id === next.id && variant.label === next.label && variant.price === next.price &&
+        variant.availability === next.availability && variant.quantity === next.quantity &&
+        sameAttributes(variant.attributes, next.attributes);
+    });
+  });
 }
 
 /**
@@ -203,5 +229,10 @@ export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
 export async function refreshCatalog(previous: Catalog, url: string, request: typeof fetch = fetch): Promise<Catalog | null> {
   const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
   if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
-  return combine(incoming, previous, url);
+  const candidate = combine(incoming, previous, url);
+  // El primer éxito después del respaldo sí debe cambiar de estado, aunque el
+  // contenido coincida. También conservamos un cambio de origen/fecha de Ropa.
+  if (!isBackup(previous) && ropaSnapshotDate(candidate) === ropaSnapshotDate(previous) && sameCatalogContent(candidate, previous))
+    return previous;
+  return candidate;
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { add, MAX_SELECTION } from "./cart";
 import { foldText } from "./catalogView";
 import { formatRD } from "./format";
@@ -36,9 +36,24 @@ export function garment(p: Product) {
   const color = colors.find((c) => words.includes(" " + foldText(c) + " ")) ?? "";
   return { p, kind, color, size: hasSize ? size : "", group: hasSize ? JSON.stringify([p.brand, stem]) : p.id };
 }
-type Item = ReturnType<typeof garment>;
+export type Item = ReturnType<typeof garment>;
 
-function GarmentCard({ items }: { items: Item[] }) {
+export function groupGarments(rows: Item[], filters: { kind: string; size: string; color: string }) {
+  const groups = new Map<string, Item[]>();
+  for (const row of rows) {
+    if ((filters.kind !== "Todo" && filters.kind !== row.kind) || (filters.size && row.size !== filters.size) ||
+      (filters.color && row.color !== filters.color)) continue;
+    const group = groups.get(row.group) ?? [];
+    group.push(row);
+    groups.set(row.group, group);
+  }
+  return Array.from(groups, ([key, items]) => ({
+    key,
+    items: [...items].sort((a, b) => sizes.indexOf(a.size) - sizes.indexOf(b.size)),
+  }));
+}
+
+function GarmentCard({ items, priority }: { items: Item[]; priority: boolean }) {
   const [id, select] = useState("");
   const [notice, setNotice] = useState("");
   const { p, size } = items.find((x) => x.p.id === id) ?? items[0]!;
@@ -61,7 +76,7 @@ function GarmentCard({ items }: { items: Item[] }) {
   return (
     <li className="garment">
       <Link to={path}>
-        <Photo product={p} decorative />
+        <Photo product={p} decorative responsive priority={priority} />
         <small>{p.name.match(/\bSQ\d+\b/i)?.[0] ?? p.category}</small>
         <h2>{p.name}</h2>
       </Link>
@@ -104,15 +119,8 @@ export function RopaPage({ catalog }: { catalog: Catalog }) {
   const [kind, setKind] = useState("Todo");
   const [size, setSize] = useState("");
   const [color, setColor] = useState("");
-  const rows = catalog.items.filter((p) => p.area === "ropa").map(garment);
-  const groups = new Map<string, Item[]>();
-  for (const row of rows) {
-    if ((kind !== "Todo" && kind !== row.kind) || (size && row.size !== size) || (color && row.color !== color))
-      continue;
-    const group = groups.get(row.group) ?? [];
-    group.push(row);
-    groups.set(row.group, group);
-  }
+  const rows = useMemo(() => catalog.items.filter((p) => p.area === "ropa").map(garment), [catalog]);
+  const groups = useMemo(() => groupGarments(rows, { kind, size, color }), [rows, kind, size, color]);
   const reset = () => {
     setKind("Todo");
     setSize("");
@@ -165,10 +173,10 @@ export function RopaPage({ catalog }: { catalog: Catalog }) {
                 ))}
             </select>
           </div>
-          {groups.size ? (
+          {groups.length ? (
             <ul className="ropa-grid">
-              {Array.from(groups, ([key, items]) => (
-                <GarmentCard key={key} items={items.sort((a, b) => sizes.indexOf(a.size) - sizes.indexOf(b.size))} />
+              {groups.map(({ key, items }, index) => (
+                <GarmentCard key={key} items={items} priority={index < 4} />
               ))}
             </ul>
           ) : (

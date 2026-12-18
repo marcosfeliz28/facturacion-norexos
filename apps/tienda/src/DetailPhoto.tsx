@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ropaImageSources } from "./responsive-images";
 import type { Product } from "./types";
 
 type PhotoState = "loading" | "ready" | "missing";
@@ -6,6 +7,7 @@ type PhotoState = "loading" | "ready" | "missing";
 /** The public catalog has one imageUrl. Never imply a gallery or an existing photo before it loads. */
 export function DetailPhoto({ product }: { product: Product }) {
   const url = product.imageUrl?.trim() || null;
+  const sources = ropaImageSources(product);
   const [state, setState] = useState<PhotoState>(url ? "loading" : "missing");
   const status: PhotoState = url ? state : "missing";
   const isReady = status === "ready";
@@ -25,11 +27,14 @@ export function DetailPhoto({ product }: { product: Product }) {
           <img
             className={`detail-photo-image${isReady ? " is-ready" : ""}`}
             src={url}
+            srcSet={sources?.srcSet}
+            sizes={sources ? "(max-width: 767px) calc(100vw - 32px), 640px" : undefined}
             alt={isReady ? product.name : ""}
             aria-hidden={!isReady}
             width={640}
             height={640}
             loading="eager"
+            fetchPriority="high"
             decoding="async"
             onLoad={() => setState("ready")}
             onError={() => setState("missing")}

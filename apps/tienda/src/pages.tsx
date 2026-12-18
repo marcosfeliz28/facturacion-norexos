@@ -16,21 +16,29 @@ import { SelectionStage } from "./SelectionStage";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, productMetaDescription, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
+import { ropaImageSources } from "./responsive-images";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
 // La marca visible es MACGEN: el catálogo trae «Nexora» como marca interna en algunos productos y no se muestra.
 const shownBrand = (brand: string): string => (/nexora/i.test(brand) ? "" : brand);
 const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
 
-export function Photo({ product, decorative = false }: { product: Product; decorative?: boolean }) {
+export function Photo({ product, decorative = false, priority = false, responsive = false }: { product: Product; decorative?: boolean; priority?: boolean; responsive?: boolean }) {
   const [failedUrl, setFailedUrl] = useState<string>();
   const url = product.imageUrl;
+  const sources = responsive ? ropaImageSources(product) : null;
   // Tamaño fijo (width/height + aspect-ratio en CSS) para no saltar el diseño.
   return url && url !== failedUrl ? (
-    <img key={url} className="photo" src={url} alt={decorative ? "" : product.name} width={320} height={320} loading="lazy" decoding="async" onError={() => setFailedUrl(url)} />
+    <img key={url} className="photo" src={url} srcSet={sources?.srcSet} sizes={sources?.sizes} alt={decorative ? "" : product.name}
+      width={320} height={320} loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : undefined}
+      decoding="async" onError={() => setFailedUrl(url)} />
   ) : (
     <div className="photo photo-empty" role={decorative ? undefined : "img"} aria-hidden={decorative || undefined} aria-label={decorative ? undefined : `${product.name}, sin foto`}>Sin foto</div>
   );
+}
+
+export function SelectionTrayPhoto({ src }: { src: string }) {
+  return <img src={src} alt="" width={34} height={34} loading="lazy" decoding="async" />;
 }
 
 export function ProductCard({ p }: { p: Product }) {
@@ -143,7 +151,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
             const photo = INDEX_PHOTO[entry.label];
             return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
               <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} loading={i < 2 ? undefined : "lazy"} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
+              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
               <span className="mg-index-label">{entry.label}{entry.to === "/ropa" && " →"}<small>{entry.to === "/ropa" ? "Ver colección" : counts[i] + " productos"}</small></span>
             </Link>;
           })}
