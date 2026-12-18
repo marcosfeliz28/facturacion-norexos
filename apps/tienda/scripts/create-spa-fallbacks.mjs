@@ -8,7 +8,7 @@ const dist = join(root, "dist");
 const index = await readFile(join(dist, "index.html"));
 const catalogPath = join(dist, "catalog.json");
 const base = JSON.parse(await readFile(catalogPath, "utf8"));
-const catalog = applyRopa(base, process.env, process.argv.includes("--ropa"));
+const catalog = applyRopa(base, process.env, process.argv.includes("--ropa") || process.env.MACGEN_ROPA_ACTIVE === "1");
 if (catalog !== base) {
   const images = new Set(catalog.items.filter(p => p.area === "ropa").map(p => p.imageUrl));
   await Promise.all([...images].map(url => access(join(dist, url))));
