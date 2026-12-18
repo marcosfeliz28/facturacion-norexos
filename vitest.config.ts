@@ -10,6 +10,13 @@ export default defineConfig({
     // dejar una prueba esperando hasta su timeout aunque aislada tarde segundos.
     maxWorkers: 4,
     include: [
+      "tests/auditoria-dinero-shared.test.ts",
+      "tests/auditoria-api-puras.test.ts",
+      "tests/auditoria-permisos.test.ts",
+      "tests/auditoria-seguridad.test.ts",
+      "tests/auditoria-web.test.ts",
+      "tests/auditoria-dinero-postgres.test.ts",
+      "tests/auditoria-reportes-postgres.test.ts",
       "tests/vitest-tiempos.test.ts",
       "apps/web/src/premiumWorkspace.test.ts",
       "tests/operaciones-language.test.ts",
