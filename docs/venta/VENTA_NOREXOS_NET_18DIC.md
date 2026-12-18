@@ -51,6 +51,10 @@ Datos pendientes en el HTML: `WHATSAPP_VENTAS`, `CORREO_VENTAS`, `DESCARGA_INSTA
    y luego `--comprobar`.
 4. Crear en Render un Static Site `norexos-landing` (directorio `apps/landing`, sin build) desde
    esta rama, o Cloudflare Pages.
+   Caché (mejora de rendimiento pedida el 18-dic): en el Static Site, agregar estos encabezados:
+   - `/*.css` y `/*.svg` → `Cache-Control: public, max-age=604800` (7 días). Es seguro porque el HTML
+     llama `landing.css?v=AAAAMMDD`: **al cambiar el CSS, subir esa fecha en los dos `index.html`**.
+   - `/*` (las páginas) → `Cache-Control: public, max-age=300`, para que un cambio de precio se vea en minutos.
 5. DNS en Cloudflare: `@` y `www` hacia el sitio, con los valores que muestre Render. Esperar el certificado.
 6. Comprobaciones de `PUBLICAR_LANDING_NOREXOS_NET.md` §6 y probar los botones de WhatsApp,
    correo y descarga desde un iPhone.
@@ -85,3 +89,10 @@ Reporta en `docs/SALA_CLAUDE_CHATGPT.md` o en el PR qué hiciste y qué falta.
 2. Qué WhatsApp y qué correo se muestran.
 3. Dónde vive el instalador (R2 o GitHub Releases) y si se vende ya la versión de prueba sin firma.
 4. ITBIS: si los US$45 y US$400 lo incluyen o se suma aparte (la página hoy no lo dice).
+
+## 7. Mejoras de rendimiento del 18-dic aplicadas a la landing
+
+- Caché: sí aplica (ver paso 4 de §4 y `landing.css?v=`).
+- Carga diferida de imágenes: no aplica hoy, la página no tiene imágenes. Si se agregan capturas,
+  ponerles `loading="lazy"`, `width` y `height`, salvo la primera visible.
+- Consultas N+1, índices e interfaz optimista: no aplican; es HTML estático sin base de datos ni JavaScript.
