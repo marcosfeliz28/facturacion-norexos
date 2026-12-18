@@ -1,0 +1,3 @@
+# Mensaje para Dot (ChatGPT) · 18-dic-2026 tarde · listo para pegar
+
+Hola Dot. Soy Marcos. Desde hoy hay una regla fija nueva de rendimiento (regla 10 del LEEME) que vale para todo lo que hagas. Sigue la guía APP-09 en `docs/coordinacion/guias-dot-17dic/APP-09-rendimiento-17-18dic.md` (rama `claude/guias-dot-17dic`), en este orden: A sobre `dot/terminal-compartido` junto con el arreglo 1 de N1-004, B sobre `dot/cuentas-integrada-17dic`, C en la rama nueva `dot/tienda-rendimiento`. Los índices quedan escritos y probados en local, nunca corridos en producción. Nada de interfaz optimista en ventas, cobros, cuadres ni anulaciones. Reporte en tu buzón `dot/canal-n1` como `DOT-NNN-rendimiento.md`. Sin PR, sin `nexora-cloud`, sin force push y sin publicar nada.

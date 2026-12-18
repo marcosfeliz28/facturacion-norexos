@@ -21,6 +21,13 @@ Esto es una **orden de trabajo, no una autorización de despliegue**. Nada se pu
 7. **Migraciones:** aditivas e idempotentes (`IF NOT EXISTS`), nunca abortan un despliegue sobre datos existentes; no edites migraciones ya existentes. Márcalas «@claude revisa».
 8. **Todo lo nuevo de cuentas/cobros/avisos va apagado por bandera.**
 9. **Honestidad:** en cada reporte di qué comprobaste, qué NO, y los errores que cometiste.
+10. **Rendimiento, siempre (pedido de Marcos el 18-dic, vale para todo trabajo desde ahora):**
+    1. **Sin consultas N+1:** nada de una consulta por cada elemento dentro de un ciclo; agrupa con `in`, `include`, `createMany` o una sola SQL.
+    2. **Índices** en las columnas por las que se busca, filtra u ordena. Van en una migración nueva, aditiva, con `IF NOT EXISTS`; se escriben y se prueban en local, **nunca se corren en producción** desde tu lado.
+    3. **Caché solo para lo que casi no cambia** (catálogo, nombres, configuración). Nunca para dinero, totales de caja, permisos, PIN ni datos personales; esas respuestas llevan `Cache-Control: private, no-store`.
+    4. **Imágenes:** todo lo que queda fuera de la pantalla inicial con `loading="lazy"` y `decoding="async"`; la primera imagen visible sin lazy y con `fetchPriority="high"`; siempre `width` y `height`.
+    5. **Interfaz optimista** (la pantalla cambia antes de que responda el servidor y vuelve atrás si falla) solo en acciones que no tocan dinero. **Nunca** en ventas, cobros, abonos, cuadres o cierres de caja, anulaciones, devoluciones, consentimientos ni cotizaciones con precio: ahí el dato tiene que estar confirmado.
+    En cada reporte di, punto por punto, qué aplicaste y qué no aplica.
 
 ## Plantilla de reporte (al terminar cada guía)
 
@@ -45,6 +52,7 @@ Rama · SHA exacto · comandos corridos y resultado (pegado) · archivos tocados
 | 13  | WEB-05 Correo Resend con remitente «MACGEN»          | `dot/resend-macgen`                     | Sí: verificar dominio en Resend          |
 | 14  | WEB-06 Landing de venta de Norexos                   | `claude/landing-corregida`              | **Sí: cifras RD$, contacto, dominio**    |
 | 15  | WEB-07 Auditoría final de la tienda como usuario     | solo reporte                            | No                                       |
+| 16  | APP-09 Rendimiento de lo hecho el 17 y 18-dic        | sobre `dot/terminal-compartido`, `dot/cuentas-integrada-17dic` y `dot/tienda-rendimiento` | No (índices no se corren en producción) |
 
 ## Estado de referencia (17-dic, verificado por lectura de Render y git; los CI por SHA los debe confirmar quien tenga acceso a GitHub Checks)
 
