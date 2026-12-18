@@ -23,6 +23,11 @@ const utc = (date: Date) =>
 /** Partes de las devoluciones «r» con su línea vendida «i» (alias part, q). */
 export const RETURN_PARTS = Prisma.sql`CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items::jsonb) = 'array' THEN r.items::jsonb ELSE '[]'::jsonb END) AS part JOIN "SaleItem" i ON i."saleId" = r."saleId" AND i.id = CASE WHEN part->>'saleItemId' ~ '^[0-9a-fA-F-]{36}$' THEN (part->>'saleItemId')::uuid END CROSS JOIN LATERAL (SELECT COALESCE((part->>'qty')::numeric, 0) AS q) pq`;
 
+// Las líneas reparten los totales guardados: lo vendido suma exactamente
+// Sale.costTotal y las partes de una devolución suman SaleReturn.total y
+// SaleReturn.costTotal. Así el desglose cuadra al centavo con el año, el
+// resumen y el informe formal aunque cantidades fraccionarias redondeen
+// distinto línea por línea (visto en CI el 18-dic: 0.20 de costo de más).
 /** Importe devuelto de la parte: lo registrado o, en partes antiguas, la proporción de la línea. */
 export const PART_TOTAL = Prisma.sql`COALESCE((part->>'total')::numeric, i."lineTotal" * pq.q / NULLIF(i.qty, 0), 0)`;
 
@@ -41,15 +46,27 @@ export function netLinesSql(
 ) {
   return Prisma.sql`(
     SELECT i."saleId", i.id AS "itemId", i."variantId", NULL::uuid AS "returnId", s."createdAt" AS at, true AS sold,
-      i.qty, i."lineTotal", i.tax, i.discount, i.qty * i."unitCost" AS cost
+      i.qty, i."lineTotal", i.tax, i.discount,
+      CASE WHEN SUM(i.qty * i."unitCost") OVER (PARTITION BY s.id) <> 0
+        THEN i.qty * i."unitCost" * s."costTotal" / SUM(i.qty * i."unitCost") OVER (PARTITION BY s.id)
+        ELSE i.qty * i."unitCost" END AS cost
     FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId"
     WHERE s."branchId" = ${branchId} AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}
     UNION ALL
     SELECT i."saleId", i.id, i."variantId", r.id, r."createdAt", false,
-      -pq.q, -${PART_TOTAL},
+      -pq.q,
+      -(CASE WHEN SUM(${PART_TOTAL}) OVER (PARTITION BY r.id) <> 0
+        THEN ${PART_TOTAL} * r.total / SUM(${PART_TOTAL}) OVER (PARTITION BY r.id)
+        ELSE ${PART_TOTAL} END),
       -COALESCE((part->>'tax')::numeric, i.tax * pq.q / NULLIF(i.qty, 0), 0),
       -COALESCE(i.discount * pq.q / NULLIF(i.qty, 0), 0),
-      -(${partCost(!!options.legacyIsWaste)})
+      -(${
+        options.legacyIsWaste
+          ? partCost(true)
+          : Prisma.sql`CASE WHEN SUM(${partCost(false)}) OVER (PARTITION BY r.id) <> 0
+        THEN ${partCost(false)} * r."costTotal" / SUM(${partCost(false)}) OVER (PARTITION BY r.id)
+        ELSE ${partCost(false)} END`
+      })
     FROM "SaleReturn" r ${RETURN_PARTS}
     WHERE r."branchId" = ${branchId} AND r."createdAt" >= ${utc(range.gte)} AND r."createdAt" <= ${utc(range.lte)}
   )`;
