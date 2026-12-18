@@ -337,3 +337,16 @@ footer {
     animation: none !important;
   }
 }
+
+.cta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 18px 0 8px;
+}
+.price {
+  font-size: 18px;
+}
+.price strong {
+  font-size: 28px;
+}

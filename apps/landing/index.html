@@ -43,8 +43,9 @@
         >
         <nav class="nav-links" aria-label="Principal">
           <a href="#beneficios">Qué incluye</a>
-          <a href="#planes">Planes</a>
-          <a href="#preguntas">Preguntas</a>
+          <a href="#planes">Precios</a>
+          <a href="#descarga">Descargar</a>
+          <a href="#contacto">Contacto</a>
           <a href="en/" lang="en" hreflang="en">English</a>
         </nav>
       </div>
@@ -60,12 +61,16 @@
         </p>
         <p class="sub">
           Punto de venta, cierre de caja ciego, inventario y créditos pensados
-          para la tienda dominicana. Funciona en el navegador, sin instalar nada.
+          para la tienda dominicana. Úsalo en línea desde el navegador o
+          instalado en tu PC con Windows.
         </p>
         <p class="sub">
           Norexos no emite NCF ni e-CF; sus recibos son documento no fiscal.
         </p>
-        <p class="sub"><strong>Programa piloto:</strong> próximamente. Condiciones y precios, por anunciar.</p>
+        <p class="cta-row">
+          <a class="btn btn-primary" href="#planes">Ver precios</a>
+          <a class="btn btn-ghost" href="#contacto">Hablar con ventas</a>
+        </p>
       </section>
 
       <section id="beneficios" class="wrap">
@@ -111,21 +116,62 @@
             </p>
           </article>
           <article class="benefit">
-            <h3>Desde cualquier navegador</h3>
+            <h3>En línea o en tu PC</h3>
             <p>
-              Entra desde la PC o el celular de la tienda, sin instalar nada.
+              Entra desde el navegador de la PC o el celular, o instálalo en
+              una PC con Windows de la tienda.
             </p>
           </article>
         </div>
       </section>
 
-      <!-- DECIDE-DUEÑA: planes y precios (ver docs/venta/DECISIONES_PRECIOS_16NOV.md), canal de contacto (¿existe soporte@norexos.net, formulario o WhatsApp?), botón de acceso (app.norexos.net) y prueba gratis, disponibilidad y soporte en inglés -->
+      <!-- Precios aprobados por la dueña el 16-nov-2026 (docs/venta/DECISIONES_PRECIOS_16NOV.md): Online US$40/mes, Instalado US$200 pago único, IA aparte. -->
       <section id="planes" class="alt">
         <div class="wrap">
-          <h2 class="section-title">Planes</h2>
-          <p class="section-sub">
-            Próximamente. Los planes y sus precios se anunciarán aquí antes de
-            cobrar nada.
+          <h2 class="section-title">Precios</h2>
+          <p class="section-sub">Dos formas de usar Norexos. Precios en dólares (US$).</p>
+          <div class="benefits">
+            <article class="benefit">
+              <h3>Online</h3>
+              <p class="price"><strong>US$40</strong> al mes</p>
+              <p>Entras desde el navegador, sin instalar nada. Tus datos quedan en la nube.</p>
+              <p><a class="btn btn-primary" href="#contacto">Lo quiero</a></p>
+            </article>
+            <article class="benefit">
+              <h3>Instalado</h3>
+              <p class="price"><strong>US$200</strong> pago único</p>
+              <p>Se instala en una PC con Windows. 1 sucursal, hasta 3 cajas, 1 año de actualizaciones y soporte.</p>
+              <p><a class="btn btn-primary" href="#contacto">Lo quiero</a></p>
+            </article>
+            <article class="benefit">
+              <h3>Asistente con IA</h3>
+              <p class="price"><strong>Opcional</strong>, aparte</p>
+              <p>No viene en ningún plan. Puedes usarlo con tu propia clave o con paquetes prepagados.</p>
+            </article>
+          </div>
+          <p class="section-sub">Norexos no emite NCF ni e-CF; sus recibos son documento no fiscal.</p>
+        </div>
+      </section>
+
+      <!-- DESCARGA_INSTALADOR_URL y SHA256_INSTALADOR: se llenan cuando la dueña diga dónde vive el instalador (ver docs/venta/VENTA_NOREXOS_NET_18DIC.md). -->
+      <section id="descarga" class="wrap">
+        <h2 class="section-title">Descargar el instalador</h2>
+        <p class="section-sub">Para el plan Instalado. Windows 10 u 11, con permiso de administrador.</p>
+        <p class="cta-row">
+          <a class="btn btn-primary" href="DESCARGA_INSTALADOR_URL" download>Descargar para Windows</a>
+        </p>
+        <p class="sub">Versión VERSION_INSTALADOR · Comprueba el archivo con su SHA-256: <code>SHA256_INSTALADOR</code></p>
+        <p class="sub">Al comprar te enviamos la activación y te acompañamos en la instalación.</p>
+      </section>
+
+      <!-- WHATSAPP_VENTAS (solo dígitos, con 1 y código de área, p. ej. 18095551234) y CORREO_VENTAS: los decide la dueña. -->
+      <section id="contacto" class="alt">
+        <div class="wrap">
+          <h2 class="section-title">Contacto</h2>
+          <p class="section-sub">Escríbenos para comprar, pedir una demostración o recibir soporte. Atendemos en español.</p>
+          <p class="cta-row">
+            <a class="btn btn-primary" href="https://wa.me/WHATSAPP_VENTAS?text=Hola%2C%20quiero%20informaci%C3%B3n%20de%20Norexos">Escribir por WhatsApp</a>
+            <a class="btn btn-ghost" href="mailto:CORREO_VENTAS?subject=Norexos">Escribir un correo</a>
           </p>
         </div>
       </section>
@@ -135,7 +181,7 @@
         <div class="faq">
           <details open>
             <summary>¿Necesito instalar algo?</summary>
-            <p>No; funciona en el navegador.</p>
+            <p>Con el plan Online, no: funciona en el navegador. El plan Instalado trae un instalador para Windows.</p>
           </details>
           <details>
             <summary>¿Sirve para una sola tienda?</summary>
@@ -151,7 +197,7 @@
           </details>
           <details>
             <summary>¿Tiene soporte en español?</summary>
-            <p>El soporte es en español. Contacto: CONTACTO PENDIENTE.</p>
+            <p>Sí. Escríbenos por WhatsApp o correo desde la sección <a href="#contacto">Contacto</a>.</p>
           </details>
         </div>
       </section>
@@ -160,6 +206,7 @@
     <footer>
       <div class="wrap">
         <p class="foot-links">
+          <a href="#contacto">Contacto</a> ·
           <a href="en/" lang="en" hreflang="en">English</a>
         </p>
         <p>© 2026 Norexos</p>
