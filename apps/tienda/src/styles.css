@@ -2115,6 +2115,11 @@ main:has(.catalog-error) {
     grid-row: auto;
     position: static;
   }
+  /* Contener el marco absoluto de la foto al pasar a una sola columna. */
+  .product-detail > .detail-photo-stage {
+    position: relative;
+    top: auto;
+  }
   .detail-photo-stage {
     margin: 0 -16px 20px;
     width: calc(100% + 32px);
@@ -2394,3 +2399,11 @@ body:has(.go-checkout) main { padding-bottom: 96px; }
 .proforma-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .proforma-actions p { flex-basis: 100%; margin: 0; }
 .proforma-actions .btn { min-height: 48px; }
+.quote-sidebar .proforma-actions button.btn {
+  color: var(--marfil);
+  border-color: currentColor;
+}
+.quote-sidebar .proforma-actions button.btn:focus-visible {
+  outline: 3px solid var(--marfil);
+  outline-offset: 3px;
+}
