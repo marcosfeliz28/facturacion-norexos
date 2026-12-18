@@ -1360,6 +1360,7 @@ model StoreQuoteLine {
   variantId    String     @db.Uuid
   name         String
   variantLabel String?
+  position     Int?       @db.SmallInt
   quantity     Int
   unitPrice    Decimal    @db.Decimal(12, 2)
 

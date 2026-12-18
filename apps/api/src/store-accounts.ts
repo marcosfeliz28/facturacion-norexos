@@ -135,9 +135,11 @@ export class StoreAccountsGuard implements CanActivate {
   canActivate(context: ExecutionContext) {
     const http = context.switchToHttp();
     const req = http.getRequest<Request>();
+    const response = http.getResponse<Response>();
+    response.setHeader("Cache-Control", "private, no-store");
     // Apagado: la ruta no existe (ni CORS ni tasa), como antes de este cambio.
     if (!storeAccountsEnabled()) throw new NotFoundException();
-    applyPublicCors(req, http.getResponse<Response>());
+    applyPublicCors(req, response);
     hit(limits.anyIp, "accounts-any", limitKey(clientIp(req)), 300);
     return true;
   }
@@ -182,6 +184,34 @@ const consentData = (accepted: boolean | undefined) => {
     consentAt: new Date(),
   };
 };
+// Solo el registro por correo admite continuar sin llave telefónica.
+// La restricción única decide incluso cuando las altas son simultáneas.
+function uniqueAccountField(error: unknown, field: "email" | "phoneKey") {
+  const e = error as { code?: string; meta?: { target?: unknown } } | null;
+  const target = e?.meta?.target;
+  return (
+    e?.code === "P2002" &&
+    (Array.isArray(target)
+      ? target.includes(field)
+      : target === `StoreAccount_tenantId_${field}_key`)
+  );
+}
+async function withOptionalPhone<T>(
+  key: string | null,
+  write: (phoneKey: string | null) => Promise<T>,
+) {
+  try {
+    return await write(key);
+  } catch (error) {
+    if (!key || !uniqueAccountField(error, "phoneKey")) throw error;
+    return write(null);
+  }
+}
+const phonePasswordProblem = (password: string, key: string | null) =>
+  key && password.replace(/\D/g, "").includes(key)
+    ? "La contraseña no puede contener tu teléfono."
+    : null;
+
 const quoteJson = (quote: any) => ({
   id: quote.id,
   number: quote.number,
@@ -254,6 +284,9 @@ export class StoreAccountsController {
     if (problem) bad(problem);
     const wanted = data.phone ? phoneKey(data.phone) : null;
     if (data.phone && !wanted) bad("Escribe el teléfono con sus 10 dígitos.");
+    const phoneProblem = phonePasswordProblem(data.password, wanted);
+    if (phoneProblem) bad(phoneProblem);
+    const consent = consentData(data.consent);
     hit(limits.registerEmail, "accounts-register-email", emailKey(email), 3);
     // Mismo trabajo (y mismo tiempo) exista o no el correo.
     const passwordHash = await hash(data.password, 12);
@@ -262,32 +295,30 @@ export class StoreAccountsController {
       where: { tenantId_email: { tenantId, email } },
       select: { id: true, emailVerifiedAt: true },
     });
-    // phoneKey es único: si otra cuenta ya lo tiene, esta guarda el teléfono sin llave.
-    const taken = wanted
-      ? await this.db.storeAccount.findFirst({
-          where: {
-            tenantId,
-            phoneKey: wanted,
-            ...(existing ? { id: { not: existing.id } } : {}),
-          },
-          select: { id: true },
-        })
-      : null;
-    const key = taken ? null : wanted;
+    const profile = {
+      name: data.name,
+      phone: data.phone || null,
+      passwordHash,
+      ...consent,
+    };
     if (!existing) {
-      try {
-        const account = await this.db.storeAccount.create({
+      const account = await withOptionalPhone(wanted, (phoneKey) =>
+        this.db.storeAccount.create({
           data: {
+            ...profile,
             tenantId,
             branchId: loyaltyBranchId(),
             email,
-            name: data.name,
-            phone: data.phone || null,
-            phoneKey: key,
-            passwordHash,
-            ...consentData(data.consent),
+            phoneKey,
           },
-        });
+          select: { id: true },
+        }),
+      ).catch((error: unknown) => {
+        // Dos registros del mismo correo. Solo uno emite su enlace.
+        if (uniqueAccountField(error, "email")) return null;
+        throw error;
+      });
+      if (account) {
         await this.sendToken(account.id, email, "verify");
         await this.db.auditLog.create({
           data: {
@@ -298,27 +329,16 @@ export class StoreAccountsController {
             branchId: loyaltyBranchId(),
           },
         });
-      } catch (e: any) {
-        // Dos registros a la vez con el mismo correo: gana uno; el otro calla.
-        if (e?.code !== "P2002") throw e;
       }
     } else if (!existing.emailVerifiedAt) {
-      // Cuenta sin verificar: manda lo que se envió ahora (clave, nombre y
-      // teléfono). Si no, alguien podría registrar el correo de otra persona
-      // con su propia clave y quedarse con la cuenta cuando ella verifique.
-      await this.db.storeAccount.update({
-        where: { id: existing.id },
-        data: {
-          passwordHash,
-          name: data.name,
-          phone: data.phone || null,
-          phoneKey: key,
-          failedAttempts: 0,
-          lockedUntil: null,
-          ...consentData(data.consent),
-        },
-      });
-      await this.sendToken(existing.id, email, "verify");
+      // La verificación concurrente también debe impedir el reintento.
+      const changed = await withOptionalPhone(wanted, (phoneKey) =>
+        this.db.storeAccount.updateMany({
+          where: { id: existing.id, tenantId, email, emailVerifiedAt: null },
+          data: { ...profile, phoneKey, failedAttempts: 0, lockedUntil: null },
+        }),
+      );
+      if (changed.count) await this.sendToken(existing.id, email, "verify");
     } else {
       await deliverAccountMail({
         kind: "already_registered",
@@ -334,7 +354,9 @@ export class StoreAccountsController {
   private async registerByPhone(data: z.infer<typeof registerSchema>) {
     const key = rdPhoneKey(data.phone);
     if (!key) bad(PHONE_INVALID);
-    const problem = passwordProblem(data.password);
+    const problem =
+      passwordProblem(data.password) ??
+      phonePasswordProblem(data.password, key);
     if (problem) bad(problem);
     hit(
       limits.registerPhone,
@@ -488,7 +510,24 @@ export class StoreAccountsController {
     );
     const locked = !!account?.lockedUntil && account.lockedUntil > new Date();
     if (!account || locked || !matches) {
-      if (account && !locked) {
+      if (account && !locked && byPhone) {
+        // Los topes por IP y por número se aplican antes de buscar la cuenta.
+        // Contar sobre la fila vigente, sin prolongar un bloqueo activo ni
+        // cargar fallos a una credencial reemplazada durante la comparación.
+        const now = new Date();
+        const until = new Date(now.getTime() + LOCK_MS);
+        await this.db.$executeRaw`
+          UPDATE "StoreAccount"
+          SET "failedAttempts" = CASE WHEN "failedAttempts" + 1 >= ${MAX_FAILED_LOGINS}
+              THEN 0 ELSE "failedAttempts" + 1 END,
+              "lockedUntil" = CASE WHEN "failedAttempts" + 1 >= ${MAX_FAILED_LOGINS}
+              THEN ${until} ELSE NULL END,
+              "updatedAt" = ${now}
+          WHERE id = ${account.id}::uuid AND "tenantId" = ${tenantId}
+            AND "phoneKey" = ${pKey} AND "passwordHash" = ${account.passwordHash}
+            AND ("lockedUntil" IS NULL OR "lockedUntil" <= ${now})
+        `;
+      } else if (account && !locked) {
         const failed = account.failedAttempts + 1;
         await this.db.storeAccount.update({
           where: { id: account.id },
@@ -520,6 +559,7 @@ export class StoreAccountsController {
           tenantId,
           phoneKey: account.phoneKey,
           passwordHash: account.passwordHash,
+          OR: [{ lockedUntil: null }, { lockedUntil: { lte: new Date() } }],
         },
         data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
       });
@@ -609,15 +649,12 @@ export class StoreAccountsController {
     privacyOnly();
     const accepted = parse(z.object({ accepted: z.literal(true) }), body);
     const { account } = await this.session(req);
-    await this.db.storeAccount.update({
+    const saved = await this.db.storeAccount.update({
       where: { id: account.id },
       data: consentData(accepted.accepted),
+      select: { consentAt: true, consentVersion: true, consentText: true },
     });
-    return {
-      ok: true,
-      consentText: ACCOUNT_CONSENT_TEXT,
-      consentVersion: ACCOUNT_CONSENT_VERSION,
-    };
+    return { ok: true, ...saved };
   }
 
   @Public()
@@ -644,9 +681,9 @@ export class StoreAccountsController {
         accountId: account.id,
         tenantId: account.tenantId,
       },
-      include: { lines: true },
-      orderBy: { createdAt: "desc" },
-      take: 100,
+      include: { lines: { orderBy: [{ position: "asc" }, { id: "asc" }] } },
+      orderBy: [{ createdAt: "desc" }, { id: "asc" }],
+      take: 200,
     });
     return { quotes: rows.map(quoteJson) };
   }
@@ -659,7 +696,7 @@ export class StoreAccountsController {
     const { account } = await this.session(req);
     const row = await this.db.storeQuote.findFirst({
       where: { id, accountId: account.id, tenantId: account.tenantId },
-      include: { lines: true },
+      include: { lines: { orderBy: [{ position: "asc" }, { id: "asc" }] } },
     });
     if (!row) throw new NotFoundException();
     return quoteJson(row);
@@ -700,7 +737,7 @@ export class StoreAccountsController {
     const { account } = await this.session(req);
     const quotes = await this.db.storeQuote.findMany({
       where: { accountId: account.id, tenantId: account.tenantId },
-      include: { lines: true },
+      include: { lines: { orderBy: [{ position: "asc" }, { id: "asc" }] } },
       orderBy: { createdAt: "desc" },
     });
     return {

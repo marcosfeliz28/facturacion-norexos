@@ -1,6 +1,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Database } from "./common";
-import { loyaltyBranchId, loyaltyTenantId } from "./loyalty";
+import {
+  loyaltyBranchId,
+  loyaltyTenantId,
+  storeAccountsEnabled,
+  storeQuotesEnabled,
+} from "./loyalty";
 import { PROPOSED_QUOTE_RETENTION_MONTHS } from "./store-account-core";
 
 // Plazo propuesto y sujeto a revisión legal. Una configuración inválida
@@ -69,6 +74,12 @@ export class StoreQuoteRetentionWorker {
   private first?: ReturnType<typeof setTimeout>;
   constructor(@Inject(Database) private db: Database) {}
   onModuleInit() {
+    if (
+      storeAccountsEnabled() ||
+      storeQuotesEnabled() ||
+      quoteRetentionEnabled()
+    )
+      loyaltyBranchId();
     if (!quoteRetentionEnabled()) return;
     const run = () =>
       void runQuoteRetention(this.db).catch(() => {

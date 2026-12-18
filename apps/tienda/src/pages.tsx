@@ -9,8 +9,8 @@ import { FEATURES } from "./config";
 import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
-import { whatsappFor, whatsappTargets } from "./whatsapp";
-import { AccountError, accountsClient, sessionStore } from "./accounts";
+import { whatsappTargets } from "./whatsapp";
+import { accountsClient, sessionStore } from "./accounts";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
@@ -500,12 +500,11 @@ export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog })
         const client = accountsClient();
         // El guardado es opcional. Un servidor lento no debe dejar WhatsApp esperando indefinidamente.
         const signal = AbortSignal.timeout(6000);
-        const me = await client.me(token, signal);
-        if (!me.privacy?.consentAt) throw new AccountError("Falta consentimiento", 403);
-        if (sessionStore.get() !== token) throw new Error("La sesión cambió");
+        // El POST valida el consentimiento vigente y devuelve 403 si falta.
         const stored = await client.saveQuote(token, { ...quote, area: quote.area }, signal);
+        if (sessionStore.get() !== token) throw new Error("La sesión cambió");
         if (!stored.number) throw new Error("Guardado sin confirmar");
-        return { orderNumber: stored.number };
+        return { orderNumber: stored.number, stored };
       }
     : undefined;
   return <QuoteView group={group} lines={useCarts()[group]} catalog={catalog} save={save} />;
@@ -524,7 +523,7 @@ export function QuoteView({ group, lines, catalog, save }: { group: Area; lines:
   const ropaPending = group === "ropa" && !active.includes(group);
   const targets = ropaPending ? [] : active;
   const [to, setTo] = useState<Area>(targets.includes(group) ? group : targets[0] ?? group);
-  const [sent, setSent] = useState<{ lines: CartLine[]; url?: string }>();
+  const [sent, setSent] = useState<{ lines: CartLine[]; url?: string; referenceOnly?: boolean }>();
   // La cotización usa el precio vigente del catálogo y deja fuera lo agotado o retirado.
   const checked = useMemo(() => checkLines(lines, catalog), [lines, catalog]);
   const quotable = useMemo(() => checked.filter(isQuotable).map((x) => x.line), [checked]);
@@ -540,20 +539,19 @@ export function QuoteView({ group, lines, catalog, save }: { group: Area; lines:
     if (ropaPending) return;
     if (saving) return;
     if (save) setSaving(true);
-    const r = await submitQuote(group, quotable, c, channel, save);
+    const r = await submitQuote(group, quotable, c, channel, save, to);
     setSaving(false);
     setSaveNotice(r.saveNotice ?? "");
-    const w = channel === "whatsapp" ? whatsappFor(group, quotable, c, r.orderNumber, to) : undefined;
-    if (w ? "pending" in w : r.configPending) return setPending(true);
+    if (r.configPending) return setPending(true);
     setPending(false);
-    const url = w && "url" in w ? w.url : undefined;
+    const url = r.whatsappUrl;
     if (url) window.open(url, "_blank", "noopener");
-    setTrimmed(!!(w && "url" in w ? w.trimmed : r.trimmed));
-    setSent({ lines: quotable, url });
+    setTrimmed(!!r.trimmed);
+    setSent({ lines: r.confirmedLines ?? quotable, url, referenceOnly: r.referenceOnly });
     setDone(r.orderNumber);
   };
   if (done) return <div role="status" className="quote-done">{saveNotice && <p className="error">{saveNotice}</p>}<p>Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>{trimmed && <p>El mensaje era demasiado largo para WhatsApp y se recortó (nota o productos). La vendedora te confirmará el detalle completo.</p>}
-    {sent && <ProformaActions orderNumber={done} area={AREA_LABEL[group]} lines={sent.lines} whatsappUrl={sent.url} />}</div>;
+    {sent && <ProformaActions local={sent.referenceOnly} orderNumber={sent.referenceOnly ? "BORRADOR" : done} area={AREA_LABEL[group]} lines={sent.lines} whatsappUrl={sent.url} />}</div>;
   if (!lines.length) return <div><h1 tabIndex={-1}>Cotización de {AREA_LABEL[group]}</h1><p>No hay productos en este carrito.</p><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></div>;
   const distinct = new Set(quotable.map((line) => line.productId)).size;
   const total = groupTotal(quotable);

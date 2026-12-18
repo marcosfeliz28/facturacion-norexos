@@ -25,10 +25,13 @@ export const isEmail = (value: string) =>
     value,
   );
 
-/** Últimos 10 dígitos (RD: 809/829/849 + 7). Menos de 10 dígitos: no sirve para enlazar. */
+/** Formato nacional o con prefijo 1. No truncar otros prefijos ni extensiones. */
 export function phoneKey(phone: unknown) {
-  const digits = String(phone ?? "").replace(/\D/g, "");
-  return digits.length >= 10 ? digits.slice(-10) : null;
+  const raw = String(phone ?? "").trim();
+  if (!/^\+?[0-9 ().-]+$/.test(raw)) return null;
+  const digits = raw.replace(/\D/g, "");
+  if (/^1\d{10}$/.test(digits)) return digits.slice(1);
+  return !raw.startsWith("+") && digits.length === 10 ? digits : null;
 }
 
 /** Teléfono de RD (809/829/849 + 7 dígitos, con o sin +1): devuelve su llave de 10 dígitos o null. */

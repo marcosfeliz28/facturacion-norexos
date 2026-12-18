@@ -28,9 +28,10 @@ const clip = (t: string, max: number) => {
   return chars.length <= max ? t : `${chars.slice(0, Math.max(0, max - 1)).join("")}…`;
 };
 
-export function buildSummaryDetailed(area: Area, lines: CartLine[], c: Customer, orderNumber: string, maxEncoded = MAX_ENCODED): Summary {
+export function buildSummaryDetailed(area: Area, lines: CartLine[], c: Customer, orderNumber: string, maxEncoded = MAX_ENCODED, saved = false): Summary {
   const total = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const head = [`Hola, quiero esta cotización de ${AREA_LABEL[area]} (${orderNumber}):`, ""];
+  if (saved) head.push("Precios de la cotización guardada");
   const assemble = (lim: { name: number; note: number; item: number }) => {
     const name = clip(c.name.trim(), lim.name);
     const note = clip(c.note.trim(), lim.note);
@@ -83,9 +84,13 @@ export function whatsappTargets(numbers: Record<Area, string> = WHATSAPP_BY_AREA
 }
 
 /** `to` es el WhatsApp elegido (por defecto, el del área de la cotización); el texto no cambia. */
-export function whatsappFor(area: Area, lines: CartLine[], c: Customer, orderNumber: string, to: Area = area, numbers: Record<Area, string> = WHATSAPP_BY_AREA): { url: string; trimmed: boolean } | { pending: true } {
+export function whatsappFor(area: Area, lines: CartLine[], c: Customer, orderNumber: string, to: Area = area, numbers: Record<Area, string> = WHATSAPP_BY_AREA, source: "cart" | "saved" | "reference" = "cart"): { url: string; trimmed: boolean } | { pending: true } {
   const phone = numbers[to];
   if (isPlaceholderNumber(phone, to)) return { pending: true };
-  const summary = buildSummaryDetailed(area, lines, c, orderNumber);
+  if (source === "reference") {
+    const text = `Hola, quiero consultar la cotización ${orderNumber} de ${AREA_LABEL[area]}. Confirmen los precios de la cotización guardada.\n${AVISO}`;
+    return { url: buildWhatsAppUrl(phone, text), trimmed: false };
+  }
+  const summary = buildSummaryDetailed(area, lines, c, orderNumber, MAX_ENCODED, source === "saved");
   return { url: buildWhatsAppUrl(phone, summary.text), trimmed: summary.trimmed };
 }

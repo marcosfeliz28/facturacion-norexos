@@ -113,6 +113,7 @@ export function accountsClient({
       res = await f(base + path, {
         ...(signal ? { signal } : {}),
         method,
+        cache: "no-store",
         headers: {
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -159,13 +160,28 @@ export function accountsClient({
       call<{ ok: true }>("/reset", "POST", { token, password }),
     remove: (token: string, password: string) =>
       call<{ ok: true }>("/me", "DELETE", { password }, token),
-    consent: (token: string) =>
-      call<{ ok: true; consentText: string; consentVersion: string }>(
-        "/consent",
-        "POST",
-        { accepted: true },
-        token,
-      ),
+    consent: async (token: string) => {
+      const result = await call<{
+        ok: true;
+        consentAt: string;
+        consentText: string;
+        consentVersion: string;
+      }>("/consent", "POST", { accepted: true }, token);
+      if (
+        result?.ok !== true ||
+        typeof result.consentAt !== "string" ||
+        !Number.isFinite(Date.parse(result.consentAt)) ||
+        typeof result.consentVersion !== "string" ||
+        !result.consentVersion.trim() ||
+        typeof result.consentText !== "string" ||
+        !result.consentText.trim()
+      )
+        throw new AccountError(
+          "No pudimos confirmar el consentimiento. Inténtalo de nuevo.",
+          0,
+        );
+      return result;
+    },
     saveQuote: (token: string, quote: QuoteInput, signal?: AbortSignal) =>
       call<SavedQuote>("/quotes", "POST", quote, token, signal),
     quotes: (token: string) =>

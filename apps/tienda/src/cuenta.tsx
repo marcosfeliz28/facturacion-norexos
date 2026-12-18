@@ -166,8 +166,21 @@ export function AccountPanel({
   const onConsent = () =>
     void run(async () => {
       if (!token) return;
-      await api.consent(token);
-      await load(token);
+      // Si el navegador bloquea el almacenamiento, la sesión solo vive en memoria.
+      const saved = sessionStore.get();
+      const checkSession = () => {
+        if ((saved && saved !== token) || sessionStore.get() !== saved) {
+          setToken(null);
+          setMe(null);
+          throw new AccountError("La sesión cambió. Vuelve a entrar.", 401);
+        }
+      };
+      checkSession();
+      const { consentAt, consentVersion } = await api.consent(token);
+      checkSession();
+      setMe((current) =>
+        current ? { ...current, privacy: { consentAt, consentVersion } } : null,
+      );
     });
 
   if (me)

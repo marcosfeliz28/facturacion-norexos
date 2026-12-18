@@ -32,8 +32,17 @@ export const storeAccountPrivacyEnabled = () =>
   ["true", "1", "on"].includes(
     (process.env.STORE_ACCOUNT_PRIVACY_ENABLED ?? "").trim().toLowerCase(),
   );
-export const loyaltyBranchId = () =>
-  process.env.LOYALTY_BRANCH_ID?.trim() || "main";
+// Una configuración anterior distinta no debe mover clientes ni cambiar
+// el ámbito de retención de forma implícita al activar las cuentas.
+export const loyaltyBranchId = () => {
+  const branch = process.env.PUBLIC_CATALOG_BRANCH?.trim() || "main";
+  const configured = process.env.LOYALTY_BRANCH_ID?.trim() || "main";
+  if (branch !== configured)
+    throw new Error(
+      "La sucursal de cuentas y la del catálogo deben coincidir.",
+    );
+  return branch;
+};
 export const loyaltyTenantId = () =>
   process.env.LOYALTY_TENANT_ID?.trim() || "main";
 

@@ -5,11 +5,17 @@ import {
 } from "@nestjs/common";
 import type { Prisma, StoreAccountSession } from "@prisma/client";
 import { createHash, randomInt } from "node:crypto";
-import { z } from "@fitstore/shared";
+import { businessDate, z } from "@fitstore/shared";
 import { bad, Database } from "./common";
 import { expiredQty } from "./inventory";
-import { loyaltyTenantId } from "./loyalty";
+import { loyaltyBranchId, loyaltyTenantId } from "./loyalty";
 import { PUBLIC_PRODUCT_SELECT, toPublicItem } from "./public-catalog-core";
+
+const duplicateVariant =
+  "Hay una variante repetida. Usa una sola línea por variante y revisa la cantidad.";
+const distinctVariants = (lines: { variantId: string }[]) =>
+  new Set(lines.map(({ variantId }) => variantId.toLowerCase())).size ===
+  lines.length;
 
 // Solo estas claves determinan qué se cotiza. El total es una comprobación
 // opcional para detectar una vista desactualizada, nunca una fuente de precio.
@@ -24,7 +30,8 @@ export const quoteSchema = z.object({
       }),
     )
     .min(1)
-    .max(50),
+    .max(50)
+    .refine(distinctVariants, duplicateVariant),
 });
 type Request =
   z.infer<typeof quoteSchema> | { sourceId: string; confirmation?: string };
@@ -33,7 +40,7 @@ type Session = Pick<
   "id" | "accountId" | "tenantId" | "branchId"
 >;
 const quoteNumber = () => {
-  const day = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  const day = businessDate().slice(2, 10).replace(/-/g, "");
   return `WEB-${day}-${String(randomInt(0, 1_000_000)).padStart(6, "0")}`;
 };
 const unavailable =
@@ -51,11 +58,16 @@ async function prepare(
       ? await tx.storeQuote.findFirst({
           where: { ...scope, id: input.sourceId },
           include: {
-            lines: { where: { tenantId, branchId }, orderBy: { id: "asc" } },
+            lines: {
+              where: { tenantId, branchId },
+              orderBy: [{ position: "asc" }, { id: "asc" }],
+            },
           },
         })
       : null;
   if ("sourceId" in input && !source) throw new NotFoundException();
+  // Los registros anteriores no pasaron por la validación del esquema actual.
+  if (source && !distinctVariants(source.lines)) bad(duplicateVariant);
   const requested = "lines" in input ? input.lines : source!.lines;
   const area = "area" in input ? input.area : source!.area;
   const ids = requested.map((l) => l.variantId);
@@ -157,10 +169,7 @@ export async function createQuote(
   input: Request,
 ) {
   const { accountId, tenantId, branchId } = session;
-  if (
-    tenantId !== loyaltyTenantId() ||
-    branchId !== (process.env.PUBLIC_CATALOG_BRANCH?.trim() || "main")
-  )
+  if (tenantId !== loyaltyTenantId() || branchId !== loyaltyBranchId())
     bad(unavailable);
   for (let attempt = 0; attempt < 20; attempt++) {
     try {
@@ -195,25 +204,30 @@ export async function createQuote(
             !consent.consentText ||
             !consent.consentVersion
           )
-            bad(
+            throw new HttpException(
               "Acepta el uso de tus datos desde Mi espacio antes de guardar cotizaciones.",
+              403,
             );
           const details = await prepare(tx, session, input);
           if (details.needsConfirmation) return details;
           const scope = { accountId, tenantId };
-          if ((await tx.storeQuote.count({ where: scope })) >= 200)
+          // El corte se toma tras adquirir el bloqueo. now() fijaría la hora
+          // al iniciar la transacción, antes de esperar a la otra solicitud.
+          const since = new Date(Date.now() - 86_400_000);
+          const [counts] = await tx.$queryRaw<
+            { total: bigint; recent: bigint }[]
+          >`
+            SELECT COUNT(*) AS total,
+                   COUNT(*) FILTER (WHERE "createdAt" >= ${since}) AS recent
+            FROM "StoreQuote"
+            WHERE "accountId" = ${accountId}::uuid AND "tenantId" = ${tenantId}
+          `;
+          if (counts.total >= 200)
             throw new HttpException(
               "Alcanzaste el máximo de 200 cotizaciones guardadas.",
               429,
             );
-          if (
-            (await tx.storeQuote.count({
-              where: {
-                ...scope,
-                createdAt: { gte: new Date(Date.now() - 86_400_000) },
-              },
-            })) >= 20
-          )
+          if (counts.recent >= 20)
             throw new HttpException(
               "Puedes guardar hasta 20 cotizaciones en 24 horas. Inténtalo más tarde.",
               429,
@@ -227,14 +241,19 @@ export async function createQuote(
               area: details.area,
               total: details.total,
               lines: {
-                create: details.lines.map((line) => ({
-                  ...line,
-                  tenantId,
-                  branchId,
-                })),
+                createMany: {
+                  data: details.lines.map((line, position) => ({
+                    ...line,
+                    tenantId,
+                    branchId,
+                    position,
+                  })),
+                },
               },
             },
-            include: { lines: true },
+            include: {
+              lines: { orderBy: [{ position: "asc" }, { id: "asc" }] },
+            },
           });
           return {
             needsConfirmation: false as const,
