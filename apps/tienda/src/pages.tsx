@@ -107,7 +107,7 @@ const INDEX = [
 const INDEX_PHOTO: Record<string, string | undefined> = {
   Maquillaje: "/products/fotos/INV-1284.webp",
   Suplementos: "/products/fotos/INV-1218.webp",
-  Ropa: "/products/fotos/fajas/jumpsuit-sq3003-rojo-cereza.webp",
+  Ropa: "/products/fotos/fajas/jumpsuit-corto-sq3003-rojo-cereza.webp",
   "Fajas y tenis": "/products/fotos/tenis/nike-free-crema.webp",
 };
 const TRUST = [

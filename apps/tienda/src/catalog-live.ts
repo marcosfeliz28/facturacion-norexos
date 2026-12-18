@@ -1,3 +1,4 @@
+import ropaUrls from "./ropa-fotos.json";
 import { QUANTITY_CAP } from "./existencias";
 import { AREAS, type Area, type Availability, type Catalog, type Product, type Variant } from "./types";
 
@@ -5,6 +6,7 @@ import { AREAS, type Area, type Availability, type Catalog, type Product, type V
 // pasa por `sanitizeCatalog`: se COPIA campo por campo (lista blanca), así que
 // nada fuera del contrato v1 llega a la tienda aunque la API lo mandara.
 
+const ropaPhotos = new Set(ropaUrls);
 const AVAILABILITIES: readonly Availability[] = ["disponible", "pocas", "agotado"];
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 // Solo estas claves de atributo se muestran (misma lista que la API pública).
@@ -53,7 +55,7 @@ function cleanProduct(raw: unknown): Product | null {
     description: str(description) ? description : "",
     area: area as Area,
     category,
-    imageUrl: str(imageUrl) && imageUrl.trim() ? imageUrl : null,
+    imageUrl: str(imageUrl) && imageUrl.trim() && (area !== "ropa" || ropaPhotos.has(imageUrl)) ? imageUrl : null,
     variants: vs,
   };
 }
@@ -202,25 +204,3 @@ export async function refreshCatalog(previous: Catalog, url: string, request: ty
   if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
   return combine(incoming, previous, url);
 }
-
-const ropaPhotos = new Set([
-  "/products/fotos/fajas/bra-sq333-azul-marino.webp",
-  "/products/fotos/fajas/bra-sq333-azul.webp",
-  "/products/fotos/fajas/bra-sq333-blanco.webp",
-  "/products/fotos/fajas/bra-sq333-lila.webp",
-  "/products/fotos/fajas/bra-sq333-negro.webp",
-  "/products/fotos/fajas/jumpsuit-sq3003-coffee.webp",
-  "/products/fotos/fajas/jumpsuit-sq3003-gris.webp",
-  "/products/fotos/fajas/jumpsuit-sq3003-negro.webp",
-  "/products/fotos/fajas/jumpsuit-sq3003-rojo-cereza.webp",
-  "/products/fotos/fajas/short-sq3003-beige.webp",
-  "/products/fotos/fajas/short-sq3003-cafe-oscuro.webp",
-  "/products/fotos/fajas/short-sq3003-negro.webp",
-  "/products/fotos/fajas/short-sq3003-rojo.webp",
-  "/products/fotos/fajas/short-sq3003-rosa-suave.webp",
-  "/products/fotos/fajas/top-sq3003-beige.webp",
-  "/products/fotos/fajas/top-sq3003-cafe-oscuro.webp",
-  "/products/fotos/fajas/top-sq3003-negro.webp",
-  "/products/fotos/fajas/top-sq3003-rojo.webp",
-  "/products/fotos/fajas/top-sq3003-rosa-suave.webp",
-]);

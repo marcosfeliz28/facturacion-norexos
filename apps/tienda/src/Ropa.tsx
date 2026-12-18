@@ -8,7 +8,7 @@ import { useHead } from "./seo";
 import type { Catalog, Product } from "./types";
 
 const sizes = ["XXS", "XS", "S", "M", "L", "XL", "XXL", "2XL", "3XL", "4XL"];
-const kinds = ["Shorts", "Tops", "Bras", "Jumpsuits"];
+const kinds = ["Shorts", "Tops", "Bras", "Jumpsuits", "Leggings"];
 const colors = [
   "azul marino",
   "rojo cereza",

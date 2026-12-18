@@ -215,3 +215,11 @@ it("mapea Ropa deportiva sin publicar el SKU ni rellenar fotos ausentes", () => 
   expect(catalog.items[0]).toMatchObject({ area:"ropa", imageUrl:null });
   expect(JSON.stringify(catalog)).not.toContain("SKU-1");
 });
+
+it("filtra las rutas de Ropa también al construir el catálogo", () => {
+  const photo = file => buildCatalog([product({ category: { name: "Ropa deportiva" },
+    imageUrl: "/products/fotos/fajas/" + file + ".webp" })]).catalog.items[0].imageUrl;
+  expect(photo("jumpsuit-corto-sq3003-azul")).toContain("jumpsuit-corto");
+  expect(photo("legging-sq3003-rojo")).toContain("legging");
+  expect(photo("jumpsuit-sq3003-negro")).toBeNull();
+});
