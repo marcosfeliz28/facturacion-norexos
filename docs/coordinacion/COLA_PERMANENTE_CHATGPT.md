@@ -26,4 +26,5 @@ La dueña se ausenta. **Nunca te quedes sin trabajo ni esperando una respuesta m
 6+. Reposición.
 
 ## Límites que no cambian
+Rendimiento (orden de Marcos, 18-dic-2026): cada pieza de código aplica las 5 reglas de `REGLAS_RENDIMIENTO.md` donde tengan sentido.
 Sin credenciales; sin tocar Render ni la base de la tienda; sin cambiar flujos, teclas F2/F4/F8/F12, permisos, caja, pagos, NCF ni API de dinero; sin bloquear ventas por margen; no debilitar pruebas; no relajar contraste ni accesibilidad.

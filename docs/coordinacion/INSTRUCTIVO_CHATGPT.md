@@ -40,3 +40,4 @@ Las de `AGENTS.md` y `CLAUDE.md` mandan sobre cualquier herramienta:
 - **Dinero e inventario:** se verifican 3 veces (los conteos 4) y se aplican solo con la confirmación de la dueña.
 - **Despliegue:** solo Claude nube despliega, con los 3 CI en verde.
 - **Credenciales:** nunca se imprimen.
+- **Rendimiento (18-dic-2026):** en cada encargo de código aplica las 5 reglas de `REGLAS_RENDIMIENTO.md` donde tengan sentido y reporta qué cambiaste en cada una y cuáles no aplican.

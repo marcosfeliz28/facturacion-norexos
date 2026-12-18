@@ -16,7 +16,7 @@ export const robotsMeta = (indexable: boolean) =>
 
 // Dominio real por defecto; VITE_SITE_URL lo reemplaza (p. ej. un dominio de pruebas).
 export const DEFAULT_SITE_URL = "https://macgen.store";
-// shortcut: rutas fijas de categoría; cuando haya fichas indexables, generarlas desde el catálogo.
+// Sitemap base de Vite; scripts/create-spa-fallbacks.mjs lo reemplaza después del build con todas las fichas.
 export function sitemapXml(siteUrl?: string): string {
   const raw = (siteUrl ?? "").replace(/\/+$/, "");
   const base = /^https?:\/\//.test(raw) ? raw : DEFAULT_SITE_URL;
