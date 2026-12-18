@@ -7,3 +7,4 @@
 | Fotos de ropa (shorts, tops, bras, jumpsuit, leggings) | N1 | Publicadas | macgen.store y web del POS, 18-dic. |
 | Pantalones SQ3016, Jumpsuit Largo SQ7448, Bra Coffee | Marcos | Sin foto ni nombre | Fuera de Ropa V1. |
 | Cuentas de clientes por WhatsApp (F2–F4) | Dot / N1 | Apagado | Revisión de seguridad de N1 pendiente. |
+| SEO estático de fichas MACGEN | Dot → N1 | QA local entregada | [DOT-003](DOT-003-seo-fichas-18dic.md). Sin despliegue ni indexación. |
