@@ -1347,6 +1347,7 @@ model StoreQuote {
 
   @@unique([tenantId, number])
   @@index([accountId, createdAt])
+  @@index([tenantId, branchId, createdAt, id])
 }
 
 model StoreQuoteLine {

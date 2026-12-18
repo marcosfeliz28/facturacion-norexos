@@ -17,7 +17,7 @@ export const loyaltyEnabled = () =>
   );
 // Las cuentas pueden funcionar antes de activar descuentos en caja.
 export const storeAccountsEnabled = () =>
-  loyaltyEnabled() ||
+  (!accountsPhoneMode() && loyaltyEnabled()) ||
   ["true", "1", "on"].includes(
     (process.env.STORE_ACCOUNTS_ENABLED ?? "").trim().toLowerCase(),
   );

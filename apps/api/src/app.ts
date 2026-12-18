@@ -58,6 +58,8 @@ import { GvController } from "./gv";
 import { GvCitasController } from "./gv-citas";
 import { GvCajaController } from "./gv-caja";
 import { AssistantController } from "./assistant";
+import { StoreAccountStaffController } from "./store-account-staff";
+import { StoreQuoteRetentionWorker } from "./store-quote-retention";
 import { StoreAccountsController, StoreAccountsGuard } from "./store-accounts";
 import { LoyaltyController } from "./loyalty-staff";
 
@@ -116,6 +118,7 @@ export function createAppModule(secret: string) {
       GvCajaController,
       AssistantController,
       StoreAccountsController,
+      StoreAccountStaffController,
       LoyaltyController,
     ],
     providers: [
@@ -127,6 +130,7 @@ export function createAppModule(secret: string) {
       DriveBackupService,
       DriveBackupWorker,
       RetentionWorker,
+      StoreQuoteRetentionWorker,
       UsdRateWorker,
       RequestRateLimitService,
       PublicRateLimitGuard,

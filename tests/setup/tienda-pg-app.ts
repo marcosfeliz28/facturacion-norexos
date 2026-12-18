@@ -142,6 +142,33 @@ export async function startTiendaApp(name: string) {
       id(2),
       id(4),
     );
+    // El contrato de F2 usa estos UUID sintéticos. Sembrarlos solo en la
+    // base efímera de esa suite permite validar la línea contra el catálogo real.
+    if (name === "nexora_cuentas_cotizaciones") {
+      const category = await db.category.create({
+        data: { name: "Maquillaje" },
+      });
+      const product = await db.product.create({
+        data: {
+          id: "72000000-0000-4000-8000-000000000102",
+          categoryId: category.id,
+          name: "Producto ficticio",
+          sku: "QA-PRODUCT",
+          taxRate: 18,
+        },
+      });
+      await db.variant.create({
+        data: {
+          id: "72000000-0000-4000-8000-000000000101",
+          productId: product.id,
+          sku: "QA-VARIANT",
+          barcode: "QA-VARIANT",
+          costAvg: 1,
+          stock: 20,
+          price: 1250,
+        },
+      });
+    }
     process.env.DATABASE_URL = pg.url;
     const secret = "clave-exclusiva-de-prueba-" + name.padEnd(32, "x");
     const { NestFactory } = apiRequire("@nestjs/core");

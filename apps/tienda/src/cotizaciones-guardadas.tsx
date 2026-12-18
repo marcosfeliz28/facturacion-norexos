@@ -1,5 +1,10 @@
 import { useEffect, useState } from "react";
-import type { AccountsClient, SavedQuote } from "./accounts";
+import {
+  AccountError,
+  type AccountsClient,
+  type SavedQuote,
+  type RepeatPreview,
+} from "./accounts";
 import { formatRD } from "./format";
 import { AREA_LABEL } from "./types";
 
@@ -15,6 +20,7 @@ export function SavedQuotesPanel({
   const [quotes, setQuotes] = useState<SavedQuote[]>(initialQuotes ?? []);
   const [selected, setSelected] = useState<SavedQuote | null>(null);
   const [data, setData] = useState<Record<string, unknown> | null>(null);
+  const [preview, setPreview] = useState<RepeatPreview | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -29,16 +35,30 @@ export function SavedQuotesPanel({
       );
   }, [token]);
 
-  const repeat = (id: string) =>
+  const repeat = (id: string, confirmation?: string) =>
     void (async () => {
       setBusy(true);
       setError("");
       try {
-        const quote = await client.repeatQuote(token, id);
+        const quote = await client.repeatQuote(token, id, confirmation);
+        if ("needsConfirmation" in quote) {
+          setPreview(quote);
+          return;
+        }
+        setPreview(null);
+        setData(null);
         setQuotes((current) => [quote, ...current]);
         setSelected(quote);
-      } catch {
-        setError("No pudimos repetir la cotización. Inténtalo de nuevo.");
+      } catch (error) {
+        setPreview(null);
+        const status = error instanceof AccountError ? error.status : 0;
+        setError(
+          status === 400 || status === 409
+            ? "La selección ya no está disponible. Revisa el catálogo antes de repetir."
+            : status === 429
+              ? "Alcanzaste el límite de cotizaciones. Inténtalo más tarde."
+              : "No pudimos confirmar la repetición. Revisa tu historial antes de intentarlo de nuevo.",
+        );
       } finally {
         setBusy(false);
       }
@@ -99,7 +119,15 @@ export function SavedQuotesPanel({
         <ul>
           {quotes.map((quote) => (
             <li key={quote.id}>
-              <button type="button" onClick={() => setSelected(quote)}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setPreview(null);
+                  setError("");
+                  setSelected(quote);
+                }}
+              >
                 <strong>{quote.number}</strong>
                 <span>
                   {AREA_LABEL[quote.area]} · {formatRD(quote.total)}
@@ -127,13 +155,75 @@ export function SavedQuotesPanel({
           <p>
             <strong>Total: {formatRD(selected.total)}</strong>
           </p>
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() => repeat(selected.id)}
-          >
-            Repetir cotización
-          </button>
+          {preview ? (
+            <section aria-label="Revisión de la cotización">
+              <div role="status" aria-atomic="true">
+                <h4>Revisa los cambios antes de repetir</h4>
+                <p>Aún no se ha guardado una nueva cotización.</p>
+                {preview.omitted.length > 0 && (
+                  <>
+                    <strong>Productos que se omitirán</strong>
+                    <ul>
+                      {preview.omitted.map((line) => (
+                        <li key={line.variantId}>
+                          {line.name} · {line.reason}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                {preview.changes.length > 0 && (
+                  <>
+                    <strong>Cambios de precio por unidad</strong>
+                    <ul>
+                      {preview.changes.map((line) => (
+                        <li key={line.variantId}>
+                          {line.name} · Antes {formatRD(line.before)}, ahora{" "}
+                          {formatRD(line.after)}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+                <strong>Selección actual</strong>
+                <ul>
+                  {preview.lines.map((line) => (
+                    <li key={line.variantId}>
+                      {line.name} {line.variantLabel} · {line.quantity} ×{" "}
+                      {formatRD(line.unitPrice)}
+                    </li>
+                  ))}
+                </ul>
+                <strong>Nuevo total {formatRD(preview.total)}</strong>
+              </div>
+              <div className="saved-quotes-actions">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setPreview(null)}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    busy || !preview.confirmation || !preview.lines.length
+                  }
+                  onClick={() => repeat(selected.id, preview.confirmation)}
+                >
+                  Aceptar cambios y repetir
+                </button>
+              </div>
+            </section>
+          ) : (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => repeat(selected.id)}
+            >
+              Repetir cotización
+            </button>
+          )}
         </article>
       ) : null}
       <div className="saved-quotes-actions">
@@ -150,8 +240,7 @@ export function SavedQuotesPanel({
         </pre>
       ) : null}
       <p className="muted">
-        Retención propuesta: 12 meses. Está pendiente de confirmación legal y no
-        hay borrado automático activo.
+        Retención propuesta: 12 meses. Está pendiente de confirmación legal.
       </p>
     </section>
   );

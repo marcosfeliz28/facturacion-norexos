@@ -1,3 +1,4 @@
+import { AccountError } from "./accounts";
 import type { Area } from "./types";
 import type { CartLine } from "./cart";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE } from "./limits";
@@ -12,6 +13,7 @@ export type Channel = "transferencia" | "whatsapp";
 export interface QuoteResult {
   orderNumber: string;
   whatsappUrl?: string;
+  saveNotice?: string;
   configPending?: boolean;
   /** El mensaje se recortó para caber en el enlace de WhatsApp. */ trimmed?: boolean;
 }
@@ -68,6 +70,7 @@ export async function submitQuote(
   save?: QuoteSaver,
 ): Promise<QuoteResult> {
   let n = orderNumber();
+  let saveNotice: string | undefined;
   if (save) {
     try {
       const stored = await save({
@@ -83,13 +86,22 @@ export async function submitQuote(
         })),
       });
       n = stored.orderNumber;
-    } catch {
-      // Guardar es auxiliar: WhatsApp debe seguir funcionando sin conexión o con la bandera apagada.
+    } catch (error) {
+      const status = error instanceof AccountError ? error.status : 0;
+      saveNotice =
+        status === 429
+          ? "No se guardó en tu cuenta porque alcanzaste el límite de cotizaciones."
+          : status === 400 || status === 409
+            ? "No se guardó en tu cuenta. Revisa la disponibilidad y los precios del catálogo."
+            : status === 403
+              ? "Revisa el consentimiento en Mi espacio para guardar cotizaciones."
+              : "No pudimos confirmar el guardado. Puedes continuar por WhatsApp sin guardar.";
     }
   }
-  if (channel !== "whatsapp") return { orderNumber: n, configPending: true };
+  const result = { orderNumber: n, ...(saveNotice ? { saveNotice } : {}) };
+  if (channel !== "whatsapp") return { ...result, configPending: true };
   const r = whatsappFor(group, cart, customer, n);
   return "url" in r
-    ? { orderNumber: n, whatsappUrl: r.url, trimmed: r.trimmed }
-    : { orderNumber: n, configPending: true };
+    ? { ...result, whatsappUrl: r.url, trimmed: r.trimmed }
+    : { ...result, configPending: true };
 }

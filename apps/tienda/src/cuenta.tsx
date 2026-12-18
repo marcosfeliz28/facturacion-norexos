@@ -199,7 +199,7 @@ export function AccountPanel({
             </button>
           </div>
         ) : null}
-        {quotes && token && (!privacy || me.privacy?.consentAt) ? (
+        {quotes && token && privacy && me.privacy?.consentAt ? (
           <SavedQuotesPanel client={api} token={token} />
         ) : null}
         {error ? (

@@ -1,4 +1,8 @@
 import {
+  quoteRetentionMonths,
+  quoteRetentionEnabled,
+} from "./store-quote-retention";
+import {
   Body,
   CanActivate,
   Controller,
@@ -18,7 +22,8 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import type { Request, Response } from "express";
-import { randomBytes, randomInt } from "node:crypto";
+import { createQuote, quoteSchema } from "./store-quote-create";
+import { randomBytes } from "node:crypto";
 import { LOYALTY_DISCOUNT_PERCENT, z } from "@fitstore/shared";
 import { Database, Public, bad, parse, uuid } from "./common";
 import { compare, hash } from "./password-hash";
@@ -44,7 +49,6 @@ import {
   VERIFY_TTL_MS,
   ACCOUNT_CONSENT_TEXT,
   ACCOUNT_CONSENT_VERSION,
-  PROPOSED_QUOTE_RETENTION_MONTHS,
   emailKey,
   hashToken,
   isEmail,
@@ -85,6 +89,7 @@ let limits = makeLimits();
 function makeLimits() {
   return {
     anyIp: minute(),
+    quoteIp: minute(),
     registerIp: minute(),
     registerEmail: hour(),
     loginIp: minute(),
@@ -161,20 +166,6 @@ const resetSchema = z.object({
   password: z.string().max(200),
 });
 const deleteSchema = z.object({ password: z.string().max(200) });
-const quoteLineSchema = z.object({
-  productId: z.string().uuid().optional(),
-  variantId: z.string().uuid(),
-  name: z.string().trim().min(1).max(200),
-  variantLabel: z.string().trim().max(160).optional(),
-  quantity: z.number().int().min(1).max(99),
-  unitPrice: z.number().finite().min(0).max(999_999_999),
-});
-const quoteSchema = z.object({
-  area: z.enum(["maquillaje", "suplementos", "fajas-tenis"]),
-  total: z.number().finite().min(0).max(999_999_999),
-  lines: z.array(quoteLineSchema).min(1).max(50),
-});
-
 const quotesOnly = () => {
   if (!storeQuotesEnabled()) throw new NotFoundException();
 };
@@ -190,10 +181,6 @@ const consentData = (accepted: boolean | undefined) => {
     consentVersion: ACCOUNT_CONSENT_VERSION,
     consentAt: new Date(),
   };
-};
-const quoteNumber = () => {
-  const day = new Date().toISOString().slice(2, 10).replace(/-/g, "");
-  return `WEB-${day}-${String(randomInt(0, 1_000_000)).padStart(6, "0")}`;
 };
 const quoteJson = (quote: any) => ({
   id: quote.id,
@@ -215,53 +202,6 @@ const quoteJson = (quote: any) => ({
 @UseGuards(StoreAccountsGuard)
 export class StoreAccountsController {
   constructor(@Inject(Database) private readonly db: Database) {}
-
-  private async createQuote(account: any, input: z.infer<typeof quoteSchema>) {
-    const expectedCents = input.lines.reduce(
-      (sum, line) => sum + Math.round(line.unitPrice * 100) * line.quantity,
-      0,
-    );
-    if (expectedCents !== Math.round(input.total * 100))
-      bad("El total de la cotización no coincide con sus líneas.");
-    if (storeAccountPrivacyEnabled() && !account.consentAt)
-      bad(
-        "Acepta el uso de tus datos desde Mi espacio antes de guardar cotizaciones.",
-      );
-    for (let attempt = 0; attempt < 20; attempt++) {
-      try {
-        const quote = await this.db.storeQuote.create({
-          data: {
-            tenantId: account.tenantId,
-            branchId: account.branchId,
-            accountId: account.id,
-            number: quoteNumber(),
-            area: input.area,
-            total: expectedCents / 100,
-            consentText: account.consentText,
-            consentVersion: account.consentVersion,
-            consentAt: account.consentAt,
-            lines: {
-              create: input.lines.map((line) => ({
-                tenantId: account.tenantId,
-                branchId: account.branchId,
-                productId: line.productId ?? null,
-                variantId: line.variantId,
-                name: line.name,
-                variantLabel: line.variantLabel ?? null,
-                quantity: line.quantity,
-                unitPrice: line.unitPrice,
-              })),
-            },
-          },
-          include: { lines: true },
-        });
-        return quoteJson(quote);
-      } catch (error: any) {
-        if (error?.code !== "P2002") throw error;
-      }
-    }
-    throw new HttpException("No se pudo asignar un número de cotización.", 503);
-  }
 
   private async sendToken(
     accountId: string,
@@ -402,6 +342,8 @@ export class StoreAccountsController {
       emailKey("phone:" + key),
       3,
     );
+    // Validar antes de la consulta para dar la misma respuesta en ambos casos.
+    const consent = consentData(data.consent);
     const passwordHash = await hash(data.password, 12);
     const tenantId = loyaltyTenantId();
     const existing = await this.db.storeAccount.findUnique({
@@ -418,7 +360,7 @@ export class StoreAccountsController {
             phone: data.phone!,
             phoneKey: key,
             passwordHash,
-            ...consentData(data.consent),
+            ...consent,
           },
         });
         await this.db.auditLog.create({
@@ -539,9 +481,10 @@ export class StoreAccountsController {
             where: { tenantId_email: { tenantId, email } },
           })
         : null;
+    const decoyPassword = await decoyHash();
     const matches = await compare(
       String(data.password),
-      account?.passwordHash ?? (await decoyHash()),
+      account?.passwordHash ?? decoyPassword,
     );
     const locked = !!account?.lockedUntil && account.lockedUntil > new Date();
     if (!account || locked || !matches) {
@@ -569,12 +512,22 @@ export class StoreAccountsController {
       );
     const { token, hash: tokenHash } = newToken();
     const expiresAt = new Date(Date.now() + SESSION_TTL_MS);
-    await this.db.$transaction([
-      this.db.storeAccount.update({
-        where: { id: account.id },
+    await this.db.$transaction(async (tx) => {
+      // Una liberación o un cambio de clave concurrente invalida el inicio.
+      const changed = await tx.storeAccount.updateMany({
+        where: {
+          id: account.id,
+          tenantId,
+          phoneKey: account.phoneKey,
+          passwordHash: account.passwordHash,
+        },
         data: { failedAttempts: 0, lockedUntil: null, lastLoginAt: new Date() },
-      }),
-      this.db.storeAccountSession.create({
+      });
+      if (!changed.count)
+        throw new UnauthorizedException(
+          byPhone ? PHONE_LOGIN_FAILED : LOGIN_FAILED,
+        );
+      await tx.storeAccountSession.create({
         data: {
           tenantId: account.tenantId,
           branchId: account.branchId,
@@ -582,8 +535,8 @@ export class StoreAccountsController {
           tokenHash,
           expiresAt,
         },
-      }),
-    ]);
+      });
+    });
     return { token, expiresAt: expiresAt.toISOString() };
   }
 
@@ -596,7 +549,14 @@ export class StoreAccountsController {
       where: { tokenHash: hashToken(token) },
       include: { account: true },
     });
-    if (!row || row.expiresAt <= new Date()) throw new UnauthorizedException();
+    if (
+      !row ||
+      row.expiresAt <= new Date() ||
+      row.tenantId !== loyaltyTenantId() ||
+      row.account.tenantId !== row.tenantId ||
+      row.branchId !== row.account.branchId
+    )
+      throw new UnauthorizedException();
     if (Date.now() - row.lastUsedAt.getTime() > 3_600_000)
       await this.db.storeAccountSession.update({
         where: { id: row.id },
@@ -664,8 +624,14 @@ export class StoreAccountsController {
   @Post("quotes")
   async saveQuote(@Body() body: unknown, @Req() req: Request) {
     quotesOnly();
-    const { account } = await this.session(req);
-    return this.createQuote(account, parse(quoteSchema, body));
+    hit(limits.quoteIp, "accounts-quote", limitKey(clientIp(req)), 40);
+    const result = await createQuote(
+      this.db,
+      await this.session(req),
+      parse(quoteSchema, body),
+    );
+    if (result.needsConfirmation) return result;
+    return quoteJson(result.quote);
   }
 
   @Public()
@@ -701,27 +667,32 @@ export class StoreAccountsController {
 
   @Public()
   @Post("quotes/:id/repeat")
-  async repeatQuote(@Param("id") id: string, @Req() req: Request) {
+  async repeatQuote(
+    @Param("id") id: string,
+    @Req() req: Request,
+    @Body() body: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     quotesOnly();
-    id = parse(uuid, id);
-    const { account } = await this.session(req);
-    const row = await this.db.storeQuote.findFirst({
-      where: { id, accountId: account.id, tenantId: account.tenantId },
-      include: { lines: true },
+    hit(limits.quoteIp, "accounts-quote", limitKey(clientIp(req)), 40);
+    const sourceId = parse(uuid, id);
+    const { confirmation } = parse(
+      z.object({ confirmation: z.string().length(64).optional() }),
+      body ?? {},
+    );
+    const result = await createQuote(this.db, await this.session(req), {
+      sourceId,
+      confirmation,
     });
-    if (!row) throw new NotFoundException();
-    return this.createQuote(account, {
-      area: row.area as z.infer<typeof quoteSchema>["area"],
-      total: Number(row.total),
-      lines: row.lines.map((line: any) => ({
-        productId: line.productId ?? undefined,
-        variantId: line.variantId,
-        name: line.name,
-        variantLabel: line.variantLabel ?? undefined,
-        quantity: line.quantity,
-        unitPrice: Number(line.unitPrice),
-      })),
-    });
+    if (result.needsConfirmation) {
+      response.status(200);
+      return result;
+    }
+    return {
+      ...quoteJson(result.quote),
+      changes: result.changes,
+      omitted: result.omitted,
+    };
   }
 
   private async personalData(req: Request) {
@@ -735,9 +706,9 @@ export class StoreAccountsController {
     return {
       generatedAt: new Date().toISOString(),
       retention: {
-        proposedMonths: PROPOSED_QUOTE_RETENTION_MONTHS,
+        proposedMonths: quoteRetentionMonths(),
         legalReviewPending: true,
-        automaticDeletionActive: false,
+        automaticDeletionActive: quoteRetentionEnabled(),
       },
       account: {
         name: account.name,

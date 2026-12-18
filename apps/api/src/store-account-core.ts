@@ -11,7 +11,7 @@ export const SESSION_TTL_MS = 7 * 24 * 3600_000;
 export const ACCOUNT_CONSENT_VERSION = "cuentas-v1";
 export const ACCOUNT_CONSENT_TEXT =
   "Acepto que MACGEN guarde los datos de mi cuenta y mis cotizaciones para mostrármelos y permitir que los repita.";
-/** Propuesta pendiente de revisión legal; todavía no ejecuta borrado automático. */
+/** Propuesta pendiente de revisión legal; borrado automático apagado por defecto. */
 export const PROPOSED_QUOTE_RETENTION_MONTHS = 12;
 export const MAX_FAILED_LOGINS = 5;
 export const LOCK_MS = 15 * 60_000;

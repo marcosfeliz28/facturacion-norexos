@@ -10,7 +10,7 @@ import { StockAlertSection } from "./AvisoReposicion";
 import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { whatsappFor, whatsappTargets } from "./whatsapp";
-import { accountsClient, sessionStore } from "./accounts";
+import { AccountError, accountsClient, sessionStore } from "./accounts";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
@@ -492,11 +492,19 @@ function ProformaActions({ orderNumber, area, lines, whatsappUrl, local = false 
 }
 
 export function QuotePage({ group, catalog }: { group: Area; catalog: Catalog }) {
-  const save = FEATURES.quotes
+  const session = FEATURES.accounts && FEATURES.quotes && FEATURES.accountPrivacy && group !== "ropa" ? sessionStore.get() : null;
+  const save = session
     ? async (quote: Parameters<NonNullable<Parameters<typeof submitQuote>[4]>>[0]) => {
         const token = sessionStore.get();
-        if (!token) throw new Error("sin sesión");
-        const stored = await accountsClient().saveQuote(token, quote);
+        if (token !== session || quote.area === "ropa") throw new Error("Sin sesión disponible");
+        const client = accountsClient();
+        // El guardado es opcional. Un servidor lento no debe dejar WhatsApp esperando indefinidamente.
+        const signal = AbortSignal.timeout(6000);
+        const me = await client.me(token, signal);
+        if (!me.privacy?.consentAt) throw new AccountError("Falta consentimiento", 403);
+        if (sessionStore.get() !== token) throw new Error("La sesión cambió");
+        const stored = await client.saveQuote(token, { ...quote, area: quote.area }, signal);
+        if (!stored.number) throw new Error("Guardado sin confirmar");
         return { orderNumber: stored.number };
       }
     : undefined;
@@ -507,6 +515,8 @@ export function QuoteView({ group, lines, catalog, save }: { group: Area; lines:
   const [c, setC] = useState<Customer>({ name: "", phone: "", note: "" });
   const [errors, setErrors] = useState<FieldErrors>({});
   const [done, setDone] = useState("");
+  const [saveNotice, setSaveNotice] = useState("");
+  const [saving, setSaving] = useState(false);
   const [pending, setPending] = useState(false);
   const [trimmed, setTrimmed] = useState(false);
   // A qué WhatsApp va (pedido de Marcos, 16-dic): se elige entre las áreas activas; por defecto, la de esta cotización.
@@ -528,7 +538,11 @@ export function QuoteView({ group, lines, catalog, save }: { group: Area; lines:
     setNoItems(!quotable.length);
     if (!quotable.length) return;
     if (ropaPending) return;
+    if (saving) return;
+    if (save) setSaving(true);
     const r = await submitQuote(group, quotable, c, channel, save);
+    setSaving(false);
+    setSaveNotice(r.saveNotice ?? "");
     const w = channel === "whatsapp" ? whatsappFor(group, quotable, c, r.orderNumber, to) : undefined;
     if (w ? "pending" in w : r.configPending) return setPending(true);
     setPending(false);
@@ -538,7 +552,7 @@ export function QuoteView({ group, lines, catalog, save }: { group: Area; lines:
     setSent({ lines: quotable, url });
     setDone(r.orderNumber);
   };
-  if (done) return <div role="status" className="quote-done"><p>Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>{trimmed && <p>El mensaje era demasiado largo para WhatsApp y se recortó (nota o productos). La vendedora te confirmará el detalle completo.</p>}
+  if (done) return <div role="status" className="quote-done">{saveNotice && <p className="error">{saveNotice}</p>}<p>Resumen de cotización preparado (referencia {done}). Si se abrió WhatsApp, envía el mensaje a la vendedora para recibir su confirmación. No hay una compra confirmada.</p>{trimmed && <p>El mensaje era demasiado largo para WhatsApp y se recortó (nota o productos). La vendedora te confirmará el detalle completo.</p>}
     {sent && <ProformaActions orderNumber={done} area={AREA_LABEL[group]} lines={sent.lines} whatsappUrl={sent.url} />}</div>;
   if (!lines.length) return <div><h1 tabIndex={-1}>Cotización de {AREA_LABEL[group]}</h1><p>No hay productos en este carrito.</p><Link to={`/carrito#h-${group}`} className="btn">← Volver al carrito</Link></div>;
   const distinct = new Set(quotable.map((line) => line.productId)).size;
@@ -594,7 +608,7 @@ export function QuoteView({ group, lines, catalog, save }: { group: Area; lines:
           {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
             {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
           </fieldset>}
-          {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
+          {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" disabled={saving} onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
           {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>}

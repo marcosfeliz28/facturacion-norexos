@@ -32,6 +32,14 @@ export interface SavedQuote {
   createdAt: string;
   lines: SavedQuoteLine[];
 }
+export interface RepeatPreview {
+  needsConfirmation: true;
+  confirmation: string;
+  total: number;
+  lines: SavedQuoteLine[];
+  omitted: { variantId: string; name: string; reason: string }[];
+  changes: { variantId: string; name: string; before: number; after: number }[];
+}
 export interface QuoteInput {
   area: SavedQuote["area"];
   total: number;
@@ -95,6 +103,7 @@ export function accountsClient({
     method: string,
     body?: unknown,
     token?: string | null,
+    signal?: AbortSignal,
   ): Promise<T> => {
     if (!base)
       throw new AccountError("Las cuentas no están disponibles por ahora.", 0);
@@ -102,6 +111,7 @@ export function accountsClient({
     let res: Response;
     try {
       res = await f(base + path, {
+        ...(signal ? { signal } : {}),
         method,
         headers: {
           ...(body === undefined ? {} : { "Content-Type": "application/json" }),
@@ -140,7 +150,8 @@ export function accountsClient({
         ...(byPhone ? { phone: id } : { email: id }),
         password,
       }),
-    me: (token: string) => call<Me>("/me", "GET", undefined, token),
+    me: (token: string, signal?: AbortSignal) =>
+      call<Me>("/me", "GET", undefined, token, signal),
     logout: (token: string) => call<{ ok: true }>("/logout", "POST", {}, token),
     forgot: (email: string) =>
       call<{ message: string }>("/forgot", "POST", { email }),
@@ -155,8 +166,8 @@ export function accountsClient({
         { accepted: true },
         token,
       ),
-    saveQuote: (token: string, quote: QuoteInput) =>
-      call<SavedQuote>("/quotes", "POST", quote, token),
+    saveQuote: (token: string, quote: QuoteInput, signal?: AbortSignal) =>
+      call<SavedQuote>("/quotes", "POST", quote, token, signal),
     quotes: (token: string) =>
       call<{ quotes: SavedQuote[] }>("/quotes", "GET", undefined, token),
     quote: (token: string, id: string) =>
@@ -166,11 +177,11 @@ export function accountsClient({
         undefined,
         token,
       ),
-    repeatQuote: (token: string, id: string) =>
-      call<SavedQuote>(
+    repeatQuote: (token: string, id: string, confirmation?: string) =>
+      call<SavedQuote | RepeatPreview>(
         `/quotes/${encodeURIComponent(id)}/repeat`,
         "POST",
-        {},
+        confirmation ? { confirmation } : {},
         token,
       ),
     data: (token: string) =>
