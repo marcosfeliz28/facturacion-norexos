@@ -143,7 +143,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
             const photo = INDEX_PHOTO[entry.label];
             return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
               <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
+              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} loading={i < 2 ? undefined : "lazy"} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
               <span className="mg-index-label">{entry.label}{entry.to === "/ropa" && " →"}<small>{entry.to === "/ropa" ? "Ver colección" : counts[i] + " productos"}</small></span>
             </Link>;
           })}

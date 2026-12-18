@@ -10,11 +10,11 @@ export const isMascara = (p: Product) => p.area === "maquillaje" &&
 
 export function AmaveLine({ product }: { product: Product }) {
   return <section className="amave-line" aria-label="Línea AMAVÉ">
-    <img src={folder + "linea-portada.webp"} alt="Colección AMAVÉ" width="1800" height="1800" />
+    <img src={folder + "linea-portada.webp"} alt="Colección AMAVÉ" width="1800" height="1800" decoding="async" />
     <div><h2>AMAVÉ</h2>
       <Link to={"/p/" + product.slug}>Ver máscara <span aria-hidden="true">→</span></Link>
     </div>
-    <img src={folder + "linea-secundaria.webp"} alt="Otra vista de la línea AMAVÉ" width="1800" height="1800" />
+    <img src={folder + "linea-secundaria.webp"} alt="Otra vista de la línea AMAVÉ" width="1800" height="1800" decoding="async" />
   </section>;
 }
 

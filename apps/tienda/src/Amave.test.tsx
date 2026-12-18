@@ -22,4 +22,7 @@ it("separa las fotos de línea de las de la ficha",()=>{
   expect(line).toContain("amave-linea-secundaria.webp");
   expect(line).toContain("/p/amave-mascara-b62795");
   expect(line).not.toContain(front);
+  // Van arriba del catálogo de maquillaje: se quedan sin carga diferida, solo se decodifican aparte.
+  expect(line).not.toContain('loading="lazy"');
+  expect(line.match(/decoding="async"/g)).toHaveLength(2);
 });
