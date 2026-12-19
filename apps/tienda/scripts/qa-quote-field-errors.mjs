@@ -17,7 +17,7 @@ try {
       const page = await context.newPage();
       await page.goto(new URL('/maquillaje', base).href);
       await expect(page.getByRole('heading', { name: 'Base líquida', exact: true })).toBeVisible();
-      await page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Base líquida', exact: true }) }).getByRole('button', { name: 'Añadir a plataforma' }).press('Enter');
+      await page.locator('.card').filter({ has: page.getByRole('heading', { name: 'Base líquida', exact: true }) }).getByRole('button', { name: 'Añadir a plataforma: Base líquida' }).press('Enter');
       await page.goto(new URL('/cotizacion/maquillaje', base).href);
       const name = page.getByRole('textbox', { name: 'Nombre', exact: true });
       const phone = page.getByRole('textbox', { name: 'Teléfono', exact: true });

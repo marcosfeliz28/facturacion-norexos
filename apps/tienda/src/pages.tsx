@@ -40,6 +40,7 @@ export function ProductCard({ p }: { p: Product }) {
   const requiresChoice = p.variants.length > 1;
   const noOptions = p.variants.length === 0;
   const soldOut = allSoldOut(p);
+  const unavailableLabel = noOptions ? "Sin opciones disponibles" : "No disponible";
   const total = productQuantityLabel(p);
   const lowStock = p.variants.length === 1 && p.variants[0]?.availability === "pocas";
   const select = () => {
@@ -59,10 +60,10 @@ export function ProductCard({ p }: { p: Product }) {
       {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
       {soldOut && <p className="availability-badge availability-badge--sold"><span aria-hidden="true">×</span> Agotado</p>}
       {noOptions || soldOut
-        ? <button className="card-select availability-action" type="button" disabled>{noOptions ? "Sin opciones disponibles" : "No disponible"}</button>
+        ? <button className="card-select availability-action" type="button" aria-label={`${unavailableLabel}: ${p.name}`} disabled>{unavailableLabel}</button>
         : requiresChoice
-          ? <Link to={`/p/${p.slug}`} className="card-select availability-action">Elegir opción</Link>
-          : <button className="card-select availability-action" type="button" onClick={select}>Añadir a plataforma</button>}
+          ? <Link to={`/p/${p.slug}`} className="card-select availability-action" ariaLabel={`Elegir opción: ${p.name}`}>Elegir opción</Link>
+          : <button className="card-select availability-action" type="button" aria-label={`Añadir a plataforma: ${p.name}`} onClick={select}>Añadir a plataforma</button>}
       <p className="card-message" role="status" aria-live="polite">{message}</p>
     </li>
   );

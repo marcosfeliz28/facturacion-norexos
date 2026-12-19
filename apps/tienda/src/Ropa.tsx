@@ -47,6 +47,7 @@ function GarmentCard({ items }: { items: Item[] }) {
   const sold = p.variants.every((v) => v.availability === "agotado");
   const price = variant && Math.min(...p.variants.map((v) => v.price));
   const path = "/p/" + p.slug;
+  const addLabel = !variant ? "Sin opciones" : sold ? "Agotado" : "Añadir";
   function choose() {
     if (!variant || multiple || sold) return;
     const result = add("ropa", p, variant.id);
@@ -74,7 +75,7 @@ function GarmentCard({ items }: { items: Item[] }) {
           items.map((x) => (
             <button
               key={x.p.id}
-              aria-label={"Talla " + x.size}
+              aria-label={`${x.size} · Talla de ${x.p.name}`}
               aria-pressed={x.p.id === p.id}
               onClick={() => {
                 select(x.p.id);
@@ -85,12 +86,12 @@ function GarmentCard({ items }: { items: Item[] }) {
             </button>
           ))}
         {multiple && !sold ? (
-          <Link className="garment-add" to={path}>
+          <Link className="garment-add" to={path} ariaLabel={`Ver opciones: ${p.name}`}>
             Ver opciones
           </Link>
         ) : (
-          <button className="garment-add" disabled={sold} onClick={choose}>
-            {!variant ? "Sin opciones" : sold ? "Agotado" : "Añadir"}
+          <button className="garment-add" aria-label={`${addLabel}: ${p.name}`} disabled={sold} onClick={choose}>
+            {addLabel}
           </button>
         )}
       </div>
