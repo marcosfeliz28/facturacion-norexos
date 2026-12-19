@@ -4,6 +4,7 @@ import { isBackup, refreshCatalog } from "./catalog-live";
 import { API_URL, fetchCatalog } from "./api";
 import { selectionCount, selectedLines, useCarts } from "./cart";
 import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
+import { LegalLinks } from "./legal";
 import { MySpacePage } from "./mi-espacio";
 import { RopaPage } from "./Ropa";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
@@ -203,6 +204,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
           <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`} ariaCurrent={path === `/${a}` ? "page" : undefined}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
           <p>Tienda física en Plaza Lope de Vega, Santo Domingo. Cotización directa por WhatsApp.</p>
           <p>Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</p>
+          <LegalLinks />
         </div>
       </footer>}
     </>

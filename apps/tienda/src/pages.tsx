@@ -13,6 +13,7 @@ import { whatsappFor, whatsappTargets } from "./whatsapp";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
 import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
+import { LegalLinks } from "./legal";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, productMetaDescription, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
@@ -585,7 +586,11 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
           {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
             {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
           </fieldset>}
-          {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
+          {FEATURES.whatsapp && !ropaPending && <>
+            <p id="quote-notice" className="quote-notice">Al abrir WhatsApp, se cargará un borrador con tu nombre, teléfono, selección y nota, si la escribiste, dirigido a la asesora que elegiste. Tú decides si lo envías. No es una compra. No incluyas datos sensibles.</p>
+            <LegalLinks className="quote-legal-links" />
+            <button type="button" className="buy quote-send" aria-describedby="quote-notice" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>
+          </>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
           {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>}

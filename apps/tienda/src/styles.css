@@ -2407,3 +2407,8 @@ body:has(.go-checkout) main { padding-bottom: 96px; }
   outline: 3px solid var(--marfil);
   outline-offset: 3px;
 }
+/* Aviso previo al botón de WhatsApp y enlaces legales (borrador, 19-dic). */
+.quote-notice { margin: 4px 0 0; font-size: .9rem; line-height: 1.5; color: #e4ddd0; }
+.legal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.legal-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; text-underline-offset: 3px; }
+.quote-legal-links a { color: #e4ddd0; }
