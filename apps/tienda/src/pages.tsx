@@ -575,12 +575,12 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
             ? <ProformaActions local orderNumber="BORRADOR" area={AREA_LABEL[group]} lines={quotable} />
             : <p>No hay prendas disponibles para la proforma.</p>}
         </div> : <form className="quote-form" noValidate onSubmit={(e) => e.preventDefault()}>
-          <label>Nombre<input value={c.name} maxLength={MAX_NAME} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} autoComplete="name" required /></label>
-          {errors.name && <p role="alert" className="error">{errors.name}</p>}
-          <label>Teléfono<input type="tel" value={c.phone} maxLength={MAX_PHONE} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} autoComplete="tel" required /></label>
-          {errors.phone && <p role="alert" className="error">{errors.phone}</p>}
-          <label>Nota (opcional)<textarea value={c.note} maxLength={MAX_NOTE} onChange={(e) => setC({ ...c, note: e.target.value })} /></label>
-          {errors.note && <p role="alert" className="error">{errors.note}</p>}
+          <label>Nombre<input value={c.name} maxLength={MAX_NAME} onChange={(e) => setC({ ...c, name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? `quote-${group}-name-error` : undefined} autoComplete="name" required /></label>
+          {errors.name && <p id={`quote-${group}-name-error`} role="alert" className="error">{errors.name}</p>}
+          <label>Teléfono<input type="tel" value={c.phone} maxLength={MAX_PHONE} onChange={(e) => setC({ ...c, phone: e.target.value })} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? `quote-${group}-phone-error` : undefined} autoComplete="tel" required /></label>
+          {errors.phone && <p id={`quote-${group}-phone-error`} role="alert" className="error">{errors.phone}</p>}
+          <label>Nota (opcional)<textarea value={c.note} maxLength={MAX_NOTE} onChange={(e) => setC({ ...c, note: e.target.value })} aria-invalid={!!errors.note} aria-describedby={errors.note ? `quote-${group}-note-error` : undefined} /></label>
+          {errors.note && <p id={`quote-${group}-note-error`} role="alert" className="error">{errors.note}</p>}
           {FEATURES.transferencia && <button type="button" className="buy" onClick={(e) => send(e, "transferencia")}>Pagar por transferencia</button>}
           {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
             {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
