@@ -1,22 +1,34 @@
 import { Prisma } from "@prisma/client";
 import type { Actor } from "../common";
 import { saleNotGvSql } from "../gv-scope";
+import { netLinesSql } from "../net-lines";
 import { local, num, pct, utc, type Range, type ReportDef } from "./base";
 
 // Ventas netas de devoluciones, como dashboard/breakdown. Margen de la dueña:
 // (precio − costo)/precio sin restar ITBIS.
-const line = Prisma.sql`i."lineTotal"*(1-i."returnedQty"/i.qty)`;
-const units = Prisma.sql`(i.qty-i."returnedQty")`;
+// DECISIONES 13 (18-dic): lo vendido en el período menos las partes devueltas
+// en el período, por la fecha de la devolución (net-lines.ts), en el producto,
+// la categoría, la marca y la cajera de la línea original.
+const line = Prisma.sql`l."lineTotal"`;
+const units = Prisma.sql`l.qty`;
 // Costo neto como el panel (Sale.costTotal − SaleReturn.costTotal): lo que se
-// devolvió al stock vendible sale del costo, pero la merma no. Por eso a las
-// unidades que siguen vendidas se suma el costo de la merma de cada línea,
-// leído de las partes de sus devoluciones (SaleReturn.items, campo wasteCost).
-// Una parte antigua sin wasteCost se valora como qty × costo unitario.
-const wasteCost = Prisma.sql`COALESCE((SELECT SUM(CASE WHEN part->>'restock' = 'true' THEN 0 WHEN part ? 'wasteCost' THEN (part->>'wasteCost')::numeric ELSE (part->>'qty')::numeric * i."unitCost" END) FROM "SaleReturn" r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items::jsonb) = 'array' THEN r.items::jsonb ELSE '[]'::jsonb END) AS part WHERE r."saleId" = i."saleId" AND part->>'saleItemId' = i.id::text), 0)`;
-const cost = Prisma.sql`((i.qty-i."returnedQty")*i."unitCost" + ${wasteCost})`;
+// devolvió al stock vendible sale del costo (en el período de la devolución),
+// pero la merma no. Una parte antigua sin costo ni bandera de reingreso se toma
+// como merma (legacyIsWaste), como antes en este grupo.
+const cost = Prisma.sql`l.cost`;
 // GV es otra empresa: fuera de Macgen salvo en «por empresa», que la muestra aparte.
 const sold = (actor: Actor, range: Range, withGv = false) =>
-  Prisma.sql`FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" LEFT JOIN "User" u ON u.id=s."sellerId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND s."createdAt">=${utc(range.gte)} AND s."createdAt"<=${utc(range.lte)}${withGv ? Prisma.empty : Prisma.sql` AND ${saleNotGvSql()}`}`;
+  Prisma.sql`FROM ${netLinesSql(actor.branchId, range, { legacyIsWaste: true })} l JOIN "Sale" s ON s.id=l."saleId" JOIN "Variant" v ON v.id=l."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" LEFT JOIN "User" u ON u.id=s."sellerId" WHERE s."branchId"=${actor.branchId} AND s.status='completed'${withGv ? Prisma.empty : Prisma.sql` AND ${saleNotGvSql()}`}`;
+
+// «Ventas con margen bajo» es una vista por factura: cada factura del período
+// con todo lo que se le devolvió (como el recibo), no un neto del período.
+const saleLine = Prisma.sql`i."lineTotal"*(1-i."returnedQty"/i.qty)`;
+// Merma de cada línea, leída de las partes de sus devoluciones (SaleReturn.items,
+// campo wasteCost). Una parte antigua sin wasteCost se valora como qty × costo unitario.
+const wasteCost = Prisma.sql`COALESCE((SELECT SUM(CASE WHEN part->>'restock' = 'true' THEN 0 WHEN part ? 'wasteCost' THEN (part->>'wasteCost')::numeric ELSE (part->>'qty')::numeric * i."unitCost" END) FROM "SaleReturn" r CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(r.items::jsonb) = 'array' THEN r.items::jsonb ELSE '[]'::jsonb END) AS part WHERE r."saleId" = i."saleId" AND part->>'saleItemId' = i.id::text), 0)`;
+const saleCost = Prisma.sql`((i.qty-i."returnedQty")*i."unitCost" + ${wasteCost})`;
+const saleSold = (actor: Actor, range: Range) =>
+  Prisma.sql`FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" LEFT JOIN "User" u ON u.id=s."sellerId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND s."createdAt">=${utc(range.gte)} AND s."createdAt"<=${utc(range.lte)} AND ${saleNotGvSql()}`;
 const MIN = 15;
 
 const money = (venta: unknown, costo: unknown) => ({
@@ -92,7 +104,7 @@ export const margen: Record<string, ReportDef> = {
     margin: true,
     run: async (db, actor, range) =>
       (
-        await db.$queryRaw`SELECT s.number, to_char(${local(Prisma.sql`s."createdAt"`)}, 'YYYY-MM-DD HH24:MI') AS fecha, COALESCE(u.name, 'Sin cajera') AS cajera, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range)} GROUP BY s.id, s.number, s."createdAt", u.name HAVING SUM(${line}) > 0 AND (SUM(${line})-SUM(${cost}))/SUM(${line}) < ${MIN / 100} ORDER BY s."createdAt"`
+        await db.$queryRaw`SELECT s.number, to_char(${local(Prisma.sql`s."createdAt"`)}, 'YYYY-MM-DD HH24:MI') AS fecha, COALESCE(u.name, 'Sin cajera') AS cajera, SUM(${saleLine}) AS venta, SUM(${saleCost}) AS costo ${saleSold(actor, range)} GROUP BY s.id, s.number, s."createdAt", u.name HAVING SUM(${saleLine}) > 0 AND (SUM(${saleLine})-SUM(${saleCost}))/SUM(${saleLine}) < ${MIN / 100} ORDER BY s."createdAt"`
       ).map((r: any) => ({
         Factura: r.number,
         Fecha: r.fecha,
@@ -111,7 +123,7 @@ export const margen: Record<string, ReportDef> = {
     margin: true,
     run: async (db, actor, range) =>
       (
-        await db.$queryRaw`SELECT to_char(${local(Prisma.sql`s."createdAt"`)}, 'YYYY-MM') AS mes, COUNT(DISTINCT s.id)::int AS facturas, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range)} GROUP BY 1 ORDER BY 1`
+        await db.$queryRaw`SELECT to_char(${local(Prisma.sql`l.at`)}, 'YYYY-MM') AS mes, COUNT(DISTINCT s.id) FILTER (WHERE l.sold)::int AS facturas, SUM(${line}) AS venta, SUM(${cost}) AS costo ${sold(actor, range)} GROUP BY 1 ORDER BY 1`
       ).map((r: any) => ({
         Mes: r.mes,
         Facturas: r.facturas,

@@ -67,11 +67,20 @@ export class GvCajaVigilante {
         where: { closedAt: null },
         select: { id: true, branchId: true, userId: true },
       });
+      // Los nombres de todas las cajeras en una sola lectura (antes, una por caja).
+      const userIds = [...new Set(open.map((s: any) => s.userId))];
+      const names = new Map<string, string>(
+        userIds.length
+          ? (
+              await this.db.user.findMany({
+                where: { id: { in: userIds } },
+                select: { id: true, name: true },
+              })
+            ).map((u: any) => [u.id, u.name])
+          : [],
+      );
       for (const s of open) {
-        const user = await this.db.user.findUnique({
-          where: { id: s.userId },
-          select: { name: true },
-        });
+        const user = names.has(s.userId) ? { name: names.get(s.userId) } : null;
         const key = `gv-caja-noche:${s.id}:${today}`;
         if (
           await this.alert(

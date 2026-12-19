@@ -32,9 +32,10 @@ const kindName: Record<string, string> = {
   return_card: "Devolución a tarjeta",
   return_transfer: "Devolución por transferencia",
 };
-// P7: la devolución se resta el día en que se hizo (no en el de la venta).
+// P7: la devolución se resta el día en que se hizo (no en el de la venta), como
+// en todos los reportes de ventas desde el 18-dic (DECISIONES 13).
 const INCOME_NET_NOTE =
-  "«Vendido neto» resta cada devolución el día en que se hizo. El Resumen, el Informe mensual y el total del Informe formal la restan en el período de la venta original, por eso las cifras pueden no coincidir.";
+  "«Vendido neto» resta cada devolución el día en que se hizo, igual que el Resumen, el Informe mensual y el Informe formal.";
 // P6: el método llega como código (cash, card…); se muestra en español.
 const methodName: Record<string, string> = {
   cash: "Efectivo",

@@ -9,8 +9,6 @@ import {
 } from "./realtime";
 import { applyTheme } from "./theme";
 import { PageErrorBoundary } from "./PageErrorBoundary";
-import { Merchandise } from "./Merchandise";
-import { Gv } from "./Gv";
 import { PasswordChangeFields } from "./PasswordChangeFields";
 import {
   isCashierPasswordRole,
@@ -18,7 +16,14 @@ import {
   friendlyPasswordChangeError,
   type PasswordPolicy,
 } from "./passwordChange";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { watchTables } from "./mobileTables";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -76,33 +81,39 @@ import { Toasts, toast } from "./helpers";
 import { inactivityWaits } from "./cartDraftPolicy";
 import { keepDraftThrough } from "./cartDraft";
 import { Dashboard } from "./Dashboard";
-import { MonthReport } from "./MonthReport";
-import { VoidRequests } from "./VoidRequests";
-import { TransferReconciliation } from "./TransferReconciliation";
-import { CourierPayouts } from "./CourierPayouts";
 import { POS } from "./POS";
 import { withTransition } from "./impacto";
-import { Demo } from "./Demo";
 import { IncentivesIcon, IncentivesPage } from "./Incentives";
 import {
   AssistantIcon,
   AssistantPage,
   loadAssistantStatus,
 } from "./AssistantPanel";
-import {
-  Catalog,
-  Inventory,
-  Purchases,
-  Expenses,
-  Cash,
-  Customers,
-  Promotions,
-  Reports,
-  Alerts,
-  Configuration,
-  StyleGuide,
-  SalesHistory,
-} from "./Management";
+// Pantallas de oficina en archivos aparte (React.lazy): el primer ingreso
+// descarga el armazón, Inicio y la Caja (POS) sin esperar Gestión, Mercancía,
+// GV ni los reportes. Workbox precachea todos los .js (vite.config.ts,
+// globPatterns), así que sin conexión también abren.
+const Catalog = lazy(() => import("./Management").then((m) => ({ default: m.Catalog })));
+const Inventory = lazy(() => import("./Management").then((m) => ({ default: m.Inventory })));
+const Purchases = lazy(() => import("./Management").then((m) => ({ default: m.Purchases })));
+const Expenses = lazy(() => import("./Management").then((m) => ({ default: m.Expenses })));
+const Cash = lazy(() => import("./Management").then((m) => ({ default: m.Cash })));
+const Customers = lazy(() => import("./Management").then((m) => ({ default: m.Customers })));
+const Promotions = lazy(() => import("./Management").then((m) => ({ default: m.Promotions })));
+const Reports = lazy(() => import("./Management").then((m) => ({ default: m.Reports })));
+const Alerts = lazy(() => import("./Management").then((m) => ({ default: m.Alerts })));
+const Configuration = lazy(() => import("./Management").then((m) => ({ default: m.Configuration })));
+const StyleGuide = lazy(() => import("./Management").then((m) => ({ default: m.StyleGuide })));
+const SalesHistory = lazy(() => import("./Management").then((m) => ({ default: m.SalesHistory })));
+const Merchandise = lazy(() => import("./Merchandise").then((m) => ({ default: m.Merchandise })));
+const Gv = lazy(() => import("./Gv").then((m) => ({ default: m.Gv })));
+const MonthReport = lazy(() => import("./MonthReport").then((m) => ({ default: m.MonthReport })));
+const VoidRequests = lazy(() => import("./VoidRequests").then((m) => ({ default: m.VoidRequests })));
+const TransferReconciliation = lazy(() =>
+  import("./TransferReconciliation").then((m) => ({ default: m.TransferReconciliation })),
+);
+const CourierPayouts = lazy(() => import("./CourierPayouts").then((m) => ({ default: m.CourierPayouts })));
+const Demo = lazy(() => import("./Demo").then((m) => ({ default: m.Demo })));
 
 const SHOW_DEMO_CREDENTIALS =
   import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === "true";
@@ -1013,6 +1024,13 @@ function Shell() {
       window.removeEventListener("keydown", active);
     };
   }, [user?.id]);
+  // Gestión (Caja y turnos, Inventario…) se pide en segundo plano tras entrar,
+  // para que abrir esas pantallas no espere la descarga.
+  useEffect(() => {
+    if (!user) return;
+    const timer = setTimeout(() => void import("./Management").catch(() => {}), 2000);
+    return () => clearTimeout(timer);
+  }, [user?.id]);
   if (!ready) return <Loading />;
   if (!user) return <Login />;
   const current = navigation.find((n) => n.id === page);
@@ -1079,7 +1097,7 @@ function Shell() {
         aria-hidden={mobile && !menu ? true : undefined}
       >
         <a className="brand" href="#dashboard">
-          <div className="brand-icon">
+          <div className="brand-icon" aria-hidden="true">
             n<span>•</span>
           </div>
           <span>Norexos</span>
@@ -1292,9 +1310,17 @@ function Shell() {
                     // La cola local permanece hasta que su dueño vuelva a
                     // entrar. Sin conexión, la sesión queda vencida en este
                     // equipo (R9-offline-5).
-                    await endSession();
-                    client.clear();
-                    setAccount(false);
+                    try {
+                      await endSession();
+                    } catch {
+                      // Si falla borrar la copia local (IndexedDB), la sesión
+                      // igual se cierra en este equipo y vuelve al ingreso.
+                      useStore.getState().clearSession();
+                      toast(t("Se cerró la sesión, pero no se pudo borrar la copia local de este equipo."), true);
+                    } finally {
+                      client.clear();
+                      setAccount(false);
+                    }
                   }}
                 >
                   <LogOut size={16} />
@@ -1314,7 +1340,9 @@ function Shell() {
             page={page}
             onRetry={() => void client.resetQueries()}
           >
-            {pages[page.split("?")[0]] || <Dashboard go={go} />}
+            <Suspense fallback={<Loading />}>
+              {pages[page.split("?")[0]] || <Dashboard go={go} />}
+            </Suspense>
           </PageErrorBoundary>
         </main>
         <footer className="app-footer" lang={language}>

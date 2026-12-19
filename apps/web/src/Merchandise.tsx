@@ -1376,13 +1376,18 @@ export function Merchandise() {
                       variant="secondary"
                       disabled={!online}
                       onClick={async () => {
-                        await localDB.merchandise.update(row.id, {
-                          status: "pending",
-                          message: undefined,
-                        });
-                        await registerTerminal();
-                        await syncMerchandise();
-                        await client.invalidateQueries();
+                        try {
+                          await localDB.merchandise.update(row.id, {
+                            status: "pending",
+                            message: undefined,
+                          });
+                          await registerTerminal();
+                          await syncMerchandise();
+                        } catch (e: any) {
+                          toast(e?.message || "No se pudo reintentar.", true);
+                        } finally {
+                          await client.invalidateQueries();
+                        }
                       }}
                     >
                       {t("retry")}

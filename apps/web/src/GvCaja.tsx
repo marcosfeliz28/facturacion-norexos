@@ -8,6 +8,7 @@ import { api, post } from "./api";
 import { QueryState, toast } from "./helpers";
 import { GvProofField } from "./GvProof";
 import { gvCloseView, type GvClosed } from "./gvCierre";
+import { CASH_AMOUNT_HINT, parseCashAmount } from "./cashAmountInput";
 
 type Cash = {
   id: string;
@@ -49,6 +50,19 @@ export function GvCaja() {
   const [batchProof, setBatchProof] = useState("");
   const [notes, setNotes] = useState("");
   const [result, setResult] = useState<GvClosed | null>(null);
+  // Dinero: sin interfaz optimista. Vacío o mal escrito no se manda (ni como 0
+  // ni como NaN); el botón espera un número válido.
+  const openingAmount = parseCashAmount(opening);
+  const countedAmounts = {
+    cash: parseCashAmount(counted.cash),
+    card: parseCashAmount(counted.card),
+    transfer: parseCashAmount(counted.transfer),
+  };
+  const countsReady =
+    countedAmounts.cash !== null &&
+    countedAmounts.card !== null &&
+    countedAmounts.transfer !== null;
+  const countTyped = Object.values(counted).some((v) => v.trim() !== "");
   const run = async (work: () => Promise<unknown>) => {
     try {
       await work();
@@ -100,16 +114,18 @@ export function GvCaja() {
               <input
                 inputMode="decimal"
                 value={opening}
+                aria-invalid={openingAmount === null}
                 onChange={(e) => setOpening(e.target.value)}
               />
             </label>
+            {openingAmount === null && <p role="alert">{CASH_AMOUNT_HINT}</p>}
             <Button
+              disabled={openingAmount === null}
               onClick={() =>
                 run(async () => {
+                  if (openingAmount === null) throw new Error(CASH_AMOUNT_HINT);
                   setResult(null);
-                  await post("/gv/cash/open", {
-                    openingAmount: Number(opening),
-                  });
+                  await post("/gv/cash/open", { openingAmount });
                 })
               }
             >
@@ -135,12 +151,14 @@ export function GvCaja() {
                   inputMode="decimal"
                   required
                   value={counted[k]}
+                  aria-invalid={counted[k].trim() !== "" && countedAmounts[k] === null}
                   onChange={(e) =>
                     setCounted((c) => ({ ...c, [k]: e.target.value }))
                   }
                 />
               </label>
             ))}
+            {countTyped && !countsReady && <p role="alert">{CASH_AMOUNT_HINT}</p>}
             {current.data.cardPayments > 0 && (
               <GvProofField
                 label="Foto del cierre de lote del terminal (obligatoria)"
@@ -158,18 +176,19 @@ export function GvCaja() {
             </label>
             <Button
               disabled={
-                !counted.cash ||
-                !counted.card ||
-                !counted.transfer ||
+                !countsReady ||
                 (current.data.cardPayments > 0 && !batchProof)
               }
               onClick={() =>
                 run(async () => {
+                  const { cash, card, transfer } = countedAmounts;
+                  if (cash === null || card === null || transfer === null)
+                    throw new Error(CASH_AMOUNT_HINT);
                   setResult(
                     await post<GvClosed>("/gv/cash/close", {
-                      countedCash: Number(counted.cash),
-                      countedCard: Number(counted.card),
-                      countedTransfer: Number(counted.transfer),
+                      countedCash: cash,
+                      countedCard: card,
+                      countedTransfer: transfer,
                       batchProof: batchProof || undefined,
                       notes: notes.trim(),
                     }),

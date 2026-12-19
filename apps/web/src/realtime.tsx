@@ -25,6 +25,7 @@ import {
 import { attrLabel, toast } from "./helpers";
 import { useLanguage } from "./inicioLanguage";
 import { cashText } from "./cashLanguage";
+import { DASHBOARD_QUERY_KEYS, coalescedInvalidator } from "./liveInvalidation";
 // «Producto · talla: RD$ 1,500.00 → RD$ 1,700.00» (R9-offline-3).
 export const priceChanges = (changes: { item: CartItem; before: number }[]) =>
   changes
@@ -158,6 +159,8 @@ export function useRealtime() {
     let controller: AbortController | undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let delay = 1000;
+    // Una ráfaga de avisos refresca cada consulta una sola vez.
+    const live = coalescedInvalidator(client);
     const apply = (id: string, stock: number) => {
       const state = useStore.getState();
       let changed = false;
@@ -214,19 +217,20 @@ export function useRealtime() {
           }));
           await localDB.cache.put(cached);
         }
-        for (const key of [
+        live.invalidate([
           "stock",
-          "dashboard",
+          ...DASHBOARD_QUERY_KEYS,
           "movements",
           "clearance",
           "orders",
-        ])
-          void client.invalidateQueries({ queryKey: [key] });
+        ]);
       } else if (type === "alert.created") {
-        void client.invalidateQueries({ queryKey: ["alerts"] });
-        void client.invalidateQueries({ queryKey: ["alert-bell"] });
-        void client.invalidateQueries({ queryKey: ["dashboard"] });
-        void client.invalidateQueries({ queryKey: ["void-requests"] });
+        live.invalidate([
+          "alerts",
+          "alert-bell",
+          ...DASHBOARD_QUERY_KEYS,
+          "void-requests",
+        ]);
       }
     };
     const connect = async () => {
@@ -290,6 +294,7 @@ export function useRealtime() {
       stopped = true;
       controller?.abort();
       clearTimeout(timer);
+      live.cancel();
     };
   }, [user?.id, online, client]);
 }

@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { reverseAuditoriaWeb } from "./auditoria-web-preservation";
 
 type Edit = { before: string; after: string };
 const edits = JSON.parse(
@@ -9,6 +10,7 @@ const edits = JSON.parse(
 ) as Edit[];
 
 export function reverseProductoPosRecibo(source: string) {
+  source = reverseAuditoriaWeb(source, "POS");
   for (const edit of [...edits].reverse()) {
     const occurrences = source.split(edit.after).length - 1;
     if (occurrences !== 1) {

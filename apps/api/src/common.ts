@@ -33,6 +33,7 @@ import {
 } from "./session-activity";
 import { clientIp } from "./rate-limit";
 import { checkDatabaseTimeZone } from "./database-timezone";
+import { TtlCache } from "./public-catalog-core";
 
 @Injectable()
 export class Database extends PrismaClient {
@@ -385,7 +386,74 @@ export function withoutImages(value: unknown): unknown {
     );
   return value;
 }
+// ── Ajustes de la sucursal en el AuthGuard (rendimiento, 18-dic) ───────────
+// Cada petición leía Settings para el plazo de inactividad y la caja ciega.
+// Cambian muy poco: se guardan en memoria AUTH_SETTINGS_TTL_MS por guardia y
+// sucursal (render.yaml corre una sola instancia de la API). El usuario, la
+// sesión y el equipo se siguen leyendo en cada petición (seguridad).
+//
+// Al guardar los ajustes (admin.ts: PUT /settings y el logo) la bitácora se
+// escribe con entity "settings" mediante audit(): eso marca la sucursal y,
+// durante AUTH_SETTINGS_BYPASS_MS, el guard lee de la base sin guardar nada
+// (la transacción que guarda puede no haber confirmado aún; Prisma la corta
+// a los 5 s por defecto). Pasado ese margen se vuelve a guardar la lectura
+// nueva. Una escritura desde otro proceso (script, psql) se ve a más tardar
+// en AUTH_SETTINGS_TTL_MS.
+export const AUTH_SETTINGS_TTL_MS = 30_000;
+export const AUTH_SETTINGS_BYPASS_MS = 15_000;
+const settingsChangedAt = new Map<string, number>();
+/** Los ajustes de `branchId` cambiaron (o van a cambiar al confirmar). */
+export function settingsChanged(branchId: string, at = Date.now()) {
+  settingsChangedAt.set(branchId, at);
+}
+/** Lectura de Settings para el guard, con la caché descrita arriba. */
+export class AuthSettingsCache {
+  private readonly byBranch = new Map<
+    string,
+    { createdAt: number; cache: TtlCache<any> }
+  >();
+  constructor(
+    private readonly now: () => number = () => Date.now(),
+    private readonly ttlMs = AUTH_SETTINGS_TTL_MS,
+    private readonly bypassMs = AUTH_SETTINGS_BYPASS_MS,
+  ) {}
+  async get(branchId: string, load: () => Promise<any>) {
+    const now = this.now();
+    const changed = settingsChangedAt.get(branchId);
+    if (changed !== undefined && now - changed < this.bypassMs) {
+      this.byBranch.delete(branchId);
+      return load();
+    }
+    let entry = this.byBranch.get(branchId);
+    if (entry && changed !== undefined && entry.createdAt <= changed)
+      entry = undefined;
+    if (!entry) {
+      // Sin «valor viejo» ante un fallo (retry 0, maxStale 0): el error de la
+      // base sube tal cual y el guard responde 503 como antes. El tope de
+      // tiempo propio es largo para que nunca gane al de la base/pool.
+      entry = {
+        createdAt: now,
+        cache: new TtlCache<any>(this.ttlMs, this.now, 120_000, 0, 0),
+      };
+      this.byBranch.set(branchId, entry);
+    }
+    return entry.cache.get(load);
+  }
+}
+
 export const audit = (
+  db: any,
+  actor: Actor,
+  action: string,
+  entity: string,
+  entityId: string,
+  before?: unknown,
+  after?: unknown,
+) => {
+  if (entity === "settings") settingsChanged(entityId || actor.branchId);
+  return auditWrite(db, actor, action, entity, entityId, before, after);
+};
+const auditWrite = (
   db: any,
   actor: Actor,
   action: string,
@@ -694,6 +762,7 @@ export function safe<T>(value: T, actor: Actor): T {
 }
 @Injectable()
 export class AuthGuard implements CanActivate {
+  private readonly settingsCache = new AuthSettingsCache();
   constructor(
     @Inject(Database) private db: Database,
     @Inject(JwtService) private jwt: JwtService,
@@ -723,9 +792,9 @@ export class AuthGuard implements CanActivate {
       if (!user?.active || user.mustChangePassword) throw new Error();
       if (payload.version !== user.authVersion || !payload.sid)
         throw new Error();
-      const settings = await this.db.settings.findUnique({
-        where: { id: user.branchId },
-      });
+      const settings = await this.settingsCache.get(user.branchId, () =>
+        this.db.settings.findUnique({ where: { id: user.branchId } }),
+      );
       const now = Date.now();
       const timeout =
         sessionTimeoutMinutesFor(user.role.permissions, settings?.data) * 60000;

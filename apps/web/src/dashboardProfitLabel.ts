@@ -1,12 +1,8 @@
-export function grossProfitLabel(
-  taxIncluded: boolean,
-  language: "es" | "en",
-) {
-  if (language === "en")
-    return taxIncluded
-      ? "Gross profit (tax included)"
-      : "Gross profit (tax excluded)";
-  return taxIncluded
-    ? "Ganancia bruta (con ITBIS)"
-    : "Ganancia bruta (sin ITBIS)";
+// La ganancia bruta del tablero es el total cobrado (que siempre incluye el
+// ITBIS) menos el costo. Eso no cambia si los precios se cargan con o sin
+// ITBIS, así que el rótulo dice «con ITBIS» en ambos casos. Antes, con
+// taxIncluded=false decía «sin ITBIS» sobre la misma cifra con ITBIS.
+export function grossProfitLabel(_taxIncluded: boolean, language: "es" | "en") {
+  if (language === "en") return "Gross profit (tax included)";
+  return "Ganancia bruta (con ITBIS)";
 }

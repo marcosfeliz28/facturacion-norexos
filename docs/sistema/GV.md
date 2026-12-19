@@ -11,7 +11,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Origen y decisiones 
 
 ## 2. Dónde está en el menú y cómo se llama cada sección
 
-- Ítem del menú: **«GV Makeup Studio»**, permiso `gv:read` (`apps/web/src/App.tsx:294`). Título dentro de la pantalla: **«Cursos y cobros»**, antetítulo «GV MAKEUP STUDIO» (`apps/web/src/Gv.tsx:156-157`).
+- Ítem del menú: **«GV Makeup Studio»**, permiso `gv:read` (`apps/web/src/App.tsx:305`). Título dentro de la pantalla: **«Cursos y cobros»**, antetítulo «GV MAKEUP STUDIO» (`apps/web/src/Gv.tsx:156-157`).
 - **Pestañas internas** (`apps/web/src/Gv.tsx:162-207`):
 
 | Pestaña (etiqueta exacta) | Qué es                                                                                                                                                                  | Permiso para verla                 |
@@ -22,7 +22,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Origen y decisiones 
 | **Por verificar**         | Transferencias de GV pendientes de verificar.                                                                                                                           | `gv:read` (verificar: `gv:verify`) |
 | **Reportes**              | Ingresos y pendientes.                                                                                                                                                  | `gv:reports`                       |
 
-- Una persona cuyo único permiso es de GV (`gvOnly`, todos los permisos empiezan con `gv:`) no carga el catálogo ni registra terminal (`apps/web/src/realtime.tsx:150-156`, `apps/web/src/App.tsx:869`).
+- Una persona cuyo único permiso es de GV (`gvOnly`, todos los permisos empiezan con `gv:`) no carga el catálogo ni registra terminal (`apps/web/src/realtime.tsx:151-157`, `apps/web/src/App.tsx:880`).
 
 ## 3. Cursos
 
@@ -51,7 +51,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Origen y decisiones 
 
 ## 5. Pagos y conceptos de pago
 
-- Se registran con el botón **«Pago»** de la inscripción o de la cita: ventana **«Pago de <clienta>»** (`Gv.tsx:980`, `apps/web/src/GvCitas.tsx:559`) con **Fecha**, **Monto (RD$)**, **Concepto**, **Método** y, según el método, **Banco** (transferencia) o **Terminal** (tarjeta) y **Referencia**.
+- Se registran con el botón **«Pago»** de la inscripción o de la cita: ventana **«Pago de <clienta>»** (`Gv.tsx:980`, `apps/web/src/GvCitas.tsx:562`) con **Fecha**, **Monto (RD$)**, **Concepto**, **Método** y, según el método, **Banco** (transferencia) o **Terminal** (tarjeta) y **Referencia**.
 - **Conceptos** (exactos, `Gv.tsx:82-89`, `GvCitas.tsx:61-68`): **Separo**, **Pago completo**, **Restante**, **Segundo pago**, **Tercer pago**, **Otro**. En la base: `separo | completo | restante | segundo | tercero | otro` (`apps/api/src/gv-money.ts:16-23`).
 - **Métodos** (`Gv.tsx:90-94`): **Efectivo**, **Transferencia**, **Tarjeta**.
   - Efectivo: no pide banco.
@@ -60,7 +60,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Origen y decisiones 
 - **Estados de un pago**: `Verificado` (insignia verde), `Por verificar` (amarilla) o `Rechazado` (roja) (`Gv.tsx:887-894`). **Efectivo y tarjeta quedan verificados al registrarse; la transferencia queda por verificar** hasta que gerencia/administración la verifique (`docs/coordinacion/MODULO-GV.md:74`; esquema `apps/api/prisma/schema.prisma` modelo `GvPayment`, campo `verified`).
 - **Reglas de dinero** (`apps/api/src/gv-money.ts:1-8`): lo pagado cuenta solo lo verificado; «por verificar» va aparte; **ningún cobro puede superar el total** (contando lo por verificar) y el total no baja de lo cobrado; cancelada o reembolsada no aceptan pagos.
 - **Anular un pago** (botón **«Anular»**, con motivo de mínimo 3 letras, quien tenga `gv:write`): deja de contar, queda en auditoría y se registra el correcto con un pago nuevo (`Gv.tsx:857-871`, `:677-686`; API `POST /gv/payments/:id/void`, `apps/api/src/gv.ts:495-546`). No se anula en una inscripción reembolsada (`gv.ts:528`).
-- **Verificar o rechazar** (pestaña **«Por verificar»**, botones **«Verificar»** / **«Rechazar»**, el rechazo pide motivo): solo `gv:verify` (administración y gerencia), nunca quien registró el pago salvo `*`, solo transferencias pendientes y una sola vez (`Gv.tsx:1169`; API `POST /gv/payments/:id/review`, `apps/api/src/gv.ts:555-626`, mensajes `:472-492`). Lista: `GET /gv/transfers/pending` (`gv.ts:1009`). Esta pantalla muestra «No hay transferencias por verificar.» si está vacía (`Gv.tsx:1225`).
+- **Verificar o rechazar** (pestaña **«Por verificar»**, botones **«Verificar»** / **«Rechazar»**, el rechazo pide motivo): solo `gv:verify` (administración y gerencia), nunca quien registró el pago salvo `*`, solo transferencias pendientes y una sola vez (`Gv.tsx:1169`; API `POST /gv/payments/:id/review`, `apps/api/src/gv.ts:555-626`, mensajes `:472-492`). Lista: `GET /gv/transfers/pending` (`gv.ts:1011`). Esta pantalla muestra «No hay transferencias por verificar.» si está vacía (`Gv.tsx:1225`).
 
 ## 6. Citas (pestaña «Citas»)
 
@@ -86,9 +86,9 @@ Filtros **Desde** / **Hasta** (`Gv.tsx:1267-1275`). Secciones (`:970-1037`): **I
 | `gv:write`   | Crear/editar cursos, inscripciones, citas, interesadas; registrar y anular pagos. | Rol `gv`, `manager`, `admin`           |
 | `gv:reports` | Pestaña «Reportes».                                                               | Rol `gv`, `manager`, `admin`           |
 | `gv:verify`  | Verificar o rechazar transferencias.                                              | `manager`, `admin`; **no** el rol `gv` |
-| `*`          | Importación en lote `POST /gv/import` (`apps/api/src/gv.ts:1042`).                | `admin`                                |
+| `*`          | Importación en lote `POST /gv/import` (`apps/api/src/gv.ts:1044`).                | `admin`                                |
 
-Fuente de los permisos por rol: `packages/shared/src/index.ts:817-844`. El rol `gv` (p. ej. la empleada Clary) no tiene acceso a configuración, usuarios, costos, inventario ni datos de MacGen (`docs/coordinacion/MODULO-GV.md:43-44`).
+Fuente de los permisos por rol: `packages/shared/src/index.ts:852-879`. El rol `gv` (p. ej. la empleada Clary) no tiene acceso a configuración, usuarios, costos, inventario ni datos de MacGen (`docs/coordinacion/MODULO-GV.md:43-44`).
 
 ## 10. Datos que NO están en el sistema (no preguntar al código)
 

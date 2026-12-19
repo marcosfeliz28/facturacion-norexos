@@ -1463,6 +1463,8 @@ export class InventoryController {
     @CurrentUser() actor: Actor,
     @Res() res: Response,
   ) {
+    // Datos de ventas, caja o comisiones: ni el navegador ni un proxy los guardan.
+    res.setHeader("Cache-Control", "private, no-store");
     const rows = await describeReceipts(
       this.db,
       await this.db.goodsReceipt.findMany({

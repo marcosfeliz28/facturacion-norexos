@@ -1168,7 +1168,7 @@ export function POS({ go }: { go: (page: string) => void }) {
                     i.product.imageUrl ||
                     categoryImage(i.product.category?.name)
                   }
-                  alt=""
+                  alt="" loading="lazy" decoding="async"
                 />
                 <div className="cart-item-detail">
                   <strong title={i.product.name}>{i.product.name}</strong>
@@ -1659,7 +1659,7 @@ const ProductGrid = memo(function ProductGrid({
             <div className="product-image">
               <img
                 src={p.imageUrl || categoryImage(p.category.name)}
-                alt={p.name}
+                alt={p.name} loading="lazy" decoding="async"
               />
               {stock <= Number(p.minStock) && (
                 <Badge tone={stock === 0 ? "danger" : "warning"}>

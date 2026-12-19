@@ -4,7 +4,7 @@ Meta: cada reporte (pantalla, PDF y Excel) con **datos correctos**, **lógica co
 
 ## Reglas (no se negocian)
 - **Datos reales SOLO por lectura** (solo GET) con `docs/coordinacion/claude-nube/entrar.py`. Nunca POST/PUT/PATCH/DELETE, nunca verificar/rechazar transferencias, nunca tocar mercancía, precios ni caja. Nunca imprimas credenciales.
-- Regla de dinero: margen = (precio − costo)/precio **sin restar ITBIS**; mínimo 15 %, jamás bloquear una venta por margen. Devoluciones = opción A (período de la venta original).
+- Regla de dinero: margen = (precio − costo)/precio **sin restar ITBIS**; mínimo 15 %, jamás bloquear una venta por margen. Devoluciones = opción A (período de la venta original) (cambiado el 18-dic: la devolución cuenta en el período de la devolución; ver DECISIONES 13).
 - Sin acceso a la base de datos ni a Render. Solo la API pública con el usuario de la nube.
 - **UNA sola subida (push)** a tu rama al final; cada push cancela el CI previo. Espera los 3 CI (verify, windows-installer, render-images) sobre ese SHA.
 - Todo cambio de código: mínimo, con prueba, seguridad-20, sin saltar pruebas.

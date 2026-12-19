@@ -962,7 +962,7 @@ describe("Auditoría 01 · dinero", () => {
     ).toBeCloseTo(monthToDate.revenue, 2);
   });
 
-  it("devolución de una venta del mes anterior: se atribuye al mes de la venta y el año cuadra exacto con el desglose de cada mes", async () => {
+  it("devolución de una venta del mes anterior: se atribuye al mes de la devolución (DECISIONES 13) y el año cuadra exacto con el desglose de cada mes", async () => {
     const c = await person("seller", "prior", 0);
     const v = await product(400, 150, 10);
     const sale = await sell(c, v, 1, [{ method: "cash", amount: 400 }]);
@@ -1024,12 +1024,12 @@ describe("Auditoría 01 · dinero", () => {
       );
       const curMonth = year.months[Number(today().slice(5, 7)) - 1];
       const prevMonth = year.months[Number(prevDay.slice(5, 7)) - 1];
-      // Con un solo criterio (fecha de la venta) el año y el desglose cuadran exacto en ambos meses.
+      // Con un solo criterio (fecha de la devolución) el año y el desglose cuadran exacto en ambos meses.
       expect(curMonth.revenue).toBeCloseTo(cur.revenue, 2);
       expect(curMonth.profit).toBeCloseTo(cur.profit, 2);
       expect(prevMonth.revenue).toBeCloseTo(prev.revenue, 2);
       expect(prevMonth.profit).toBeCloseTo(prev.profit, 2);
-      // Ya no hay fila «de ventas anteriores»: la devolución no cae en el mes de devolución.
+      // Sin fila aparte «de ventas anteriores»: la devolución resta en su categoría del mes de devolución.
       expect(
         cur.categories.find(
           (r: any) => r.name === "Devoluciones de ventas anteriores",
