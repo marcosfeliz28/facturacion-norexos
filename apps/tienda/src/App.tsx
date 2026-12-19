@@ -168,7 +168,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <Link to={SPACE_PATH} id={ACCOUNT_TRIGGER.slice(1)} className="header-account" ariaLabel="Mi espacio" ariaCurrent={path === SPACE_PATH ? "page" : undefined}>
           <Icon kind="user" />
         </Link>
-        <Link to="/carrito" className="header-cart" ariaLabel={`Ir a Caja, ${total} productos`}><Icon kind="bag" /><span>{total}</span></Link>
+        <Link to="/carrito" className="header-cart" ariaLabel={`Ir a Caja, ${total === 1 ? "1 producto" : `${total} productos`}`}><Icon kind="bag" /><span>{total}</span></Link>
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
             {AREAS.map((a) => <Link key={a} to={`/${a}`} ariaCurrent={path === `/${a}` ? "page" : undefined}>{AREA_LABEL[a]}</Link>)}
@@ -187,7 +187,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20</strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
         <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
       </aside>}
-      <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
+      <nav className="mobile-bottom-nav" aria-label="Secciones de la tienda">
         <Link to="/" ariaCurrent={path === "/" ? "page" : undefined}><MobileNavIcon kind="inicio" /><span>Inicio</span></Link>
         <Link to="/maquillaje" ariaCurrent={path === "/maquillaje" ? "page" : undefined}><MobileNavIcon kind="maquillaje" /><span>Maquillaje</span></Link>
         <Link to="/suplementos" ariaCurrent={path === "/suplementos" ? "page" : undefined}><MobileNavIcon kind="suplementos" /><span>Suplementos</span></Link>
@@ -196,7 +196,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
       </nav>
       <main id="main" tabIndex={-1}>{children}</main>
       {/* Camino a pagar siempre a la vista (pedido de Marcos, 14-dic): misma ruta /carrito de siempre. */}
-      {total > 0 && !path.startsWith("/carrito") && <Link to="/carrito" className="go-checkout" ariaLabel={`Ir a Caja, ${total} productos elegidos`}>Ir a Caja <b>{total}</b> <span aria-hidden="true">→</span></Link>}
+      {total > 0 && !path.startsWith("/carrito") && <nav aria-label="Atajo a la Caja"><Link to="/carrito" className="go-checkout" ariaLabel={`Ir a Caja, ${total === 1 ? "1 producto elegido" : `${total} productos elegidos`}`}>Ir a Caja <b>{total}</b> <span aria-hidden="true">→</span></Link></nav>}
       {!hideFooter && <footer className="foot">
         <div className="foot-inner">
           <p className="foot-brand">MACGEN</p>

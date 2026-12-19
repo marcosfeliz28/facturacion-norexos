@@ -110,6 +110,12 @@ try {
       await assertNoHorizontalOverflow(page, label);
       await assertVisibleTargets(page, label);
       await assertProductsDoNotOverlap(page, label);
+      // Revisión de accesibilidad (19-dic): el atajo «Ir a Caja» va dentro de un landmark y su nombre respeta el singular.
+      if (count > 0) {
+        const shortcut = page.locator(".go-checkout");
+        await expect(shortcut).toHaveAttribute("aria-label", /^Ir a Caja, \d+ productos? elegidos?$/);
+        assert.equal(await shortcut.evaluate((node) => Boolean(node.closest("nav[aria-label]"))), true, `${label}: «Ir a Caja» fuera de un landmark`);
+      }
 
       await page.keyboard.press("Tab");
       const skip = page.getByRole("link", { name: "Saltar al contenido" });

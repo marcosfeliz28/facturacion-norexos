@@ -2407,3 +2407,9 @@ body:has(.go-checkout) main { padding-bottom: 96px; }
   outline: 3px solid var(--marfil);
   outline-offset: 3px;
 }
+/* Revisión de accesibilidad (Dot, 19-dic): contraste del botón verde, vidrio de la cabecera, número de la bandeja y pie libre del botón fijo. */
+.go-checkout { background: linear-gradient(#15803d, #166534); }
+.go-checkout:hover { background: linear-gradient(#166534, #14532d); }
+.top { background: color-mix(in srgb, var(--marfil) 94%, transparent); }
+.selected-tray li > span:first-child { flex: none; white-space: nowrap; }
+body:has(.go-checkout) .foot { padding-bottom: calc(var(--bottom-bar, 0px) + 84px); }
