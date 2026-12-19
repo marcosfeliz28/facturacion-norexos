@@ -127,3 +127,18 @@ describe("syncFromStorage sin DOM", () => {
     expect(syncFromStorage()).toBe(false);
   });
 });
+
+it("recupera la selección en la pestaña si no hay espacio local", async () => {
+  const tab = new Map<string,string>();
+  vi.stubGlobal("sessionStorage",{getItem:(k:string)=>tab.get(k)??null,setItem:(k:string,v:string)=>tab.set(k,v),removeItem:(k:string)=>tab.delete(k)});
+  vi.stubGlobal("localStorage",{getItem:()=>null,setItem:()=>{throw Error("cuota")}});
+  try {
+    vi.resetModules();
+    const cart = await import("./cart");
+    cart.setCarts(cart.sanitizeCarts(JSON.parse(stored([line()]))));
+    vi.resetModules();
+    const restored = await import("./cart");
+    expect(restored.getCartsSnapshot().maquillaje).toHaveLength(1);
+    expect(restored.cartPersistence()).toBe("session");
+  } finally { vi.unstubAllGlobals(); vi.resetModules(); }
+});
