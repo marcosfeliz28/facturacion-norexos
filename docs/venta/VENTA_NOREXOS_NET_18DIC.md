@@ -124,3 +124,22 @@ Reporta en `docs/SALA_CLAUDE_CHATGPT.md` o en el PR qué hiciste y qué falta.
   ponerles `loading="lazy"`, `width` y `height`, salvo la primera visible.
 - Consultas N+1, índices e interfaz optimista: no aplican; es HTML estático sin base de datos ni JavaScript.
 - Además: datos estructurados (JSON-LD) con los dos planes y sus precios, para que Google los muestre.
+
+## 8. Avance del 19-dic-2026 (Claude nube, encargo C1 hecho aquí en vez de ChatGPT)
+
+- **C1 hecho.** Capturas de página completa en `docs/diseno/capturas/venta-norexos-net-18dic/` (ES y EN a 320, 390 y
+  1366 px, más `antes-es-1366.png`). Chromium sin cabeza, servidor local, sin internet.
+- Ningún elemento se sale de la pantalla a 320 px (comprobado elemento por elemento) y los botones de Precios,
+  Descargar y Contacto se ven completos.
+- Arreglos, solo en `apps/landing/landing.css` (versión `?v=20261219` en ES y EN):
+  - Las secciones con clase `wrap` no tenían espacio arriba ni abajo (la regla `.wrap` pisaba la de `section`): la
+    segunda fila de «Lo que hace por ti» quedaba pegada a la franja gris de Precios.
+  - Botones «Lo quiero» alineados abajo en las tarjetas de precio; nota de NCF separada de las tarjetas.
+  - Textos de versión e instalación alineados a la izquierda como su título.
+  - Menú y pie con zona de toque de 44 px; en pantallas de 600 px o menos la cabecera deja de ser fija porque el menú
+    ocupa dos filas.
+- Rendimiento (regla fija): solo aplica la caché, con la versión nueva del CSS. Sin imágenes nuevas, sin JS, sin base
+  de datos ni escrituras: N+1, índices, carga diferida e interfaz optimista no aplican.
+- `scripts/landing-completar.py --comprobar` sigue diciendo solo «Falta llenar SHA256_INSTALADOR» (espera C2).
+- Siguen para la PC: C2 (huella del `.exe`), C3 (prueba limpia del instalador), C4 (nombre Norexos en el instalador) y
+  la versión borrador en GitHub de §3.1.

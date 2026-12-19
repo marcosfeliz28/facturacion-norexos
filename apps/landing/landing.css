@@ -350,3 +350,51 @@ footer {
 .price strong {
   font-size: 28px;
 }
+
+/* 19-dic-2026 · Ajuste visual tras capturas a 320, 390 y 1366 px (encargo C1). */
+/* .wrap ponía padding 0 en las secciones con esa clase y las pegaba a la franja gris siguiente. */
+section.wrap:not(.hero) {
+  padding-top: 56px;
+  padding-bottom: 56px;
+}
+/* Tarjetas de precio: el botón «Lo quiero» queda abajo y a la misma altura en las tres. */
+.benefit {
+  display: flex;
+  flex-direction: column;
+}
+.benefit .price {
+  margin: 4px 0 8px;
+}
+.benefit > p:last-child:has(.btn) {
+  margin-top: auto;
+  padding-top: 16px;
+}
+.benefit > p:last-child .btn {
+  margin-left: 0;
+}
+.benefits + .section-sub {
+  margin: 24px 0 0;
+}
+/* Textos debajo de los botones alineados a la izquierda como el título de su sección. */
+section:not(.hero) .sub {
+  margin: 0 0 12px;
+  max-width: 620px;
+}
+.cta-row .btn:first-child {
+  margin-left: 0;
+}
+/* Enlaces del menú y del pie con zona de toque de 44 px. */
+.nav-links a,
+.foot-links a {
+  display: inline-block;
+  padding: 11px 2px;
+}
+/* En pantallas angostas el menú ocupa dos filas: sin cabecera fija para no tapar media pantalla. */
+@media (max-width: 600px) {
+  header {
+    position: static;
+  }
+  .nav-links {
+    gap: 0 14px;
+  }
+}
