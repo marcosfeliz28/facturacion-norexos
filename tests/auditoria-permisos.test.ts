@@ -116,6 +116,7 @@ const PUBLIC_ROUTES = [
   "POST /auth/change-password",
   "POST /auth/refresh",
   "GET /public/catalog",
+  "GET /public/catalog/storefront",
   "GET /public/catalog/:slug",
   "GET /public/stock-alerts/status",
   "POST /public/stock-alerts",
