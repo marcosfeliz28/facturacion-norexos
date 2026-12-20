@@ -19,7 +19,7 @@ const fold = (k: string) => k.normalize("NFD").replace(/[\u0300-\u036f]/g, "").t
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const str = (v: unknown): v is string => typeof v === "string";
 
-function cleanVariant(raw: unknown): Variant | null {
+function cleanVariant(raw: unknown, privateStock: boolean): Variant | null {
   if (!isObj(raw)) return null;
   const { id, label, attributes, price, availability, quantity } = raw;
   if (!str(id) || !id || !str(label) || !label.trim()) return null;
@@ -32,12 +32,12 @@ function cleanVariant(raw: unknown): Variant | null {
   const out: Variant = { id, label, attributes: attrs, price, availability: availability as Availability };
   // Cantidad: solo entero 0..99 y coherente con la disponibilidad. Si no, se
   // descarta únicamente el número (nunca la variante) y no se inventa otro.
-  if (typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0 && quantity <= QUANTITY_CAP && (quantity === 0) === (availability === "agotado"))
+  if (!privateStock && typeof quantity === "number" && Number.isInteger(quantity) && quantity >= 0 && quantity <= QUANTITY_CAP && (quantity === 0) === (availability === "agotado"))
     out.quantity = quantity;
   return out;
 }
 
-function cleanProduct(raw: unknown): Product | null {
+function cleanProduct(raw: unknown, privateStock: boolean): Product | null {
   if (!isObj(raw)) return null;
   const { id, slug, name, brand, description, area, category, imageUrl, variants } = raw;
   if (!str(id) || !id || !str(slug) || !SLUG.test(slug)) return null;
@@ -46,7 +46,7 @@ function cleanProduct(raw: unknown): Product | null {
   const vs: Variant[] = [];
   const seen = new Set<string>();
   for (const v of variants) {
-    const c = cleanVariant(v);
+    const c = cleanVariant(v, privateStock);
     if (c && !seen.has(c.id)) { seen.add(c.id); vs.push(c); }
   }
   if (!vs.length) return null;
@@ -65,13 +65,13 @@ function cleanProduct(raw: unknown): Product | null {
  * (no es objeto, `updatedAt` inválido, sin lista, o sin ningún producto válido).
  * Los productos/variantes inválidos o repetidos se descartan uno a uno.
  */
-export function sanitizeCatalog(raw: unknown): Catalog | null {
+export function sanitizeCatalog(raw: unknown, privateStock = false): Catalog | null {
   if (!isObj(raw) || !str(raw.updatedAt) || Number.isNaN(new Date(raw.updatedAt).getTime()) || !Array.isArray(raw.items)) return null;
   const items: Product[] = [];
   const ids = new Set<string>();
   const slugs = new Set<string>();
   for (const r of raw.items) {
-    const p = cleanProduct(r);
+    const p = cleanProduct(r, privateStock);
     if (!p || ids.has(p.id) || slugs.has(p.slug)) continue;
     ids.add(p.id);
     slugs.add(p.slug);
@@ -89,7 +89,7 @@ const isAbsoluteHttp = (u: string) => /^https?:\/\/\S+$/i.test(u);
  * vivo usa su imagen únicamente si es una URL absoluta; una ruta relativa del
  * POS no resolvería en el dominio de la tienda y se deja sin foto.
  */
-export function mergeImages(live: Catalog, fallback: Catalog | null): Catalog {
+export function mergeImages(live: Catalog, fallback: Catalog | null, curatedOnly = false): Catalog {
   const photo = new Map((fallback?.items ?? []).map((p) => [p.id, p.imageUrl]));
   return {
     updatedAt: live.updatedAt,
@@ -97,10 +97,10 @@ export function mergeImages(live: Catalog, fallback: Catalog | null): Catalog {
       const own = photo.get(p.id);
       if (p.area === "ropa") {
         // Solo rutas internas verificadas para esta colección. Nunca inferir la foto por nombre.
-        const imageUrl = [p.imageUrl, own].find(url => url && ropaPhotos.has(url)) ?? null;
+        const imageUrl = (curatedOnly ? [own] : [p.imageUrl, own]).find(url => url && ropaPhotos.has(url)) ?? null;
         return { ...p, imageUrl };
       }
-      const imageUrl = own ?? (p.imageUrl && isAbsoluteHttp(p.imageUrl) ? p.imageUrl : null);
+      const imageUrl = own ?? (!curatedOnly && p.imageUrl && isAbsoluteHttp(p.imageUrl) ? p.imageUrl : null);
       return imageUrl === p.imageUrl ? p : { ...p, imageUrl };
     }),
   };
@@ -113,8 +113,8 @@ export function ropaSnapshotDate(c: Catalog) {
   return selections.get(c)?.date;
 }
 
-function staticCatalog(raw: unknown, configuredUrl: string): Catalog | null {
-  const c = sanitizeCatalog(raw);
+function staticCatalog(raw: unknown, configuredUrl: string, privateStock: boolean): Catalog | null {
+  const c = sanitizeCatalog(raw, privateStock);
   if (!c || !isObj(raw)) return c;
   const policy = raw.ropaSelection;
   if (!isObj(policy)) return c;
@@ -133,8 +133,20 @@ function staticCatalog(raw: unknown, configuredUrl: string): Catalog | null {
   return c.items.length ? c : null;
 }
 
-function combine(live: Catalog, fallback: Catalog | null, url: string): Catalog {
-  const result = mergeImages(live, fallback);
+const storefrontSnapshots = new WeakMap<Catalog, Catalog>();
+
+function combine(live: Catalog, fallback: Catalog | null, url: string, storefront: boolean): Catalog {
+  if (storefront) {
+    // La selección Ropa ya validada no se puede desplazar por una colisión del feed.
+    const approvedRopa = fallback?.items.filter(p => p.area === "ropa") ?? [];
+    const ropaIds = new Set(approvedRopa.map(p => p.id));
+    const ropaSlugs = new Set(approvedRopa.map(p => p.slug));
+    const ropaVariants = new Set(approvedRopa.flatMap(p => p.variants.map(v => v.id)));
+    live = { ...live, items: live.items.filter(p => p.area !== "ropa" &&
+      !ropaIds.has(p.id) && !ropaSlugs.has(p.slug) && !p.variants.some(v => ropaVariants.has(v.id))) };
+  }
+  const result = mergeImages(live, fallback, storefront);
+  if (storefront && fallback) storefrontSnapshots.set(result, fallback);
   const policy = fallback && selections.get(fallback);
   // Si el origen ya sirve Ropa, no heredar la política en refrescos posteriores.
   if (!fallback || !policy || policy.apiUrl !== url || live.items.some(p => p.area === "ropa")) return result;
@@ -156,6 +168,8 @@ export const isBackup = (catalog: Catalog) => backups.has(catalog);
 export interface LoadOptions {
   /** URL de la API pública (VITE_CATALOG_API_URL). Vacía = solo catálogo estático. */
   apiUrl?: string;
+  /** Vincula la fuente nueva al respaldo curado y no conserva cantidades. */
+  storefront?: boolean;
   /** Copia estática (por defecto /catalog.json). */
   staticUrl: string;
   /** Tiempo máximo de la API en vivo antes de caer al respaldo. */
@@ -188,10 +202,15 @@ async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number)
  */
 export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   const f = o.fetchImpl ?? fetch;
-  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(raw => staticCatalog(raw, o.apiUrl ?? ""), () => null);
+  const storefront = o.storefront === true;
+  const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(raw => staticCatalog(raw, o.apiUrl ?? "", storefront), () => null);
   if (o.apiUrl) {
-    const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
-    if (live) return combine(live, await staticP, o.apiUrl);
+    const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(raw => sanitizeCatalog(raw, storefront), () => null);
+    if (live && (!storefront || live.items.some(p => p.area !== "ropa"))) {
+      const fallback = await staticP;
+      // Sin respaldo verificado no se mostraría la selección Ropa ni sus fotos.
+      if (!storefront || fallback) return combine(live, fallback, o.apiUrl, storefront);
+    }
   }
   const fallback = await staticP;
   if (!fallback) throw new Error("Catálogo no disponible");
@@ -200,8 +219,8 @@ export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
 }
 
 /** Una falla de red no debe reemplazar datos recientes por una copia antigua. */
-export async function refreshCatalog(previous: Catalog, url: string, request: typeof fetch = fetch): Promise<Catalog | null> {
-  const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(sanitizeCatalog, () => null);
-  if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
-  return combine(incoming, previous, url);
+export async function refreshCatalog(previous: Catalog, url: string, request: typeof fetch = fetch, storefront = false): Promise<Catalog | null> {
+  const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(raw => sanitizeCatalog(raw, storefront), () => null);
+  if (!incoming || (storefront && !incoming.items.some(p => p.area !== "ropa")) || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
+  return combine(incoming, storefront ? storefrontSnapshots.get(previous) ?? previous : previous, url, storefront);
 }

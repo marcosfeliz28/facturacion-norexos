@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 interface ImportMetaEnv {
   readonly VITE_CATALOG_URL?: string;
+  readonly VITE_STOREFRONT_CATALOG_URL?: string;
   readonly VITE_CATALOG_API_URL?: string;
   readonly VITE_USE_MOCK?: string;
   readonly VITE_INDEXABLE?: string;

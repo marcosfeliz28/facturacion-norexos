@@ -16,6 +16,7 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { Database, Public } from "./common";
+import { PUBLIC_STOREFRONT_PATH } from "./cors-origin";
 import { captureApiException } from "./monitoring";
 import { expiredQty } from "./inventory";
 import { clientIp, ValidatedRateLimitStore } from "./rate-limit";
@@ -25,6 +26,7 @@ import {
   GLOBAL_LOADS_PER_MIN_DEFAULT,
   MAX_PRODUCTS_DEFAULT,
   STALE_CACHE_CONTROL,
+  textFilterOn,
 } from "./public-catalog-config";
 import {
   CatalogCacheError,
@@ -83,6 +85,20 @@ export const PUBLIC_CATALOG_GLOBAL_RATE_LIMIT = () =>
  * y la tienda vea el error real, no «Failed to fetch».
  */
 export const applyPublicCors = (req: Request, res: Response) => {
+  if (PUBLIC_STOREFRONT_PATH.test(req.originalUrl ?? req.url)) {
+    res.removeHeader("Access-Control-Allow-Credentials");
+    res.removeHeader("Access-Control-Allow-Origin");
+    res.vary("Origin");
+    if (
+      (req.method === "GET" || req.method === "HEAD") &&
+      req.headers.origin === "https://macgen.store"
+    ) {
+      res.setHeader("Access-Control-Allow-Origin", "https://macgen.store");
+      res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+    }
+    return;
+  }
+
   // enableCors global (main.ts) pone credentials:true y su origen; la ruta
   // pública no usa cookies: se quitan y aquí se pone solo la lista propia.
   res.removeHeader("Access-Control-Allow-Credentials");
@@ -116,6 +132,26 @@ export class PublicRateLimitGuard implements CanActivate {
     return true;
   }
 }
+
+// Contrato de escaparate independiente: ninguna cantidad exacta ni campos
+// internos pueden pasar por propagación de objetos del contrato anterior.
+const storefrontItem = (item: PublicItem) => ({
+  id: item.id,
+  slug: item.slug,
+  name: item.name,
+  brand: item.brand,
+  description: item.description,
+  area: item.area,
+  category: item.category,
+  imageUrl: item.imageUrl,
+  variants: item.variants.map((variant) => ({
+    id: variant.id,
+    label: variant.label,
+    attributes: variant.attributes,
+    price: variant.price,
+    availability: variant.availability,
+  })),
+});
 
 // Excepción a la regla 3 de seguridad-20 (rutas públicas): ver
 // docs/auditoria/TIENDA_PUBLICA_EXCEPCION.md. Solo GET, solo lectura.
@@ -273,6 +309,29 @@ export class PublicCatalogController {
     @Req() req: Request,
     @Res() res: Response,
   ) {
+    return this.listReply(query, req, res, false);
+  }
+
+  // Registrar antes de :slug; los slugs de producto siempre llevan sufijo.
+  @Public()
+  @Get("storefront")
+  async storefront(
+    @Query() query: Record<string, unknown>,
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    // Si alguien desactiva el filtro legado, no servir esa caché a la tienda.
+    if (!textFilterOn())
+      throw new ServiceUnavailableException("Catálogo no disponible.");
+    return this.listReply(query, req, res, true);
+  }
+
+  private async listReply(
+    query: Record<string, unknown>,
+    req: Request,
+    res: Response,
+    storefront: boolean,
+  ) {
     const area = typeof query.area === "string" ? query.area : undefined;
     if (area && !isPublicArea(area))
       throw new HttpException("Área no válida.", 400);
@@ -283,10 +342,14 @@ export class PublicCatalogController {
     const terms = q ? queryTerms(q) : [];
     const key = termsKey(terms);
     const { updatedAt, items, replies } = await this.data();
-    return this.reply(req, res, replies, `l|${area ?? ""}|${key}`, () => ({
-      updatedAt,
-      items: filterItems(items, area, terms),
-    }));
+    const cacheKey = `${storefront ? "sf" : "l"}|${area ?? ""}|${key}`;
+    return this.reply(req, res, replies, cacheKey, () => {
+      const filtered = filterItems(items, area, terms);
+      return {
+        updatedAt,
+        items: storefront ? filtered.map(storefrontItem) : filtered,
+      };
+    });
   }
 
   @Public()

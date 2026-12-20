@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SpecialsPage } from "./especiales-page";
-import { isBackup, refreshCatalog } from "./catalog-live";
-import { API_URL, fetchCatalog } from "./api";
+import { isBackup } from "./catalog-live";
+import { API_URL, fetchCatalog, refreshShopCatalog } from "./api";
 import { selectionCount, selectedLines, useCarts } from "./cart";
 import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
 import { MySpacePage } from "./mi-espacio";
@@ -30,7 +30,7 @@ function useCatalog() {
     const refresh = async () => {
       if (disposed || busy || document.hidden) return;
       busy = true;
-      const next = await refreshCatalog(current, API_URL);
+      const next = await refreshShopCatalog(current);
       busy = false;
       if (disposed) return;
       setStale(!next);

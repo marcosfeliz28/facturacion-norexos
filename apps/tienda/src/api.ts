@@ -1,11 +1,16 @@
-import { loadCatalog } from "./catalog-live";
+import { loadCatalog, refreshCatalog } from "./catalog-live";
+import { storefrontCatalogUrl } from "./storefront-catalog-url";
 import { mockCatalog } from "./mock";
 import type { Catalog, Product } from "./types";
 
 const URL_BASE: string = import.meta.env.VITE_CATALOG_URL || "/catalog.json";
 // API pública de solo lectura (GET /api/public/catalog). Sin esta variable la
 // tienda usa solo la copia estática, como antes.
-export const API_URL: string = (import.meta.env.VITE_CATALOG_API_URL || "").trim();
+const STOREFRONT_URL = storefrontCatalogUrl(import.meta.env.VITE_STOREFRONT_CATALOG_URL, import.meta.env.DEV);
+const LEGACY_URL: string = (import.meta.env.VITE_CATALOG_API_URL || "").trim();
+// Un opt-in inválido no debe arrancar en el endpoint legado por accidente.
+export const API_URL = import.meta.env.VITE_STOREFRONT_CATALOG_URL?.trim() ? STOREFRONT_URL : LEGACY_URL;
+export const refreshShopCatalog = (catalog: Catalog) => refreshCatalog(catalog, API_URL, fetch, Boolean(STOREFRONT_URL));
 // Mock en pruebas, en desarrollo sin catálogo configurado, o con VITE_USE_MOCK=1.
 const USE_MOCK =
   import.meta.env.VITE_USE_MOCK === "1" ||
@@ -16,7 +21,7 @@ let cache: Promise<Catalog> | null = null;
 
 export function fetchCatalog(): Promise<Catalog> {
   if (USE_MOCK) return Promise.resolve(mockCatalog);
-  cache ??= loadCatalog({ apiUrl: API_URL, staticUrl: URL_BASE }).catch((e) => {
+  cache ??= loadCatalog({ apiUrl: API_URL, staticUrl: URL_BASE, storefront: Boolean(STOREFRONT_URL) }).catch((e) => {
     cache = null;
     throw e;
   });

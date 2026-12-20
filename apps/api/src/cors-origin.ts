@@ -18,6 +18,11 @@ export function corsOrigin(
 // no para WEB_ORIGIN. Solo ellas: el resto de la API conserva su CORS de
 // siempre. Sin PUBLIC_CATALOG_ORIGINS no hay permiso cruzado, y nunca con
 // credenciales (la sesión de la tienda es un Bearer, no una cookie).
+// La vista nueva tiene su propia política. No hereda el CORS del POS ni
+// participa en las listas de cuentas/avisos. También cubre sus alias Express
+// (mayúsculas y slash final), para excluirlos del CORS global.
+export const PUBLIC_STOREFRONT_PATH =
+  /^\/api\/public\/catalog\/storefront\/?(?:\?|$)/i;
 export const PUBLIC_ACCOUNTS_PATH = /^\/api\/public\/accounts(?:[/?#]|$)/;
 export function corsOptionsFor(
   url: string | undefined,
@@ -28,6 +33,7 @@ export function corsOptionsFor(
   // exactamente el de siempre.
   accountsEnabled = true,
 ) {
+  if (PUBLIC_STOREFRONT_PATH.test(url ?? "")) return { origin: false };
   if (accountsEnabled && PUBLIC_ACCOUNTS_PATH.test(url ?? ""))
     return {
       origin: parseOrigins(publicOrigins),

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { matchesSearch } from "../packages/shared/src/index";
 import { createAppModule } from "../apps/api/src/app";
 import { AuthGuard, ApiExceptionFilter as _AEF } from "../apps/api/src/common";
+import { corsOptionsFor } from "../apps/api/src/cors-origin";
 const commonMod = { ApiExceptionFilter: _AEF };
 import { expiredQty } from "../apps/api/src/inventory";
 import {
@@ -1723,5 +1724,165 @@ describe("verificación final · B5 take en findMany", () => {
     const db2 = { product: { findMany: async (a: any) => ((args = a), []) } };
     await (new PublicCatalogController(db2 as any) as any).data();
     expect(args.take).toBe(5000);
+  });
+});
+
+describe("N1-006 · escaparate público sin cantidades exactas", () => {
+  it("aísla CORS, cuerpo y ETag del catálogo y conserva el POS", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database, ApiExceptionFilter } =
+      await import("../apps/api/src/common");
+    const storefrontOrigin = "https://macgen.store";
+    const posOrigin = "https://pos.example";
+    const legacyOrigin = "https://legacy.example";
+    class N1006Module {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [
+        {
+          provide: Database,
+          useValue: { product: { findMany: async () => [dirty(row())] } },
+        },
+        PublicRateLimitGuard,
+      ],
+    })(N1006Module);
+    const app = await NestFactory.create(N1006Module, { logger: false });
+    app.setGlobalPrefix("api");
+    app.useGlobalFilters(new ApiExceptionFilter());
+    app.enableCors(
+      (
+        req: { originalUrl?: string; url?: string },
+        done: (error: null, options: unknown) => void,
+      ) =>
+        done(
+          null,
+          corsOptionsFor(req.originalUrl ?? req.url, posOrigin, "production"),
+        ),
+    );
+    vi.stubEnv("PUBLIC_CATALOG_ORIGINS", legacyOrigin);
+    vi.stubEnv("PUBLIC_CATALOG_TEXT_FILTER", "");
+    try {
+      await app.listen(0, "127.0.0.1");
+      const host: string = await app.getUrl();
+      const base = host + "/api/public/catalog";
+      const url = base + "/storefront";
+      const safe = await fetch(url, { headers: { origin: storefrontOrigin } });
+      expect(safe.status).toBe(200);
+      expect(safe.headers.get("access-control-allow-origin")).toBe(
+        storefrontOrigin,
+      );
+      expect(safe.headers.get("access-control-allow-credentials")).toBeNull();
+      expect(safe.headers.get("access-control-expose-headers")).toBeNull();
+      expect(safe.headers.get("vary")).toContain("Origin");
+      const body = await safe.json();
+      for (const bad of [...FORBIDDEN, "quantity"])
+        expect(keysDeep(body).has(bad), bad).toBe(false);
+      expect(body.items[0].variants[0]).toMatchObject({
+        price: 2500,
+        availability: "disponible",
+      });
+      const legacy = await fetch(base, { headers: { origin: legacyOrigin } });
+      expect(legacy.headers.get("access-control-allow-origin")).toBe(
+        legacyOrigin,
+      );
+      expect((await legacy.json()).items[0].variants[0].quantity).toBe(10);
+      expect(
+        (
+          await fetch(base + "/proteina-whey-nandu-111111", {
+            headers: { origin: storefrontOrigin },
+          })
+        ).headers.get("access-control-allow-origin"),
+      ).toBeNull();
+      const tag = safe.headers.get("etag")!;
+      expect(tag).not.toBe(legacy.headers.get("etag"));
+      expect(
+        (
+          await fetch(url, {
+            headers: {
+              origin: storefrontOrigin,
+              "if-none-match": legacy.headers.get("etag")!,
+            },
+          })
+        ).status,
+      ).toBe(200);
+      const notModified = await fetch(url, {
+        headers: { origin: storefrontOrigin, "if-none-match": tag },
+      });
+      expect(notModified.status).toBe(304);
+      expect(notModified.headers.get("access-control-allow-origin")).toBe(
+        storefrontOrigin,
+      );
+      expect(notModified.headers.get("vary")).toContain("Origin");
+      const head = await fetch(url, {
+        method: "HEAD",
+        headers: { origin: storefrontOrigin },
+      });
+      expect(head.status).toBe(200);
+      expect(head.headers.get("access-control-allow-origin")).toBe(
+        storefrontOrigin,
+      );
+      expect(await head.text()).toBe("");
+      for (const origin of [
+        posOrigin,
+        legacyOrigin,
+        "null",
+        "http://macgen.store",
+        "https://www.macgen.store",
+        "https://macgen.store:444",
+        "https://macgen.store.example",
+        "https://macgen.store/",
+      ]) {
+        const denied = await fetch(url, { headers: { origin } });
+        expect(
+          denied.headers.get("access-control-allow-origin"),
+          origin,
+        ).toBeNull();
+        expect(
+          denied.headers.get("access-control-allow-credentials"),
+          origin,
+        ).toBeNull();
+        expect(denied.headers.get("vary"), origin).toContain("Origin");
+        await denied.text();
+      }
+      const invalid = await fetch(url + "?area=invalida", {
+        headers: { origin: storefrontOrigin },
+      });
+      expect(invalid.status).toBe(400);
+      expect(invalid.headers.get("access-control-allow-origin")).toBe(
+        storefrontOrigin,
+      );
+      const preflight = await fetch(url, {
+        method: "OPTIONS",
+        headers: {
+          origin: storefrontOrigin,
+          "access-control-request-method": "POST",
+        },
+      });
+      expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+      expect(
+        preflight.headers.get("access-control-allow-credentials"),
+      ).toBeNull();
+      expect(
+        corsOptionsFor("/api/sales", posOrigin, "production"),
+      ).toMatchObject({
+        origin: posOrigin,
+        credentials: true,
+      });
+      vi.stubEnv("PUBLIC_CATALOG_TEXT_FILTER", "off");
+      const closed = await fetch(url, {
+        headers: { origin: storefrontOrigin },
+      });
+      expect(closed.status).toBe(503);
+      expect(closed.headers.get("access-control-allow-origin")).toBe(
+        storefrontOrigin,
+      );
+    } finally {
+      await app.close();
+      vi.unstubAllEnvs();
+    }
   });
 });
