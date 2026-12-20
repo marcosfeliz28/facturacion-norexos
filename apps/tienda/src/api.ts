@@ -7,6 +7,8 @@ const URL_BASE: string = import.meta.env.VITE_CATALOG_URL || "/catalog.json";
 // API pública de solo lectura (GET /api/public/catalog). Sin esta variable la
 // tienda usa solo la copia estática, como antes.
 const STOREFRONT_URL = storefrontCatalogUrl(import.meta.env.VITE_STOREFRONT_CATALOG_URL, import.meta.env.DEV);
+// N1-011: solo IDs de fichas aprobadas por Marcos. No activar ni poblar en QA.
+const APPROVED_STOREFRONT_IDS: readonly string[] = [];
 const LEGACY_URL: string = (import.meta.env.VITE_CATALOG_API_URL || "").trim();
 // Un opt-in inválido no debe arrancar en el endpoint legado por accidente.
 export const API_URL = import.meta.env.VITE_STOREFRONT_CATALOG_URL?.trim() ? STOREFRONT_URL : LEGACY_URL;
@@ -21,7 +23,7 @@ let cache: Promise<Catalog> | null = null;
 
 export function fetchCatalog(): Promise<Catalog> {
   if (USE_MOCK) return Promise.resolve(mockCatalog);
-  cache ??= loadCatalog({ apiUrl: API_URL, staticUrl: URL_BASE, storefront: Boolean(STOREFRONT_URL) }).catch((e) => {
+  cache ??= loadCatalog({ apiUrl: API_URL, staticUrl: URL_BASE, storefront: Boolean(STOREFRONT_URL), storefrontApprovedIds: APPROVED_STOREFRONT_IDS }).catch((e) => {
     cache = null;
     throw e;
   });

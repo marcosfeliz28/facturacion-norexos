@@ -116,6 +116,9 @@ export function ropaSnapshotDate(c: Catalog) {
 function staticCatalog(raw: unknown, configuredUrl: string, privateStock: boolean): Catalog | null {
   const c = sanitizeCatalog(raw, privateStock);
   if (!c || !isObj(raw)) return c;
+  if (privateStock && (!Array.isArray(raw.items) || raw.items.length !== c.items.length ||
+    raw.items.some(p => !isObj(p) || !Array.isArray(p.variants) || (cleanProduct(p, true)?.variants.length !== p.variants.length || p.variants.some(v => !cleanVariant(v, true))))))
+    return null;
   const policy = raw.ropaSelection;
   if (!isObj(policy)) return c;
   const ids = new Set(Array.isArray(policy.ids) ? policy.ids.filter(str) : []);
@@ -133,20 +136,50 @@ function staticCatalog(raw: unknown, configuredUrl: string, privateStock: boolea
   return c.items.length ? c : null;
 }
 
-const storefrontSnapshots = new WeakMap<Catalog, Catalog>();
+type StorefrontState = { snapshot: Catalog; url: string; approvedIds: ReadonlySet<string> };
+const storefrontStates = new WeakMap<Catalog, StorefrontState>();
 
-function combine(live: Catalog, fallback: Catalog | null, url: string, storefront: boolean): Catalog {
-  if (storefront) {
-    // La selección Ropa ya validada no se puede desplazar por una colisión del feed.
-    const approvedRopa = fallback?.items.filter(p => p.area === "ropa") ?? [];
-    const ropaIds = new Set(approvedRopa.map(p => p.id));
-    const ropaSlugs = new Set(approvedRopa.map(p => p.slug));
-    const ropaVariants = new Set(approvedRopa.flatMap(p => p.variants.map(v => v.id)));
-    live = { ...live, items: live.items.filter(p => p.area !== "ropa" &&
-      !ropaIds.has(p.id) && !ropaSlugs.has(p.slug) && !p.variants.some(v => ropaVariants.has(v.id))) };
+function combineStorefront(state: StorefrontState, live: Catalog | null): Catalog {
+  const { snapshot, approvedIds } = state;
+  const ids = new Set(snapshot.items.map(p => p.id));
+  const slugs = new Set(snapshot.items.map(p => p.slug));
+  const variants = new Set(snapshot.items.flatMap(p => p.variants.map(v => v.id)));
+  const added: Product[] = [];
+  for (const p of live?.items ?? []) {
+    // Ropa permanece a cargo del paquete estático. No aceptar imágenes del API
+    // que no hayan pasado por el catálogo curado.
+    if (!approvedIds.has(p.id) || p.area === "ropa" || ids.has(p.id) ||
+      slugs.has(p.slug) || p.variants.some(v => variants.has(v.id))) continue;
+    added.push(p.imageUrl === null ? p : { ...p, imageUrl: null });
+    ids.add(p.id);
+    slugs.add(p.slug);
+    for (const v of p.variants) variants.add(v.id);
   }
-  const result = mergeImages(live, fallback, storefront);
-  if (storefront && fallback) storefrontSnapshots.set(result, fallback);
+  const result = { ...snapshot, items: added.length ? [...snapshot.items, ...added] : snapshot.items };
+  const selection = selections.get(snapshot);
+  if (selection) selections.set(result, selection);
+  storefrontStates.set(result, state);
+  if (!live && state.url && approvedIds.size) backups.add(result);
+  return result;
+}
+
+// Si el feed mezcla datos válidos e inválidos, no publicar resultados parciales.
+function readStorefront(raw: unknown): Catalog | null {
+  if (!isObj(raw) || !str(raw.updatedAt) || Number.isNaN(Date.parse(raw.updatedAt)) || !Array.isArray(raw.items)) return null;
+  const items: Product[] = [];
+  for (const row of raw.items) {
+    const p = cleanProduct(row, true);
+    if (!p || !isObj(row) || !Array.isArray(row.variants)) return null;
+    if (!row.variants.every(v => cleanVariant(v, true))) return null;
+    // Una ficha con dos variantes con el mismo ID es ambigua.
+    if (p.variants.length !== row.variants.length) continue;
+    items.push(p);
+  }
+  return { updatedAt: raw.updatedAt, items };
+}
+
+function combine(live: Catalog, fallback: Catalog | null, url: string): Catalog {
+  const result = mergeImages(live, fallback);
   const policy = fallback && selections.get(fallback);
   // Si el origen ya sirve Ropa, no heredar la política en refrescos posteriores.
   if (!fallback || !policy || policy.apiUrl !== url || live.items.some(p => p.area === "ropa")) return result;
@@ -168,8 +201,10 @@ export const isBackup = (catalog: Catalog) => backups.has(catalog);
 export interface LoadOptions {
   /** URL de la API pública (VITE_CATALOG_API_URL). Vacía = solo catálogo estático. */
   apiUrl?: string;
-  /** Vincula la fuente nueva al respaldo curado y no conserva cantidades. */
+  /** La fuente nueva puede agregar solo IDs aprobados a una copia estática válida. */
   storefront?: boolean;
+  /** Lista explícita; vacía u omitida = no consultar la fuente nueva. */
+  storefrontApprovedIds?: readonly string[];
   /** Copia estática (por defecto /catalog.json). */
   staticUrl: string;
   /** Tiempo máximo de la API en vivo antes de caer al respaldo. */
@@ -196,21 +231,24 @@ async function getJson(fetchImpl: typeof fetch, url: string, timeoutMs?: number)
 }
 
 /**
- * Catálogo en vivo con respaldo. Orden: API (con tope de tiempo, validada) y,
- * si falla, tarda, o trae datos inservibles, `catalog.json`. Solo falla si
- * ninguna de las dos fuentes sirve.
+ * Storefront requiere una copia estática válida y solo añade las fichas aprobadas.
+ * La fuente legada conserva el comportamiento anterior de respaldo.
  */
 export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   const f = o.fetchImpl ?? fetch;
   const storefront = o.storefront === true;
   const staticP = getJson(f, o.staticUrl, o.staticTimeoutMs ?? STATIC_TIMEOUT_MS).then(raw => staticCatalog(raw, o.apiUrl ?? "", storefront), () => null);
+  if (storefront) {
+    const snapshot = await staticP;
+    if (!snapshot) throw new Error("Catálogo no disponible");
+    const state = { snapshot, url: o.apiUrl ?? "", approvedIds: new Set(o.storefrontApprovedIds) };
+    if (!state.url || !state.approvedIds.size) return combineStorefront(state, null);
+    const live = await getJson(f, state.url, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(readStorefront, () => null);
+    return combineStorefront(state, live);
+  }
   if (o.apiUrl) {
-    const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(raw => sanitizeCatalog(raw, storefront), () => null);
-    if (live && (!storefront || live.items.some(p => p.area !== "ropa"))) {
-      const fallback = await staticP;
-      // Sin respaldo verificado no se mostraría la selección Ropa ni sus fotos.
-      if (!storefront || fallback) return combine(live, fallback, o.apiUrl, storefront);
-    }
+    const live = await getJson(f, o.apiUrl, o.timeoutMs ?? LIVE_TIMEOUT_MS).then(raw => sanitizeCatalog(raw), () => null);
+    if (live) return combine(live, await staticP, o.apiUrl);
   }
   const fallback = await staticP;
   if (!fallback) throw new Error("Catálogo no disponible");
@@ -218,9 +256,15 @@ export async function loadCatalog(o: LoadOptions): Promise<Catalog> {
   return fallback;
 }
 
-/** Una falla de red no debe reemplazar datos recientes por una copia antigua. */
+/** Storefront recalcula las altas sobre su base original, sin acumularlas. */
 export async function refreshCatalog(previous: Catalog, url: string, request: typeof fetch = fetch, storefront = false): Promise<Catalog | null> {
-  const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(raw => sanitizeCatalog(raw, storefront), () => null);
-  if (!incoming || (storefront && !incoming.items.some(p => p.area !== "ropa")) || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
-  return combine(incoming, storefront ? storefrontSnapshots.get(previous) ?? previous : previous, url, storefront);
+  if (storefront) {
+    const state = storefrontStates.get(previous);
+    if (!state?.url || state.url !== url || !state.approvedIds.size) return null;
+    const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(readStorefront, () => null);
+    return combineStorefront(state, incoming);
+  }
+  const incoming = await getJson(request, url, LIVE_TIMEOUT_MS).then(raw => sanitizeCatalog(raw), () => null);
+  if (!incoming || Date.parse(incoming.updatedAt) < Date.parse(previous.updatedAt)) return null;
+  return combine(incoming, previous, url);
 }

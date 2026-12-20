@@ -13,7 +13,7 @@ npm run build      # tsc + vite build
 
 ## Variables
 - `VITE_CATALOG_URL`: URL de la copia estática del catálogo (por defecto `/catalog.json`, el snapshot). Es el RESPALDO.
-- `VITE_STOREFRONT_CATALOG_URL`: opción N1-006, apagada por defecto; ver abajo. No activa avisos ni cuentas.
+- `VITE_STOREFRONT_CATALOG_URL`: opción N1-011, apagada por defecto; ver abajo. No activa avisos ni cuentas.
 - `VITE_CATALOG_API_URL`: URL completa de `GET /api/public/catalog` de la API (solo lectura). Con ella la tienda lee precio, disponibilidad y sello EN VIVO; sin ella usa solo `catalog.json`. Ver «Catálogo en vivo».
 - `VITE_INDEXABLE=1`: abre robots.txt y `<meta robots>` (cerrados por defecto hasta el lanzamiento).
 - `VITE_WHATSAPP_MAQUILLAJE|SUPLEMENTOS|FAJAS_TENIS`: número de la vendedora por área (sin ellos, «configuración pendiente»).
@@ -48,8 +48,9 @@ Requisitos para activarlo (dominio de la tienda POR CONFIRMAR):
 - En `render.tienda.yaml`: la CSP actual tiene `connect-src 'self'`; hay que añadir el origen de la API (`connect-src 'self' https://<api>`) o el navegador bloquea la llamada. No se cambió aquí porque el dominio no está definido.
 - Poner `VITE_CATALOG_API_URL=https://<api>/api/public/catalog` en Render (se hornea en el build).
 
-### Activación N1-006 del escaparate (no realizada)
+### Activación N1-011 del escaparate (no realizada)
 - Tras el cotejo de altas/bajas/precios, revisión N1, CI 3/3 del SHA exacto, cero cajas abiertas y el «listo» de Marcos, colocar `VITE_STOREFRONT_CATALOG_URL=https://nexora-pos-web.onrender.com/api/public/catalog/storefront` **solo en el build de la tienda**. Si la URL no coincide exactamente, se usa el respaldo; no se permite que una variable inválida active el endpoint legado. El endpoint nuevo debe responder sin cantidades y autorizar exclusivamente `https://macgen.store` sin credenciales. No tocar la variable de cuentas/avisos.
 - Antes de activar, comprobar la CSP efectiva del sitio. Si `connect-src` no permite ese origen, agregar exclusivamente `https://nexora-pos-web.onrender.com` sin ampliar otras directivas, y verificar la respuesta CORS real desde el navegador. Esto es **un ajuste de build de Render más, solo si hace falta, un ajuste CSP**; las reglas CORS son independientes y pertenecen al despliegue API/N1. No se cambia el Blueprint ni los servicios aquí.
-- Se aplican GET sin credenciales y el respaldo a los 4 s. El lote Ropa aprobado y sus fotos proceden del snapshot de compilación con deduplicación por ficha, slug y variante. El navegador desecha cantidades y cualquier foto del endpoint nuevo: una ficha sin imagen aprobada queda sin foto hasta sanearla. Los productos con imagen curada conservan su URL. Aun con API sana, si el snapshot no carga no se muestra un escaparate parcial sin Ropa.
-- Robots, sitemap y fichas HTML siguen siendo los de la compilación y no cambian con el modo en vivo. Las fichas nuevas no tendrán meta/sitemap específicos hasta actualizar el snapshot aprobado y recompilar. La activación habilita actualizaciones posteriores del feed sin otro build; si se requiere otra ronda de aprobación, mantener la variable vacía hasta definir un control de publicación en origen. Reversión: volver al despliegue estático anterior o quitar la variable y recompilar; no modificar datos, pagos ni caja.
+- La copia estática (incluido Ropa) es obligatoria y manda sobre todas las fichas publicadas: nombre, precio, disponibilidad, foto, variantes y permanencia. La lista explícita de IDs en `src/api.ts` viene vacía; sin altas aprobadas ni siquiera se consulta el API. Solo se agregan altas de otras áreas sin colisión de ID, slug o variante. Las fotos del API se descartan.
+- El API usa GET sin credenciales con máximo de 4 s. Ante caída, demora o respuesta inválida tanto en la carga inicial como en el refresco se usa la copia estática, sin acumular altas de respuestas anteriores. Si la copia estática es inválida, no se usa el API solo.
+- Robots, sitemap y fichas HTML siguen siendo los de la compilación. Las altas no tendrán meta/sitemap específicos hasta actualizar el catálogo estático aprobado y recompilar. Una nueva lista de altas requiere revisión explícita de Marcos. Para revertir, quitar la variable y recompilar; no se modifican datos, pagos ni caja.
