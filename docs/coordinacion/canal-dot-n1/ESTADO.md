@@ -1,4 +1,4 @@
-# Estado de tareas Dot ↔ N1 (actualizado 18-dic-2026)
+# Estado de tareas Dot ↔ N1 (actualizado 20-dic-2026)
 
 | Tarea | Dueño | Estado | Notas |
 |---|---|---|---|
@@ -9,3 +9,4 @@
 | Cuentas de clientes por WhatsApp (F2–F4) | Dot / N1 | Apagado | Revisión de seguridad de N1 pendiente. |
 | SEO estático de fichas MACGEN | Dot → N1 | QA local entregada | [DOT-003](DOT-003-seo-fichas-18dic.md). Sin despliegue ni indexación. |
 | APP-09 · Rendimiento A, B y C | Dot → N1 | En revisión | [DOT-004](DOT-004-rendimiento.md). Dinero y seguridad para N1. Sin autorización de publicación. |
+| Catálogo en vivo de MACGEN (N1-006) | N1 revisa · Dot prueba | Revisión solicitada | [DOT-006](DOT-006-revision-catalogo-en-vivo.md). Sin activación ni despliegue. |
