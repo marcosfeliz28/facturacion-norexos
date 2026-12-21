@@ -55,6 +55,7 @@ import {
 import { renderPdf } from "./reportes/export-pdf";
 import { GUIA_REPORTES } from "./reportes/guia";
 import { renderXlsx } from "./reportes/export-xlsx";
+import { safeErrorSummary } from "./safe-log";
 
 // Títulos en español de los PDF de los informes de siempre (salía «profit»),
 // los mismos de la pantalla de Reportes.
@@ -115,8 +116,23 @@ export function pdfLines(rows: Record<string, unknown>[], withTotal: boolean) {
 // Acepta fecha sola («2026-11-19», se completa con el día entero en UTC-4) o
 // fecha con hora («2026-11-19T00:00:00-04:00», se usa tal cual): Caja manda la
 // segunda forma y pegarle otra hora la volvía inválida (auditoría A1).
-const withTime = (value: string, time: string) =>
-  new Date(value.includes("T") ? value : value + time);
+// Auditoría de dinero (18-dic): una hora sin zona («2026-11-19T00:00:00») se
+// lee en hora de Santo Domingo (UTC-4 todo el año, sin horario de verano),
+// no en la del servidor; y un día que no existe en el calendario
+// («2026-02-30») se rechaza como en incomeOptions, en vez de correrse al mes
+// siguiente.
+const withTime = (value: string, time: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(T.*)?$/.exec(value);
+  if (!m) return new Date(value.includes("T") ? value : value + time);
+  const [, y, mo, day, clock] = m;
+  if (
+    new Date(Date.UTC(+y, +mo - 1, +day)).toISOString().slice(0, 10) !==
+    `${y}-${mo}-${day}`
+  )
+    return new Date(NaN);
+  if (!clock) return new Date(value + time);
+  return new Date(/(Z|[+-]\d{2}(:?\d{2})?)$/i.test(clock) ? value : value + "-04:00");
+};
 export function dateRange(query: Record<string, string>) {
   const from = query.from
     ? withTime(query.from, "T00:00:00-04:00")
@@ -952,6 +968,8 @@ export class ReportsController {
       "Content-Disposition",
       `attachment; filename="${nombreArchivo(name, query.from, query.to, query.format)}"`,
     );
+    // Datos de ventas, clientes o caja: sin caché compartida.
+    res.setHeader("Cache-Control", "private, no-store");
     res.end(archivo);
   }
   // Lista de los 40 reportes que esta persona puede abrir.
@@ -2182,8 +2200,9 @@ async function sendListing(
     doc.end();
   } catch (error) {
     // La descarga ya empezó: se corta para que no quede un archivo a medias
-    // que parezca completo.
-    console.error(error);
+    // que parezca completo. Al registro sólo va el resumen seguro (B7): un
+    // error de Prisma copia en su mensaje los datos de la consulta.
+    console.error("[reportes] descarga cortada:", safeErrorSummary(error));
     res.destroy(error as Error);
   }
 }

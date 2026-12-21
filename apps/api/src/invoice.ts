@@ -44,9 +44,14 @@ export function parseExtraction(value: unknown): ExtractedInvoice {
 // `decimal` es el separador decimal del archivo cuando se conoce: "," en un
 // CSV con «;» (Excel en español), donde «1.250» son mil doscientos cincuenta.
 // ---------------------------------------------------------------------------
+// `declared`: el separador decimal lo dice quien llama, no se adivina. Al leer
+// un archivo (readInvoiceTable) la coma decimal sólo se deduce del «;» y
+// «1,250» sigue siendo ambiguo (R9-facturas-7); con el separador declarado
+// (parseInvoiceNumber) ya no lo es.
 function readInvoiceNumber(
   raw: unknown,
   decimal?: "," | ".",
+  declared = false,
 ): { n: number; ambiguous?: string } {
   if (typeof raw === "number") return { n: Number.isFinite(raw) ? raw : NaN };
   let s = String(raw ?? "")
@@ -68,7 +73,13 @@ function readInvoiceNumber(
     const sep = lastComma >= 0 ? "," : ".";
     const parts = s.split(sep);
     if (parts.length > 2) s = parts.join("");
-    else if (parts[1].length !== 3 || /^-?0?$/.test(parts[0]))
+    else if (
+      parts[1].length !== 3 ||
+      /^-?0?$/.test(parts[0]) ||
+      // Auditoría de dinero (18-dic): con la coma decimal declarada «1,250»
+      // es 1.25, y con el punto decimal declarado «1.250» también.
+      (declared && decimal === sep)
+    )
       s = parts.join(".");
     else {
       // Un solo separador y 3 dígitos (R9-facturas-7): «1,250» son miles en
@@ -88,7 +99,7 @@ function readInvoiceNumber(
   return { n: Number.isFinite(n) ? n : NaN };
 }
 export function parseInvoiceNumber(raw: unknown, decimal?: "," | "."): number {
-  return readInvoiceNumber(raw, decimal).n;
+  return readInvoiceNumber(raw, decimal, true).n;
 }
 
 // Excel en español guarda CSV en Windows-1252 y con punto y coma.
