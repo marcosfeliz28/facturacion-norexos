@@ -690,6 +690,30 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await pendingDeletion(url)).toEqual([]);
   });
 
+  it("subir otra foto mientras se corrige el pago no borra la conservada", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(100)]);
+    const id = sale.payments[0].id;
+    await upload(a.owner, id);
+    // La corrección entra justo cuando la segunda foto ya se está guardando.
+    const store = Object.getPrototypeOf(tenantObjectStore());
+    const put = store.put;
+    store.put = async function (...args: unknown[]) {
+      store.put = put;
+      expect((await correct(a, sale.id, id, "card")).status).toBe(201);
+      return put.apply(this, args);
+    };
+    let second;
+    try {
+      second = await t.http.post(`/api/payments/${id}/proof`)
+        .set("Authorization", a.owner.token).attach("file", PNG, "otra.png");
+    } finally {
+      store.put = put;
+    }
+    await expectKept(a, sale.id, id, "payment_method_corrected");
+    expect(second.status).toBe(404);
+  });
+
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
     const s = await ownCash(a);
     const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);

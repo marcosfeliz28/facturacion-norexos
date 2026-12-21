@@ -5202,7 +5202,9 @@ export class SalesController {
     try {
     const summary = await this.db.$transaction(async (tx) => {
       const row = await tx.payment.update({
-        where: { id: payment.id },
+        // Si entretanto se corrigió a otro medio, no se guarda: la foto anterior
+        // ya es evidencia conservada y no se puede borrar (D3).
+        where: { id: payment.id, method: payment.method },
         data: { proofUrl },
       });
       await audit(
