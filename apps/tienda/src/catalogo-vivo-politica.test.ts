@@ -2,11 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { AVISO_ESTATICO, fusionar, type CatalogoV, type FichaV, type OpcionesVivo } from "./catalogo-vivo-politica";
 
-const ficha = (id: string, area: string, vs: [string, number, "disponible" | "pocas" | "agotado"][]): FichaV => ({
+type Ficha = FichaV & { name: string; variants: (FichaV["variants"][number] & { label: string })[] };
+const ficha = (id: string, area: string, vs: [string, number, "disponible" | "pocas" | "agotado"][]): Ficha => ({
   id, slug: `ficha-${id}`, area, name: `Ficha ${id}`, imageUrl: `/fotos/${id}.webp`,
   variants: vs.map(([vid, price, availability]) => ({ id: vid, label: vid, price, availability })),
 });
-const estatico = (): CatalogoV => ({
+const estatico = (): CatalogoV<Ficha> => ({
   updatedAt: "2026-12-21T10:00:00.000Z",
   items: [
     ficha("a", "suplementos", [["a1", 1000, "disponible"], ["a2", 1200, "pocas"]]),
@@ -35,7 +36,7 @@ const feedIgual = () => ({
 });
 const SOLO_AGREGAR: OpcionesVivo = { aprobados: new Set(), precioEnVivo: false, disponibilidadEnVivo: false };
 const VIVO: OpcionesVivo = { ...SOLO_AGREGAR, precioEnVivo: true, disponibilidadEnVivo: true };
-const variante = (c: CatalogoV, id: string) => c.items.flatMap((p) => p.variants).find((v) => v.id === id)!;
+const variante = (c: CatalogoV<Ficha>, id: string) => c.items.flatMap((p) => p.variants).find((v) => v.id === id)!;
 
 describe("N1-023 · respaldo", () => {
   it("feed nulo, inválido, parcial-malo, viejo o con poca cobertura → estática con aviso", () => {
@@ -148,5 +149,45 @@ describe("N1-023 · Ropa y altas", () => {
     expect(ids).not.toContain("s");
     expect(ids).not.toContain("t");
     expect(r.catalogo.items.find((p) => p.id === "a")!.variants.map((v) => v.id)).toEqual(["a1", "a2"]);
+  });
+});
+
+describe("N1-023 · sincronización de una variante YA publicada (pedido de Dot)", () => {
+  it("cambia precio y disponibilidad sin tocar identidad, foto, URL, variantes hermanas ni las 56 Ropa", () => {
+    const ropa = Array.from({ length: 56 }, (_, i) => ficha(`ropa${i}`, "ropa", [[`ropa${i}-v`, 1000 + i, "disponible"]]));
+    const s: CatalogoV<Ficha> = {
+      updatedAt: "2026-12-21T10:00:00.000Z",
+      items: [
+        ficha("a", "suplementos", [["a1", 1000, "disponible"], ["a2", 1200, "pocas"], ["a3", 1300, "disponible"]]),
+        ficha("b", "maquillaje", [["b1", 500, "disponible"]]),
+        ...ropa,
+      ],
+    };
+    const antes = structuredClone(s);
+    const feed = {
+      updatedAt: "2026-12-21T11:00:00.000Z",
+      items: [
+        // a1 sube de precio y a3 se agota; a2 sigue igual («pocas» = «disponible»).
+        fv("a", "suplementos", [["a1", 1100, "disponible"], ["a2", 1200, "disponible"], ["a3", 1300, "agotado"]]),
+        fv("b", "maquillaje", [["b1", 500, "disponible"]]),
+      ],
+    };
+    const r = fusionar(s, feed, VIVO);
+    expect(r.origen).toBe("vivo");
+    expect(r.consultar.size).toBe(0);
+    const a = r.catalogo.items.find((p) => p.id === "a")!;
+    const a0 = s.items[0];
+    // Identidad, foto y URL (/p/<slug>) intactas; el feed traía otro nombre y otra foto.
+    expect({ id: a.id, slug: a.slug, name: a.name, imageUrl: a.imageUrl }).toEqual({ id: "a", slug: "ficha-a", name: "Ficha a", imageUrl: "/fotos/a.webp" });
+    expect(a.variants.map((v) => v.id)).toEqual(["a1", "a2", "a3"]);
+    expect(a.variants[0]).toEqual({ ...a0.variants[0], price: 1100 });
+    expect(a.variants[1]).toBe(a0.variants[1]); // hermana intacta (mismo objeto, sigue «pocas»)
+    expect(a.variants[2]).toEqual({ ...a0.variants[2], availability: "agotado" });
+    expect(r.catalogo.items.find((p) => p.id === "b")).toBe(s.items[1]); // ficha sin cambios: mismo objeto
+    const ropaDespues = r.catalogo.items.filter((p) => p.area === "ropa");
+    expect(ropaDespues).toHaveLength(56);
+    ropaDespues.forEach((p, i) => expect(p).toBe(ropa[i]));
+    // La copia estática de entrada no se muta.
+    expect(s).toEqual(antes);
   });
 });

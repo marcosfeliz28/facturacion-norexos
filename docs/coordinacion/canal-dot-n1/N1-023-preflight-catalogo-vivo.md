@@ -65,6 +65,32 @@ Módulo puro `apps/tienda/src/catalogo-vivo-politica.ts` (`fusionar`), **sin cab
 
 Pruebas: `apps/tienda/src/catalogo-vivo-politica.test.ts` (10 casos) y `tests/vitrina-n1-023.test.ts` (2 casos HTTP con Nest real y base simulada).
 
+### 4.1 Pruebas pedidas por Dot (21-dic)
+48a363a5 no prueba la sincronización: con la lista vacía no consulta el feed, y con la lista poblada ignora las fichas existentes. Por eso se añaden dos pruebas.
+
+**1. Cambio de precio y de disponibilidad en una variante YA publicada.**
+- Prueba: `catalogo-vivo-politica.test.ts` › «sincronización de una variante YA publicada».
+- Escenario: en la ficha `a`, la variante `a1` sube de precio y `a3` se agota.
+- Se comprueba:
+  - id, slug (la URL `/p/<slug>`), nombre y foto quedan intactos, aunque el feed traiga otro nombre y otra foto;
+  - la variante hermana `a2` es el mismo objeto;
+  - una ficha sin cambios es el mismo objeto;
+  - las **56 fichas de Ropa** sintéticas son las mismas, una por una;
+  - la copia de entrada no se modifica.
+
+**2. Cesta guardada con un producto recién agotado y uno de control.**
+- Cadena probada: copia estática + feed (`fusionar`) → `checkLines` → total, WhatsApp y PDF.
+- Archivo: `N1-023-anexos/n1-023-cesta-sincronizada.test.tsx`. Se ejecutó contra la tienda vigente: copia aislada de `nexora-cloud` en `0562f431f`, sin commit allí, con 6 de 6 en verde y `tsc` limpio. Vive en `docs/` porque esta rama parte de `cd5495d68`, donde la tienda no tiene WhatsApp por área, PDF ni Ropa. Se mueve a `apps/tienda/src/` al portar el cableado.
+- Se comprueba:
+  - el agotado sale con estado `agotado` y queda fuera del total (RD$ 2,000 y no 4,000), del texto de WhatsApp y del PDF; el control sí aparece;
+  - con todo agotado, no queda nada cotizable: la vista muestra 0 productos y total RD$ 0.00, y en Ropa (sin WhatsApp activo) no se ofrece proforma.
+- **NO ejecutado:** el bloqueo del botón «Enviar por WhatsApp» con todo agotado. La guarda está en el código (`pages.tsx:519-520` de `0562f431f`: `if (!quotable.length) return;` antes de `submitQuote` y `whatsappFor`), pero la tienda no tiene entorno DOM para simular el clic.
+- **Cobertura previa que no se duplicó** (en `nexora-cloud`):
+  - `qa-fixes.test.tsx`: «el carrito avisa de un agotado y no lo suma» y «la cotización usa el precio vigente y excluye lo agotado»;
+  - `revalidate.test.ts`: «agotado: se avisa… y no se cotiza»;
+  - `tienda.test.tsx`: «agotado no se añade».
+- **Lo que no existe:** en esa tienda el estado «consultar». Sus variantes no se pueden probar en la cesta hasta portar el cableado (§6).
+
 ## 5. Diferencias contra el comportamiento actual (con el cotejo de hoy)
 Hoy la tienda es solo estática, y Ropa se inyecta en el build. El cotejo de hoy da 0 diferencias de precio, 135 de disponibilidad, 8 ausentes y 4 altas a RD$0.
 

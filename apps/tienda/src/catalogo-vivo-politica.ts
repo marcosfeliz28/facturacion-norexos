@@ -10,7 +10,6 @@ export interface VarianteV {
   id: string;
   price: number;
   availability: Disponibilidad;
-  [k: string]: unknown;
 }
 export interface FichaV {
   id: string;
@@ -18,11 +17,10 @@ export interface FichaV {
   area: string;
   imageUrl: string | null;
   variants: VarianteV[];
-  [k: string]: unknown;
 }
-export interface CatalogoV {
+export interface CatalogoV<F extends FichaV = FichaV> {
   updatedAt: string;
-  items: FichaV[];
+  items: F[];
 }
 
 export interface OpcionesVivo {
@@ -36,8 +34,8 @@ export interface OpcionesVivo {
   anterior?: string;
 }
 
-export interface Resultado {
-  catalogo: CatalogoV;
+export interface Resultado<F extends FichaV = FichaV> {
+  catalogo: CatalogoV<F>;
   /** Variantes que no se cotizan: la tienda muestra «Consultar por WhatsApp». */
   consultar: ReadonlySet<string>;
   origen: "vivo" | "estatico";
@@ -90,7 +88,7 @@ export function leerFeed(raw: unknown): { updatedAt: string; items: FeedFicha[] 
 const texto = (v: unknown, max: number) => (typeof v === "string" ? v.slice(0, max) : "");
 
 /** Alta aprobada copiada campo por campo (lista blanca), sin foto y sin variantes a 0. */
-function altaSegura(f: FeedFicha): FichaV | null {
+function altaSegura(f: FeedFicha) {
   const name = texto(f.raw.name, 200).trim();
   const category = texto(f.raw.category, 80).trim();
   if (!name || !category) return null;
@@ -106,7 +104,7 @@ function altaSegura(f: FeedFicha): FichaV | null {
   };
 }
 
-const soloEstatico = (estatico: CatalogoV): Resultado => ({
+const soloEstatico = <F extends FichaV>(estatico: CatalogoV<F>): Resultado<F> => ({
   catalogo: estatico,
   consultar: new Set(),
   origen: "estatico",
@@ -125,7 +123,7 @@ const soloEstatico = (estatico: CatalogoV): Resultado => ({
  *   Variantes nuevas de fichas existentes no se agregan (serían altas).
  * Feed nulo, inválido, viejo o con poca cobertura → solo estática con aviso.
  */
-export function fusionar(estatico: CatalogoV, feedRaw: unknown, o: OpcionesVivo): Resultado {
+export function fusionar<F extends FichaV>(estatico: CatalogoV<F>, feedRaw: unknown, o: OpcionesVivo): Resultado<F> {
   const feed = leerFeed(feedRaw);
   if (!feed) return soloEstatico(estatico);
   if (o.anterior && Date.parse(feed.updatedAt) < Date.parse(o.anterior)) return soloEstatico(estatico);
@@ -166,7 +164,8 @@ export function fusionar(estatico: CatalogoV, feedRaw: unknown, o: OpcionesVivo)
     if (!o.aprobados.has(f.id) || ids.has(f.id) || slugs.has(f.slug) || f.variants.some((v) => vids.has(v.id))) continue;
     const nueva = altaSegura(f);
     if (!nueva) continue;
-    items.push(nueva);
+    // El alta trae los campos del contrato de la tienda (id…variants), sin más.
+    items.push(nueva as unknown as F);
     ids.add(f.id);
     slugs.add(f.slug);
     for (const v of nueva.variants) vids.add(v.id);
