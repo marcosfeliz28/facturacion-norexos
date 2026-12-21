@@ -8,6 +8,7 @@ import { Database } from "../apps/api/src/common";
 import { tenantScope } from "../apps/api/src/tenant-context";
 import { processTenantObjectDeletions } from "../apps/api/src/tenant-object-deletion";
 import { objectReferenceForRow } from "../apps/api/src/tenant-object-portability";
+import { parsePaymentObjectReference, tenantObjectStore } from "../apps/api/src/tenant-object-store";
 import { planTenantPurge } from "../apps/api/src/tenant-purge";
 import { startProductApp } from "./setup/product-pg-app";
 
@@ -476,6 +477,8 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     tenantScope.run({ tenantId: tenant }, () =>
       processTenantObjectDeletions(t.app.get(Database), tenant, new Date(Date.now() + 60 * 86_400_000)),
     );
+  // Con sesión válida y sin permiso de bitácora; se crean una sola vez.
+  let denied: Promise<Person[]> | undefined;
   const expectKept = async (c: Company, saleId: string, paymentId: string, action: string) => {
     const [row, ...more] = await evidence(paymentId);
     expect(more).toEqual([]);
@@ -489,6 +492,16 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(r.headers["content-type"]).toContain("image/png");
     expect(r.headers["cache-control"]).toBe("private, no-store");
     expect(Buffer.compare(r.body as Buffer, PNG)).toBe(0);
+    // Después de la limpieza: el pago activo sigue sin foto y nadie más la abre.
+    const active = await t.http.get(`/api/payments/${paymentId}/proof`).set("Authorization", c.owner.token);
+    expect([400, 404]).toContain(active.status);
+    expect((await payments(saleId)).filter((p) => p.proofUrl)).toEqual([]);
+    denied ??= Promise.all([
+      cashier(a),
+      person(A, "Gerente", ["sale:manage", "alerts:write", "reports:read"]),
+    ]);
+    for (const who of await denied) expect((await view(who, row.id)).status).toBe(403);
+    expect((await view(b.owner, row.id)).status).toBe(404);
     return row;
   };
 
@@ -532,6 +545,22 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect((await correct(a, sale.id, id, "card")).status).toBe(201);
     const row = await expectKept(a, sale.id, id, "payment_method_corrected");
     expect(row.proofUrl).toBe(url);
+  });
+
+  it("embebido, reemplazando pagos: la que cambia de medio y la que sobra", async () => {
+    const s = await ownCash(a);
+    const url = "data:image/png;base64," + PNG.toString("base64");
+    for (const [from, to] of [
+      [[transfer(500)], [card(500)]],
+      [[transfer(300), cash(700)], [cash(1000)]],
+    ]) {
+      const sale = await sell(a, a.owner, s, from);
+      const id = sale.payments.find((p: any) => p.method === "transfer").id;
+      await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, url);
+      await replace(a, sale.id, to);
+      const row = await expectKept(a, sale.id, id, "sale_payments_replaced");
+      expect(row.proofUrl).toBe(url);
+    }
   });
 
   it("solo la ve quien ve la bitácora de esa empresa", async () => {
@@ -596,6 +625,11 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await evidence(id)).toEqual([]);
     expect(await pendingDeletion(url)).toEqual([{ tenant: A }]);
     expect((await view(a.owner, row.id)).status).toBe(404);
+    // Control: la limpieza de estas pruebas sí borra archivos de verdad.
+    const { key } = parsePaymentObjectReference(url)!;
+    expect(await tenantObjectStore().get(A, key)).toEqual(PNG);
+    await cleanFiles(A);
+    await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
   });
 
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
