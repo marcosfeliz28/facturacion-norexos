@@ -987,6 +987,102 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(PNG);
   });
 
+  // Carrera inversa (N1-029), sin depender de tiempos: un candado de la base
+  // detiene a la primera operación antes de confirmar, y no se suelta hasta que
+  // la segunda termina o queda esperando a la primera.
+  const paused = async <F, S>(table: string, when: string, first: () => Promise<F>, second: () => Promise<S>) => {
+    const until = async (ready: () => Promise<boolean>) => {
+      for (let i = 0; i < 400; i++) {
+        if (await ready()) return;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error("La escena no llegó a su punto.");
+    };
+    const waiting = async (types: string) =>
+      n((await t.q(`SELECT count(*) AS c FROM pg_locks WHERE NOT granted AND locktype IN (${types})`))[0].c) > 0;
+    await t.q(`CREATE FUNCTION qa_pausa() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      IF ${when} THEN PERFORM pg_advisory_xact_lock(29); END IF; RETURN NEW; END $$`);
+    await t.q(`CREATE TRIGGER qa_pausa BEFORE INSERT ON "${table}" FOR EACH ROW EXECUTE FUNCTION qa_pausa()`);
+    let release!: () => void, held!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const taken = new Promise<void>((r) => (held = r));
+    const holder = t.db.$transaction(async (tx: any) => {
+      await tx.$executeRawUnsafe(`SELECT pg_advisory_xact_lock(29)`);
+      held();
+      await gate;
+    }, { timeout: 30_000 });
+    try {
+      await taken;
+      const one = first();
+      await until(() => waiting(`'advisory'`));
+      let done = false;
+      const two = second().finally(() => (done = true));
+      two.catch(() => undefined);
+      await until(async () => done || (await waiting(`'transactionid','tuple'`)));
+      release();
+      return await Promise.allSettled([one, two]);
+    } finally {
+      release();
+      await holder;
+      await t.q(`DROP TRIGGER qa_pausa ON "${table}"`);
+      await t.q(`DROP FUNCTION qa_pausa()`);
+    }
+  };
+  // Con `await`: supertest no envía la petición hasta que alguien la espera.
+  const status = async (request: PromiseLike<{ status: number }>) => (await request).status;
+  const change = {
+    corregir: (sale: any, id: string) => status(correct(a, sale.id, id, "card")),
+    reemplazar: (sale: any) => replace(a, sale.id, [card(100)]).then(() => 201),
+  };
+
+  for (const [name, run] of Object.entries(change)) {
+    it(`${name} y subir foto a la vez: si la corrección va primero, la conservada no se pierde`, async () => {
+      const { sale, id } = await newTransfer();
+      const url = await upload(a.owner, id);
+      const [corrected, uploaded] = await paused(
+        "PaymentProofEvidence", "true", () => run(sale, id), () => status(send(id, OTHER)));
+      const [row, ...more] = await evidence(id);
+      expect([row.proofUrl, more]).toEqual([url, []]);
+      expect(await tenantObjectStore().get(A, url.split(":")[2]), "foto conservada").toEqual(PNG);
+      expect([corrected, uploaded]).toEqual([
+        { status: "fulfilled", value: 201 }, { status: "fulfilled", value: 409 },
+      ]);
+      expect(await proofOf(id)).toBeNull();
+      await cleanFiles(A);
+      expect(Buffer.compare((await view(a.owner, row.id).buffer(true)).body, PNG)).toBe(0);
+    });
+
+    it(`${name} y subir foto a la vez: si la subida va primero, se conserva la nueva`, async () => {
+      const { sale, id } = await newTransfer();
+      const old = await upload(a.owner, id);
+      const [uploaded, corrected] = await paused(
+        "AuditLog", "NEW.action = 'payment_proof'", () => status(send(id, OTHER)), () => run(sale, id));
+      expect([uploaded, corrected]).toEqual([
+        { status: "fulfilled", value: 201 }, { status: "fulfilled", value: 201 },
+      ]);
+      const [row, ...more] = await evidence(id);
+      expect(more).toEqual([]);
+      expect(row.proofUrl).not.toBe(old);
+      expect(await proofOf(id)).toBeNull();
+      await cleanFiles(A);
+      expect(Buffer.compare((await view(a.owner, row.id).buffer(true)).body, OTHER)).toBe(0);
+      // La que se reemplazó antes de corregir no es evidencia: sí se elimina.
+      await expect(tenantObjectStore().get(A, old.split(":")[2])).rejects.toThrow();
+    });
+  }
+
+  it("corregir y subir foto a la vez, embebida: la conservada queda igual y la subida no entra", async () => {
+    const { sale, id } = await newTransfer();
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, dataUrl(PNG));
+    const [corrected, uploaded] = await paused(
+      "PaymentProofEvidence", "true",
+      () => change.corregir(sale, id), () => embeddedUpload(id, OTHER, async () => undefined));
+    expect(corrected).toEqual({ status: "fulfilled", value: 201 });
+    expect(uploaded).toMatchObject({ status: "rejected", reason: { status: 409 } });
+    expect((await evidence(id)).map((x) => x.proofUrl)).toEqual([dataUrl(PNG)]);
+    expect(await proofOf(id)).toBeNull();
+  });
+
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
     const s = await ownCash(a);
     const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);

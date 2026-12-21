@@ -2996,6 +2996,9 @@ export class SalesController {
       if (data.method === "cash" && data.cashSessionId)
         await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${data.cashSessionId}::uuid FOR UPDATE`;
       const sale = await editableSale(tx, saleId, actor);
+      // Antes de leerlo: una subida de foto a la vez no puede cambiar el pago
+      // entre esta lectura y su evidencia (N1-029).
+      await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${paymentId}::uuid AND "saleId"=${saleId}::uuid FOR UPDATE`;
       const payments = await tx.payment.findMany({ where: { saleId } });
       const payment = payments.find((p) => p.id === paymentId);
       if (
