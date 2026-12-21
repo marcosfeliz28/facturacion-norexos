@@ -4,6 +4,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createRequire } from "node:module";
 import { join, resolve } from "node:path";
+import { CashController } from "../apps/api/src/cash";
+import { tenantScope } from "../apps/api/src/tenant-context";
 import { startProductApp } from "./setup/product-pg-app";
 
 const root = resolve(import.meta.dirname, "..");
@@ -378,6 +380,86 @@ describe("producto: dos empresas con la sucursal «main»", () => {
       reason: REASON,
     });
     expect(cross.status).toBe(404);
+  });
+});
+
+// Defensa en profundidad: en la app, RLS ya separa las empresas (prueba de
+// arriba). Aquí se llama al mismo método con la conexión dueña de esta base
+// desechable, a la que PostgreSQL no aplica RLS: solo queda el filtro
+// "tenantId" de la consulta. No se desactiva ninguna política ni permiso.
+describe("producto: el filtro por empresa de los lotes, sin la ayuda de RLS", () => {
+  it("el lote de otra empresa no choca; el de la propia sí", async () => {
+    const A = "00000000-0000-0000-0000-000000000001";
+    const B = "00000000-0000-0000-0000-0000000000c3";
+    const [role, user] = [id(8101), id(8102)];
+    await t.q(
+      `INSERT INTO "Tenant" (id,slug,name,"updatedAt") VALUES ($1::uuid,'lote-c','Empresa C',now())`,
+      B,
+    );
+    await t.q(
+      `INSERT INTO "Role" ("tenantId",id,name,permissions,"updatedAt") VALUES ($1::uuid,$2::uuid,'Caja C',ARRAY['cash:write'],now())`,
+      B,
+      role,
+    );
+    await t.q(
+      `INSERT INTO "User" ("tenantId",id,name,email,"passwordHash","pinHash","roleId","branchId","updatedAt")
+       VALUES ($1::uuid,$2::uuid,'Cajera C','cajera-c@example.invalid','test-only','test-only',$3::uuid,'main',now())`,
+      B,
+      user,
+      role,
+    );
+    await t.q(
+      `INSERT INTO "CashSession" ("tenantId",id,"userId","registerId","openingAmount","openedAt","closedAt","closeDetails")
+       VALUES ($1::uuid,$2::uuid,$3,'terminal-c',0,now()-interval '3 hours',now()-interval '2 hours',$4::jsonb)`,
+      B,
+      id(8103),
+      user,
+      JSON.stringify({ batchNumber: "C-901" }),
+    );
+    const own = await closedCash("C-902");
+    const s = await closedCash("C-900");
+
+    // Premisas: RLS sigue activa en la tabla y esta conexión ve ambas empresas.
+    const [rls] = await t.q(
+      `SELECT relrowsecurity AS on FROM pg_class WHERE oid='"CashSession"'::regclass`,
+    );
+    expect(rls.on).toBe(true);
+    const seen = await t.q(
+      `SELECT "tenantId"::text AS tenant FROM "CashSession" WHERE id IN ($1::uuid,$2::uuid) ORDER BY 1`,
+      own,
+      id(8103),
+    );
+    expect(seen.map((r: any) => r.tenant)).toEqual([A, B]);
+
+    const direct = (batchNumber: string) =>
+      tenantScope.run({ tenantId: A }, () =>
+        new CashController(t.db).correctBatch(
+          s,
+          { batchNumber, reason: REASON },
+          {
+            id: OWNER,
+            name: "Prueba directa",
+            role: "admin",
+            permissions: ["*"],
+            branchId: "main",
+            terminalId: TERMINAL,
+            tenantId: A,
+          } as any,
+        ),
+      );
+    // Mismo lote en la propia empresa: choca (la consulta sí se ejecuta).
+    await expect(direct("C-902")).rejects.toThrow("ya está registrado");
+    expect((await row(s)).closeDetails.batchNumber).toBe("C-900");
+    // El de la otra empresa no choca. Sin el filtro, aquí se rechaza.
+    await expect(direct("C-901")).resolves.toMatchObject({
+      batchNumber: "C-901",
+      previousBatchNumber: "C-900",
+    });
+    const [other] = await t.q(
+      `SELECT "closeDetails" FROM "CashSession" WHERE id=$1::uuid`,
+      id(8103),
+    );
+    expect(other.closeDetails).toEqual({ batchNumber: "C-901" });
   });
 });
 
