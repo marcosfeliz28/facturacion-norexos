@@ -80,6 +80,7 @@ import { CourierFeeEditor } from "./CourierFeeEditor";
 import { SaleEditPanel, editableNow } from "./SaleEditPanel";
 import { SalePaymentReplacement } from "./SalePaymentsEditor";
 import { cashSessionMoveKind, openMoveDestinations } from "./paymentCashMove";
+import { KeptProofs } from "./KeptProofs";
 import { SaleCostPanel, WithoutCostCard } from "./ZeroCost";
 import { IncomeByDay } from "./IncomeByDay";
 import { FormalReports } from "./FormalReports";
@@ -5415,6 +5416,7 @@ export function Configuration() {
             />
           </QueryState>
         )}
+        {tab === "audit" && <KeptProofs english={en} />}
         </div>
       </div>
       {editing && (

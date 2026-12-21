@@ -895,8 +895,21 @@ export function ProofThumb({
 }) {
   const [blobUrl, setBlobUrl] = useState("");
   const [failed, setFailed] = useState(false);
+  // Carga diferida: la foto se pide cuando su recuadro llega a la pantalla.
+  const box = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
-    if (!hasProof) return;
+    if (!box.current) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      setVisible(true);
+      observer.disconnect();
+    });
+    observer.observe(box.current);
+    return () => observer.disconnect();
+  }, [hasProof]);
+  useEffect(() => {
+    if (!hasProof || !visible) return;
     let current = true;
     let url = "";
     apiBlob(path)
@@ -910,10 +923,11 @@ export function ProofThumb({
       current = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [hasProof, path]);
+  }, [hasProof, visible, path]);
   if (!hasProof) return null;
   return (
     <button
+      ref={box}
       type="button"
       className="proof-thumb"
       onClick={() =>

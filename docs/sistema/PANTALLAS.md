@@ -11,19 +11,19 @@ Permiso `*` = administración (dueña). Los permisos están explicados en `ROLES
 | 1   | **Mercancía**                | `inventory:write`                                       | `Merchandise` (`apps/web/src/Merchandise.tsx:286`)                       | 197                |
 | 2   | **Resumen**                  | `reports:read`                                          | `Dashboard` (`apps/web/src/Dashboard.tsx:144`)                           | 203                |
 | 3   | **Punto de venta**           | `sale:write`                                            | `POS` (`apps/web/src/POS.tsx:215`)                                       | 209                |
-| 4   | **Ventas**                   | `sale:write`                                            | `SalesHistory` (`apps/web/src/Management.tsx:3557`)                      | 213                |
+| 4   | **Ventas**                   | `sale:write`                                            | `SalesHistory` (`apps/web/src/Management.tsx:3558`)                      | 213                |
 | 5   | **Solicitudes de anulación** | `sale:write`                                            | `VoidRequests` (`apps/web/src/VoidRequests.tsx:21`)                      | 216                |
 | 6   | **Conciliar transferencias** | `*`                                                     | `TransferReconciliation` (`apps/web/src/TransferReconciliation.tsx:40`)  | 222                |
 | 7   | **Envíos del mensajero**     | `*`                                                     | `CourierPayouts` (`apps/web/src/CourierPayouts.tsx:31`)                  | 228                |
-| 8   | **Productos**                | `catalog:read`                                          | `Catalog` (`apps/web/src/Management.tsx:297`)                            | 234                |
-| 9   | **Inventario**               | `inventory:write`                                       | `Inventory` (`apps/web/src/Management.tsx:923`)                          | 240                |
-| 10  | **Compras**                  | `purchase:write`                                        | `Purchases` (`apps/web/src/Management.tsx:1375`)                         | 246                |
-| 11  | **Caja**                     | `cash:write`                                            | `Cash` (`apps/web/src/Management.tsx:1865`)                              | 250                |
-| 12  | **Gastos**                   | `expense:write`                                         | `Expenses` (`apps/web/src/Management.tsx:1597`)                          | 253                |
-| 13  | **Clientes**                 | `customers:write`                                       | `Customers` (`apps/web/src/Management.tsx:2553`)                         | 259                |
-| 14  | **Promociones**              | `promotions:write`                                      | `Promotions` (`apps/web/src/Management.tsx:2737`)                        | 265                |
-| 15  | **Reportes**                 | `reports:read`                                          | `Reports` (`apps/web/src/Management.tsx:3165`)                           | 271                |
-| 16  | **Alertas**                  | `alerts:write`                                          | `Alerts` (`apps/web/src/Management.tsx:3420`)                            | 275                |
+| 8   | **Productos**                | `catalog:read`                                          | `Catalog` (`apps/web/src/Management.tsx:298`)                            | 234                |
+| 9   | **Inventario**               | `inventory:write`                                       | `Inventory` (`apps/web/src/Management.tsx:924`)                          | 240                |
+| 10  | **Compras**                  | `purchase:write`                                        | `Purchases` (`apps/web/src/Management.tsx:1376`)                         | 246                |
+| 11  | **Caja**                     | `cash:write`                                            | `Cash` (`apps/web/src/Management.tsx:1866`)                              | 250                |
+| 12  | **Gastos**                   | `expense:write`                                         | `Expenses` (`apps/web/src/Management.tsx:1598`)                          | 253                |
+| 13  | **Clientes**                 | `customers:write`                                       | `Customers` (`apps/web/src/Management.tsx:2554`)                         | 259                |
+| 14  | **Promociones**              | `promotions:write`                                      | `Promotions` (`apps/web/src/Management.tsx:2738`)                        | 265                |
+| 15  | **Reportes**                 | `reports:read`                                          | `Reports` (`apps/web/src/Management.tsx:3166`)                           | 271                |
+| 16  | **Alertas**                  | `alerts:write`                                          | `Alerts` (`apps/web/src/Management.tsx:3421`)                            | 275                |
 | 17  | **Incentivos**               | `sale:manage`                                           | `IncentivesPage` (`apps/web/src/Incentives.tsx:293`)                     | 278                |
 | 18  | **GV Makeup Studio**         | `gv:read`                                               | `Gv` (`apps/web/src/Gv.tsx:137`)                                         | 282                |
 | 19  | **Preguntar a Norexos**      | `reports:read` o cajera, con `ANTHROPIC_API_KEY` y plan | `AssistantPage` (`apps/web/src/AssistantPanel.tsx`) — ver `IA_VENTAS.md` | —                  |
@@ -31,13 +31,13 @@ Permiso `*` = administración (dueña). Los permisos están explicados en `ROLES
 Fuera de la lista (abajo del menú, `apps/web/src/App.tsx:1590-1620`):
 
 - **Ver ayuda** (tarjeta «Ayuda para trabajar»): abre «Tu tienda, en movimiento» con los atajos (`apps/web/src/App.tsx:1590-1592`, `:1230-1262`).
-- **Configuración**: solo si tiene `sale:manage` (`apps/web/src/App.tsx:1595-1602`). Componente `Configuration` (`apps/web/src/Management.tsx:4713`). Aquí viven «Usuarios y permisos», «Bitácora» y «Equipos».
+- **Configuración**: solo si tiene `sale:manage` (`apps/web/src/App.tsx:1595-1602`). Componente `Configuration` (`apps/web/src/Management.tsx:4714`). Aquí viven «Usuarios y permisos», «Bitácora» y «Equipos».
 - **Acerca de** (`apps/web/src/App.tsx:1605-1613`): versión, aviso de privacidad, licencias.
 - **Guía de estilos**: solo si `SHOW_STYLE_GUIDE` (`apps/web/src/App.tsx:1619-1624`); no es de uso diario.
 - Ctrl+K abre «¿A dónde quieres ir?» para saltar de pantalla (`apps/web/src/App.tsx:1860-1886`, atajo `:797`).
 - F9 lleva a Mercancía, F7 y F10 a Productos (`apps/web/src/App.tsx:1337`).
 
-**No existe** en este menú: «Primeros pasos» ni «Plan y facturación» (solo en `producto-nexora`, ver `RESPUESTAS_A_TALLER.md` pregunta 9). Tampoco existe un ítem llamado «Gestión» ni uno llamado «Usuarios»: la gestión de usuarios es la pestaña «Usuarios y permisos» dentro de Configuración (`apps/web/src/Management.tsx:5123`). NO ENCONTRADO como etiqueta de menú.
+**No existe** en este menú: «Primeros pasos» ni «Plan y facturación» (solo en `producto-nexora`, ver `RESPUESTAS_A_TALLER.md` pregunta 9). Tampoco existe un ítem llamado «Gestión» ni uno llamado «Usuarios»: la gestión de usuarios es la pestaña «Usuarios y permisos» dentro de Configuración (`apps/web/src/Management.tsx:5124`). NO ENCONTRADO como etiqueta de menú.
 
 ---
 
@@ -50,14 +50,14 @@ Fuera de la lista (abajo del menú, `apps/web/src/App.tsx:1590-1620`):
 
 ## Caja
 
-- **Etiqueta:** «Caja». **Permiso:** `cash:write`. **Componente:** `Cash`, `apps/web/src/Management.tsx:1865`. Título en pantalla: «Una caja que siempre cuadra» (`:1670`).
+- **Etiqueta:** «Caja». **Permiso:** `cash:write`. **Componente:** `Cash`, `apps/web/src/Management.tsx:1866`. Título en pantalla: «Una caja que siempre cuadra» (`:1670`).
 - **Qué hace:** abrir caja («Abrir caja», `:1674-1677`), «Movimiento» de efectivo (entrada/salida, `:1688-1692`), «Cerrar y arquear» (`:1693`), ventas guardadas sin conexión (`:1750-1917`), «Historial de cajas» con botones «Cuadre», «Venta diaria», «Por forma de pago» (`:1918-2014`; `apps/web/src/Tienda.tsx:538-568`), y el panel **«Créditos pendientes»** (crédito y contraentrega) (`apps/web/src/Tienda.tsx:650-851`). También muestra «Mis incentivos» (`:1748`).
 - **Flujo corto:** «Abrir caja» → vender en Punto de venta → (si hace falta) «Movimiento» → al terminar «Cerrar y arquear» → contar → «Cerrar caja e imprimir cuadre».
 - Detalle: `FLUJO_CAJA_POS.md` y `FLUJO_COBROS_Y_TRANSFERENCIAS.md`.
 
 ## Ventas (historial)
 
-- **Etiqueta:** «Ventas». **Permiso:** `sale:write`. **Componente:** `SalesHistory`, `apps/web/src/Management.tsx:3557`. Título: «Cada venta tiene una historia» (`:3164`).
+- **Etiqueta:** «Ventas». **Permiso:** `sale:write`. **Componente:** `SalesHistory`, `apps/web/src/Management.tsx:3558`. Título: «Cada venta tiene una historia» (`:3164`).
 - **Columnas:** Venta n.º, Cliente, Fecha, Estado (Completada/Anulada), Total, Saldo pendiente, Pagos, Acciones (`:3188-3237`). Busca por número o por fecha (`:3169-3182`).
 - **Acciones por fila:** ver (ojo), PDF del recibo (`:3247-3257`), «Registrar abono» (solo `*`, `:3277`), «Solicitar anulación» (la vendedora que hizo la venta, no `*`, `:3293`), «Devolver» (`sale:manage`, `:3317`), «Anular» (solo `*`, `:3332`).
 - Dentro del detalle: «Verificar», «Rechazar», «Corregir banco y referencia» de transferencias (solo `*`), y en cada cobro: «Des-verificar transferencia» (solo `*`, transferencia de venta ya verificada; `POST payments/:id/unverify`, pide motivo) y «Mover cobro a otra caja» (solo `*`, con el motivo y la caja destino; `POST payments/:id/move-cash-session`) y «Imprimir nota NC-xxxxxx» (`:3402`). Panel «Corregir factura» (vendedora, al por mayor, método de pago; solo `*`, hasta 7 días) en `apps/web/src/SaleEditPanel.tsx:8-118`. Panel «Costo pendiente» (solo `*`, líneas vendidas con costo 0; costo, motivo y PIN de gerencia; aún no desplegado, ver `VENTA_SIN_COSTO.md`).
@@ -81,12 +81,12 @@ Fuera de la lista (abajo del menú, `apps/web/src/App.tsx:1590-1620`):
 
 ## Productos
 
-- **Etiqueta:** «Productos». **Permiso:** `catalog:read` (editar requiere `catalog:write`). **Componente:** `Catalog`, `apps/web/src/Management.tsx:297`. Título: «Tu catálogo, con personalidad» (`:291`).
+- **Etiqueta:** «Productos». **Permiso:** `catalog:read` (editar requiere `catalog:write`). **Componente:** `Catalog`, `apps/web/src/Management.tsx:298`. Título: «Tu catálogo, con personalidad» (`:291`).
 - **Qué hace:** catálogo con variantes, precios, códigos de barras y etiquetas; botones «Plantilla» y «Importar Excel» (`:311-340`, API `apps/api/src/catalog.ts:184`, `:587`). Productos y variantes: `apps/api/src/catalog.ts:394-512`.
 
 ## Inventario
 
-- **Etiqueta:** «Inventario». **Permiso:** `inventory:write`. **Componente:** `Inventory`, `apps/web/src/Management.tsx:923`. Título: «Cada unidad, bajo control» (`:839`).
+- **Etiqueta:** «Inventario». **Permiso:** `inventory:write`. **Componente:** `Inventory`, `apps/web/src/Management.tsx:924`. Título: «Cada unidad, bajo control» (`:839`).
 - **Qué hace:** selector «Almacén» (Todos/Casa/Tienda, `:842-853`), pestañas «Stock actual» y «Conteos físicos» (`:858-870`), acciones «Ajustar», «Contar» y Kardex por fila (`:945-962`), «Aprobar ajuste» a los conteos (`:1007`, solo `sale:manage`), y el panel **«Almacenes y traspasos»** con «Traspasar mercancía» y «Levantamiento inicial de Casa» (`apps/web/src/WarehousesPanel.tsx:92-308`).
 - **Productos sin costo** (aún no desplegado): tarjeta arriba de Inventario para quien ve costos, con cuántos activos no tienen costo, cuántos tienen existencia y la lista. Ver `VENTA_SIN_COSTO.md`.
 - Detalle: `FLUJO_MERCANCIA.md`.
@@ -99,25 +99,25 @@ Fuera de la lista (abajo del menú, `apps/web/src/App.tsx:1590-1620`):
 
 ## Compras
 
-- **Etiqueta:** «Compras». **Permiso:** `purchase:write`. **Componente:** `Purchases`, `apps/web/src/Management.tsx:1375`. Título: «Compras que impulsan tu tienda» (`:1182`).
+- **Etiqueta:** «Compras». **Permiso:** `purchase:write`. **Componente:** `Purchases`, `apps/web/src/Management.tsx:1376`. Título: «Compras que impulsan tu tienda» (`:1182`).
 - **Qué hace:** botones «Proveedor» y «Orden de compra» (`:1185-1192`); pestañas «Órdenes», «Proveedores» y «Recepciones» (`:1196-1215`); recibir una orden (botón por fila), pagar a proveedor (`:1348-1370`). Editores: `apps/web/src/Purchases.tsx:155` (orden) y `:338` (recepción).
 
 ## Gastos
 
-- **Etiqueta:** «Gastos». **Permiso:** `expense:write`. **Componente:** `Expenses`, `apps/web/src/Management.tsx:1597`. Título: «Tus gastos, sin sorpresas» (`:1395`). Botón «Registrar gasto» (`:1400`), presupuesto mensual por categoría (`:1404-1430`). API: `apps/api/src/admin.ts:718-812`.
+- **Etiqueta:** «Gastos». **Permiso:** `expense:write`. **Componente:** `Expenses`, `apps/web/src/Management.tsx:1598`. Título: «Tus gastos, sin sorpresas» (`:1395`). Botón «Registrar gasto» (`:1400`), presupuesto mensual por categoría (`:1404-1430`). API: `apps/api/src/admin.ts:718-812`.
 
 ## Clientes
 
-- **Etiqueta:** «Clientes». **Permiso:** `customers:write`. **Componente:** `Customers`, `apps/web/src/Management.tsx:2553`. Título: «Personas que vuelven a elegirte» (`:2304`). Botón «Nuevo cliente». Teléfono, cédula y correo completos solo para `sale:manage` o `customers:erase` (el resto los ve enmascarados) (`apps/api/src/common.ts:397-402`). Anonimizar un cliente requiere `customers:erase` (`apps/api/src/admin.ts:399-400`).
+- **Etiqueta:** «Clientes». **Permiso:** `customers:write`. **Componente:** `Customers`, `apps/web/src/Management.tsx:2554`. Título: «Personas que vuelven a elegirte» (`:2304`). Botón «Nuevo cliente». Teléfono, cédula y correo completos solo para `sale:manage` o `customers:erase` (el resto los ve enmascarados) (`apps/api/src/common.ts:397-402`). Anonimizar un cliente requiere `customers:erase` (`apps/api/src/admin.ts:399-400`).
 
 ## Promociones
 
-- **Etiqueta:** «Promociones». **Permiso:** `promotions:write`. **Componente:** `Promotions`, `apps/web/src/Management.tsx:2737`. Título: «Dale una nueva oportunidad» (`:2451`). Pestañas «Candidatos a liquidación» y «Mis promociones» (`:2475-2485`); botón «Nueva promoción». Tipos de promoción que entiende la caja: porcentaje, monto, precio especial, NxM y segunda a mitad (`apps/web/src/POS.tsx:137-166`). **La caja aplica el descuento; no se cambia el precio del producto.**
+- **Etiqueta:** «Promociones». **Permiso:** `promotions:write`. **Componente:** `Promotions`, `apps/web/src/Management.tsx:2738`. Título: «Dale una nueva oportunidad» (`:2451`). Pestañas «Candidatos a liquidación» y «Mis promociones» (`:2475-2485`); botón «Nueva promoción». Tipos de promoción que entiende la caja: porcentaje, monto, precio especial, NxM y segunda a mitad (`apps/web/src/POS.tsx:137-166`). **La caja aplica el descuento; no se cambia el precio del producto.**
 
 ## Reportes
 
-- **Etiqueta:** «Reportes». **Permiso:** `reports:read`. **Componente:** `Reports`, `apps/web/src/Management.tsx:3165`. Título: «Los números cuentan tu historia» (`:2861`).
-- **Qué hace:** menú de reportes agrupados (Ventas, etc., `:2733-2800`), elegir el reporte, «Desde»/«Hasta», botones «Excel» y «PDF» (`:2930-2945`, hasta 50,000 filas en Excel y 10,000 en PDF, `:2980`). Lista base de 20 reportes en `:2706-2730` (por ejemplo «Ventas detalladas», «Utilidad por producto», «Inventario valorizado», «Cierres y diferencias», «Ventas por método de pago», «Ingresos por día y método», «Informe formal diario/mensual»). Los de utilidad/margen solo con `profit:read` (`apps/web/src/Management.tsx:3236`). El servidor suma más reportes (hasta 40) en `GET /reportes` (`apps/api/src/reports.ts:923`; carpeta `apps/api/src/reportes/`).
+- **Etiqueta:** «Reportes». **Permiso:** `reports:read`. **Componente:** `Reports`, `apps/web/src/Management.tsx:3166`. Título: «Los números cuentan tu historia» (`:2861`).
+- **Qué hace:** menú de reportes agrupados (Ventas, etc., `:2733-2800`), elegir el reporte, «Desde»/«Hasta», botones «Excel» y «PDF» (`:2930-2945`, hasta 50,000 filas en Excel y 10,000 en PDF, `:2980`). Lista base de 20 reportes en `:2706-2730` (por ejemplo «Ventas detalladas», «Utilidad por producto», «Inventario valorizado», «Cierres y diferencias», «Ventas por método de pago», «Ingresos por día y método», «Informe formal diario/mensual»). Los de utilidad/margen solo con `profit:read` (`apps/web/src/Management.tsx:3237`). El servidor suma más reportes (hasta 40) en `GET /reportes` (`apps/api/src/reports.ts:923`; carpeta `apps/api/src/reportes/`).
 
 ## Resumen
 
@@ -126,7 +126,7 @@ Fuera de la lista (abajo del menú, `apps/web/src/App.tsx:1590-1620`):
 
 ## Alertas
 
-- **Etiqueta:** «Alertas». **Permiso:** `alerts:write`. **Componente:** `Alerts`, `apps/web/src/Management.tsx:3420`. Título: «Lo importante, a tiempo» (`:3026`). Pestañas «Nuevas», «Vistas», «Resueltas», «Todas» (`:3037-3043`). Tipos que genera el motor: transferencia sin verificar (`apps/api/src/sales.ts:1848-1868`), vale de caja (`apps/api/src/cash.ts` cierre), descuadre de caja, margen bajo (`apps/api/src/alerts.ts:591`), etc. Reglas editables solo por `*` (`apps/api/src/alerts.ts:1003-1006`).
+- **Etiqueta:** «Alertas». **Permiso:** `alerts:write`. **Componente:** `Alerts`, `apps/web/src/Management.tsx:3421`. Título: «Lo importante, a tiempo» (`:3026`). Pestañas «Nuevas», «Vistas», «Resueltas», «Todas» (`:3037-3043`). Tipos que genera el motor: transferencia sin verificar (`apps/api/src/sales.ts:1848-1868`), vale de caja (`apps/api/src/cash.ts` cierre), descuadre de caja, margen bajo (`apps/api/src/alerts.ts:591`), etc. Reglas editables solo por `*` (`apps/api/src/alerts.ts:1003-1006`).
 
 ## Incentivos
 
@@ -140,9 +140,9 @@ Fuera de la lista (abajo del menú, `apps/web/src/App.tsx:1590-1620`):
 
 ## Configuración (lo que el equipo llama «gestión»)
 
-- **Etiqueta:** «Configuración» (botón al fondo del menú, `sale:manage`). **Componente:** `apps/web/src/Management.tsx:4713`. Título «A la medida de tu negocio» (`:4150`).
+- **Etiqueta:** «Configuración» (botón al fondo del menú, `sale:manage`). **Componente:** `apps/web/src/Management.tsx:4714`. Título «A la medida de tu negocio» (`:4150`).
 - **Pestañas** (`:4155-4158`):
-  - **Negocio y reglas:** datos del negocio, «Editar configuración» (descuento vendedor 10 %, margen bajo 15 %, devolución, tasa del dólar, cuentas de banco para transferencias, terminales de tarjeta, imprimir el recibo automáticamente, ventas sin conexión, «No vender productos sin costo» (apagado por defecto; aún no desplegado, ver `VENTA_SIN_COSTO.md`), ventas a crédito, preparación de NCF, ITBIS incluido: `:4026-4141`), cajas y cajeros (`apps/web/src/Tienda.tsx:1331-1463`), avisos por Telegram, respaldo a Drive, tasas de incentivos y encuesta de caja (`:4223-4227`).
+  - **Negocio y reglas:** datos del negocio, «Editar configuración» (descuento vendedor 10 %, margen bajo 15 %, devolución, tasa del dólar, cuentas de banco para transferencias, terminales de tarjeta, imprimir el recibo automáticamente, ventas sin conexión, «No vender productos sin costo» (apagado por defecto; aún no desplegado, ver `VENTA_SIN_COSTO.md`), ventas a crédito, preparación de NCF, ITBIS incluido: `:4026-4141`), cajas y cajeros (`apps/web/src/Tienda.tsx:1345-1477`), avisos por Telegram, respaldo a Drive, tasas de incentivos y encuesta de caja (`:4223-4227`).
   - **Usuarios y permisos:** «Crear usuario», Editar, «Restablecer contraseña», Activar/Desactivar y «Permisos por rol» (`:4230-4310`).
   - **Bitácora:** registro de acciones (`:4312-4335`).
   - **Equipos:** aprobar o revocar equipos (`:4171`).

@@ -40,6 +40,14 @@
     {
       "before": "                },\n              ]}\n",
       "after": "                },\n                {\n                  label: en ? \"Kept proof\" : \"Comprobante conservado\",\n                  render: (l) =>\n                    (l.before?.proofEvidenceIds ?? []).map((id: string) => (\n                      <ProofThumb\n                        key={id}\n                        paymentId={id}\n                        hasProof\n                        path={\"/audit-log/proofs/\" + id}\n                      />\n                    )),\n                },\n              ]}\n"
+    },
+    {
+      "before": "import { cashSessionMoveKind, openMoveDestinations } from \"./paymentCashMove\";\n",
+      "after": "import { cashSessionMoveKind, openMoveDestinations } from \"./paymentCashMove\";\nimport { KeptProofs } from \"./KeptProofs\";\n"
+    },
+    {
+      "before": "          </QueryState>\n        )}\n        </div>\n      </div>\n      {editing && (\n",
+      "after": "          </QueryState>\n        )}\n        {tab === \"audit\" && <KeptProofs english={en} />}\n        </div>\n      </div>\n      {editing && (\n"
     }
   ],
   "tienda": [
@@ -58,6 +66,18 @@
     {
       "before": "    };\n  }, [hasProof, paymentId]);\n  if (!hasProof) return null;\n",
       "after": "    };\n  }, [hasProof, path]);\n  if (!hasProof) return null;\n"
+    },
+    {
+      "before": "  const [blobUrl, setBlobUrl] = useState(\"\");\n  const [failed, setFailed] = useState(false);\n  useEffect(() => {\n    if (!hasProof) return;\n    let current = true;\n",
+      "after": "  const [blobUrl, setBlobUrl] = useState(\"\");\n  const [failed, setFailed] = useState(false);\n  // Carga diferida: la foto se pide cuando su recuadro llega a la pantalla.\n  const box = useRef<HTMLButtonElement>(null);\n  const [visible, setVisible] = useState(false);\n  useEffect(() => {\n    if (!box.current) return;\n    const observer = new IntersectionObserver((entries) => {\n      if (!entries.some((entry) => entry.isIntersecting)) return;\n      setVisible(true);\n      observer.disconnect();\n    });\n    observer.observe(box.current);\n    return () => observer.disconnect();\n  }, [hasProof]);\n  useEffect(() => {\n    if (!hasProof || !visible) return;\n    let current = true;\n"
+    },
+    {
+      "before": "  }, [hasProof, path]);\n  if (!hasProof) return null;\n",
+      "after": "  }, [hasProof, visible, path]);\n  if (!hasProof) return null;\n"
+    },
+    {
+      "before": "    <button\n      type=\"button\"\n      className=\"proof-thumb\"\n",
+      "after": "    <button\n      ref={box}\n      type=\"button\"\n      className=\"proof-thumb\"\n"
     }
   ]
 }
