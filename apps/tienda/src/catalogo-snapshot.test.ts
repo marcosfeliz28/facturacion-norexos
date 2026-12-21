@@ -6,7 +6,7 @@ import { fusionar, AVISO_VENCIDO, type CatalogoV, type FichaV } from "./catalogo
 const feed = (p: number) => JSON.stringify({ updatedAt: "2026-12-21T12:00:00.000Z", items: [{ id: "a", variants: [{ id: "a1", price: p }] }] });
 function mundo() {
   let reloj = 1_000_000;
-  const datos = new Map<string, string>();
+  const datos = new Map<string, { value: string; metadata: { etag: string; obtenida: number } }>();
   let kvCae = false;
   let kvEscrituraCae = false;
   const cuenta = { origen: 0, lecturas: 0, escrituras: 0 };
@@ -14,7 +14,7 @@ function mundo() {
   let precio = 1000;
   const kv: Kv = {
     get: async (k) => { cuenta.lecturas++; if (kvCae) throw new Error("kv"); return datos.get(k) ?? null; },
-    put: async (k, v) => { if (kvCae || kvEscrituraCae) throw new Error("kv"); cuenta.escrituras++; datos.set(k, v); },
+    put: async (k, v, metadata) => { if (kvCae || kvEscrituraCae) throw new Error("kv"); cuenta.escrituras++; datos.set(k, { value: v, metadata }); },
   };
   const origen = async ({ headers, signal }: { headers: Record<string, string>; signal: AbortSignal }) => {
     cuenta.origen++;
