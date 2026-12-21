@@ -357,6 +357,8 @@ export default defineConfig({
       "tests/producto-port-dinero.test.ts",
       "tests/producto-port-seguridad.test.ts",
       "tests/product-export-409-postgres.test.ts",
+      "tests/producto-port-rendimiento.test.ts",
+      "tests/producto-port-rendimiento-postgres.test.ts",
     ],
   },
 });

@@ -607,14 +607,18 @@ async function prepare(
   });
   const codeProblems: FileProblem[] = [];
   const ownOf = new Map<string, Holder | undefined>();
+  // Búsqueda por clave en vez de recorrer la lista por cada fila. Producto:
+  // la clave es el SKU en minúsculas de las variantes de ESTA sucursal y gana
+  // la primera, igual que el `find` de antes («aba-10 » del Excel es ABA-10).
+  const ownBySku = new Map<string, (typeof holders)[number]>();
+  for (const v of holders)
+    if (v.branchId === actor.branchId && !ownBySku.has(low(v.sku)))
+      ownBySku.set(low(v.sku), v);
   for (const row of rows) {
     // Variant.sku es único en toda la base: sólo cuenta como «ya cargado» el
     // producto de ESTA sucursal. Un código de otra sucursal bloquea la fila sin
     // decir de qué producto es.
-    const own = holders.find(
-      // «aba-10 » del Excel es el ABA-10 ya cargado (la caja no distingue).
-      (v) => low(v.sku) === low(row.id) && v.branchId === actor.branchId,
-    );
+    const own = ownBySku.get(low(row.id));
     ownOf.set(row.id, own);
     for (const code of new Set(
       [row.id, row.ref, row.barcode].filter(Boolean) as string[],
@@ -647,11 +651,12 @@ async function prepare(
       },
       _sum: { qty: true },
     });
+    const lotByVariant = new Map(lots.map((l) => [l.variantId, l]));
     for (const row of rows) {
       const own = ownOf.get(row.id);
       if (!own || Number(own.stock) === row.qty) continue;
       const lotQty = Number(
-        lots.find((l) => l.variantId === own.id)?._sum.qty ?? 0,
+        lotByVariant.get(own.id)?._sum.qty ?? 0,
       );
       if (own.product.category.requiresLot)
         codeProblems.push({
@@ -701,6 +706,7 @@ async function prepare(
     _count: { _all: true },
     _max: { createdAt: true },
   });
+  const movementByVariant = new Map(movements.map((m) => [m.variantId, m]));
   const state = createHash("sha256")
     .update(
       JSON.stringify([
@@ -714,7 +720,7 @@ async function prepare(
         rows
           .map((r) => {
             const h = ownOf.get(r.id);
-            const m = h && movements.find((x) => x.variantId === h.id);
+            const m = h && movementByVariant.get(h.id);
             return h
               ? [
                   r.id,
@@ -739,8 +745,16 @@ async function prepare(
   const notices: string[] = [];
   const stops: string[] = [];
   const plan: CategoryPlan[] = [];
-  for (const name of [...new Set(rows.map((r) => r.category))]) {
-    const existing = await db.category.findUnique({ where: tenantUnique("name", name) });
+  // Una sola lectura de las categorías del archivo (antes, una por nombre).
+  const categoryNames = [...new Set(rows.map((r) => r.category))];
+  const existingByName = new Map(
+    (categoryNames.length
+      ? await db.category.findMany({ where: { name: { in: categoryNames } } })
+      : []
+    ).map((c) => [c.name, c]),
+  );
+  for (const name of categoryNames) {
+    const existing = existingByName.get(name) ?? null;
     const disable =
       !!existing &&
       (existing.requiresLot || existing.requiresExpiry) &&
@@ -1022,6 +1036,8 @@ async function load(
       });
   }
   const categories = dryRun ? [] : await db.category.findMany();
+  // Category.name es único: el mismo resultado que `find` por nombre.
+  const categoryByName = new Map(categories.map((c) => [c.name, c]));
   for (const row of rows) {
     // Ya importado: se reconoce sólo por su ID.
     const existing = ownOf.get(row.id);
@@ -1154,7 +1170,7 @@ async function load(
     else summary.nuevosInactivos++;
     summary.unidades += Math.max(0, row.qty);
     if (dryRun) continue;
-    const categoryId = categories.find((c) => c.name === row.category)!.id;
+    const categoryId = categoryByName.get(row.category)!.id;
     const barcode = row.barcode ?? row.id;
     const product = await db.product.create({
       data: {

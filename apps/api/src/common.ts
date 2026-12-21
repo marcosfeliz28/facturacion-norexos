@@ -453,7 +453,89 @@ export function withoutImages(value: unknown): unknown {
 export const SUPPORT_EMAIL = "soporte-nexora@nexora.local";
 export const isSupportAccount = (user: { email?: string | null; role?: { name: string } | null }) =>
   user.email === SUPPORT_EMAIL || user.role?.name === "support";
+
+// ── Plazo de inactividad en el AuthGuard (rendimiento, port de 915dbdbb) ────
+// Cada petición leía Settings sólo para sessionTimeoutMinutes. Se guarda ese
+// número (nada más: ni usuario, ni sesión, ni equipo, ni estado de la empresa)
+// durante AUTH_SETTINGS_TTL_MS, con clave «empresa:sucursal»: «main» existe en
+// todas las empresas. Usuario, sesión, equipo y suspensión se siguen leyendo
+// en cada petición.
+//
+// Al guardar los ajustes (admin.ts: PUT /settings y el logo; onboarding) la
+// bitácora se escribe con entity "settings" mediante audit(): eso marca la
+// clave y, durante AUTH_SETTINGS_BYPASS_MS, el guard lee de la base sin
+// guardar (la transacción puede no haber confirmado aún). Una lectura que
+// empezó antes de la marca nunca vuelve a llenar la caché. Un fallo de la base
+// no deja valor viejo: el error sube y el guard responde 503. Una escritura
+// desde otro proceso se ve a más tardar en AUTH_SETTINGS_TTL_MS.
+export const AUTH_SETTINGS_TTL_MS = 30_000;
+export const AUTH_SETTINGS_BYPASS_MS = 15_000;
+const settingsChangedAt = new Map<string, number>();
+const settingsKey = (tenantId: string, branchId: string) => `${tenantId}:${branchId}`;
+/** Los ajustes de esa sucursal de esa empresa cambiaron (o cambiarán al confirmar). */
+export function settingsChanged(tenantId: string, branchId: string, at = Date.now()) {
+  settingsChangedAt.set(settingsKey(tenantId, branchId), at);
+}
+type TimeoutEntry = { startedAt: number; value?: number | null; pending?: Promise<number | null> };
+/** Minutos de inactividad de Settings para el guard (null = sin fila o sin dato). */
+export class AuthSettingsCache {
+  private readonly entries = new Map<string, TimeoutEntry>();
+  constructor(
+    private readonly now: () => number = () => Date.now(),
+    private readonly ttlMs = AUTH_SETTINGS_TTL_MS,
+    private readonly bypassMs = AUTH_SETTINGS_BYPASS_MS,
+  ) {}
+  async get(tenantId: string, branchId: string, load: () => Promise<number | null>) {
+    const key = settingsKey(tenantId, branchId);
+    const now = this.now();
+    const changed = settingsChangedAt.get(key);
+    if (changed !== undefined && now - changed < this.bypassMs) {
+      this.entries.delete(key);
+      return load();
+    }
+    let entry = this.entries.get(key);
+    if (
+      entry &&
+      ((changed !== undefined && entry.startedAt <= changed) ||
+        (!entry.pending && now - entry.startedAt >= this.ttlMs))
+    ) {
+      this.entries.delete(key);
+      entry = undefined;
+    }
+    if (entry) return entry.pending ?? entry.value!;
+    // Una sola lectura por clave a la vez; el plazo cuenta desde que empezó.
+    const fresh: TimeoutEntry = { startedAt: now };
+    this.entries.set(key, fresh);
+    fresh.pending = load().then(
+      (value) => {
+        fresh.pending = undefined;
+        fresh.value = value;
+        const mark = settingsChangedAt.get(key);
+        if (mark !== undefined && fresh.startedAt <= mark && this.entries.get(key) === fresh)
+          this.entries.delete(key);
+        return value;
+      },
+      (error) => {
+        if (this.entries.get(key) === fresh) this.entries.delete(key);
+        throw error;
+      },
+    );
+    return fresh.pending;
+  }
+}
 export const audit = (
+  db: any,
+  actor: Actor,
+  action: string,
+  entity: string,
+  entityId: string,
+  before?: unknown,
+  after?: unknown,
+) => {
+  if (entity === "settings") settingsChanged(actor.tenantId, entityId || actor.branchId);
+  return auditWrite(db, actor, action, entity, entityId, before, after);
+};
+const auditWrite = (
   db: any,
   actor: Actor,
   action: string,
@@ -763,6 +845,7 @@ export function safe<T>(value: T, actor: Actor): T {
 }
 @Injectable()
 export class AuthGuard implements CanActivate {
+  private readonly settingsCache = new AuthSettingsCache();
   constructor(
     @Inject(Database) private db: Database,
     @Inject(JwtService) private jwt: JwtService,
@@ -799,12 +882,15 @@ export class AuthGuard implements CanActivate {
         throw new Error();
       if (payload.version !== user.authVersion || !payload.sid)
         throw new Error();
-      const settings = await this.db.settings.findUnique({
-        where: tenantUnique("id", user.branchId),
+      const minutes = await this.settingsCache.get(user.tenantId, user.branchId, async () => {
+        const settings = await this.db.settings.findUnique({
+          where: tenantUnique("id", user.branchId),
+        });
+        const value = (settings?.data as any)?.sessionTimeoutMinutes;
+        return value == null ? null : Number(value);
       });
       const now = Date.now();
-      const timeout =
-        Number((settings?.data as any)?.sessionTimeoutMinutes ?? 30) * 60000;
+      const timeout = Number(minutes ?? 30) * 60000;
       const cutoff = new Date(now - timeout - sessionActivityGraceMs(timeout));
       const session = await this.db.authSession.findUnique({
         where: { id: payload.sid },
