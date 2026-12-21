@@ -5202,10 +5202,14 @@ export class SalesController {
     try {
     const summary = await this.db.$transaction(async (tx) => {
       const row = await tx.payment.update({
-        // Si entretanto se corrigió a otro medio, no se guarda: la foto anterior
-        // ya es evidencia conservada y no se puede borrar (D3).
-        where: { id: payment.id, method: payment.method },
+        // Solo si el pago sigue como se leyó: entretanto pudo corregirse (la foto
+        // anterior ya es evidencia, D3), aun ida y vuelta, o recibir otra foto.
+        where: { id: payment.id, method: payment.method, proofUrl: payment.proofUrl },
         data: { proofUrl },
+      }).catch((error: any) => {
+        if (error?.code === "P2025")
+          conflict("El pago cambió mientras subías la foto. Revísalo y vuelve a intentarlo.");
+        throw error;
       });
       await audit(
         tx,

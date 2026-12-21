@@ -711,7 +711,7 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
       store.put = put;
     }
     await expectKept(a, sale.id, id, "payment_method_corrected");
-    expect(second.status).toBe(404);
+    expect(second.status).toBe(409);
   });
 
   it("las fotos viejas se encuentran aunque la bitácora ya no las muestre", async () => {
@@ -782,6 +782,136 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     const direct = await new SalesController(t.db).auditProofs(
       { id: b.owner.id, tenantId: B, branchId: "main", permissions: ["*"] } as any);
     expect(direct.rows.map((x: any) => x.id).sort()).toEqual(mine.rows.map((x: any) => x.id).sort());
+  });
+
+  // Subidas a la vez que otra operación. `before` corre cuando la subida ya leyó
+  // el pago y todavía no lo ha cambiado.
+  const OTHER = Buffer.concat([PNG, Buffer.from([0])]);
+  const send = (id: string, bytes: Buffer) =>
+    t.http.post(`/api/payments/${id}/proof`)
+      .set("Authorization", a.owner.token).attach("file", bytes, "foto.png");
+  const withPut = async <T>(before: () => Promise<unknown>, run: () => Promise<T>) => {
+    const store = Object.getPrototypeOf(tenantObjectStore());
+    const put = store.put;
+    store.put = async function (...args: unknown[]) {
+      await before();
+      return put.apply(this, args);
+    };
+    try {
+      return await run();
+    } finally {
+      store.put = put;
+    }
+  };
+  // Instalado: la foto va dentro de la base y no hay almacén. Controlador directo.
+  const embeddedUpload = async (id: string, bytes: Buffer, before: () => Promise<unknown>) => {
+    const db = new Proxy(t.db, {
+      get: (target, key) =>
+        key === "$transaction"
+          ? async (...args: any[]) => {
+              process.env.PRODUCT_TENANCY = "required";
+              await before();
+              return target.$transaction(...args);
+            }
+          : target[key],
+    });
+    delete process.env.PRODUCT_TENANCY;
+    try {
+      return await new SalesController(db).paymentProof(
+        id, { buffer: bytes, size: bytes.length },
+        { id: a.owner.id, tenantId: A, branchId: "main", permissions: ["*"] } as any,
+      );
+    } finally {
+      process.env.PRODUCT_TENANCY = "required";
+    }
+  };
+  const together = (size: number) => {
+    let release!: () => void;
+    const all = new Promise<void>((done) => (release = done));
+    return async () => {
+      if (--size === 0) release();
+      await all;
+    };
+  };
+  const dataUrl = (bytes: Buffer) => "data:image/png;base64," + bytes.toString("base64");
+  const newTransfer = async () => {
+    const sale = await sell(a, a.owner, await ownCash(a), [transfer(100)]);
+    return { sale, id: sale.payments[0].id as string };
+  };
+  const proofOf = async (id: string) =>
+    (await t.q(`SELECT "proofUrl" FROM "Payment" WHERE id=$1::uuid`, id))[0].proofUrl as string;
+  const roundTrip = async (sale: any, id: string) => {
+    for (const method of ["card", "transfer"]) {
+      await call(a.owner, "post", `/sales/${sale.id}/payments/${id}/correct-method`, {
+        method, reason: "Ida y vuelta", bank: "BHD", reference: "QA" + ++seq,
+      });
+    }
+  };
+
+  it("ABA externa: ida y vuelta a transferencia durante la subida no borra la conservada", async () => {
+    const { sale, id } = await newTransfer();
+    const url = await upload(a.owner, id);
+    const { key } = parsePaymentObjectReference(url)!;
+    const r = await withPut(() => roundTrip(sale, id), () => send(id, OTHER));
+    expect(await tenantObjectStore().get(A, key), "foto conservada").toEqual(PNG);
+    expect(r.status).toBe(409);
+    expect(r.body.message).toContain("cambió");
+    expect((await payments(sale.id))[0]).toMatchObject({ method: "transfer", proofUrl: null });
+    const [row, ...more] = await evidence(id);
+    expect([row.proofUrl, more]).toEqual([url, []]);
+    await cleanFiles(A);
+    expect(Buffer.compare((await view(a.owner, row.id).buffer(true)).body, PNG)).toBe(0);
+    // El borrado intencional sigue eliminando el archivo.
+    await t.q(`DELETE FROM "PaymentProofEvidence" WHERE id=$1::uuid`, row.id);
+    await cleanFiles(A);
+    await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
+  });
+
+  it("ABA embebida: la conservada queda igual y la subida atrasada no entra", async () => {
+    const { sale, id } = await newTransfer();
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, dataUrl(PNG));
+    await expect(embeddedUpload(id, OTHER, () => roundTrip(sale, id))).rejects.toMatchObject({ status: 409 });
+    expect((await evidence(id)).map((x) => x.proofUrl)).toEqual([dataUrl(PNG)]);
+    expect(await proofOf(id)).toBeNull();
+  });
+
+  it("dos subidas a la vez, externas: gana una y la otra no la pisa ni deja archivos", async () => {
+    for (const first of [false, true]) {
+      const { id } = await newTransfer();
+      const old = first ? await upload(a.owner, id) : null;
+      const keys: string[] = [];
+      const wait = together(2);
+      const store = Object.getPrototypeOf(tenantObjectStore());
+      const put = store.put;
+      store.put = async function (...args: any[]) {
+        keys.push(args[1]);
+        await wait();
+        return put.apply(this, args);
+      };
+      let both;
+      try {
+        both = await Promise.all([send(id, PNG), send(id, OTHER)]);
+      } finally {
+        store.put = put;
+      }
+      expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+      const winner = parsePaymentObjectReference(await proofOf(id))!.key;
+      expect(await tenantObjectStore().get(A, winner)).toEqual(both[0].status === 201 ? PNG : OTHER);
+      expect(keys).toHaveLength(2);
+      for (const key of [...keys, ...(old ? [old.split(":")[2]] : [])].filter((k) => k !== winner)) {
+        await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
+      }
+      expect(await evidence(id)).toEqual([]);
+    }
+  });
+
+  it("dos subidas a la vez, embebidas: gana una y la otra no la pisa", async () => {
+    const { id } = await newTransfer();
+    // Las dos ya leyeron el pago; la segunda confirma antes que la primera.
+    await expect(
+      embeddedUpload(id, OTHER, () => embeddedUpload(id, PNG, async () => undefined)),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await proofOf(id)).toBe(dataUrl(PNG));
   });
 
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
