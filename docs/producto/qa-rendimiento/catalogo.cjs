@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+/* global require, __dirname, process, console */
 const { Client } = require(require.resolve("pg", { paths: [require("node:path").resolve(__dirname, "../../../node_modules/.pnpm/node_modules")] }));
 const NAMES = ["Sale_tenantId_branchId_createdAt_idx","Sale_tenantId_branchId_status_createdAt_idx","Product_tenantId_branchId_active_name_idx","Product_categoryId_idx","Variant_tenantId_branchId_active_idx","Customer_tenantId_branchId_active_name_idx","CashSession_tenantId_branchId_openedAt_idx","CashSession_tenantId_branchId_closedAt_idx","Expense_tenantId_branchId_date_idx","AuditLog_tenantId_branchId_createdAt_idx","AuditLog_tenantId_branchId_action_createdAt_idx","Payment_tenantId_entryType_createdAt_idx","PurchaseOrder_tenantId_branchId_createdAt_idx","SupplierPayment_tenantId_branchId_createdAt_idx","InventoryCount_tenantId_branchId_createdAt_idx"];
 const SQL = `WITH expected AS (SELECT unnest($1::text[]) AS idx)
