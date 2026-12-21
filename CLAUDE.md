@@ -7,6 +7,7 @@ When the user types `/graphify`, use the installed graphify skill or instruction
 Cuando Marcos diga "usa Nemotron" (o para borradores, resúmenes y código simple), delega con:
 `& "$env:USERPROFILE\.fcc\ask.ps1" "prompt" [modelo]` — enciende Free Claude Code si está apagado, prueba Nemotron 3 Ultra y si falla usa 3.5 Super. Revisa lo que devuelva antes de usarlo. Nunca escribas la clave de NVIDIA; si falla la autenticación, pídele que la renueve en el panel de Free Claude Code.
 - **Nemotron es nuestro auxiliar en los trabajos grandes, sin que Marcos lo pida**: auditorías de muchos archivos, tandas de textos (Instagram, correos, fichas de tienda), traducciones, resúmenes de registros o documentos largos. Mándale el material con comandos (sin leerlo tú) y revisa solo lo que señale. En arreglos pequeños no compensa.
+- **Nunca le mandes datos del negocio** (ventas, clientes, empleadas, costos, caja, existencias ni nada del POS), y úsalo solo en la PC (orden de Marcos, 21-dic-2026).
 - Nunca uses lo suyo sin revisar: código que se va a usar, datos de nutrición, nada que se publique o toque dinero.
 - Lección del 20 dic 2026: en la auditoría de comefeliz, casi todos sus hallazgos eran falsos al mirarlos en el código. Sirve de primer filtro, no de veredicto.
 - DeepSeek-R1 7B local (Ollama) no sirve para auditar: inventa errores y se contradice. Gemini CLI 0.74.1 está instalado desde el 20 dic 2026 (comando `gemini`); hasta que Marcos inicie sesión con Google la primera vez, no se puede usar.
