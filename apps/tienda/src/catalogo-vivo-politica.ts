@@ -32,6 +32,9 @@ export interface OpcionesVivo {
   disponibilidadEnVivo: boolean;
   /** updatedAt del último feed aceptado; uno más viejo se ignora. */
   anterior?: string;
+  /** N1-027: el borde marcó el feed «vencido» (origen caído). Sus datos solo sirven
+   *  para comparar: toda diferencia → «consultar», no hay altas y se muestra aviso. */
+  vencido?: boolean;
 }
 
 export interface Resultado<F extends FichaV = FichaV> {
@@ -49,6 +52,8 @@ export const CADENCIA_MS = 10 * 60_000;
 export const COBERTURA_MINIMA = 0.8;
 export const AVISO_ESTATICO =
   "Precios y disponibilidad de referencia; confírmalos por WhatsApp.";
+export const AVISO_VENCIDO =
+  "No pudimos confirmar precios y disponibilidad en este momento; lo que cambió aparece como «Consultar».";
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
@@ -132,6 +137,7 @@ export function fusionar<F extends FichaV>(estatico: CatalogoV<F>, feedRaw: unkn
   const cubiertas = base.filter((p) => enFeed.has(p.id)).length;
   if (base.length && cubiertas / base.length < COBERTURA_MINIMA) return soloEstatico(estatico);
 
+  if (o.vencido) o = { ...o, precioEnVivo: false, disponibilidadEnVivo: false, aprobados: new Set() };
   const consultar = new Set<string>();
   const items = estatico.items.map((p) => {
     if (p.area === "ropa") return p;
@@ -170,5 +176,5 @@ export function fusionar<F extends FichaV>(estatico: CatalogoV<F>, feedRaw: unkn
     slugs.add(f.slug);
     for (const v of nueva.variants) vids.add(v.id);
   }
-  return { catalogo: { updatedAt: feed.updatedAt, items }, consultar, origen: "vivo" };
+  return { catalogo: { updatedAt: feed.updatedAt, items }, consultar, origen: "vivo", ...(o.vencido ? { aviso: AVISO_VENCIDO } : {}) };
 }

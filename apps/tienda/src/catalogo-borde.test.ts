@@ -117,3 +117,33 @@ describe("caché de borde del catálogo (sintético)", () => {
     expect((await pedir(m.d)).status).toBe(503);
   });
 });
+
+// N1-027: reserva de Dot. La memoria de cada instancia NO coordina entre instancias del mismo
+// punto de presencia ni sobrevive a un arranque en frío: esto mide la duplicación real de B.
+describe("B con varias instancias (reserva N1-027)", () => {
+  it("5 instancias (módulos separados) que ven la copia vencida a la vez hacen 5 consultas: B NO garantiza P×144", async () => {
+    const { vi } = await import("vitest");
+    let reloj = 1_000_000;
+    let guardada: Copia | null = null;
+    let llamadas = 0;
+    const deps = (): Deps => ({
+      ahora: () => reloj,
+      valido: () => true,
+      almacen: { get: async () => guardada, put: async (c) => { guardada = c; } },
+      origen: async () => { llamadas++; await new Promise((r) => setTimeout(r, 20)); return new Response('{"items":[]}', { status: 200, headers: { etag: '"x"' } }); },
+    });
+    const instancias = [];
+    for (let i = 0; i < 5; i++) { vi.resetModules(); instancias.push(await import("./catalogo-borde")); }
+    await instancias[0].servirCatalogo(new Request("https://x/"), deps());
+    reloj += TTL_MS;
+    llamadas = 0;
+    await Promise.all(instancias.map((b) => b.servirCatalogo(new Request("https://x/"), deps())));
+    expect(llamadas).toBe(5);
+    // y con el origen caído, cada instancia (o cada arranque en frío) reintenta por su cuenta
+    reloj += TTL_MS;
+    llamadas = 0;
+    const caido = (): Deps => ({ ...deps(), origen: async () => { llamadas++; return new Response("x", { status: 500 }); } });
+    for (let minuto = 0; minuto < 10; minuto++) { await Promise.all(instancias.map((b) => b.servirCatalogo(new Request("https://x/"), caido()))); reloj += 60_000; }
+    expect(llamadas).toBe(50); // 5 instancias × 10 reintentos (1/min): la pausa de 60 s es por instancia
+  });
+});
