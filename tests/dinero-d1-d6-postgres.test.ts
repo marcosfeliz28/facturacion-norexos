@@ -658,3 +658,24 @@ describe("D6 · frecuencia de compra con clientes que solo devolvieron", () => {
     expect(await mine(b, NOV)).toEqual([]);
   });
 });
+
+describe("C7 · la merma se queda en el costo de los reportes de margen", () => {
+  it("dañado y repuesto en el mismo mes: costo, utilidad y margen escritos a mano", async () => {
+    const category = await newCategory(A, "Categoría C7");
+    const variant = await item(A, category, 6, 100);
+    const sale = await soldThenReturned(a, {
+      variant, qty: 10,
+      parts: [{ qty: 4, restock: false }, { qty: 2, restock: true }],
+    });
+    // Todo en noviembre: aquí se mira la merma, no la fecha.
+    await at("Sale", sale.id, "2026-11-05 16:00:00");
+    const [row] = (await rowsOf(a, "margen-por-categoria", NOV)).filter(
+      (r) => r.Categoría === "Categoría C7",
+    );
+    // Venta 1000 − 600 devueltos. Costo 10×6 − 2×6 repuestos = 48: los 4
+    // dañados (24) siguen siendo costo.
+    expect(row).toMatchObject({
+      Unidades: 4, Venta: 400, Costo: 48, Utilidad: 352, "Margen %": 88,
+    });
+  });
+});
