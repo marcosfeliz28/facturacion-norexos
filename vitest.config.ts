@@ -99,6 +99,8 @@ export default defineConfig({
       "tests/pago-usd-reemplazo-postgres.test.ts",
       "tests/caja-corregir-lote-postgres.test.ts",
       "tests/dinero-d1-d6-postgres.test.ts",
+      "tests/propuesta-toctou-postgres.test.ts",
+      "tests/propuesta-restauracion-historica-postgres.test.ts",
       "tests/cash-batch-correction-unit.test.ts",
       "tests/cash-isnobatch-unit.test.ts",
       "tests/auditoria-dinero-shared.test.ts",
