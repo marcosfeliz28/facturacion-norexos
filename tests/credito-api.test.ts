@@ -767,7 +767,7 @@ describe("W7 · reportes: la venta cuenta el día de la venta, el dinero el día
     expect(bytes.subarray(0, 4).toString()).toBe("%PDF");
   });
 
-  it("3z-sincronía: el formal resta la devolución en el mes de la venta y corta los créditos al cierre", async () => {
+  it("3z-sincronía: el formal resta la devolución en el mes en que se hizo (DECISIONES 13) y corta los créditos al cierre", async () => {
     // Mes anterior y mes actual en hora de la tienda.
     const thisMonth = bizDay(0).slice(0, 7);
     const lastMonth = new Date(thisMonth + "-01T12:00:00-04:00");
@@ -794,7 +794,7 @@ describe("W7 · reportes: la venta cuenta el día de la venta, el dinero el día
     });
     const beforePrev = await formal(prev),
       beforeNow = await formal(thisMonth);
-    // Reportes de dinero del mes de la venta y de este mes (opción A).
+    // Reportes de dinero del mes de la venta y de este mes (el de la devolución).
     const prevRange = `from=${prev}-01&to=${lastMonth.toISOString().slice(0, 10)}`;
     const nowRange = `from=${thisMonth}-01&to=${bizDay(0)}`;
     const money = async (range: string) => {
@@ -833,7 +833,7 @@ describe("W7 · reportes: la venta cuenta el día de la venta, el dinero el día
         operationId: randomUUID(),
         saleId: old.id,
         cashSessionId: adminA.cash.id,
-        reason: "QA sincronía opción A",
+        reason: "QA sincronía fecha de devolución",
         refundMethod: "credit_note",
         items: [{ saleItemId: item.id, qty: 1, restock: true }],
       });
@@ -850,18 +850,20 @@ describe("W7 · reportes: la venta cuenta el día de la venta, el dinero el día
     });
     const afterPrev = await formal(prev),
       afterNow = await formal(thisMonth);
-    // Opción A: baja el mes de la venta, no el de la devolución.
-    expect(afterPrev.totals.sold).toBeCloseTo(beforePrev.totals.sold - 100, 2);
-    expect(afterNow.totals.sold).toBeCloseTo(beforeNow.totals.sold, 2);
+    // DECISIONES 13 (18-dic): baja el mes de la devolución (este), no el de
+    // la venta (antes «opción A» hacía lo contrario).
+    expect(afterPrev.totals.sold).toBeCloseTo(beforePrev.totals.sold, 2);
+    expect(afterNow.totals.sold).toBeCloseTo(beforeNow.totals.sold - 100, 2);
     // Las categorías suman lo mismo que el total vendido.
-    expect(catSum(afterPrev) - catSum(beforePrev)).toBeCloseTo(-100, 2);
-    // Dinero: la devolución baja el mes de la venta, no este mes.
+    expect(catSum(afterPrev)).toBeCloseTo(catSum(beforePrev), 2);
+    expect(catSum(afterNow) - catSum(beforeNow)).toBeCloseTo(-100, 2);
+    // Dinero: la devolución baja este mes, no el de la venta.
     const moneyPrevAfter = await money(prevRange),
       moneyNowAfter = await money(nowRange);
-    expect(moneyPrevAfter.returned - moneyPrev.returned).toBeCloseTo(100, 2);
-    expect(moneyPrevAfter.total - moneyPrev.total).toBeCloseTo(-100, 2);
-    expect(moneyNowAfter.returned).toBeCloseTo(moneyNow.returned, 2);
-    expect(moneyNowAfter.total).toBeCloseTo(moneyNow.total, 2);
+    expect(moneyPrevAfter.returned).toBeCloseTo(moneyPrev.returned, 2);
+    expect(moneyPrevAfter.total).toBeCloseTo(moneyPrev.total, 2);
+    expect(moneyNowAfter.returned - moneyNow.returned).toBeCloseTo(100, 2);
+    expect(moneyNowAfter.total - moneyNow.total).toBeCloseTo(-100, 2);
     // Panel y «Utilidad por producto»: ganancia = venta − costo, sin restar
     // ITBIS, y el margen sale de esa misma ganancia (S-01, S-02).
     const panel = await ok(`/dashboard/summary?${prevRange}`, owner);
