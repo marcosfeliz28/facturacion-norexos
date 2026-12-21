@@ -104,6 +104,9 @@ export const MANUAL_ALERT_TYPES = [
   // Pagos de una venta reemplazados en una caja abierta y baja el efectivo
   // esperado (POST /sales/:id/payments/replace, 20-nov).
   "cash_payments_replaced",
+  // Pago corregido desde o hacia efectivo en la caja abierta de otra persona
+  // (correct-method, D2 21-dic). Sin cifras: la ve quien tenga alerts:write.
+  "cash_open_corrected",
 ];
 // CPC-10 y la tienda: avisos que sólo ve administración («*»).
 export const ADMIN_ONLY_ALERT_TYPES = [

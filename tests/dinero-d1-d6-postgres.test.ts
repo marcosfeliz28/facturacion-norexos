@@ -296,3 +296,57 @@ describe("D1 · tarjeta anulada después del cierre", () => {
     expect(n((await session(cashId)).differenceCard)).toBe(0);
   });
 });
+
+describe("D2 · corregir el método en la caja abierta de otra persona", () => {
+  const alerts = (cashId: string) =>
+    t.q(`SELECT * FROM "Alert" WHERE type='cash_open_corrected' AND "entityId"=$1`, cashId);
+  const correct = (saleId: string, paymentId: string, body: object) =>
+    call(a.owner, "post", `/sales/${saleId}/payments/${paymentId}/correct-method`, {
+      reason: "Se marcó mal al cobrar",
+      ...body,
+    });
+
+  it("a efectivo: avisa a gerencia, sin ninguna cifra", async () => {
+    const who = await cashier(a);
+    const cashId = await openCash(who, 0);
+    const sale = await sell(a, who, cashId, [card(700)]);
+    await correct(sale.id, sale.payments[0].id, { method: "cash" });
+    const [alert, ...rest] = await alerts(cashId);
+    expect(rest).toEqual([]);
+    expect(alert).toMatchObject({ severity: "high", status: "new", branchId: "main" });
+    expect(alert.message).toContain(sale.number);
+    expect(alert.message).toContain(who.name);
+    // Caja ciega: ni el importe ni el esperado.
+    expect(alert.message).not.toMatch(/RD\$|700/);
+    const manager = await person(A, "Gerente", ["sale:manage", "alerts:write"]);
+    const seen = await call(manager, "get", "/alerts?type=cash_open_corrected");
+    expect(seen.map((x: any) => x.id)).toContain(alert.id);
+    // La cajera no lee alertas y la otra empresa no la ve.
+    await call(who, "get", "/alerts?type=cash_open_corrected", undefined, 403);
+    expect(await call(b.owner, "get", "/alerts?type=cash_open_corrected")).toEqual([]);
+  });
+
+  it("efectivo que sale de la caja abierta ajena: también avisa", async () => {
+    const who = await cashier(a);
+    const cashId = await openCash(who, 0);
+    const sale = await sell(a, who, cashId, [cash(300)]);
+    await correct(sale.id, sale.payments[0].id, { method: "card" });
+    expect(await alerts(cashId)).toHaveLength(1);
+  });
+
+  it("caja propia abierta o sin efectivo de por medio: no avisa", async () => {
+    const own = (await t.q(
+      `SELECT id FROM "CashSession" WHERE "userId"=$1 AND "closedAt" IS NULL`, a.owner.id,
+    ))[0]?.id ?? (await openCash(a.owner, 0));
+    const mine = await sell(a, a.owner, own, [card(200)]);
+    await correct(mine.id, mine.payments[0].id, { method: "cash" });
+    expect(await alerts(own)).toEqual([]);
+    const who = await cashier(a);
+    const cashId = await openCash(who, 0);
+    const sale = await sell(a, who, cashId, [card(200)]);
+    await correct(sale.id, sale.payments[0].id, {
+      method: "transfer", bank: "Banco de prueba", reference: "R-D2",
+    });
+    expect(await alerts(cashId)).toEqual([]);
+  });
+});

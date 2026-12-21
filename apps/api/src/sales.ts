@@ -3120,6 +3120,32 @@ export class SalesController {
             reason: data.reason,
             differences,
           });
+        } else if (
+          session.userId !== actor.id &&
+          (payment.method === "cash" || data.method === "cash")
+        ) {
+          // D2 (21-dic): el efectivo esperado de una caja abierta ajena cambió.
+          // Aviso a gerencia sin cifras (caja ciega); el detalle, en la bitácora.
+          const cashier = await tx.user.findUnique({
+            where: { id: session.userId },
+            select: { name: true },
+          });
+          const message =
+            `Caja abierta de ${cashier?.name ?? "otra persona"}: ${actor.name} corrigió un pago de la venta ${sale.number} ` +
+            `${data.method === "cash" ? "y pasó a efectivo" : "que estaba en efectivo"}. Revísalo antes del cierre; el detalle está en la bitácora.`;
+          const key = "cash-open-corrected:" + payment.id;
+          await tx.alert.upsert({
+            where: tenantUnique("key", key),
+            create: {
+              key,
+              type: "cash_open_corrected",
+              severity: "high",
+              entityId: session.id,
+              branchId: actor.branchId,
+              message,
+            },
+            update: { message, status: "new" },
+          });
         }
       }
       await audit(
