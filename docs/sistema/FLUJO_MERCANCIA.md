@@ -59,7 +59,7 @@ Dentro de **Inventario**, panel **«Almacenes y traspasos»** (`apps/web/src/War
 2. Solo `*` (administración) ve **«Traspasar mercancía»**: «El movimiento resta del origen y suma al destino en una sola operación.» Se elige el producto, se pulsa **«Traspasar»** y se llena la ventana **«Traspasar · producto»**: **Desde**, **Hasta**, **Cantidad** (3 decimales), «Lote (si aplica)», **Motivo** (mín. 3 letras) (`:113-205`).
 3. API `POST /inventory/transfers`, permiso `*`, equipo registrado, idempotente por `operationId` (`apps/api/src/warehouses.ts:157-345`). Valida: dos almacenes distintos, sin renglones repetidos, existencia suficiente en el origen («No hay suficiente existencia en … para …») y lote obligatorio en productos con lote/vencimiento («Selecciona el lote de la mercancía que quieres mover.») (`:117-120`, `:195-206`, `:276-282`). Escribe dos movimientos de kardex `transfer_out` y `transfer_in` (`:310-360`).
 4. **«Historial de traspasos»**: Fecha, Desde, Hasta, Producto, Cantidad, Motivo (`WarehousesPanel.tsx:375`; API `GET /inventory/transfers`, `warehouses.ts:139`).
-5. **«Levantamiento inicial de Casa»**: sube un Excel con columnas **ID, EXISTENCIA, COSTO y PRECIODETALLE**; primero vista previa («Existencia actual en Casa» / «Existencia después de cargar») y luego aplicar. Los productos nuevos se crean con 0 en Tienda; los de lote se cuentan por lote (`apps/api/src/inventory-import.ts:237-259`, `WarehousesPanel.tsx:258-320`; API `inventory-import/casa/preview` y `/apply`, `apps/api/src/inventory-import.ts:315`, `:346`, permiso `inventory:import`, que solo tiene `*`).
+5. **«Levantamiento inicial de Casa»**: sube un Excel con columnas **ID, EXISTENCIA, COSTO y PRECIODETALLE**; primero vista previa («Existencia actual en Casa» / «Existencia después de cargar») y luego aplicar. Los productos nuevos se crean con 0 en Tienda; los de lote se cuentan por lote (`apps/api/src/inventory-import.ts:204-226`, `WarehousesPanel.tsx:258-320`; API `inventory-import/casa/preview` y `/apply`, `apps/api/src/inventory-import.ts:364`, `:346`, permiso `inventory:import`, que solo tiene `*`).
 6. Un traspaso de Casa a Tienda es el único camino normal para que mercancía de Casa se pueda vender.
 
 ## 5. Compras y facturas de proveedor
@@ -97,6 +97,6 @@ Fuente: `.claude/skills/mercancia/SKILL.md`, `CLAUDE.md` punto 6. Resumen:
 | Ajustar / Contar                      | `inventory:write`              | `apps/api/src/inventory.ts:739-741`, `:1495-1496` |
 | Aprobar conteo                        | `sale:manage`                  | `inventory.ts:1712-1714`                          |
 | Traspasar Casa↔Tienda                 | `*`                            | `apps/api/src/warehouses.ts:157-159`              |
-| Levantamiento de Casa                 | `inventory:import` (solo `*`)  | `apps/api/src/inventory-import.ts:48`, `:314-348` |
+| Levantamiento de Casa                 | `inventory:import` (solo `*`)  | `apps/api/src/inventory-import.ts:49`, `:314-348` |
 | Órdenes de compra y recepciones       | `purchase:write`               | `inventory.ts:1084-1171`                           |
 | Ver stock, kardex, productos          | `catalog:read`                 | `inventory.ts:648-686`                            |
