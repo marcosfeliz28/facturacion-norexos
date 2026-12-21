@@ -5241,6 +5241,35 @@ export class SalesController {
     if (!payment.proofUrl) bad("Este pago no tiene evidencia adjunta.");
     return this.sendProof(res, actor, payment.proofUrl);
   }
+  // D3: todas las fotos conservadas, también las que ya no salen en las últimas
+  // 300 entradas de la bitácora. Mismo permiso y alcance; sin la imagen.
+  @Get("audit-log/proofs")
+  @Header("Cache-Control", "private, no-store")
+  @Permit("*")
+  async auditProofs(
+    @CurrentUser() actor: Actor,
+    @Query("search") search = "",
+    @Query("page") page = "1",
+  ) {
+    const text = search.trim().slice(0, 100);
+    const pageNumber = Math.max(1, Math.min(100_000, Number.parseInt(page, 10) || 1));
+    const rows = await this.db.paymentProofEvidence.findMany({
+      where: {
+        tenantId: actor.tenantId,
+        branchId: actor.branchId,
+        ...(text ? { sale: { number: { contains: text, mode: "insensitive" } } } : {}),
+      },
+      select: { id: true, createdAt: true, sale: { select: { number: true } } },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      skip: (pageNumber - 1) * 20,
+      // Una fila de más dice si hay página siguiente.
+      take: 21,
+    });
+    return {
+      hasMore: rows.length > 20,
+      rows: rows.slice(0, 20).map(({ sale, ...row }) => ({ ...row, number: sale.number })),
+    };
+  }
   // D3: foto conservada de una transferencia corregida. Mismo permiso que la
   // bitácora (GET /audit-log), que es donde aparece su id.
   @Get("audit-log/proofs/:id")

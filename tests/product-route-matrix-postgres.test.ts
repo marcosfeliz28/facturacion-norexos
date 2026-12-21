@@ -93,7 +93,7 @@ const AUTHENTICATED_RESOURCE_ROUTES = new Set<string>();
 // GETs with no path parameters and a valid empty query. Every entry must
 // return a successful response under tenant B, never a validation error.
 const READ_LIST_CASES = [
-  "/api/alert-rules", "/api/alerts", "/api/assistant/usage", "/api/audit-log", "/api/auth/me",
+  "/api/alert-rules", "/api/alerts", "/api/assistant/usage", "/api/audit-log", "/api/audit-log/proofs", "/api/auth/me",
   "/api/branches", "/api/brands", "/api/billing/plans", "/api/billing/providers", "/api/billing/requests", "/api/cash-sessions", "/api/cash-sessions/opening-suggestion",
   "/api/categories", "/api/cod/pending", "/api/courier/payouts",
   "/api/courier/pending", "/api/credit-accounts", "/api/credit-notes",
@@ -126,6 +126,7 @@ GET /api/alert-rules
 GET /api/alerts
 GET /api/assistant/usage
 GET /api/audit-log
+GET /api/audit-log/proofs
 GET /api/audit-log/proofs/:id
 GET /api/auth/me
 GET /api/billing/plans
@@ -388,7 +389,7 @@ it("enumera todas las rutas reales del módulo producto y excluye respaldos glob
   // + 13 de licencias (/api/platform/licenses*, /api/license/*; tests/licencias-emisor-postgres)
   // + 2 de caja (corregir lote y reemplazar pagos; product-route-lote19-postgres)
   // + 1 de comprobantes conservados (dinero-d1-d6-postgres).
-  expect(required).toHaveLength(240);
+  expect(required).toHaveLength(241);
   expect(routes).toContain("GET /api/reports/:name");
   expect(routes).toContain("GET /api/incentives/export.xlsx");
   expect(routes).toContain("GET /api/sales/:id/receipt.pdf");

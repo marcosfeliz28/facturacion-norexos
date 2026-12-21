@@ -714,6 +714,76 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(second.status).toBe(404);
   });
 
+  it("las fotos viejas se encuentran aunque la bitácora ya no las muestre", async () => {
+    const s = await ownCash(a);
+    const url = "data:image/png;base64," + PNG.toString("base64");
+    const keep = async (c: Company, session: string) => {
+      const sale = await sell(c, c.owner, session, [transfer(100)]);
+      const id = sale.payments[0].id;
+      await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, url);
+      expect((await correct(c, sale.id, id, "card")).status).toBe(201);
+      return { sale, row: (await evidence(id))[0] };
+    };
+    const old = await keep(a, s);
+    const theirs = await keep(b, await ownCash(b));
+    await t.q(`UPDATE "PaymentProofEvidence" SET "createdAt"='2025-01-01' WHERE id=$1::uuid`, old.row.id);
+    await t.q(`UPDATE "AuditLog" SET "createdAt"='2025-01-01' WHERE "entityId"=$1`, old.sale.id);
+    // 300 movimientos más nuevos y 45 fotos más nuevas (inventados).
+    await t.q(
+      `INSERT INTO "AuditLog" ("tenantId",id,"userId",action,entity,"entityId","branchId")
+       SELECT $1::uuid, gen_random_uuid(), $2, 'qa', 'qa', 'qa', 'main' FROM generate_series(1,300)`, A, a.owner.id);
+    await t.q(
+      `INSERT INTO "PaymentProofEvidence" ("tenantId",id,"branchId","saleId","paymentId","proofUrl")
+       SELECT $1::uuid, gen_random_uuid(), 'main', $2::uuid, gen_random_uuid(), $3 FROM generate_series(1,45)`,
+      A, old.sale.id, url);
+    // Otra sucursal de la misma empresa: no sale en esta.
+    const other = randomUUID();
+    await t.q(
+      `INSERT INTO "PaymentProofEvidence" ("tenantId",id,"branchId","saleId","paymentId","proofUrl")
+       VALUES ($1::uuid,$2::uuid,'otra',$3::uuid,gen_random_uuid(),$4)`, A, other, old.sale.id, url);
+    const log = await call(a.owner, "get", "/audit-log");
+    expect(log.some((x: any) => x.entityId === old.sale.id), "la escena: fuera de las 300").toBe(false);
+
+    const list = (query: string, who = a.owner, status = 200) =>
+      call(who, "get", "/audit-log/proofs" + query, undefined, status);
+    const total = n((await t.q(
+      `SELECT count(*) AS c FROM "PaymentProofEvidence" WHERE "tenantId"=$1::uuid AND "branchId"='main'`, A))[0].c);
+    const seen: any[] = [];
+    for (let page = 1, more = true; more; page++) {
+      const r = await list("?page=" + page);
+      expect(r.rows.length).toBeLessThanOrEqual(20);
+      seen.push(...r.rows);
+      more = r.hasMore;
+    }
+    // Todas una sola vez, la más vieja al final, sin las ajenas ni la imagen dentro.
+    expect(seen).toHaveLength(total);
+    expect(new Set(seen.map((x) => x.id)).size).toBe(total);
+    expect(seen.at(-1)).toEqual({ id: old.row.id, createdAt: "2025-01-01T00:00:00.000Z", number: old.sale.number });
+    expect(seen.map((x) => x.id)).not.toContain(theirs.row.id);
+    expect(seen.map((x) => x.id)).not.toContain(other);
+    // Y desde ahí se abre.
+    const photo = await view(a.owner, seen.at(-1).id).buffer(true);
+    expect(Buffer.compare(photo.body as Buffer, PNG)).toBe(0);
+
+    // Por número de factura.
+    const second = await keep(a, s);
+    expect((await list("?search=" + encodeURIComponent(second.sale.number))).rows).toEqual([
+      expect.objectContaining({ id: second.row.id }),
+    ]);
+    expect((await list("?search=no-existe")).rows).toEqual([]);
+
+    // Mismos permisos que la bitácora, y B solo ve las suyas.
+    await list("", await cashier(a), 403);
+    await list("", await person(A, "Gerente", ["sale:manage", "alerts:write", "reports:read"]), 403);
+    const mine = await list("?page=1", b.owner);
+    expect(mine.rows.map((x: any) => x.id)).toContain(theirs.row.id);
+    expect(mine.rows.map((x: any) => x.id)).not.toContain(old.row.id);
+    // Sin RLS también.
+    const direct = await new SalesController(t.db).auditProofs(
+      { id: b.owner.id, tenantId: B, branchId: "main", permissions: ["*"] } as any);
+    expect(direct.rows.map((x: any) => x.id).sort()).toEqual(mine.rows.map((x: any) => x.id).sort());
+  });
+
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
     const s = await ownCash(a);
     const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);
