@@ -5,6 +5,7 @@ Encargo de Marcos, 21-dic. Diagnóstico y pruebas **sintéticas**. No toca códi
 - Rama revisada: `dot/terminal-compartido` @ `259a5a61677812a1e3e3de2b7408b69bd7679c74` (base `f84d31708`, commits APP-01 `5757a6066` y APP-09 A). 19 archivos, unas 1.940 líneas.
 - Rama de diagnóstico: `claude/diagnostico-verifone-compartido`, creada desde `259a5a61`. Solo añade `tests/n1-034-verifone-compartido-postgres.test.ts`, una línea en `vitest.config.ts` y esta acta.
 - Entorno: PostgreSQL 16.15 local y propio (datos en `/tmp/n1-vf-pg`, usuario `postgres`), Node 24, sin `DATABASE_URL` heredada. Solo datos ficticios.
+- CI de las pruebas: commit `db922c184a8fbb0e88a2c68a69c719efaa594d49`, run `50912593907`, 3/3 en verde (`verify`, `windows-installer`, `render-images`). Este párrafo se añadió en un commit solo de docs, que no dispara CI.
 - Evidencia privada: un cierre de hoy marca sobrante de tarjeta. Aquí no se usan sus cifras ni se le atribuye a ninguna caja.
 
 ## 1. Diagnóstico del código en vivo (nexora-cloud, `cash.ts` de la API `cd5495d68`)
