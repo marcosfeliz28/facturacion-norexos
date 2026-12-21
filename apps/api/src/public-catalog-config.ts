@@ -128,3 +128,13 @@ export const MAX_PRODUCTS_DEFAULT = 5000;
 export const GLOBAL_LOADS_PER_MIN_DEFAULT = 20;
 export const textFilterOn = () =>
   process.env.PUBLIC_CATALOG_TEXT_FILTER?.trim().toLowerCase() !== "off";
+
+// Vitrina de macgen.store (N1-023, preflight): APAGADA salvo
+// PUBLIC_STOREFRONT_ENABLED=on. Apagada, la ruta responde 404 y el CORS es el
+// de siempre. Orígenes fijos en código: cambiarlos es decisión revisada.
+export const storefrontOn = () =>
+  process.env.PUBLIC_STOREFRONT_ENABLED?.trim().toLowerCase() === "on";
+export const STOREFRONT_ORIGINS = [
+  "https://macgen.store",
+  "https://www.macgen.store",
+];

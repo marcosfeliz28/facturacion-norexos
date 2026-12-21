@@ -71,6 +71,7 @@ export default defineConfig({
       "tests/buscador-palabras.test.ts",
       "tests/rutas-permiso.test.ts",
       "tests/public-catalog.test.ts",
+      "tests/vitrina-n1-023.test.ts",
       "tests/stock-alerts-core.test.ts",
       "tests/mailer.test.ts",
       "tests/stock-alerts-http.test.ts",

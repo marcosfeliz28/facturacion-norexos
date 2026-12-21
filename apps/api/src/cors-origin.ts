@@ -1,3 +1,4 @@
+import { storefrontOn } from "./public-catalog-config";
 import { parseOrigins } from "./public-catalog-core";
 // Origen permitido por CORS. Sin WEB_ORIGIN, el valor por defecto (localhost de
 // desarrollo) solo existe en desarrollo: en producción o en pruebas no hay origen
@@ -18,6 +19,10 @@ export function corsOrigin(
 // no para WEB_ORIGIN. Solo ellas: el resto de la API conserva su CORS de
 // siempre. Sin PUBLIC_CATALOG_ORIGINS no hay permiso cruzado, y nunca con
 // credenciales (la sesión de la tienda es un Bearer, no una cookie).
+// Vitrina (tomado de bf876a9e): política propia, sin el CORS con credenciales
+// del POS. Cubre los alias Express (mayúsculas y slash final).
+export const PUBLIC_STOREFRONT_PATH =
+  /^\/api\/public\/catalog\/storefront\/?(?:\?|$)/i;
 export const PUBLIC_ACCOUNTS_PATH = /^\/api\/public\/accounts(?:[/?#]|$)/;
 export function corsOptionsFor(
   url: string | undefined,
@@ -28,6 +33,8 @@ export function corsOptionsFor(
   // exactamente el de siempre.
   accountsEnabled = true,
 ) {
+  if (storefrontOn() && PUBLIC_STOREFRONT_PATH.test(url ?? ""))
+    return { origin: false };
   if (accountsEnabled && PUBLIC_ACCOUNTS_PATH.test(url ?? ""))
     return {
       origin: parseOrigins(publicOrigins),
