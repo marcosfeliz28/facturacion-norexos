@@ -709,7 +709,7 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para ver qué productos se mueven rápido y cuáles se quedan quietos.",
     comoSeLee:
-      "El stock cuenta Tienda más Casa. El stock inicial y final se calculan a partir del stock actual, quitando los movimientos posteriores. Rotación es vendidas dividido entre el stock promedio: más alto significa que el producto se mueve más rápido. Si la existencia al inicio sale en 0, es porque la mercancía entró al sistema dentro del mismo período; en ese caso el promedio es la mitad de lo que hay hoy y la rotación sale más alta de lo real. Compara mejor con un período donde la mercancía ya estaba cargada.",
+      "El stock cuenta Tienda más Casa. El stock inicial y final se calculan a partir del stock actual, quitando los movimientos posteriores. Rotación es vendidas dividido entre el stock promedio: más alto significa que el producto se mueve más rápido. Si la existencia al inicio sale en 0, es porque la mercancía entró al sistema dentro del mismo período; en ese caso el promedio es la mitad de lo que hay hoy y la rotación sale más alta de lo real. Compara mejor con un período donde la mercancía ya estaba cargada. Las devoluciones se restan en la fecha de la venta original.",
     columnas: {
       SKU: c("Código", "El código interno del producto (SKU)."),
       Producto: c("Producto", "Nombre del producto."),
@@ -742,7 +742,7 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para saber qué productos se van a acabar pronto y cuándo hay que comprar.",
     comoSeLee:
-      "La venta diaria es lo vendido en el período dividido entre los días del período. Días restantes es el stock total dividido entre la venta diaria. Ordenado de menos a más días. Solo salen los productos que se vendieron en el período; los que no se vendieron no aparecen aquí (búscalos en «Sin movimiento»).",
+      "La venta diaria es lo vendido en el período dividido entre los días del período. Días restantes es el stock total dividido entre la venta diaria. Ordenado de menos a más días. Solo salen los productos que se vendieron en el período; los que no se vendieron no aparecen aquí (búscalos en «Sin movimiento»). Las devoluciones se restan en la fecha de la venta original.",
     columnas: {
       SKU: c("Código", "El código interno del producto (SKU)."),
       Producto: c("Producto", "Nombre del producto."),
@@ -875,7 +875,7 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para ver qué productos vendíamos y se acabaron, y reponerlos.",
     comoSeLee:
-      "Solo aparecen productos con existencia en cero o menos en la tienda, y con ventas en el período. Última venta es el día de la última venta dentro del período.",
+      "Solo aparecen productos con existencia en cero o menos en la tienda, y con ventas en el período. Última venta es el día de la última venta dentro del período. Las devoluciones se restan en la fecha de la venta original.",
     columnas: {
       SKU: c("Código", "El código interno del producto (SKU)."),
       Producto: c("Producto", "Nombre del producto."),
@@ -1401,7 +1401,7 @@ const INFORMES_VERSIONES: Record<string, Guia> = {
     paraQueSirve:
       "Para ver cómo se cobra cada categoría, por ejemplo cuánto de ropa se paga con tarjeta.",
     comoSeLee:
-      "Lo vendido de cada categoría en cada factura se reparte según cómo se pagó la factura. TODAS suma todas las categorías. Las devoluciones se restan en la fecha de la venta original.",
+      "Lo vendido de cada categoría en cada factura se reparte según cómo se pagó la factura. TODAS suma todas las categorías. Las devoluciones se restan en la fecha en que se hicieron.",
     columnas: {
       Categoría: c(
         "Categoría",

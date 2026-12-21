@@ -3,7 +3,9 @@ import type { Actor } from "../common";
 import { COUNT_CORRECTION_SQL, INVENTORY_LOSS_SQL } from "../inventory";
 import { local, num, utc, type Range, type ReportDef } from "./base";
 
-// Unidades vendidas netas (menos lo devuelto) por variante en el período.
+// Unidades vendidas netas (menos lo devuelto) por variante en el período. Por la
+// fecha de la venta, aunque la devolución sea de otro mes (D5, 21-dic): miden
+// demanda. El título y la guía lo dicen.
 const sold = (actor: Actor, range: Range) =>
   Prisma.sql`SELECT i."variantId", SUM(i.qty - i."returnedQty") AS units, MAX(s."createdAt") AS last FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId" WHERE s."branchId" = ${actor.branchId} AND s.status = 'completed' AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)} GROUP BY 1`;
 // Existencia en Casa (Tienda es Variant.stock).
@@ -31,7 +33,7 @@ async function warehouseLabels(db: any, actor: Actor) {
 
 export const inventario: Record<string, ReportDef> = {
   "rotacion-producto": {
-    title: "Rotación por producto",
+    title: "Rotación por producto (por fecha de la venta)",
     group: "Inventario",
     async run(db, actor, range) {
       // Stock al inicio y al final del período: el actual menos los
@@ -60,7 +62,7 @@ export const inventario: Record<string, ReportDef> = {
     },
   },
   "dias-inventario": {
-    title: "Días de inventario restantes",
+    title: "Días de inventario restantes (por fecha de la venta)",
     group: "Inventario",
     async run(db, actor, range) {
       const rows: any[] = await db.$queryRaw`
@@ -209,7 +211,7 @@ export const inventario: Record<string, ReportDef> = {
     },
   },
   "agotados-con-ventas": {
-    title: "Agotados con ventas recientes",
+    title: "Agotados con ventas recientes (por fecha de la venta)",
     group: "Inventario",
     async run(db, actor, range) {
       const rows: any[] = await db.$queryRaw`

@@ -538,3 +538,95 @@ describe("D4 · corregir el lote solo desde un equipo registrado", () => {
     await call(a.owner, "post", `/cash-sessions/${again}/correct-batch`, body("D4-IGUAL"), 400);
   });
 });
+
+// Venta en octubre y devolución en noviembre (fechas movidas en la base: la API
+// siempre usa la de hoy).
+const OCT = "?from=2026-10-01&to=2026-10-31";
+const NOV = "?from=2026-11-01&to=2026-11-30";
+const at = (table: string, id: string, date: string) =>
+  t.q(`UPDATE "${table}" SET "createdAt"=$2::timestamp WHERE id=$1::uuid`, id, date);
+const rowsOf = async (c: Company, name: string, range: string) =>
+  (await call(c.owner, "get", `/reports/${name}${range}`)).rows as any[];
+const till = new Map<string, { who: Person; cashId: string }>();
+async function soldThenReturned(
+  c: Company,
+  o: {
+    variant?: string; customer?: string; qty: number;
+    parts: { qty: number; restock: boolean }[]; paid?: (total: number) => object[]; price?: number;
+  },
+) {
+  // Caja propia con fondo para reembolsar, sin depender de las pruebas de antes.
+  if (!till.has(c.tenant)) {
+    const who = await person(c.tenant, "Encargada", ["*"]);
+    till.set(c.tenant, { who, cashId: await openCash(who, 1000) });
+  }
+  const { who, cashId } = till.get(c.tenant)!;
+  const total = o.qty * (o.price ?? 100);
+  const sale = await sell(c, who, cashId, (o.paid ?? ((x) => [cash(x)]))(total), o);
+  for (const part of o.parts) {
+    const r = await call(who, "post", "/returns", {
+      saleId: sale.id,
+      operationId: randomUUID(),
+      cashSessionId: cashId,
+      refundMethod: "cash",
+      reason: "Devolución de prueba",
+      items: [{ saleItemId: sale.items[0].id, ...part }],
+    });
+    await at("SaleReturn", r.id, "2026-11-10 16:00:00");
+  }
+  // Al final: con la venta ya vieja, la API rechaza la devolución por plazo.
+  await at("Sale", sale.id, "2026-10-15 16:00:00");
+  await t.q(`UPDATE "Payment" SET "createdAt"='2026-10-15 16:00:00' WHERE "saleId"=$1::uuid`, sale.id);
+  return sale;
+}
+
+describe("D5 · ventas por categoría y forma de pago, por la fecha de la devolución", () => {
+  it("la venta queda entera en su mes y la devolución baja el suyo, con su forma de reembolso", async () => {
+    const category = await newCategory(A, "Categoría D5");
+    const variant = await item(A, category, 40, 100);
+    await soldThenReturned(a, {
+      variant, qty: 10, parts: [{ qty: 3, restock: true }], paid: (x) => [card(x)],
+    });
+    const mine = async (range: string) =>
+      (await rowsOf(a, "ventas-categoria-forma-pago", range))
+        .filter((r) => r.Categoría === "Categoría D5")
+        .map((r) => [r["Forma de pago"], r.Monto]);
+    expect(await mine(OCT)).toEqual([["Tarjeta", 1000]]);
+    expect(await mine(NOV)).toEqual([["Efectivo", -300]]);
+    expect(await mine("?from=2026-10-01&to=2026-11-30")).toEqual([
+      ["Tarjeta", 1000], ["Efectivo", -300],
+    ]);
+    // Empresa B: nada de A.
+    expect(await rowsOf(b, "ventas-categoria-forma-pago", OCT)).toEqual([]);
+    expect(await rowsOf(b, "ventas-categoria-forma-pago", NOV)).toEqual([]);
+  });
+
+  it("cuadra con «Formas de pago por categoría» del grupo Dinero en cada mes", async () => {
+    for (const range of [OCT, NOV]) {
+      const total = (await rowsOf(a, "ventas-categoria-forma-pago", range))
+        .filter((r) => r.Categoría === "TODAS")
+        .reduce((s, r) => s + r.Monto, 0);
+      const money = (await rowsOf(a, "formas-pago-categoria", range))
+        .reduce((s, r) => s + Number(r.Total), 0);
+      expect(total).not.toBe(0);
+      expect(total).toBeCloseTo(money, 2);
+    }
+  });
+
+  it("inventario y margen bajo siguen por la fecha de la venta y lo dicen en el título", async () => {
+    const { reports } = await call(a.owner, "get", "/reportes").then((r: any) => ({
+      reports: Array.isArray(r) ? r : (r.reports ?? r.rows),
+    }));
+    for (const name of [
+      "rotacion-producto", "dias-inventario", "agotados-con-ventas", "ventas-margen-bajo",
+    ]) {
+      expect(
+        reports.find((r: any) => r.name === name || r.id === name).title ??
+          reports.find((r: any) => r.name === name || r.id === name).name,
+        name,
+      ).toContain("por fecha de la venta");
+      const guide = await call(a.owner, "get", `/reportes/${name}/guia`);
+      expect(guide.comoSeLee, name).toContain("fecha de la venta original");
+    }
+  });
+});

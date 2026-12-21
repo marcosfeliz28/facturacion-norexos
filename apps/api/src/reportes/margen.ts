@@ -103,7 +103,7 @@ export const margen: Record<string, ReportDef> = {
     ),
   },
   "ventas-margen-bajo": {
-    title: `Ventas con margen menor a ${MIN} %`,
+    title: `Ventas con margen menor a ${MIN} %, por fecha de la venta`,
     group: "Margen",
     margin: true,
     run: async (db, actor, range) =>

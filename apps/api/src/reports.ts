@@ -5,7 +5,7 @@ import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import { Prisma } from "@prisma/client";
 import { gvTotals, saleNotGvSql, saleNotGvWhere } from "./gv-scope";
-import { netLinesSql } from "./net-lines";
+import { netLinesSql, PART_TOTAL, RETURN_PARTS } from "./net-lines";
 import {
   COUNT_CORRECTION_SQL,
   INVENTORY_LOSS_SQL,
@@ -2364,9 +2364,21 @@ export async function storeReport(
   }
   if (name === "ventas-categoria-forma-pago") {
     // Orden 18-oct: % y monto por categoría y forma de pago. Lo vendido de la
-    // categoría en cada factura se reparte según la mezcla de pagos.
+    // categoría en cada factura se reparte según la mezcla de pagos. D5
+    // (21-dic): lo devuelto resta por la fecha de la devolución (DECISIONES 13),
+    // en su categoría y con la forma del reembolso o de la deuda que redujo.
     const mix =
-      (await db.$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)) AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${where} GROUP BY i."saleId", c.name), sp AS (SELECT x."saleId", x.method, SUM(x.amt) AS amt FROM (SELECT p."saleId", CASE WHEN p.status='rejected' THEN 'credit' ELSE p.method END AS method, p.amount AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p."saleId" IN (SELECT "saleId" FROM cl) UNION ALL SELECT r."saleId", r."refundMethod", -r."refundAmount" FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) UNION ALL SELECT r."saleId", COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId" = r."saleId" AND q."entryType" <> 'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), -(r.total - r."refundAmount") FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) AND r.total > r."refundAmount") x GROUP BY x."saleId", x.method), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId") SELECT cl.name AS category, sp.method, SUM(cl.rev*sp.amt/NULLIF(st.tot,0)) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt<>0 GROUP BY cl.name, sp.method ORDER BY cl.name, amount DESC`) as any[];
+      (await db.$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(i."lineTotal") AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${where} GROUP BY i."saleId", c.name),
+        sp AS (SELECT p."saleId", CASE WHEN p.status='rejected' THEN 'credit' ELSE p.method END AS method, SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1, 2),
+        st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY 1),
+        rl AS (SELECT r.id, c.name, SUM(${PART_TOTAL}) AS rev FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId" ${RETURN_PARTS} JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${returnsWhere} GROUP BY 1, 2),
+        rt AS (SELECT id, SUM(rev) AS tot FROM rl GROUP BY 1),
+        rm AS (SELECT r.id, r."refundMethod" AS method, r."refundAmount" AS amt FROM "SaleReturn" r WHERE r.id IN (SELECT id FROM rl) AND r."refundAmount" > 0
+          UNION ALL SELECT r.id, COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId"=r."saleId" AND q."entryType"<>'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), r.total - r."refundAmount" FROM "SaleReturn" r WHERE r.id IN (SELECT id FROM rl) AND r.total > r."refundAmount")
+        SELECT category, method, SUM(amount) AS amount FROM (
+          SELECT cl.name AS category, sp.method, cl.rev*sp.amt/NULLIF(st.tot,0) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId"
+          UNION ALL SELECT rl.name, rm.method, -rl.rev*rm.amt/NULLIF(rt.tot,0) FROM rl JOIN rm ON rm.id=rl.id JOIN rt ON rt.id=rl.id) x
+        GROUP BY 1, 2 HAVING ROUND(SUM(amount), 2) <> 0 ORDER BY 1, amount DESC`) as any[];
     const label: Record<string, string> = {
       cash: "Efectivo",
       card: "Tarjeta",
