@@ -1,0 +1,230 @@
+/* Marcas, más vendidos y super especiales. */
+
+/* ---------- Marcas ---------- */
+.brand-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.brand-tile {
+  display: grid;
+  grid-template: "photo name" auto "photo count" auto / 84px 1fr;
+  align-content: center;
+  column-gap: 18px;
+  height: 100%;
+  min-height: 108px;
+  padding: 12px 18px 12px 12px;
+  border-radius: 18px;
+  background: var(--vt-paper);
+  color: var(--tinta);
+  text-decoration: none;
+  transition: transform 0.2s var(--vt-ease-out), box-shadow 0.2s var(--vt-ease-out);
+}
+.brand-tile .photo {
+  grid-area: photo;
+  align-self: center;
+  width: 84px;
+  height: 84px;
+  aspect-ratio: 1;
+  padding: 0;
+  object-fit: contain;
+  background: transparent;
+  mix-blend-mode: multiply;
+  font-size: 0.75rem;
+}
+.brand-tile strong {
+  grid-area: name;
+  align-self: end;
+  font: 400 1.5rem/1.1 var(--serif);
+  overflow-wrap: anywhere;
+}
+.brand-initial {
+  grid-area: photo;
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  border-radius: 12px;
+  background: var(--marfil-2);
+  font: 400 2.75rem/1 var(--serif);
+  color: var(--acc);
+}
+.brand-count {
+  grid-area: count;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  color: var(--piedra);
+}
+.brand-tile:active {
+  transform: scale(0.98);
+}
+.brand-back a,
+.product-brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--tinta);
+  font-weight: 600;
+}
+
+/* ---------- Tarjetas con puesto o rebaja ---------- */
+.card {
+  position: relative;
+}
+.card-rank,
+.card-off {
+  position: absolute;
+  z-index: 1;
+  pointer-events: none;
+}
+.card-rank {
+  top: 6px;
+  left: 14px;
+  font: 400 4.5rem/1 var(--serif);
+  color: var(--acc);
+}
+.card-off {
+  top: 14px;
+  left: 14px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: var(--marfil);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.card .price:has(s) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+.card .price s {
+  font-weight: 400;
+  color: var(--piedra);
+  white-space: nowrap;
+}
+.card .price small {
+  flex-basis: 100%;
+  font-weight: 400;
+  color: var(--piedra);
+}
+
+/* ---------- Portada: super especiales sobre el escenario oscuro ---------- */
+.fx-deals {
+  margin-top: clamp(64px, 8vw, 112px);
+  padding: clamp(56px, 7vw, 96px) max(var(--side), calc((100% - var(--page)) / 2 + var(--side)));
+  background: radial-gradient(70% 90% at 80% 0%, color-mix(in srgb, var(--acc-on-dark) 26%, transparent), transparent 70%), var(--obsidiana);
+  color: var(--marfil);
+}
+.fx-deals .mg-section-head :is(h2, p),
+.fx-deals .card h2,
+.fx-deals .card > a,
+.fx-deals .card .price,
+.fx-deals .vt-ghost {
+  color: var(--marfil);
+}
+.fx-deals .card > .muted,
+.fx-deals .card .price :is(s, small),
+.fx-deals .card-message {
+  color: var(--piedra-clara);
+}
+.fx-deals .card-off {
+  background: var(--acc-on-dark);
+  color: var(--obsidiana);
+}
+.fx-deals .card .card-select {
+  border-color: var(--piedra-clara);
+  color: var(--marfil);
+}
+.fx-deals :focus-visible {
+  outline-color: var(--acc-on-dark);
+}
+.fx-deals .vt-ghost {
+  margin-top: 32px;
+}
+
+/* ---------- Portada: los más vendidos en riel ---------- */
+.fx-rail {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(220px, 24vw, 290px);
+  gap: 24px;
+  margin: 0;
+  padding: 4px 0 20px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+  scrollbar-color: var(--acc) transparent;
+}
+.fx-rail > .card {
+  scroll-snap-align: start;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brand-tile:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--vt-shadow);
+  }
+  .fx-deals .card .card-select:hover:not(:disabled) {
+    background: var(--marfil);
+    color: var(--tinta);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-tile {
+    transition: none;
+  }
+}
+@media (max-width: 767px) {
+  .brand-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .brand-tile {
+    grid-template: "photo" 96px "name" auto "count" auto / 1fr;
+    align-content: start;
+    padding: 12px;
+  }
+  .brand-tile .photo,
+  .brand-initial {
+    width: 88px;
+    height: 88px;
+  }
+  .brand-tile strong {
+    font-size: 1.3rem;
+  }
+  .fx-rail {
+    grid-auto-columns: 68vw;
+    gap: 16px;
+  }
+  .card-rank {
+    font-size: 3.5rem;
+  }
+}
+
+/* Con Marcas, Más vendidos y Super especiales el menú sigue en una línea en escritorio. */
+@media (min-width: 1240px) {
+  .header-panel {
+    gap: 12px;
+  }
+  .header-panel nav {
+    gap: 0;
+  }
+  .header-panel nav a {
+    padding-inline: 9px;
+    white-space: nowrap;
+    background-position-x: 9px;
+  }
+  .header-panel nav a:hover {
+    background-size: calc(100% - 18px) 1px;
+  }
+  .theme-picker > span {
+    display: none;
+  }
+}

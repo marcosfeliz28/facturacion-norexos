@@ -1,0 +1,585 @@
+/* MACGEN · Escenario (21-dic-2026).
+   Portada oscura con las cinco categorías en cápsulas de luz, cada una con un producto real.
+   El acento de cada tema (latón, esmeralda, cobalto, ámbar) es la luz del escenario.
+   Solo transform/opacity en bucle; con movimiento reducido todo queda quieto y visible. */
+.fx-hero {
+  --fx-text: #f4efe6;
+  --fx-mute: rgba(244, 239, 230, 0.64);
+  --fx-line: rgba(244, 239, 230, 0.12);
+  --fx-light: var(--acc-on-dark);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: clamp(28px, 3.5vw, 48px);
+  width: min(calc(100% - 2 * var(--side)), 1440px);
+  min-height: min(calc(100svh - 96px), 920px);
+  margin: 8px auto 0;
+  padding: clamp(36px, 4.5vw, 64px) clamp(20px, 5vw, 72px) clamp(24px, 3vw, 40px);
+  overflow: hidden;
+  border-radius: clamp(24px, 3vw, 40px);
+  background: var(--obsidiana);
+  color: var(--fx-text);
+}
+
+/* ---------- Luz y suelo ---------- */
+.fx-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.fx-glow {
+  position: absolute;
+  top: -30%;
+  right: -10%;
+  width: 80%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-light) 34%, transparent), transparent);
+}
+.fx-glow::after {
+  /* Segundo foco, frío y bajo, para que el escenario tenga profundidad. */
+  content: "";
+  position: absolute;
+  left: -70%;
+  top: 95%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--fx-light) 16%, transparent), transparent);
+}
+.fx-floor {
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -2%;
+  height: 58%;
+  overflow: hidden;
+  transform: perspective(520px) rotateX(64deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+  mask-image: linear-gradient(to top, #000 10%, transparent 85%);
+}
+.fx-floor::before {
+  content: "";
+  position: absolute;
+  inset: -64px 0 0;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--fx-light) 30%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--fx-light) 30%, transparent) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* ---------- Texto ---------- */
+.fx-hero .mg-hero-copy {
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 760px;
+}
+.fx-place {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 20px;
+  color: var(--fx-mute);
+  font-size: 0.9375rem;
+}
+.fx-place::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fx-light);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--fx-light) 22%, transparent);
+}
+.fx-hero h1 {
+  margin: 0 0 24px;
+  color: var(--fx-text);
+  font-size: clamp(3rem, 6.4vw, 6.25rem);
+  line-height: 0.9;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.fx-line {
+  display: block;
+}
+.fx-hero h1 em {
+  /* Brillo metálico del acento: el reflejo cruza el texto una vez al entrar. */
+  padding-right: 0.08em;
+  background: linear-gradient(100deg, var(--fx-light) 0 40%, #fffaf0 50%, var(--fx-light) 60% 100%) 100% 0 / 260% 100% no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.fx-hero .mg-hero-sub {
+  max-width: 40ch;
+  margin: 0 0 28px;
+  color: var(--fx-mute);
+  font-size: 1.125rem;
+  line-height: 1.55;
+}
+.fx-hero .mg-cta {
+  background: var(--fx-text);
+  color: var(--tinta);
+}
+.fx-hero .vt-ghost {
+  color: var(--fx-text);
+}
+.fx-hero :focus-visible {
+  outline-color: var(--fx-light);
+}
+
+/* ---------- Cápsulas: una por categoría ---------- */
+.fx-hero .mg-index {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: clamp(10px, 1.6vw, 24px);
+  align-items: end;
+}
+.fx-capsule {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 10px 10px 16px;
+  border: 1px solid var(--fx-line);
+  border-radius: 28px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
+  color: var(--fx-text);
+  text-decoration: none;
+  transition: transform 0.5s var(--vt-ease-out), border-color 0.5s var(--vt-ease-out);
+}
+.fx-capsule::before {
+  /* Haz de luz que cae sobre la cápsula encendida. */
+  content: "";
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 40%;
+  height: 95%;
+  z-index: -1;
+  background: linear-gradient(to top, color-mix(in srgb, var(--fx-light) 28%, transparent), transparent 75%);
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  opacity: 0;
+  transition: opacity 0.6s var(--vt-ease-out);
+  pointer-events: none;
+}
+.fx-pod {
+  position: relative;
+  display: block;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04), 0 24px 48px -28px rgba(0, 0, 0, 0.9);
+  transition: box-shadow 0.5s var(--vt-ease-out);
+}
+.fx-pod img {
+  position: absolute;
+  inset: 10%;
+  width: 80%;
+  height: 80%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+.fx-capsule--scene .fx-pod img {
+  /* Fotos tomadas en la tienda: llenan la cápsula en vez de flotar sobre blanco. */
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+.fx-hero .mg-index-label {
+  display: grid;
+  gap: 4px;
+  padding: 0 6px;
+  font-family: var(--serif);
+  font-size: clamp(1.25rem, 1.9vw, 1.875rem);
+  line-height: 1;
+}
+.fx-hero .mg-index-label small {
+  color: var(--fx-mute);
+  font-family: var(--sans);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.fx-capsule.is-lit,
+.fx-capsule:focus-visible {
+  transform: translateY(-14px);
+  border-color: color-mix(in srgb, var(--fx-light) 55%, transparent);
+}
+.fx-capsule.is-lit::before,
+.fx-capsule:focus-visible::before {
+  opacity: 1;
+}
+.fx-capsule.is-lit .fx-pod,
+.fx-capsule:focus-visible .fx-pod {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-light) 70%, transparent), 0 30px 70px -24px color-mix(in srgb, var(--fx-light) 70%, transparent);
+}
+.fx-capsule:active {
+  transform: translateY(-10px) scale(0.98);
+  transition-duration: 0.15s;
+}
+
+/* ---------- Cierre de la página: el mismo escenario ---------- */
+.fx-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.fx-panel::before {
+  content: "";
+  position: absolute;
+  inset: 45% -20% -10%;
+  z-index: -1;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--acc-on-dark) 22%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--acc-on-dark) 22%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(480px) rotateX(60deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(to top, #000, transparent 80%);
+  mask-image: linear-gradient(to top, #000, transparent 80%);
+  pointer-events: none;
+}
+
+/* ---------- Pasar el ratón ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .fx-capsule:hover {
+    transform: translateY(-14px);
+    border-color: color-mix(in srgb, var(--fx-light) 55%, transparent);
+    transition-duration: 0.3s;
+  }
+  .fx-capsule:hover::before {
+    opacity: 1;
+  }
+  .fx-capsule:hover .fx-pod {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--fx-light) 70%, transparent), 0 30px 70px -24px color-mix(in srgb, var(--fx-light) 70%, transparent);
+  }
+  .fx-hero .mg-cta:hover {
+    background: #fff;
+  }
+}
+
+/* ---------- Movimiento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrada: el titular manda (nunca invisible: es el LCP), el resto lo sigue y las cápsulas llegan en ola. */
+  .fx-place { animation: vt-rise 0.7s var(--vt-ease-out) both; }
+  .fx-hero .fx-line { animation: vt-lift 0.9s var(--vt-ease-out) both; }
+  .fx-hero em.fx-line { animation: vt-lift 0.9s var(--vt-ease-out) 0.08s both, fx-sheen 1.6s var(--vt-ease-out) 0.7s both; }
+  .fx-hero .mg-hero-sub { animation: vt-rise 0.8s var(--vt-ease-out) 0.18s both; }
+  .fx-hero .vt-actions { animation: vt-rise 0.8s var(--vt-ease-out) 0.26s both; }
+  .fx-hero .mg-index-item { animation: fx-arrive 1s var(--vt-ease-out) both; }
+  .fx-hero .mg-index-item:nth-child(1) { animation-delay: 0.3s; }
+  .fx-hero .mg-index-item:nth-child(2) { animation-delay: 0.37s; }
+  .fx-hero .mg-index-item:nth-child(3) { animation-delay: 0.43s; }
+  .fx-hero .mg-index-item:nth-child(4) { animation-delay: 0.48s; }
+  .fx-hero .mg-index-item:nth-child(5) { animation-delay: 0.52s; }
+  .fx-floor { animation: vt-rise 1.4s var(--vt-ease-out) 0.2s both; }
+
+  /* Vida en reposo: el suelo avanza, la luz respira y cada producto flota a su propio ritmo. */
+  .fx-floor::before { animation: fx-travel 3.2s linear infinite; }
+  .fx-glow { animation: fx-breathe 9s ease-in-out infinite alternate; }
+  .fx-pod img { animation: fx-float 6s ease-in-out infinite alternate; }
+  .fx-hero .mg-index-item:nth-child(2) .fx-pod img { animation-duration: 7.1s; animation-delay: -2s; }
+  .fx-hero .mg-index-item:nth-child(4) .fx-pod img { animation-duration: 6.6s; animation-delay: -4s; }
+  .fx-hero .mg-index-item:nth-child(5) .fx-pod img { animation-duration: 5.4s; animation-delay: -1s; }
+  .fx-capsule--scene .fx-pod img { animation: none; }
+
+  /* Capítulos: la foto se descubre de abajo arriba al entrar en pantalla. */
+  @supports (animation-timeline: view()) {
+    .vt-chapter-media img {
+      animation: fx-unveil linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+  }
+}
+@keyframes fx-arrive {
+  from { opacity: 0; transform: translateY(48px) scale(0.96); }
+}
+@keyframes fx-sheen {
+  from { background-position: 100% 0; }
+  to { background-position: 0 0; }
+}
+@keyframes fx-travel {
+  to { transform: translateY(64px); }
+}
+@keyframes fx-breathe {
+  from { opacity: 0.7; transform: scale(0.94); }
+  to { opacity: 1; transform: scale(1.06); }
+}
+@keyframes fx-float {
+  from { transform: translateY(5px); }
+  to { transform: translateY(-7px); }
+}
+@keyframes fx-unveil {
+  from { clip-path: inset(18% 0 0 0); transform: scale(1.08); }
+  to { clip-path: inset(0); transform: none; }
+}
+
+/* ---------- Tableta ---------- */
+@media (max-width: 1023px) {
+  .fx-hero {
+    min-height: 0;
+  }
+  .fx-capsule {
+    padding: 8px 8px 12px;
+    border-radius: 22px;
+  }
+  .fx-pod {
+    border-radius: 15px;
+  }
+}
+
+/* ---------- Celular: las cápsulas en fila deslizable ---------- */
+@media (max-width: 767px) {
+  .fx-hero {
+    width: calc(100% - 16px);
+    gap: 28px;
+    padding: 36px 0 28px;
+  }
+  .fx-hero .mg-hero-copy {
+    padding: 0 20px;
+  }
+  .fx-place {
+    margin-bottom: 18px;
+    font-size: 0.875rem;
+  }
+  .fx-hero h1 {
+    margin-bottom: 16px;
+    font-size: clamp(2.6rem, 13.5vw, 4rem);
+  }
+  .fx-hero .mg-hero-sub {
+    margin-bottom: 24px;
+    font-size: 1rem;
+  }
+  .fx-hero .mg-index {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(132px, 40%);
+    gap: 12px;
+    padding: 18px 20px 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 20px;
+    scrollbar-width: none;
+  }
+  .fx-hero .mg-index::-webkit-scrollbar {
+    display: none;
+  }
+  .fx-capsule {
+    scroll-snap-align: start;
+  }
+  .fx-pod {
+    aspect-ratio: 4 / 5;
+  }
+  .fx-capsule.is-lit,
+  .fx-capsule:focus-visible {
+    transform: translateY(-8px);
+  }
+  .fx-hero .mg-index-label {
+    font-size: 1.25rem;
+  }
+}
+
+/* ---------- Categorías en rejilla: una pieza grande y cuatro compañeras ---------- */
+.fx-bento {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 20px);
+}
+.fx-bento .mg-section-head {
+  grid-column: 1 / -1;
+}
+.fx-bento .vt-chapter,
+.fx-bento .vt-chapter:nth-of-type(even) {
+  position: relative;
+  grid-column: span 2;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 20px;
+  padding: 12px 12px 24px;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--vt-paper);
+  transition: transform 0.3s var(--vt-ease-out), box-shadow 0.3s var(--vt-ease-out), border-color 0.3s var(--vt-ease-out);
+}
+.fx-bento .vt-chapter:nth-of-type(1) {
+  grid-column: span 4;
+  grid-row: span 2;
+}
+.fx-bento .vt-chapter:nth-of-type(2) {
+  grid-row: span 2;
+}
+.fx-bento .vt-chapter:nth-of-type(even) .vt-chapter-media {
+  order: 0;
+}
+.fx-bento .vt-chapter-media {
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  background: #fff;
+}
+.fx-bento .vt-chapter:nth-of-type(1) .vt-chapter-media {
+  aspect-ratio: 16 / 10;
+}
+.fx-bento .vt-chapter:nth-of-type(2) .vt-chapter-media {
+  aspect-ratio: 3 / 4;
+}
+.fx-bento .vt-chapter--scene .vt-chapter-media img {
+  padding: 0;
+  object-fit: cover;
+  mix-blend-mode: normal;
+}
+.fx-bento .vt-chapter-copy {
+  padding: 0 12px;
+}
+.fx-bento .vt-chapter-copy h3 {
+  margin-bottom: 10px;
+  font-size: clamp(2rem, 3vw, 2.75rem);
+}
+.fx-bento .vt-chapter:nth-of-type(1) .vt-chapter-copy h3 {
+  font-size: clamp(2.75rem, 5vw, 4.5rem);
+}
+.fx-bento .vt-chapter-copy p {
+  font-size: 1rem;
+}
+.fx-bento .vt-chapter-copy .vt-chapter-brands {
+  margin-bottom: 12px;
+}
+
+/* ---------- Tu selección en Inicio: el mismo escenario, con la luz del tema ---------- */
+main:has(.fx-hero) .macgen-hero {
+  --hero-dark: var(--obsidiana);
+  --hero-mid: color-mix(in srgb, var(--acc) 20%, var(--obsidiana));
+  --hero-light: color-mix(in srgb, var(--acc-on-dark) 34%, var(--obsidiana));
+  --theme-highlight: var(--acc-on-dark);
+  --theme-glow: color-mix(in srgb, var(--acc-on-dark) 55%, transparent);
+  --color-primary: var(--acc);
+  --accent-soft: var(--marfil-2);
+  width: min(calc(100% - 2 * var(--side)), 1440px);
+  margin: clamp(64px, 8vw, 120px) auto 0;
+  padding: clamp(28px, 4vw, 56px) clamp(20px, 5vw, 72px);
+  border-radius: clamp(24px, 3vw, 40px);
+}
+main:has(.fx-hero) .macgen-hero::before {
+  opacity: 0.1;
+}
+main:has(.fx-hero) .macgen-eyebrow {
+  color: rgba(244, 239, 230, 0.64);
+}
+main:has(.fx-hero) .macgen-copy h2 {
+  font-family: var(--serif);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+main:has(.fx-hero) .macgen-copy h2 span {
+  font-style: italic;
+  text-shadow: none;
+}
+main:has(.fx-hero) .macgen-copy > p:not(.macgen-eyebrow) {
+  color: rgba(244, 239, 230, 0.72);
+}
+main:has(.fx-hero) :is(.macgen-explore, .selection-checkout) {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #f4efe6;
+  box-shadow: none;
+  color: var(--tinta);
+  font-weight: 600;
+  transition: transform 0.15s var(--vt-ease-out), background-color 0.2s ease;
+}
+main:has(.fx-hero) :is(.macgen-explore, .selection-checkout):active {
+  transform: scale(0.97);
+}
+main:has(.fx-hero) .selection-platform {
+  animation: none;
+  box-shadow: inset 0 7px 14px rgba(255, 255, 255, 0.2), 0 18px 30px rgba(0, 0, 0, 0.6), 0 0 28px var(--theme-glow);
+}
+main:has(.fx-hero) .selection-qty {
+  border-color: var(--acc-on-dark);
+  color: var(--tinta);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .fx-bento .vt-chapter:hover {
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--acc) 40%, transparent);
+    box-shadow: 0 30px 60px -36px color-mix(in srgb, var(--acc) 60%, transparent);
+  }
+  main:has(.fx-hero) :is(.macgen-explore, .selection-checkout):hover {
+    background: #fff;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Cada pieza sube al entrar en pantalla; la grande primero porque entra antes. */
+    .fx-bento .vt-chapter {
+      animation: fx-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+@media (max-width: 1023px) {
+  .fx-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .fx-bento .vt-chapter,
+  .fx-bento .vt-chapter:nth-of-type(even),
+  .fx-bento .vt-chapter:nth-of-type(2) {
+    grid-column: span 1;
+    grid-row: auto;
+  }
+  .fx-bento .vt-chapter:nth-of-type(1) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+  .fx-bento .vt-chapter:nth-of-type(2) .vt-chapter-media {
+    aspect-ratio: 4 / 3;
+  }
+}
+@media (max-width: 767px) {
+  .fx-bento .vt-chapter,
+  .fx-bento .vt-chapter:nth-of-type(even) {
+    gap: 12px;
+    padding: 8px 8px 16px;
+    border-radius: 20px;
+  }
+  .fx-bento .vt-chapter-media {
+    border-radius: 14px;
+  }
+  .fx-bento .vt-chapter-copy {
+    padding: 0 6px;
+  }
+  .fx-bento .vt-chapter-copy h3,
+  .fx-bento .vt-chapter:nth-of-type(1) .vt-chapter-copy h3 {
+    font-size: clamp(1.5rem, 7vw, 2.25rem);
+  }
+  .fx-bento .vt-chapter:not(:nth-of-type(1)) .vt-chapter-copy p:not(.vt-chapter-brands) {
+    display: none;
+  }
+  .fx-bento .vt-chapter-copy .vt-chapter-brands {
+    font-size: 0.8125rem;
+  }
+  main:has(.fx-hero) .macgen-hero {
+    width: calc(100% - 16px);
+  }
+  .fx-bento .vt-link {
+    /* En piezas estrechas el enlace parte en dos líneas: subrayado de texto en vez de la línea dibujada. */
+    display: inline;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 5px;
+    text-decoration-thickness: 1px;
+    line-height: 2.2;
+  }
+}

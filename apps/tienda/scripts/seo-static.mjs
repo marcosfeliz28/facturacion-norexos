@@ -2,6 +2,8 @@
 // Sin precios ni stock en el HTML estático (los precios solo los pinta la app).
 // No abre la tienda a Google: eso sigue dependiendo de VITE_INDEXABLE (robots.txt y <meta robots>).
 
+import { brandIndex } from "../src/marcas.mjs";
+
 export const DEFAULT_SITE_URL = "https://macgen.store";
 
 /** Mismas etiquetas que src/types.ts AREA_LABEL. */
@@ -22,9 +24,9 @@ export function productMetaDescription(p) {
   return `${p.name}${brand}. ${p.category} en MACGEN.`.slice(0, 160);
 }
 
-/** Rutas que van al sitemap: portada, áreas, especiales y cada ficha. Nunca carrito, cotización, búsqueda ni Mi espacio. */
+/** Rutas que van al sitemap: portada, áreas, especiales, marcas y cada ficha. Nunca carrito, cotización, búsqueda ni Mi espacio. */
 export function sitemapPaths(catalog) {
-  const paths = ["/", "/maquillaje", "/suplementos", "/fajas-tenis", "/ropa", "/especiales"];
+  const paths = ["/", "/maquillaje", "/suplementos", "/fajas-tenis", "/ropa", "/especiales", "/marcas", ...brandIndex(catalog?.items ?? []).map(b => `/marca/${b.slug}`)];
   const seen = new Set();
   for (const item of catalog?.items ?? []) {
     if (typeof item.slug === "string" && item.slug && !seen.has(item.slug)) {
@@ -55,6 +57,13 @@ export function headFor(route, catalog) {
       image: typeof p.imageUrl === "string" && p.imageUrl.startsWith("/") ? p.imageUrl : null,
       type: "product",
     };
+  }
+  if (route.startsWith("marca/")) {
+    const brand = brandIndex(catalog?.items ?? []).find(b => `marca/${b.slug}` === route);
+    return brand ? { title: `${brand.name} | MACGEN`, description: `Productos ${brand.name} en el catálogo de MACGEN.`, path: `/${route}`, image: null, type: "website" } : null;
+  }
+  if (route === "marcas") {
+    return { title: "Marcas | MACGEN", description: "Todas las marcas del catálogo de MACGEN.", path: "/marcas", image: null, type: "website" };
   }
   if (route in AREA_LABEL) {
     return { title: `${AREA_LABEL[route]} | MACGEN`, description: `Catálogo de ${AREA_LABEL[route].toLowerCase()}.`, path: `/${route}`, image: null, type: "website" };

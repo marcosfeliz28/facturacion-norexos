@@ -1,8 +1,11 @@
 import { AmaveLine, MascaraGallery, isMascara, front } from "./Amave";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { add, changeQty, clearAreaCart, groupCount, groupTotal, parseQtyDraft, removeLine, selectedLines, selectionCount, useCarts, MAX_QTY, MAX_SELECTION, type CartLine, type Carts } from "./cart";
 import { checkLines, isQuotable, noticeFor } from "./revalidate";
 import { findProduct } from "./api";
+import { HIGHLIGHTS_URL, type Drop } from "./destacados";
+import { brandIndex, brandOf, brandSlug } from "./marcas.mjs";
+import { BrandTile, HomeHighlights } from "./marcas-page";
 import { ropaSnapshotDate } from "./catalog-live";
 import { availabilityStamp, formatRD } from "./format";
 import { FEATURES } from "./config";
@@ -11,15 +14,14 @@ import { productQuantityLabel, variantQuantityLabel } from "./existencias";
 import { MAX_NAME, MAX_NOTE, MAX_PHONE, submitQuote, validateCustomer, type Channel, type Customer, type FieldErrors } from "./orders";
 import { whatsappFor, whatsappTargets } from "./whatsapp";
 import { claimCatalogReturnFocus, Link, navigate } from "./router";
-import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
+import { MAX_QUERY, PAGE_SIZE, clampQuery, filterProducts, filtersToSearch, foldText, isListingPath, matchesQuery, persistReturnState, rangeLabel, readFilters, readReturnState, visibleCount, type CatalogFilters } from "./catalogView";
 import { SelectionStage } from "./SelectionStage";
+import { LegalLinks } from "./legal";
 import { DetailPhoto } from "./DetailPhoto";
 import { productJsonLd, productMetaDescription, useHead } from "./seo";
 import { AREAS, AREA_LABEL, AVAILABILITY_LABEL, type Area, type Catalog, type Product } from "./types";
 
 export const fromPrice = (p: Product): number | null => (p.variants.length ? Math.min(...p.variants.map((v) => v.price)) : null);
-// La marca visible es MACGEN: el catálogo trae «Nexora» como marca interna en algunos productos y no se muestra.
-const shownBrand = (brand: string): string => (/nexora/i.test(brand) ? "" : brand);
 const allSoldOut = (p: Product) => p.variants.length > 0 && p.variants.every((v) => v.availability === "agotado");
 
 export function Photo({ product, decorative = false }: { product: Product; decorative?: boolean }) {
@@ -33,8 +35,9 @@ export function Photo({ product, decorative = false }: { product: Product; decor
   );
 }
 
-export function ProductCard({ p }: { p: Product }) {
+export function ProductCard({ p, rank, drop }: { p: Product; rank?: number; drop?: Drop }) {
   const from = fromPrice(p);
+  const brand = brandOf(p);
   const [message, setMessage] = useState("");
   const firstAvailable = p.variants.find((variant) => variant.availability !== "agotado");
   const requiresChoice = p.variants.length > 1;
@@ -49,12 +52,16 @@ export function ProductCard({ p }: { p: Product }) {
   };
   return (
     <li className="card" data-product-id={p.id}>
+      {rank && <span className="card-rank" aria-hidden="true">{rank}</span>}
+      {drop && <span className="card-off">−{Math.round((1 - drop.variant.price / drop.before) * 100)} %</span>}
       <Link to={`/p/${p.slug}`}>
         <Photo product={isMascara(p) ? { ...p, imageUrl: front } : p} decorative />
         <h2>{p.name}</h2>
       </Link>
-      <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
-      <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>
+      <p className="muted">{brand ? `${brand} · ` : ""}{p.category}</p>
+      {drop
+        ? <p className="price">{formatRD(drop.variant.price)} <s><span className="sr-only">Antes </span>{formatRD(drop.before)}</s>{p.variants.length > 1 && <small>{drop.variant.label}</small>}</p>
+        : <p className="price">{from === null ? "Sin precio" : `Desde ${formatRD(from)}`}</p>}
       {total && <p className="muted card-quantity">{total}</p>}
       {lowStock && <p className="availability-badge availability-badge--low"><span aria-hidden="true">!</span> Pocas unidades</p>}
       {soldOut && <p className="availability-badge availability-badge--sold"><span aria-hidden="true">×</span> Agotado</p>}
@@ -97,18 +104,28 @@ function featuredProducts(catalog: Catalog): Product[] {
   ].slice(0, 8);
 }
 
-/** Las 4 entradas del índice del Hero. Fajas y tenis comparten una entrada. */
+/** Las 5 categorías de la tienda, cada una con su cápsula en el Hero. Fajas y tenis comparten área, no cápsula. */
 const INDEX = [
   { n: "01", label: "Maquillaje", to: "/maquillaje", match: (p: Product) => p.area === "maquillaje" },
   { n: "02", label: "Suplementos", to: "/suplementos", match: (p: Product) => p.area === "suplementos" },
-  { n: "03", label: "Fajas y tenis", to: "/fajas-tenis", match: (p: Product) => p.area === "fajas-tenis" },
-  { n: "04", label: "Ropa", to: "/ropa", match: (p: Product) => p.area === "ropa" },
+  { n: "03", label: "Fajas", to: "/fajas-tenis?cat=Fajas", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Fajas" },
+  { n: "04", label: "Tenis", to: "/fajas-tenis?cat=Tenis", match: (p: Product) => p.area === "fajas-tenis" && p.category === "Tenis" },
+  { n: "05", label: "Ropa", to: "/ropa", match: (p: Product) => p.area === "ropa" },
 ];
+// Producto real que representa cada cápsula; si falta o se agota, se usa otro de la misma categoría con foto.
+const CAPSULE_PICK: Record<string, string> = {
+  Maquillaje: "538b27df-492d-428e-9d60-5d2e20996178", // Maybelline Super Stay Matte Ink 155
+  Suplementos: "b53af505-d0d1-4667-b922-bd5df2bdfd03", // Isopure Vanilla 4.5 lb
+  Fajas: "86ecbeff-45e6-493c-90cb-f669450bfe05", // Faja tipo chaleco
+  Tenis: "13a6efd3-7d11-48ab-bdd9-b0b11c37d799", // Nike Free Crema
+  Ropa: "jumpsuit-manga-larga-corto-rojo-cereza-s-a78895", // Jumpsuit manga larga corto Rojo cereza
+};
 const INDEX_PHOTO: Record<string, string | undefined> = {
   Maquillaje: "/products/fotos/INV-1284.webp",
   Suplementos: "/products/fotos/INV-1218.webp",
+  Fajas: "/products/fotos/fajas/faja-tipo-chaleco.webp",
+  Tenis: "/products/fotos/tenis/nike-free-crema.webp",
   Ropa: "/products/fotos/fajas/jumpsuit-corto-sq3003-rojo-cereza.webp",
-  "Fajas y tenis": "/products/fotos/tenis/nike-free-crema.webp",
 };
 const TRUST = [
   ["Cotización directa por WhatsApp", "Te responde la asesora de cada área."],
@@ -120,31 +137,97 @@ const TRUST = [
 const WHY: Record<string, string> = {
   Maquillaje: "Bases, labiales y polvos de las marcas que ya usas.",
   Suplementos: "Proteínas, creatinas y vitaminas con precio en RD$.",
-  "Fajas y tenis": "Fajas, chalecos, cinturillas y tenis por talla.",
+  Fajas: "Fajas, chalecos y cinturillas por talla.",
+  Tenis: "Tenis por modelo, color y talla.",
   Ropa: "Prendas deportivas por color y talla.",
 };
+// Destacados curados (fotos de estudio); los que falten se completan con la selección automática de siempre.
+const FEATURED_IDS = [
+  "15416ec6-ca9a-4462-a89a-1e5d50e56626", // Maybelline Super Stay Matte Ink 120
+  "5ca988d7-b243-4757-bc65-73d26751c424", // ISO100 Dymatize
+  "aa1d7008-960e-47ee-9398-0472cd54ff67", // Maybelline Vinyl Ink 25
+  "c94482ef-398d-4c5a-a1ef-bda1c4d7f273", // C4 Original
+  "6823d067-8518-4f80-8a21-09b40fd1da92", // NYX Duck Plump
+  "49a9cabe-72d1-40e5-b3b8-e6576a89d1d4", // Nike Free Negro
+  "3ad5e698-8a4e-448b-8458-6f37b576f258", // Maybelline Fit Me 220
+  "4d871b0e-00c4-4d53-9546-1078249f0900", // ON Micronized Creatine
+];
+const STEPS = [
+  ["Elige", "Explora las áreas y añade lo que te guste. Talla, tono o sabor se eligen en la ficha de cada producto."],
+  ["Arma tu plataforma", "Guarda hasta 20 productos distintos. Quita o cambia cantidades cuando quieras."],
+  ["Cotiza por WhatsApp", "Envía tu lista a la asesora de cada área, que confirma precio y disponibilidad."],
+] as const;
 // shortcut: sin reseñas reales en el repo; la sección aparece sola cuando Marcos las entregue aquí.
 const RESENAS: { texto: string; autor: string }[] = [];
 
+const available = (catalog: Catalog, ids: string[]) =>
+  ids.map((id) => catalog.items.find((p) => p.id === id)).filter((p): p is Product => !!p && !!p.imageUrl && !allSoldOut(p));
+
+function homeFeatured(catalog: Catalog): Product[] {
+  const picked = available(catalog, FEATURED_IDS);
+  const ids = new Set(picked.map((p) => p.id));
+  return [...picked, ...featuredProducts(catalog).filter((p) => !ids.has(p.id))].slice(0, 8);
+}
+
+/** Marcas con más productos. */
+function topBrands(items: Product[], min: number, max: number) {
+  return brandIndex(items).filter((b) => b.items.length >= min).sort((a, b) => b.items.length - a.items.length).slice(0, max);
+}
+
+/** Foco que recorre las cápsulas del Hero. Quieto con movimiento reducido, al pasar el puntero o con la pestaña oculta. */
+function useCycle(size: number, running: boolean) {
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (!running || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = window.setInterval(() => { if (!document.hidden) setI((n) => (n + 1) % size); }, 2600);
+    return () => window.clearInterval(t);
+  }, [size, running]);
+  return i;
+}
+
+/** El hilo de los pasos se dibuja al entrar en pantalla. Sin JS o con movimiento reducido el contenido se ve tal cual. */
+function useReveal() {
+  useEffect(() => {
+    const root = document.documentElement;
+    if (typeof IntersectionObserver === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    root.classList.add("vt-motion");
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" });
+    document.querySelectorAll(".vt-reveal").forEach((el) => io.observe(el));
+    return () => { io.disconnect(); root.classList.remove("vt-motion"); };
+  }, []);
+}
+
 export function HomePage({ catalog }: { catalog: Catalog }) {
   useHead("MACGEN | Maquillaje, suplementos, fajas, tenis y ropa", "Elige maquillaje, suplementos, fajas, tenis y ropa y pide tu cotización por WhatsApp.");
+  useReveal();
   const counts = INDEX.map((entry) => catalog.items.filter(entry.match).length);
+  // Cada cápsula muestra un producto real de su categoría, con foto y sin agotar.
+  const capsules = INDEX.map((entry) => available(catalog, [CAPSULE_PICK[entry.label]!])[0] ?? catalog.items.find((p) => entry.match(p) && p.imageUrl && !allSoldOut(p)));
+  const [spot, setSpot] = useState<number | null>(null);
+  const cycle = useCycle(INDEX.length, spot === null);
+  const brands = topBrands(catalog.items, 4, 12);
+  const brandCount = brandIndex(catalog.items).length;
   return (
     <>
-      <section className="mg-hero" aria-labelledby="mg-hero-title">
+      <section className="fx-hero" aria-labelledby="mg-hero-title">
+        <div className="fx-backdrop" aria-hidden="true"><span className="fx-glow" /><span className="fx-floor" /></div>
         <div className="mg-hero-copy">
-          <p className="mg-kicker"><b>MACGEN</b> Santo Domingo</p>
-          <h1 id="mg-hero-title">Belleza y rendimiento, <em>en un solo lugar.</em></h1>
-          <p className="mg-hero-sub">Elige tus productos y cotiza por WhatsApp.</p>
-          <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
+          <p className="fx-place">Plaza Lope de Vega · Santo Domingo</p>
+          <h1 id="mg-hero-title"><span className="fx-line">Belleza y rendimiento,</span> <em className="fx-line">en un solo lugar.</em></h1>
+          <p className="mg-hero-sub">Maquillaje, suplementos, fajas, tenis y ropa. Elige tus productos y cotiza por WhatsApp.</p>
+          <div className="vt-actions">
+            <a className="mg-cta" href="#productos">Ver catálogo <span aria-hidden="true">→</span></a>
+            {HIGHLIGHTS_URL ? <Link to="/super-especiales" className="vt-ghost">Super especiales</Link> : <Link to="/especiales" className="vt-ghost">Ver especiales</Link>}
+          </div>
         </div>
-        <nav className="mg-index" aria-label="Áreas destacadas">
+        <nav className="mg-index" aria-label="Categorías de la tienda" onPointerLeave={() => setSpot(null)}>
           {INDEX.map((entry, i) => {
-            const photo = INDEX_PHOTO[entry.label];
-            return <Link key={entry.n} to={entry.to} className={`mg-index-item${photo ? "" : " mg-index-item--ink"}`}>
-              <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-              {photo ? <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} loading={i < 2 ? undefined : "lazy"} /> : <span className="mg-index-word" aria-hidden="true">{entry.label}</span>}
-              <span className="mg-index-label">{entry.label}{entry.to === "/ropa" && " →"}<small>{entry.to === "/ropa" ? "Ver colección" : counts[i] + " productos"}</small></span>
+            const photo = capsules[i]?.imageUrl ?? INDEX_PHOTO[entry.label];
+            return <Link key={entry.n} to={entry.to} className={`mg-index-item fx-capsule${(spot ?? cycle) === i ? " is-lit" : ""}${entry.label === "Fajas" ? " fx-capsule--scene" : ""}`} ariaLabel={`${entry.label}: ${counts[i]} productos`}>
+              <span className="fx-pod" onPointerEnter={() => setSpot(i)}>
+                {photo && <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} loading={i < 2 ? undefined : "lazy"} />}
+              </span>
+              <span className="mg-index-label">{entry.label}<small>{counts[i]} productos</small></span>
             </Link>;
           })}
         </nav>
@@ -152,26 +235,45 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
       <ul className="mg-trust" aria-label="Cómo compras en MACGEN">
         {TRUST.map(([title, detail]) => <li key={title}><strong>{title}</strong>{detail && <span>{detail}</span>}</li>)}
       </ul>
+      <HomeHighlights catalog={catalog} />
       <section className="mg-section" aria-labelledby="productos">
-        <div className="mg-section-head"><h2 id="productos">Explora los productos</h2><p>Una selección de las cuatro áreas. Toca un producto para ver tallas, tonos y precio.</p></div>
-        <ul className="grid">{featuredProducts(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+        <div className="mg-section-head"><h2 id="productos">Explora los productos</h2><p>Una selección de toda la tienda. Toca un producto para ver tallas, tonos y precio.</p></div>
+        <ul className="grid">{homeFeatured(catalog).map((p) => <ProductCard key={p.id} p={p} />)}</ul>
+      </section>
+      <section className="vt-steps vt-reveal" aria-labelledby="vt-steps-title">
+        <h2 id="vt-steps-title">Así compras en MACGEN</h2>
+        <ol>{STEPS.map(([title, text]) => <li key={title}><h3>{title}</h3><p>{text}</p></li>)}</ol>
       </section>
       <SelectionStage catalog={catalog} />
-      <section className="mg-why" aria-labelledby="mg-why-title">
-        <div className="mg-section-head"><h2 id="mg-why-title">Por qué MACGEN</h2><p>Cuatro áreas en una sola tienda, con asesoras por área.</p></div>
-        <ol className="mg-bento">
-          {INDEX.map((entry, i) => <li key={entry.n} className={`mg-bento-item mg-bento-item--${i + 1}`}>
-            <span className="mg-index-n" aria-hidden="true">{entry.n}</span>
-            <h3>{entry.label}</h3>
-            <p>{WHY[entry.label]}</p>
-            <Link to={entry.to} ariaLabel={`Ver ${counts[i]} productos de ${entry.label}`}>{counts[i]} productos <span aria-hidden="true">→</span></Link>
-          </li>)}
-        </ol>
+      <section className="vt-chapters fx-bento" aria-labelledby="mg-why-title">
+        <div className="mg-section-head"><h2 id="mg-why-title">Cinco categorías, una sola tienda</h2><p>Con asesoras por área que conocen cada producto.</p></div>
+        {INDEX.map((entry, i) => {
+          const photo = INDEX_PHOTO[entry.label];
+          const areaBrands = topBrands(catalog.items.filter(entry.match), 3, 4);
+          return <article key={entry.n} className={`vt-chapter${entry.label === "Fajas" ? " vt-chapter--scene" : ""}`} aria-labelledby={`vt-ch-${i}`}>
+            <div className="vt-chapter-media">{photo && <img src={photo} alt="" width={640} height={640} loading="lazy" decoding="async" />}</div>
+            <div className="vt-chapter-copy">
+              <h3 id={`vt-ch-${i}`}>{entry.label}</h3>
+              <p>{WHY[entry.label]}</p>
+              {areaBrands.length > 0 && <p className="vt-chapter-brands">{areaBrands.map((b) => b.name).join(" · ")}</p>}
+              <Link to={entry.to} className="vt-link" ariaLabel={counts[i] ? `Ver ${counts[i]} productos de ${entry.label}` : `Ver la colección de ${entry.label}`}>{counts[i] ? `Ver ${counts[i]} productos` : "Ver colección"} <span aria-hidden="true">→</span></Link>
+            </div>
+          </article>;
+        })}
       </section>
+      {brands.length >= 6 && <section className="mg-section" aria-labelledby="vt-brands-title">
+        <div className="mg-section-head"><h2 id="vt-brands-title">Compra por marca</h2><p><Link to="/marcas" className="vt-link">Ver las {brandCount} marcas <span aria-hidden="true">→</span></Link></p></div>
+        <ul className="brand-grid">{brands.map((b) => <BrandTile key={b.slug} brand={b} />)}</ul>
+      </section>}
       {RESENAS.length > 0 && <section className="mg-reviews" aria-labelledby="mg-reviews-title">
         <h2 id="mg-reviews-title">Lo que dicen nuestras clientas</h2>
         <ul>{RESENAS.map((r) => <li key={r.autor + r.texto}><blockquote>{r.texto}</blockquote><p>{r.autor}</p></li>)}</ul>
       </section>}
+      <section className="vt-visit fx-panel" aria-labelledby="vt-visit-title">
+        <h2 id="vt-visit-title">Visítanos en Plaza Lope de Vega</h2>
+        <p>Nuestra tienda física está en Santo Domingo. Si prefieres, arma tu selección aquí y te cotizamos por WhatsApp.</p>
+        <div className="vt-actions"><a className="mg-cta" href="#productos">Empezar a elegir <span aria-hidden="true">→</span></a><Link to="/carrito" className="vt-ghost">Ir a Caja</Link></div>
+      </section>
     </>
   );
 }
@@ -180,7 +282,7 @@ export function SearchPage({ catalog, query }: { catalog: Catalog; query: string
   // La consulta se recorta (una URL fabricada puede traer miles de caracteres) y no distingue acentos ni mayúsculas.
   const shownQuery = clampQuery(query).trim();
   const term = foldText(shownQuery);
-  const matches = useMemo(() => (term ? catalog.items.filter((p) => matchesQuery(`${p.name} ${p.brand} ${p.category}`, shownQuery)) : []), [catalog, term, shownQuery]);
+  const matches = useMemo(() => (term ? catalog.items.filter((p) => matchesQuery(`${p.name} ${brandOf(p)} ${p.category}`, shownQuery)) : []), [catalog, term, shownQuery]);
   const [requested, setRequested] = useState(PAGE_SIZE);
   const endNote = useRef<HTMLParagraphElement>(null);
   const loadedMore = useRef(false);
@@ -218,8 +320,13 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   useHead(`${AREA_LABEL[area]} | MACGEN`, `Catálogo de ${AREA_LABEL[area].toLowerCase()}.`);
   const inArea = useMemo(() => catalog.items.filter((p) => p.area === area), [catalog, area]);
   const mascara = area === "maquillaje" ? inArea.find(isMascara) : undefined;
-  const cats = useMemo(() => [...new Set(inArea.map((p) => p.category))].sort(), [inArea]);
-  const where = typeof window === "undefined" ? { pathname: `/${area}`, search: "" } : window.location;
+  return <Listing items={inArea} title={AREA_LABEL[area]} path={`/${area}`} intro={mascara && <AmaveLine product={mascara} />} />;
+}
+
+/** Listado con filtros en la URL, «Cargar más» y retorno exacto desde una ficha. Lo usan las áreas y las marcas. */
+export function Listing({ items, title, path, intro }: { items: Product[]; title: string; path: string; intro?: ReactNode }) {
+  const cats = useMemo(() => [...new Set(items.map((p) => p.category))].sort(), [items]);
+  const where = typeof window === "undefined" ? { pathname: path, search: "" } : window.location;
   const [filters, setFilters] = useState<CatalogFilters>(() => readFilters(where.search, cats));
   const [restore] = useState(() => (typeof window === "undefined" ? null : readReturnState(window.history.state, `${where.pathname}${where.search}`)));
   const [requested, setRequested] = useState(restore?.visible ?? PAGE_SIZE);
@@ -227,7 +334,7 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
   const endNote = useRef<HTMLParagraphElement>(null);
   const loadedMore = useRef(false);
 
-  const matches = useMemo(() => filterProducts(inArea, filters), [inArea, filters]);
+  const matches = useMemo(() => filterProducts(items, filters), [items, filters]);
   const total = matches.length;
   const count = visibleCount(total, requested);
   const atEnd = count >= total;
@@ -273,8 +380,8 @@ export function CatalogPage({ catalog, area }: { catalog: Catalog; area: Area })
 
   return (
     <>
-      <h1>{AREA_LABEL[area]}</h1>
-      {mascara && !Object.values(filters).some(value => value.trim()) && <AmaveLine product={mascara} />}
+      <h1>{title}</h1>
+      {!Object.values(filters).some(value => value.trim()) && intro}
       <div className="filters">
         <label>Buscar
           <input type="search" value={filters.q} maxLength={MAX_QUERY} onChange={(e) => update({ ...filters, q: e.target.value })} />
@@ -324,7 +431,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     const r = add(p.area, p, variantId);
     if (r.ok) {
       const from = window.history.state?.from;
-      if (from === "/buscar" || from === "/especiales" || AREAS.some(area => from === "/" + area)) window.history.back();
+      if (isListingPath(from ?? "")) window.history.back();
       else navigate("/" + p.area);
       return;
     }
@@ -334,7 +441,7 @@ export function ProductPage({ catalog, slug }: { catalog: Catalog; slug: string 
     <article className="product-detail">
       {isMascara(p) ? <MascaraGallery product={p} /> : <DetailPhoto key={`${p.id}:${p.imageUrl ?? "sin-imagen"}`} product={p} />}
       <h1>{p.name}</h1>
-      <p className="muted">{shownBrand(p.brand) ? `${shownBrand(p.brand)} · ` : ""}{p.category}</p>
+      <p className="muted">{brandOf(p) && <><Link to={`/marca/${brandSlug(brandOf(p))}`} className="product-brand">{brandOf(p)}</Link> · </>}{p.category}</p>
       <p>{p.description}</p>
       <fieldset>
         <legend>Opción</legend>
@@ -585,7 +692,11 @@ export function QuoteView({ group, lines, catalog }: { group: Area; lines: CartL
           {FEATURES.whatsapp && targets.length > 1 && <fieldset className="quote-to"><legend>¿A qué asesora la envías?</legend>
             {targets.map((a) => <label key={a}><input type="radio" name="quote-to" value={a} checked={to === a} onChange={() => setTo(a)} />{AREA_LABEL[a]}</label>)}
           </fieldset>}
-          {FEATURES.whatsapp && !ropaPending && <button type="button" className="buy quote-send" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>}
+          {FEATURES.whatsapp && !ropaPending && <>
+            <p id="quote-notice" className="quote-notice">Al abrir WhatsApp, se cargará un borrador con tu nombre, teléfono, selección y nota, si la escribiste, dirigido a la asesora que elegiste. Tú decides si lo envías. No es una compra. No incluyas datos sensibles.</p>
+            <LegalLinks className="quote-legal-links" />
+            <button type="button" className="buy quote-send" aria-describedby="quote-notice" onClick={(e) => send(e, "whatsapp")}>Enviar a {AREA_LABEL[to]} por WhatsApp</button>
+          </>}
           {noItems && <p role="alert" className="error">Ningún producto de esta selección está disponible ahora. Revisa el carrito.</p>}
           {pending && <p role="alert" className="error">Configuración pendiente: el WhatsApp de esta área aún no está activo. Intenta más tarde.</p>}
         </form>}

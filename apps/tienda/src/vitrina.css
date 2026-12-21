@@ -1,0 +1,429 @@
+/* MACGEN · Vitrina (rediseño 20-dic-2026).
+   Misma identidad aprobada (marfil, Instrument Serif + Manrope, cuatro acentos),
+   llevada a vitrina: bodegón de productos reales, capítulos por área y ritmo editorial.
+   Solo transform/opacity en movimiento; con movimiento reducido todo aparece quieto. */
+:root {
+  --vt-paper: #fbf9f5;
+  --vt-shadow: 0 1px 2px rgba(27, 25, 22, 0.06), 0 18px 40px -22px rgba(27, 25, 22, 0.35);
+  --vt-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* ---------- Plataforma móvil: sin destello gris ni espera de doble toque; muesca respetada ---------- */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+a, button, [role="button"], summary {
+  touch-action: manipulation;
+}
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+body {
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+}
+::selection {
+  background: color-mix(in srgb, var(--acc) 24%, transparent);
+  color: var(--tinta);
+}
+
+/* ---------- Cabecera: más aire y una sombra que solo aparece al bajar ---------- */
+.top {
+  transition: box-shadow 0.4s var(--ease), background-color 0.4s var(--ease);
+}
+.top:has(~ main .fx-hero) {
+  background: color-mix(in srgb, var(--marfil) 70%, transparent);
+}
+.brand {
+  letter-spacing: 0.38em;
+}
+
+/* ---------- Portada ---------- */
+main:has(.fx-hero),
+main:has(.loading-hero) {
+  max-width: none;
+  padding: 0;
+}
+.vt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.mg-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--tinta);
+  color: var(--marfil);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.25s var(--ease-snap), background-color 0.3s var(--ease);
+}
+.mg-cta span {
+  display: inline-block;
+  transition: transform 0.25s var(--vt-ease-out);
+}
+.mg-cta:active {
+  transform: scale(0.97);
+}
+.vt-ghost,
+.vt-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: var(--tinta);
+  font-weight: 600;
+  text-decoration: none;
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 100% 1px;
+  background-repeat: no-repeat;
+  background-position: 0 78%;
+  transition: background-size 0.3s var(--vt-ease-out);
+}
+.vt-link span {
+  display: inline-block;
+  transition: transform 0.25s var(--vt-ease-out);
+}
+
+/* Carga de Inicio: misma geometría que el Hero nuevo para no mover la página. */
+.loading-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px;
+  max-width: var(--page);
+  min-height: min(calc(100svh - 80px), 860px);
+  margin: 0 auto;
+  padding: clamp(24px, 4vw, 56px) var(--side) 0;
+}
+.loading-hero .mg-hero-copy {
+  display: grid;
+  align-content: center;
+  gap: 16px;
+}
+.loading-hero .mg-index {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.loading-hero .mg-index-item {
+  border-radius: 12px;
+  background: var(--marfil-2);
+}
+
+.vt-font-warm {
+  position: absolute;
+  font-family: var(--serif);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ---------- Franja de confianza ---------- */
+.mg-trust {
+  margin-top: clamp(48px, 6vw, 88px);
+}
+
+/* ---------- Tarjetas de producto: placa de papel, foto fundida, elevación al pasar ---------- */
+.card > a::before {
+  background: var(--vt-paper);
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--line);
+  transition: box-shadow 0.3s var(--vt-ease-out), transform 0.3s var(--vt-ease-out);
+}
+.card > a {
+  border-radius: 14px;
+}
+.card .photo {
+  padding: 12%;
+  transition: transform 0.3s var(--vt-ease-out);
+}
+.card .photo-empty {
+  border-radius: 14px;
+}
+.card h2 {
+  margin-top: 18px;
+}
+.card .card-select {
+  border-radius: 999px;
+  min-height: 48px;
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.16s var(--vt-ease-out);
+}
+.card .card-select:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+main .mg-section .grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1023px) {
+  main .mg-section .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* ---------- Pasos de compra ---------- */
+.vt-steps,
+.vt-chapters {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: clamp(80px, 10vw, 140px) var(--side) 0;
+}
+.vt-steps h2 {
+  max-width: 14ch;
+  margin: 0 0 56px;
+  font-size: clamp(2.4rem, 4.6vw, 3.8rem);
+}
+.vt-steps ol {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  margin: 0;
+  padding: 36px 0 0;
+  list-style: none;
+  counter-reset: step;
+}
+.vt-steps ol::before {
+  /* Hilo que une los tres momentos. */
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line-strong);
+  transform-origin: left;
+}
+.vt-steps li {
+  position: relative;
+}
+.vt-steps li::before {
+  content: "";
+  position: absolute;
+  top: -42px;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 6px var(--marfil);
+}
+.vt-steps h3 {
+  margin: 0 0 12px;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 2.6vw, 2.4rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.vt-steps p {
+  max-width: 34ch;
+  margin: 0;
+  color: var(--piedra);
+}
+
+/* ---------- Capítulos por área: el cambio de escala de la página ---------- */
+.vt-chapters .mg-section-head {
+  margin-bottom: 24px;
+}
+.vt-chapter {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  align-items: center;
+  gap: clamp(32px, 6vw, 96px);
+  padding: clamp(40px, 5vw, 72px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.vt-chapter:last-child {
+  border-bottom: 0;
+}
+.vt-chapter:nth-of-type(even) {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+.vt-chapter:nth-of-type(even) .vt-chapter-media {
+  order: 2;
+}
+.vt-chapter-media {
+  position: relative;
+  aspect-ratio: 5 / 4;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--vt-paper);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.vt-chapter-media img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 10% 18%;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+  transition: transform 0.3s var(--vt-ease-out);
+}
+.vt-chapter-copy h3 {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-size: clamp(2.75rem, 6vw, 5rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.025em;
+}
+.vt-chapter-copy p {
+  max-width: 32ch;
+  margin: 0 0 12px;
+  font-size: 1.0625rem;
+  color: var(--piedra);
+}
+.vt-chapter-copy .vt-chapter-brands {
+  margin: 0 0 20px;
+  color: var(--tinta);
+  font-size: 0.9375rem;
+}
+
+/* ---------- Marcas del catálogo ---------- */
+/* ---------- Tienda física ---------- */
+.vt-visit {
+  width: min(calc(100% - 2 * var(--side)), calc(var(--page) - 2 * var(--side)));
+  margin: clamp(80px, 10vw, 140px) auto 0;
+  padding: clamp(56px, 8vw, 112px) clamp(24px, 6vw, 96px);
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 90% at 85% 0%, color-mix(in srgb, var(--acc-on-dark) 22%, transparent), transparent 60%),
+    var(--obsidiana);
+  color: var(--marfil);
+}
+.vt-visit h2 {
+  max-width: 13ch;
+  margin: 0 0 20px;
+  color: var(--marfil);
+  font-size: clamp(2.6rem, 6vw, 5.25rem);
+  line-height: 0.95;
+}
+.vt-visit p {
+  max-width: 44ch;
+  margin: 0 0 36px;
+  color: var(--piedra-clara);
+  font-size: 1.0625rem;
+}
+.vt-visit .mg-cta {
+  background: var(--marfil);
+  color: var(--tinta);
+}
+.vt-visit .vt-ghost {
+  color: var(--marfil);
+}
+.vt-visit :focus-visible {
+  outline-color: var(--marfil);
+}
+
+/* ---------- Pasar el ratón: solo con puntero fino (en táctil el :hover se queda pegado) ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .mg-cta:hover {
+    background: #000;
+  }
+  .mg-cta:hover span {
+    transform: translateX(6px);
+  }
+  .vt-ghost:hover,
+  .vt-link:hover {
+    background-size: 40% 1px;
+  }
+  .vt-link:hover span {
+    transform: translateX(6px);
+  }
+  .card > a:hover::before {
+    box-shadow: inset 0 0 0 1px transparent, var(--vt-shadow);
+    transform: translateY(-4px);
+  }
+  .card > a:hover .photo {
+    transform: translateY(-6px) scale(1.03);
+  }
+  .vt-chapter:hover .vt-chapter-media img {
+    transform: scale(1.04);
+  }
+  .vt-visit .mg-cta:hover {
+    background: #fff;
+  }
+}
+
+/* ---------- Movimiento ---------- */
+@media (prefers-reduced-motion: no-preference) {
+  .vt-motion .vt-reveal {
+    opacity: 0;
+    transform: translateY(28px);
+    transition: opacity 0.9s var(--vt-ease-out), transform 1s var(--vt-ease-out);
+  }
+  .vt-motion .vt-reveal.is-in {
+    opacity: 1;
+    transform: none;
+  }
+  .vt-motion .vt-steps ol::before {
+    transform: scaleX(0);
+    transition: transform 1.4s var(--vt-ease-out) 0.2s;
+  }
+  .vt-motion .vt-steps.is-in ol::before {
+    transform: none;
+  }
+}
+@keyframes vt-rise {
+  from { opacity: 0; transform: translateY(22px); }
+}
+@keyframes vt-lift {
+  from { transform: translateY(16px); }
+}
+
+/* ---------- Tableta ---------- */
+@media (max-width: 1023px) {
+  .loading-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Celular ---------- */
+@media (max-width: 767px) {
+  .vt-actions .mg-cta {
+    min-height: 52px;
+  }
+  .vt-steps h2 {
+    margin-bottom: 40px;
+  }
+  .vt-steps ol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+    padding: 0 0 0 32px;
+  }
+  .vt-steps ol::before {
+    top: 6px;
+    bottom: 6px;
+    left: 5px;
+    right: auto;
+    width: 1px;
+    height: auto;
+    transform-origin: top;
+  }
+  .vt-motion .vt-steps ol::before {
+    transform: scaleY(0);
+  }
+  .vt-steps li::before {
+    top: 8px;
+    left: -32px;
+  }
+  .vt-chapter,
+  .vt-chapter:nth-of-type(even) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .vt-chapter:nth-of-type(even) .vt-chapter-media {
+    order: 0;
+  }
+  .vt-chapter-media {
+    border-radius: 16px;
+  }
+  .vt-visit {
+    border-radius: 20px;
+  }
+}

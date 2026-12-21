@@ -8,6 +8,9 @@ import "./styles.css";
 import "./ropa.css";
 import "./plataforma-antes.css";
 import "./caja-visual.css";
+import "./vitrina.css";
+import "./futuro.css";
+import "./marcas.css";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

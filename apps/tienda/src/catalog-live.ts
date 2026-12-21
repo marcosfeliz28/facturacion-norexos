@@ -8,7 +8,8 @@ import { AREAS, type Area, type Availability, type Catalog, type Product, type V
 
 const ropaPhotos = new Set(ropaUrls);
 const AVAILABILITIES: readonly Availability[] = ["disponible", "pocas", "agotado"];
-const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+// La API corta los nombres largos y a veces deja «--» antes del id.
+const SLUG = /^[a-z0-9]+(?:-{1,2}[a-z0-9]+)*$/;
 // Solo estas claves de atributo se muestran (misma lista que la API pública).
 const ATTR_KEYS = new Set([
   "tono", "color", "talla", "tamano", "size", "sabor", "flavor", "presentacion", "peso", "volumen", "modelo", "material", "variante",
@@ -23,7 +24,7 @@ function cleanVariant(raw: unknown): Variant | null {
   if (!isObj(raw)) return null;
   const { id, label, attributes, price, availability, quantity } = raw;
   if (!str(id) || !id || !str(label) || !label.trim()) return null;
-  if (typeof price !== "number" || !Number.isFinite(price) || price < 0) return null;
+  if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return null; // RD$ 0 = falta ponerle precio en el sistema
   if (!AVAILABILITIES.includes(availability as Availability)) return null;
   const attrs: Record<string, string> = {};
   if (isObj(attributes))

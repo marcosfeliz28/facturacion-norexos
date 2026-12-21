@@ -1,3 +1,4 @@
+import { brandIndex } from "../src/marcas.mjs";
 import { applyRopa } from "./ropa-build.mjs";
 import { headFor, injectHead, sitemapPaths, sitemapXml } from "./seo-static.mjs";
 import { access, mkdir, readFile, writeFile } from "node:fs/promises";
@@ -25,6 +26,9 @@ const routes = new Set([
   "ropa",
   "cotizacion/ropa",
   "especiales",
+  "marcas",
+  "mas-vendidos",
+  "super-especiales",
   "carrito",
   "mi-espacio",
   "cotizacion/maquillaje",
@@ -35,6 +39,8 @@ const routes = new Set([
 for (const item of catalog.items ?? []) {
   if (typeof item.slug === "string" && item.slug.length > 0) routes.add(`p/${item.slug}`);
 }
+
+for (const { slug } of brandIndex(catalog.items ?? [])) routes.add(`marca/${slug}`);
 
 for (const route of routes) {
   const directory = join(dist, ...route.split("/"));

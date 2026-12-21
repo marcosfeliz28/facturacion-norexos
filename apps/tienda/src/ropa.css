@@ -1,9 +1,5 @@
-.mg-index-item[href="/ropa"] {
-  background: linear-gradient(145deg, #f3effa, #e4d9f7);
-}
-.mg-index-item[href="/ropa"] :is(.mg-index-label, .mg-index-n, .mg-index-label small) {
-  color: #55209e;
-}
+
+
 .ropa {
   overflow-wrap: anywhere;
   padding: 12px 0 48px;
@@ -159,35 +155,13 @@
     max-width: 100%;
     overflow-wrap: anywhere;
   }
-  .mg-hero .mg-hero-copy {
-    padding: 24px 0;
-  }
-  .mg-hero-copy .mg-cta {
-    width: auto;
-    min-height: 44px;
-  }
-  .mg-hero-copy .mg-hero-sub {
-    margin-bottom: 14px;
-    font-size: 14px;
-  }
-  .mg-hero .mg-hero-copy h1 {
-    font-size: clamp(2rem, 11.5vw, 4rem);
-    margin-bottom: 12px;
-  }
-  .mg-index .mg-index-label {
-    left: 8px;
-    right: 8px;
-    bottom: 12px;
-    font-size: 10px;
-    letter-spacing: 1px;
-  }
-  .mg-index .mg-index-label small {
-    display: none;
-  }
-  .mg-index .mg-index-item img {
-    height: 60%;
-    margin: 0;
-  }
+  
+  
+  
+  
+  
+  
+  
   .ropa-heading {
     display: block;
     padding-bottom: 16px;
@@ -250,11 +224,7 @@
   color: white;
 }
 @media (max-width: 767px) {
-  .mg-hero .mg-hero-copy .mg-cta {
-    width: fit-content;
-    min-height: 44px;
-    padding: 0 22px;
-  }
+  
   .ropa .ropa-filters button {
     padding: 0 10px;
   }

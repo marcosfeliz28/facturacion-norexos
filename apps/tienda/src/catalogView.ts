@@ -1,7 +1,12 @@
-import type { Product } from "./types";
+import { brandOf } from "./marcas.mjs";
+import { AREAS, type Product } from "./types";
 
 /** Tamaño de cada tanda del listado (contrato #51B: 12 y +12 por acción). */
 export const PAGE_SIZE = 12;
+
+/** Páginas con tarjetas de producto: muestran la selección y reciben de vuelta desde una ficha. */
+export const isListingPath = (path: string): boolean =>
+  ["/buscar", "/especiales", "/super-especiales", "/mas-vendidos"].includes(path) || path.startsWith("/marca/") || AREAS.some((area) => path === `/${area}`);
 
 export type CatalogFilters = { q: string; cat: string };
 
@@ -64,7 +69,7 @@ export function matchesQuery(text: string, query: string): boolean {
 
 /** Mismo orden del catálogo; busca en nombre, marca y categoría. */
 export function filterProducts(items: readonly Product[], filters: CatalogFilters): Product[] {
-  return items.filter((p) => (!filters.cat || p.category === filters.cat) && matchesQuery(`${p.name} ${p.brand} ${p.category}`, filters.q));
+  return items.filter((p) => (!filters.cat || p.category === filters.cat) && matchesQuery(`${p.name} ${brandOf(p)} ${p.category}`, filters.q));
 }
 
 /** Cuántas tarjetas montar: lo pedido, mínimo 12 y nunca más que el total filtrado. */

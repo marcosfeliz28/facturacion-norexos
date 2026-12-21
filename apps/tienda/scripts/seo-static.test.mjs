@@ -13,7 +13,7 @@ const html = `<!doctype html><html><head><title>MACGEN</title>\n<meta name="desc
 describe("sitemap con fichas", () => {
   it("incluye portada, áreas, especiales y cada ficha; nunca carrito, cotización ni búsqueda", () => {
     const paths = sitemapPaths(catalog);
-    expect(paths).toEqual(["/", "/maquillaje", "/suplementos", "/fajas-tenis", "/ropa", "/especiales", "/p/labial-rojo-1", "/p/whey-2"]);
+    expect(paths).toEqual(["/", "/maquillaje", "/suplementos", "/fajas-tenis", "/ropa", "/especiales", "/marcas", "/marca/dymatize", "/p/labial-rojo-1", "/p/whey-2"]);
     const xml = sitemapXml(paths, undefined);
     expect(xml).toContain("<loc>https://macgen.store/p/whey-2</loc>");
     expect(xml).not.toMatch(/carrito|cotizacion|buscar|mi-espacio/);

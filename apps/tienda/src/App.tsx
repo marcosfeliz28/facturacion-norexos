@@ -4,6 +4,10 @@ import { isBackup, refreshCatalog } from "./catalog-live";
 import { API_URL, fetchCatalog } from "./api";
 import { selectionCount, selectedLines, useCarts } from "./cart";
 import { readSiteQuery, ACCOUNT_TRIGGER, Link, SPACE_PATH, usePath, useRouteFocus } from "./router";
+import { LegalLinks } from "./legal";
+import { isListingPath } from "./catalogView";
+import { HIGHLIGHTS_URL } from "./destacados";
+import { BrandPage, BrandsPage, SuperPage, TopPage } from "./marcas-page";
 import { MySpacePage } from "./mi-espacio";
 import { RopaPage } from "./Ropa";
 import { AREAS, AREA_LABEL, type Area, type Catalog } from "./types";
@@ -33,7 +37,7 @@ function useCatalog() {
       const next = await refreshCatalog(current, API_URL);
       busy = false;
       if (disposed) return;
-      setStale(!next);
+      setStale(!next || isBackup(next));
       if (next) set({ catalog: next });
     };
     const timer = window.setInterval(refresh, 60000);
@@ -172,7 +176,11 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <div id="header-panel" className={`header-panel ${menuOpen ? "is-open" : ""}`}>
           <nav aria-label="Áreas" onClick={() => setMenuOpen(false)}>
             {AREAS.map((a) => <Link key={a} to={`/${a}`} ariaCurrent={path === `/${a}` ? "page" : undefined}>{AREA_LABEL[a]}</Link>)}
-            <Link to="/especiales">Especiales</Link>
+            <Link to="/marcas" ariaCurrent={path === "/marcas" ? "page" : undefined}>Marcas</Link>
+            {HIGHLIGHTS_URL ? <>
+              <Link to="/mas-vendidos" ariaCurrent={path === "/mas-vendidos" ? "page" : undefined}>Más vendidos</Link>
+              <Link to="/super-especiales" ariaCurrent={path === "/super-especiales" ? "page" : undefined}>Super especiales</Link>
+            </> : <Link to="/especiales">Especiales</Link>}
             <Link to="/carrito">Ir a Caja ({total})</Link>
           </nav>
         </div>
@@ -183,7 +191,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
         <input key={path + siteQuery} defaultValue={siteQuery} id="site-search" type="search" name="q" placeholder="Buscar productos, marcas o categorías" maxLength={120} required />
         <button type="submit" aria-label="Buscar"><Icon kind="search" /></button>
       </form>}
-      {total > 0 && (path.startsWith("/p/") || path === "/buscar" || path === "/especiales" || AREAS.some(area => path === "/" + area)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
+      {total > 0 && (path.startsWith("/p/") || isListingPath(path)) && <aside className="selected-tray" aria-label="Productos añadidos a la plataforma">
         <div className="selected-tray-head"><strong aria-live="polite">Tu selección · {total} de 20</strong><Link to="/carrito#plataforma">Ver plataforma →</Link></div>
         <ol>{trayProducts.map((line, index) => <li key={line.productId}><span>{String(index + 1).padStart(2, "0")}</span>{images.get(line.productId) ? <img src={images.get(line.productId)!} alt="" loading="lazy" /> : <span className="selected-tray-missing">Sin foto</span>}<span title={line.name}>{line.name}</span></li>)}</ol>
       </aside>}
@@ -203,6 +211,7 @@ export function Shell({ children, hideFooter = false, catalog }: { children: Rea
           <nav aria-label="Áreas en el pie">{AREAS.map((a) => <Link key={a} to={`/${a}`} ariaCurrent={path === `/${a}` ? "page" : undefined}>{AREA_LABEL[a]}</Link>)}<Link to="/carrito">Ir a Caja</Link></nav>
           <p>Tienda física en Plaza Lope de Vega, Santo Domingo. Cotización directa por WhatsApp.</p>
           <p>Precios en RD$ con ITBIS incluido. Las cotizaciones no son facturas fiscales.</p>
+          <LegalLinks />
         </div>
       </footer>}
     </>
@@ -213,6 +222,8 @@ function HomeLoading() {
   // Misma geometría que el Hero real para no mover la página al llegar el catálogo.
   return <div className="home-loading" role="status" aria-live="polite">
     <span className="sr-only">Cargando catálogo</span>
+    {/* Pide la serif (normal e itálica) mientras carga: si llega después del titular, el texto salta (CLS). */}
+    <span className="vt-font-warm" aria-hidden="true">Aa <em>Aa</em></span>
     <section className="mg-hero loading-hero" aria-hidden="true">
       <div className="mg-hero-copy">
         <div className="loading-bar loading-eyebrow" />
@@ -261,6 +272,10 @@ export function App() {
   else if (error) page = <CatalogError onRetry={retry} focusRetry={hasRetried} />;
   else if (!catalog) page = path === "/" ? <HomeLoading /> : <CatalogLoading />;
   else if (seg.length === 0) page = <HomePage catalog={catalog} />;
+  else if (path === "/marcas") page = <BrandsPage catalog={catalog} />;
+  else if (seg[0] === "marca" && seg[1] && seg.length === 2) page = <BrandPage key={seg[1]} catalog={catalog} slug={seg[1]} />;
+  else if (path === "/mas-vendidos") page = <TopPage catalog={catalog} />;
+  else if (path === "/super-especiales") page = <SuperPage catalog={catalog} />;
   else if (path === "/especiales") page = <SpecialsPage catalog={catalog} />;
   else if (seg[0] === "buscar") page = <SearchPage key={(new URLSearchParams(window.location.search).get("q") ?? "").slice(0, 120)} catalog={catalog} query={new URLSearchParams(window.location.search).get("q") ?? ""} />;
   else if (seg.length === 1 && seg[0] === "ropa") page = <RopaPage catalog={catalog} />;
