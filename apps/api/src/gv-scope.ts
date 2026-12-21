@@ -46,7 +46,8 @@ export const saleNotGvWhere: Prisma.SaleWhereInput = Object.defineProperty(
 );
 
 // GV va aparte (no suma con Macgen): lo vendido en el período menos lo
-// devuelto de esas ventas, como «revenue».
+// devuelto en el período (por la fecha de la devolución, DECISIONES 13), como
+// «revenue».
 export async function gvTotals(
   db: Database,
   actor: Actor,
@@ -58,17 +59,16 @@ export async function gvTotals(
   const sale = {
     ...extra,
     branchId: actor.branchId,
-    createdAt: range,
     ...saleIsGvWhere,
   };
   const [sold, back] = await Promise.all([
     db.sale.aggregate({
-      where: { ...sale, status: "completed" },
+      where: { ...sale, createdAt: range, status: "completed" },
       _sum: { total: true },
       _count: true,
     }),
     db.saleReturn.aggregate({
-      where: { branchId: actor.branchId, sale },
+      where: { branchId: actor.branchId, createdAt: range, sale },
       _sum: { total: true },
     }),
   ]);

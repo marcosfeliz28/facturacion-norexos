@@ -536,4 +536,34 @@ describe("Reportes · arreglos de la auditoría en vivo (25-oct)", () => {
     expect(pdfValue("Saldo", 7, "kardex")).toBe("7");
     expect(pdfValue("Devoluciones", 2, "devoluciones-producto")).toBe("2");
   });
+
+  it("venta por categoría y forma de pago: el reembolso baja el medio con que se devolvió", async () => {
+    const amounts = async () =>
+      Object.fromEntries(
+        (
+          await get("/reports/ventas-categoria-forma-pago" + range)
+        ).rows
+          .filter((r: any) => r.Categoría === "Suplementos")
+          .map((r: any) => [r["Forma de pago"], r.Monto]),
+      );
+    const before = await amounts();
+    const sale = await sell(
+      [
+        { method: "cash", amount: 100 },
+        { method: "card", amount: 100, cardLast4: "4242", approvalCode: "A1" },
+      ],
+      { items: [{ variantId: ids.variant, qty: 2 }] },
+    );
+    await post("/returns", {
+      operationId: randomUUID(),
+      saleId: sale.id,
+      cashSessionId: cashId,
+      reason: "Cliente devolvió una",
+      refundMethod: "cash",
+      items: [{ saleItemId: sale.items[0].id, qty: 1, restock: true }],
+    });
+    const after = await amounts();
+    expect((after.Tarjeta ?? 0) - (before.Tarjeta ?? 0)).toBe(100);
+    expect((after.Efectivo ?? 0) - (before.Efectivo ?? 0)).toBe(0);
+  });
 });

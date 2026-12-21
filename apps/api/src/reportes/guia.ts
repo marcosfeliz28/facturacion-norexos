@@ -19,9 +19,10 @@ const c = (nombreAmigable: string, significa: string): Explicacion => ({
   significa,
 });
 
-// Ventas netas: lo vendido menos lo devuelto de esa misma venta, por fecha de venta.
+// Ventas netas: lo vendido en el período menos lo devuelto en el período, por la
+// fecha de la devolución (DECISIONES 13, 18-dic).
 const NETO_POR_VENTA =
-  "Las devoluciones se restan en la fecha de la venta original.";
+  "Las devoluciones se restan en la fecha en que se hicieron, en la cajera, la categoría y el producto de la venta original.";
 
 // Lo que hay detrás de «Ventas netas» en los reportes de ventas: el total de la
 // factura (con ITBIS); el envío del mensajero va aparte y no entra.
@@ -386,7 +387,7 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para saber qué parte de las ventas se cobra en cada forma de pago, mes a mes.",
     comoSeLee:
-      "Las ventas se cuentan por mes de la venta. Las devoluciones se restan en el mes de la venta original, y el reembolso en la forma en que se devolvió el dinero. Un pago por transferencia rechazado cuenta como crédito.",
+      "Las ventas se cuentan por mes de la venta. Las devoluciones se restan en el mes en que se hicieron, y el reembolso en la forma en que se devolvió el dinero. Un pago por transferencia rechazado cuenta como crédito.",
     columnas: {
       Mes: c("Mes", "El mes del período."),
       ...MEZCLA,
@@ -397,9 +398,9 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para ver si una categoría se compra más a crédito, con tarjeta o en efectivo.",
     comoSeLee:
-      "Lo vendido de cada categoría en cada factura se reparte según cómo se pagó esa factura. Las devoluciones se restan en la fecha de la venta original. Un pago por transferencia rechazado cuenta como crédito.",
+      "Lo vendido de cada categoría en cada factura se reparte según cómo se pagó esa factura. Las devoluciones se restan en el mes en que se hicieron, con la forma en que se devolvió el dinero. Un pago por transferencia rechazado cuenta como crédito.",
     columnas: {
-      Mes: c("Mes", "El mes de la venta."),
+      Mes: c("Mes", "El mes de la venta o de la devolución."),
       Categoría: c("Categoría", "La categoría del producto."),
       ...MEZCLA,
     },
@@ -977,7 +978,7 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para ver qué clientes compran seguido y cuáles compran pocas veces.",
     comoSeLee:
-      "Cuenta las compras del período. Las devoluciones de cada venta se restan siempre, sin importar cuándo se devolvieron. Promedio de días entre compras es cuántos días pasan en promedio entre una compra y la siguiente. El teléfono aparece parcial si no tienes permiso para verlo completo.",
+      "Cuenta las compras del período. Las devoluciones se restan en la fecha en que se hicieron. Promedio de días entre compras es cuántos días pasan en promedio entre una compra y la siguiente. El teléfono aparece parcial si no tienes permiso para verlo completo.",
     columnas: {
       Cliente: c("Cliente", "Nombre del cliente."),
       Teléfono: c("Teléfono", "Teléfono del cliente."),
@@ -1123,7 +1124,7 @@ const INFORMES_TIENDA: Record<string, Guia> = {
     paraQueSirve:
       "Para cuadrar el dinero que entró cada día con el banco, las terminales y las cajas.",
     comoSeLee:
-      "Cada fila es un día de negocio y muestra el movimiento de dinero de ese día. Venta y cobro de crédito se cuentan por el día en que pasaron. Las devoluciones se restan en el día en que se hicieron, porque ese día salió el dinero; por eso, si se devuelve algo vendido otro mes, este informe no coincide con los reportes de ventas, que la restan en el mes de la venta." +
+      "Cada fila es un día de negocio y muestra el movimiento de dinero de ese día. Venta y cobro de crédito se cuentan por el día en que pasaron. Las devoluciones se restan en el día en que se hicieron, porque ese día salió el dinero, igual que en los reportes de ventas." +
       " Dinero que entró es lo que realmente llegó; Crédito generado no es dinero recibido. Abajo, el detalle lista cada cobro y reembolso, pero no las devoluciones completas.",
     columnas: DINERO_INGRESO_COLUMNAS,
   },
@@ -1133,7 +1134,7 @@ const INFORMES_TIENDA: Record<string, Guia> = {
     paraQueSirve:
       "Para revisar el cierre del período y dejar constancia de los controles de la tienda.",
     comoSeLee:
-      "Solo lo puede ver quien tiene permiso de ganancia y de ver el arqueo. Vendido neto del resumen es lo vendido menos lo devuelto de esas mismas ventas (en el período de la venta original). La tabla por día muestra el dinero de cada día: ahí la devolución se resta el día en que se hizo." +
+      "Solo lo puede ver quien tiene permiso de ganancia y de ver el arqueo. Vendido neto del resumen es lo vendido menos lo devuelto en el período (por la fecha de la devolución). La tabla por día muestra el dinero de cada día: ahí también la devolución se resta el día en que se hizo." +
       " Margen se calcula como (venta menos costo) entre venta, sin restar el ITBIS." +
       FORMAL_TODOS_NOTA,
     columnas: {
@@ -1264,7 +1265,7 @@ const INFORMES_VERSIONES: Record<string, Guia> = {
     paraQueSirve:
       "Para comparar meses y ver en qué época del año se vende más.",
     comoSeLee:
-      "Bruta es lo vendido de cada mes, con las devoluciones ya descontadas. Neta es la bruta menos el costo de la mercancía, sin restar el ITBIS ni los gastos; solo la ve quien tiene permiso de ganancia. Las devoluciones se restan en el mes de la venta original.",
+      "Bruta es lo vendido de cada mes, con las devoluciones ya descontadas. Neta es la bruta menos el costo de la mercancía, sin restar el ITBIS ni los gastos; solo la ve quien tiene permiso de ganancia. Las devoluciones se restan en el mes en que se hicieron.",
     columnas: {
       "Ventas por mes": c(
         "Ventas por mes",

@@ -3,7 +3,7 @@ import { Controller, Get, Inject, Query, Res } from "@nestjs/common";
 import type { Response } from "express";
 import PDFDocument from "pdfkit";
 import { Prisma } from "@prisma/client";
-import { can, formatMoney } from "@fitstore/shared";
+import { can, d, formatMoney, money } from "@fitstore/shared";
 import {
   Actor,
   CurrentUser,
@@ -17,6 +17,7 @@ import {
 import { cashExpectedMany } from "./cash";
 import { gvApartado, gvTotals, saleNotGvSql } from "./gv-scope";
 import { incomeOptions, incomeSummary } from "./income-report";
+import { netLinesSql } from "./net-lines";
 import { formalPeriod, reportMargin, isTestRegister } from "./formal-period";
 
 type FormalInput = { period?: string; date?: string; format?: string };
@@ -67,6 +68,8 @@ export class FormalReportController {
       excludeTest: true,
     };
     const range = { gte: opt.start, lte: opt.end };
+    // DECISIONES 13 (18-dic): las devoluciones restan en el período en que se
+    // hicieron (por su fecha), igual que «ingresos por día» y el tablero.
     const [
       daily,
       salesAmounts,
@@ -100,7 +103,7 @@ export class FormalReportController {
         FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId"
           LEFT JOIN "CashSession" cs ON cs.id=COALESCE(r."cashSessionId",s."cashSessionId")
         WHERE r."branchId"=${actor.branchId} AND s.status='completed' AND ${realSinGv()}
-          AND s."createdAt">=${utc(opt.start)} AND s."createdAt"<=${utc(opt.end)}`),
+          AND r."createdAt">=${utc(opt.start)} AND r."createdAt"<=${utc(opt.end)}`),
       this.db.$queryRaw<
         { userId: string; sold: unknown; returned: unknown; count: bigint }[]
       >(Prisma.sql`
@@ -120,14 +123,13 @@ export class FormalReportController {
       this.db.$queryRaw<
         { categoryId: string; sold: unknown; soldProducts: bigint }[]
       >(Prisma.sql`
-        SELECT c.id::text AS "categoryId",COALESCE(SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)),0) sold,
-          COUNT(DISTINCT p.id) FILTER (WHERE p.active)::bigint AS "soldProducts"
-        FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId"
-          JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId"
+        SELECT c.id::text AS "categoryId",COALESCE(SUM(l."lineTotal"),0) sold,
+          COUNT(DISTINCT p.id) FILTER (WHERE p.active AND l.sold)::bigint AS "soldProducts"
+        FROM ${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id=l."saleId"
+          JOIN "Variant" v ON v.id=l."variantId" JOIN "Product" p ON p.id=v."productId"
           JOIN "Category" c ON c.id=p."categoryId"
           LEFT JOIN "CashSession" cs ON cs.id=s."cashSessionId"
         WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${realSinGv()}
-          AND s."createdAt">=${utc(opt.start)} AND s."createdAt"<=${utc(opt.end)}
         GROUP BY c.id ORDER BY sold DESC`),
       this.db.$queryRaw<
         { categoryId: string; name: string; products: bigint }[]
@@ -141,8 +143,8 @@ export class FormalReportController {
     ]);
     const sales = salesAmounts[0],
       returned = returnsAmounts[0];
-    const sold = num(sales?.sold) - num(returned?.total);
-    const cost = num(sales?.cost) - num(returned?.cost);
+    const sold = money(d(num(sales?.sold)).minus(num(returned?.total)));
+    const cost = money(d(num(sales?.cost)).minus(num(returned?.cost)));
     const moneyIn = daily.reduce((sum, row) => sum + row.moneyIn, 0);
     const registerMoneyIn = dailyWithGv.reduce(
       (sum, row) => sum + row.moneyIn,
@@ -492,12 +494,16 @@ export class FormalReportController {
         discounts: num(sales?.discount),
         sales: Number(sales?.count ?? 0),
         returns: Number(returned?.count ?? 0),
-        moneyIn,
-        cashIn,
-        bankIn,
-        creditGenerated: daily.reduce((sum, r) => sum + r.creditGenerated, 0),
+        moneyIn: money(moneyIn),
+        cashIn: money(cashIn),
+        bankIn: money(bankIn),
+        creditGenerated: money(
+          daily.reduce((sum, r) => sum + r.creditGenerated, 0),
+        ),
         // Transferencias sin verificar: no son dinero ingresado todavía.
-        pendingTransfer: daily.reduce((sum, r) => sum + r.pendingTransfer, 0),
+        pendingTransfer: money(
+          daily.reduce((sum, r) => sum + r.pendingTransfer, 0),
+        ),
       },
       // GV es otra empresa: aparte, no suma en los totales de arriba.
       gv,

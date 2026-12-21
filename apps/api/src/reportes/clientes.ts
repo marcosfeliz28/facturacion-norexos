@@ -18,8 +18,11 @@ const month = (column: Prisma.Sql) =>
 // Cuenta por cobrar: la venta vigente con un pago de crédito o contraentrega,
 // o con una transferencia rechazada que pasó a deuda (M-3).
 const RECEIVABLE = Prisma.sql`EXISTS (SELECT 1 FROM "Payment" rp WHERE rp."saleId" = s.id AND rp."entryType" = 'sale' AND (rp.method IN ('credit','cod') OR (rp.method = 'transfer' AND rp.status = 'rejected')))`;
-// Lo devuelto de cada venta, para las ventas netas (vigentes menos devoluciones).
-const RETURNS = Prisma.sql`LEFT JOIN (SELECT "saleId", SUM(total) AS t FROM "SaleReturn" GROUP BY 1) rt ON rt."saleId" = s.id`;
+// Lo devuelto a cada cliente en el período, para sus ventas netas (vigentes
+// menos devoluciones). DECISIONES 13 (18-dic): la devolución cuenta por su
+// propia fecha, no por la de la venta; `gte` null = desde el principio.
+const returnsByCustomer = (actor: Actor, gte: Date | null, lte: Date) =>
+  Prisma.sql`LEFT JOIN (SELECT rs."customerId" AS cid, SUM(r.total) AS t FROM "SaleReturn" r JOIN "Sale" rs ON rs.id = r."saleId" WHERE r."branchId" = ${actor.branchId} AND rs.status = 'completed'${gte ? Prisma.sql` AND r."createdAt" >= ${utc(gte)}` : Prisma.empty} AND r."createdAt" <= ${utc(lte)} GROUP BY 1) rt ON rt.cid = c.id`;
 
 const METHODS: Record<string, string> = {
   cash: "Efectivo",
@@ -157,11 +160,11 @@ export const clientes: Record<string, ReportDef> = {
       const phone = phoneFor(actor);
       const rows = (await db.$queryRaw`
         SELECT c.name, c.phone, COUNT(*)::int AS n,
-          SUM(s.total - COALESCE(rt.t, 0)) AS net,
+          SUM(s.total) - COALESCE(MAX(rt.t), 0) AS net,
           MIN(${local(Prisma.sql`s."createdAt"`)}::date) AS first,
           MAX(${local(Prisma.sql`s."createdAt"`)}::date) AS last,
           ${day(Prisma.sql`MAX(s."createdAt")`)} AS "lastDay"
-        FROM "Sale" s JOIN "Customer" c ON c.id = s."customerId" ${RETURNS}
+        FROM "Sale" s JOIN "Customer" c ON c.id = s."customerId" ${returnsByCustomer(actor, range.gte, range.lte)}
         WHERE s."branchId" = ${actor.branchId} AND s.status = 'completed'
           AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}
         GROUP BY c.id, c.name, c.phone
@@ -198,10 +201,10 @@ export const clientes: Record<string, ReportDef> = {
       const phone = phoneFor(actor);
       const rows = (await db.$queryRaw`
         SELECT c.name, c.phone, COUNT(*)::int AS n,
-          SUM(s.total - COALESCE(rt.t, 0)) AS net,
+          SUM(s.total) - COALESCE(MAX(rt.t), 0) AS net,
           ${day(Prisma.sql`MAX(s."createdAt")`)} AS "lastDay",
           (${TODAY} - MAX(${local(Prisma.sql`s."createdAt"`)})::date)::int AS days
-        FROM "Sale" s JOIN "Customer" c ON c.id = s."customerId" ${RETURNS}
+        FROM "Sale" s JOIN "Customer" c ON c.id = s."customerId" ${returnsByCustomer(actor, null, new Date())}
         WHERE s."branchId" = ${actor.branchId} AND s.status = 'completed'
           AND c."anonymizedAt" IS NULL
         GROUP BY c.id, c.name, c.phone

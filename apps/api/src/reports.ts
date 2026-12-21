@@ -5,6 +5,7 @@ import ExcelJS from "exceljs";
 import PDFDocument from "pdfkit";
 import { Prisma } from "@prisma/client";
 import { gvTotals, saleNotGvSql, saleNotGvWhere } from "./gv-scope";
+import { netLinesSql } from "./net-lines";
 import {
   COUNT_CORRECTION_SQL,
   INVENTORY_LOSS_SQL,
@@ -115,8 +116,23 @@ export function pdfLines(rows: Record<string, unknown>[], withTotal: boolean) {
 // Acepta fecha sola («2026-11-19», se completa con el día entero en UTC-4) o
 // fecha con hora («2026-11-19T00:00:00-04:00», se usa tal cual): Caja manda la
 // segunda forma y pegarle otra hora la volvía inválida (auditoría A1).
-const withTime = (value: string, time: string) =>
-  new Date(value.includes("T") ? value : value + time);
+// Auditoría de dinero (18-dic): una hora sin zona («2026-11-19T00:00:00») se
+// lee en hora de Santo Domingo (UTC-4 todo el año, sin horario de verano),
+// no en la del servidor; y un día que no existe en el calendario
+// («2026-02-30») se rechaza como en incomeOptions, en vez de correrse al mes
+// siguiente.
+const withTime = (value: string, time: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(T.*)?$/.exec(value);
+  if (!m) return new Date(value.includes("T") ? value : value + time);
+  const [, y, mo, day, clock] = m;
+  if (
+    new Date(Date.UTC(+y, +mo - 1, +day)).toISOString().slice(0, 10) !==
+    `${y}-${mo}-${day}`
+  )
+    return new Date(NaN);
+  if (!clock) return new Date(value + time);
+  return new Date(/(Z|[+-]\d{2}(:?\d{2})?)$/i.test(clock) ? value : value + "-04:00");
+};
 export function dateRange(query: Record<string, string>) {
   const from = query.from
     ? withTime(query.from, "T00:00:00-04:00")
@@ -206,22 +222,23 @@ export const PROFIT_LIMIT = 40000;
 // Mismo filtro que `saleWhere`, en SQL sobre el alias «s».
 function saleSql(
   actor: Actor,
-  range: { gte: Date; lte: Date },
+  range: { gte: Date; lte: Date } | null,
   sellerId?: string,
   method?: string,
 ) {
-  return Prisma.sql`s."branchId" = ${actor.branchId} AND s.status = 'completed' AND ${saleNotGvSql()} AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}${sellerId ? Prisma.sql` AND s."sellerId" = ${sellerId}::uuid` : Prisma.empty}${method ? Prisma.sql` AND EXISTS (SELECT 1 FROM "Payment" pm WHERE pm."saleId" = s.id AND pm.method = ${method})` : Prisma.empty}`;
+  return Prisma.sql`s."branchId" = ${actor.branchId} AND s.status = 'completed' AND ${saleNotGvSql()}${range ? Prisma.sql` AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}` : Prisma.empty}${sellerId ? Prisma.sql` AND s."sellerId" = ${sellerId}::uuid` : Prisma.empty}${method ? Prisma.sql` AND EXISTS (SELECT 1 FROM "Payment" pm WHERE pm."saleId" = s.id AND pm.method = ${method})` : Prisma.empty}`;
 }
 const addTo = (map: Map<string, any>, key: string, amount: unknown) =>
   map.set(key, (map.get(key) ?? d(0)).plus(amount as any));
 
 // D-05: una sola definición de venta neta en todos los informes de ventas.
-// Lo vendido en el período menos lo devuelto de esas ventas: la devolución va al
-// período de la venta original (opción A, 1-nov), igual que «ingresos» del dashboard.
+// Lo vendido en el período menos lo devuelto EN el período: la devolución cuenta
+// en el período de su propia fecha (DECISIONES 13; cambiado el 18-dic, antes iba
+// al período de la venta original, «opción A»), igual que «ingresos por día».
 // Cada desglose descuenta la devolución en su propia dimensión: día de la
-// venta, vendedor y categoría de la venta original, y forma de pago (lo
+// devolución, vendedor y categoría de la venta original, y forma de pago (lo
 // reembolsado con su método; lo que redujo la deuda, con el crédito o la
-// contraentrega de la venta).
+// contraentrega de la venta). Ver net-lines.ts para los informes por línea.
 async function periodReturns(
   db: Database,
   actor: Actor,
@@ -233,7 +250,8 @@ async function periodReturns(
   return db.saleReturn.findMany({
     where: {
       branchId: actor.branchId,
-      sale: { ...sale, createdAt: range },
+      createdAt: range,
+      ...(sale ? { sale } : {}),
     },
     orderBy: { id: "asc" },
     take: RETURN_BATCH,
@@ -312,6 +330,19 @@ async function forEachPeriodReturn(
     cursor = page[page.length - 1].id;
   }
 }
+// P22: nombre visible de cada vendedora; si dos personas se llaman igual, la
+// segunda sale con «(2)» para que no parezcan una sola.
+export function sellerLabels(names: Map<string, string>, ids: string[]) {
+  const seen = new Map<string, number>();
+  const out = new Map<string, string>();
+  for (const id of ids) {
+    const name = names.get(id) ?? "(sin nombre)";
+    const n = (seen.get(name) ?? 0) + 1;
+    seen.set(name, n);
+    out.set(id, n > 1 ? `${name} (${n})` : name);
+  }
+  return out;
+}
 // D-05 del dashboard: lo devuelto en el período por día, categoría, forma de
 // pago (lo reembolsado en cajas ocultas no se desglosa) y vendedor.
 async function returnedBreakdown(
@@ -326,7 +357,7 @@ async function returnedBreakdown(
     methods = new Map<string, any>(),
     sellers = new Map<string, any>();
   await forEachPeriodReturn(db, actor, range, saleNotGvWhere, (r) => {
-    addTo(days, businessDate(r.sale.createdAt), r.total);
+    addTo(days, businessDate(r.createdAt), r.total);
     for (const { category, amount } of returnedByCategory(r)) {
       addTo(categories, category.name, amount);
       if (!colors.has(category.name)) colors.set(category.name, category.color);
@@ -414,10 +445,12 @@ export class ReportsController {
         _sum: { total: true, taxTotal: true, costTotal: true },
         _count: true,
       }),
+      // DECISIONES 13: las devoluciones hechas en el período (por su fecha).
       this.db.saleReturn.aggregate({
         where: {
           branchId: actor.branchId,
-          sale: { createdAt: range, ...saleNotGvWhere },
+          createdAt: range,
+          sale: saleNotGvWhere,
         },
         _sum: { total: true, taxTotal: true, costTotal: true },
       }),
@@ -474,10 +507,10 @@ export class ReportsController {
       }),
       this.db.$queryRaw<
         any[]
-      >`SELECT p.name,c.name AS category, SUM(i.qty-i."returnedQty") AS units,SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)) AS revenue FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY p.id,p.name,c.name ORDER BY revenue DESC LIMIT 10`,
+      >`SELECT p.name,c.name AS category, SUM(l.qty) AS units,SUM(l."lineTotal") AS revenue FROM ${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id=l."saleId" JOIN "Variant" v ON v.id=l."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} GROUP BY p.id,p.name,c.name ORDER BY revenue DESC LIMIT 10`,
       this.db.$queryRaw<
         any[]
-      >`SELECT u.name,SUM(s.total) AS total FROM "Sale" s JOIN "User" u ON u.id=s."sellerId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY u.name ORDER BY total DESC`,
+      >`SELECT u.id,u.name,SUM(s.total) AS total FROM "Sale" s JOIN "User" u ON u.id=s."sellerId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY u.id,u.name ORDER BY total DESC`,
       this.db.sale.aggregate({
         where: {
           branchId: actor.branchId,
@@ -490,10 +523,8 @@ export class ReportsController {
       this.db.saleReturn.aggregate({
         where: {
           branchId: actor.branchId,
-          sale: {
-            createdAt: { gte: priorYearStart, lte: priorYearEnd },
-            ...saleNotGvWhere,
-          },
+          createdAt: { gte: priorYearStart, lte: priorYearEnd },
+          sale: saleNotGvWhere,
         },
         _sum: { total: true },
       }),
@@ -504,7 +535,8 @@ export class ReportsController {
       this.db.saleReturn.aggregate({
         where: {
           branchId: actor.branchId,
-          sale: { createdAt: previousRange, ...saleNotGvWhere },
+          createdAt: previousRange,
+          sale: saleNotGvWhere,
         },
         _sum: { total: true },
       }),
@@ -567,8 +599,15 @@ export class ReportsController {
       (p) => p._sum.amount ?? 0,
       returned.methods,
     );
-    const sellerIds = returned.sellers.map((r) => r.key);
-    const sellerNames = new Map(
+    // P22: por persona (id), no por nombre: dos usuarias con el mismo nombre
+    // no se suman como una.
+    const sellerIds = [
+      ...new Set([
+        ...returned.sellers.map((r) => r.key),
+        ...sellers.map((i) => i.id),
+      ]),
+    ];
+    const sellerNames = new Map<string, string>(
       (sellerIds.length
         ? await this.db.user.findMany({
             where: { id: { in: sellerIds } },
@@ -579,13 +618,11 @@ export class ReportsController {
     );
     const sellersNet = netOf(
       sellers,
-      (i) => i.name,
+      (i) => i.id,
       (i) => i.total,
-      returned.sellers.map((r) => ({
-        key: sellerNames.get(r.key) ?? r.key,
-        amount: r.amount,
-      })),
+      returned.sellers,
     );
+    const sellerLabel = sellerLabels(sellerNames, [...sellersNet.keys()]);
     const byAmount = (a: { total: number }, b: { total: number }) =>
       b.total - a.total;
     const revenue = money(
@@ -681,7 +718,10 @@ export class ReportsController {
           revenue: Number(i.revenue),
         })),
         sellers: [...sellersNet]
-          .map(([name, total]) => ({ name, total: money(total) }))
+          .map(([id, total]) => ({
+            name: sellerLabel.get(id) ?? id,
+            total: money(total),
+          }))
           // El orden SQL no define los empates; estabilizarlos también tras
           // descontar devoluciones evita que el ranking cambie entre lecturas.
           .sort(
@@ -718,7 +758,8 @@ export class ReportsController {
       this.db
         .$queryRaw`SELECT ${month} AS m, COUNT(*)::int AS invoices, SUM(total) AS revenue, SUM("costTotal") AS cost FROM "Sale" s WHERE "branchId"=${actor.branchId} AND status='completed' AND ${saleNotGvSql()} AND "createdAt">=${since} AND "createdAt"<=${until} GROUP BY m`,
       this.db
-        .$queryRaw`SELECT EXTRACT(MONTH FROM ((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Santo_Domingo'))::int AS m, SUM(r.total) AS revenue, SUM(r."costTotal") AS cost FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId" WHERE r."branchId"=${actor.branchId} AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY m`,
+        // DECISIONES 13: cada devolución baja el mes en que se hizo.
+        .$queryRaw`SELECT EXTRACT(MONTH FROM ((r."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Santo_Domingo'))::int AS m, SUM(r.total) AS revenue, SUM(r."costTotal") AS cost FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId" WHERE r."branchId"=${actor.branchId} AND ${saleNotGvSql()} AND r."createdAt">=${since} AND r."createdAt"<=${until} GROUP BY m`,
     ])) as any[][];
     const months = Array.from({ length: 12 }, (_, i) => {
       const sold = sales.find((r) => r.m === i + 1);
@@ -760,29 +801,34 @@ export class ReportsController {
     const range = dateRange(query);
     const since = utc(range.gte),
       until = utc(range.lte);
-    const line = Prisma.sql`i."lineTotal"*(1-i."returnedQty"/i.qty)`;
-    const units = Prisma.sql`(i.qty-i."returnedQty")`;
     // El asistente pide la lista completa (`top`, hasta 500); la pantalla, 10.
     const topLimit = Math.min(500, Math.max(1, Number.parseInt(query.top, 10) || 10));
-    // Costo de lo vendido menos lo devuelto que reingresó: la merma de la devolución
-    // (wasteCost de cada parte) sigue siendo costo, igual que en el año y el resumen.
-    const cost = Prisma.sql`${units}*i."unitCost"+COALESCE((SELECT SUM((e->>'wasteCost')::numeric) FROM "SaleReturn" rr CROSS JOIN LATERAL jsonb_array_elements(CASE WHEN jsonb_typeof(rr.items::jsonb)='array' THEN rr.items::jsonb ELSE '[]'::jsonb END) e WHERE rr."saleId"=i."saleId" AND e->>'saleItemId'=i.id::text),0)`;
+    // DECISIONES 13 (18-dic): lo vendido en el período menos las partes de las
+    // devoluciones HECHAS en el período (net-lines.ts), cada una en la
+    // categoría y el producto de su línea original. El costo neto sigue al
+    // evento: lo que volvió al stock vendible resta en el período de la
+    // devolución; la merma no resta (igual que el año y el resumen).
+    const nl = Prisma.sql`${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id=l."saleId" JOIN "Variant" v ON v.id=l."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()}`;
     const [categories, top, count, mix, ranked, gv] = (await Promise.all([
       this.db
-        .$queryRaw`SELECT c.name, c.color, SUM(${line}) AS revenue, SUM(${units}) AS units, SUM(${cost}) AS cost FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY c.name,c.color ORDER BY revenue DESC`,
+        .$queryRaw`SELECT c.name, c.color, SUM(l."lineTotal") AS revenue, SUM(l.qty) AS units, SUM(l.cost) AS cost FROM ${nl} GROUP BY c.name,c.color ORDER BY revenue DESC`,
       this.db
-        .$queryRaw`SELECT p.name, v.sku, SUM(${units}) AS units, SUM(${line}) AS revenue, SUM(${cost}) AS cost FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY p.name, v.sku HAVING SUM(${units}) > 0 ORDER BY units DESC, revenue DESC LIMIT ${topLimit}`,
+        .$queryRaw`SELECT p.name, v.sku, SUM(l.qty) AS units, SUM(l."lineTotal") AS revenue, SUM(l.cost) AS cost FROM ${nl} GROUP BY p.name, v.sku HAVING SUM(l.qty) > 0 ORDER BY units DESC, revenue DESC LIMIT ${topLimit}`,
       this.db
         .$queryRaw`SELECT COUNT(*)::int AS invoices FROM "Sale" s WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until}`,
       // Orden 18-oct: cómo se pagó cada categoría. Lo vendido de la categoría
-      // en cada factura se reparte según la mezcla de pagos de esa factura.
+      // en cada factura del período se reparte según la mezcla de pagos de esa
+      // factura (el crédito pendiente se reconstruye sin lo que bajaron sus
+      // devoluciones, que restan aparte). Lo devuelto en el período resta con
+      // la forma de su devolución: el reembolso con su método y lo que redujo
+      // la deuda como crédito.
       canViewCashExpected(actor)
         ? this.db
-            .$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(${line}) AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY i."saleId", c.name), pk AS (SELECT p."saleId", CASE WHEN p.method='transfer' AND p.status='pending_verification' THEN 'transfer_pending' ELSE p.method END AS method, CASE WHEN p.method='transfer' THEN COALESCE(NULLIF(BTRIM(p.bank),''),'Sin banco') WHEN p.method='card' THEN NULLIF(BTRIM(p.bank),'') END AS bank, SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p.status<>'rejected' AND p.method NOT IN ('credit','cod') AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1, 2, 3), cr AS (SELECT p."saleId", SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND (p.status='rejected' OR p.method IN ('credit','cod')) AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1), sp AS (SELECT "saleId", method, bank, amt FROM pk UNION ALL SELECT cr."saleId", 'credit', NULL::text, LEAST(cr.amt, s."creditBalance") FROM cr JOIN "Sale" s ON s.id=cr."saleId" UNION ALL SELECT cr."saleId", 'credit_paid', NULL::text, cr.amt-LEAST(cr.amt, s."creditBalance") FROM cr JOIN "Sale" s ON s.id=cr."saleId" UNION ALL SELECT s.id, 'unrecorded', NULL::text, GREATEST(s.total-COALESCE((SELECT SUM(amt) FROM pk WHERE pk."saleId"=s.id),0)-COALESCE((SELECT amt FROM cr WHERE cr."saleId"=s.id),0), 0) FROM "Sale" s WHERE s.id IN (SELECT "saleId" FROM cl)), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId") SELECT cl.name AS category, sp.method, sp.bank, SUM(cl.rev*sp.amt/NULLIF(st.tot,0)) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt>0 GROUP BY cl.name, sp.method, sp.bank`
+            .$queryRaw`WITH nl AS (SELECT l."saleId", l."returnId", l.sold, c.name, l."lineTotal" FROM ${nl}), cl AS (SELECT "saleId", name, SUM("lineTotal") AS rev FROM nl WHERE sold GROUP BY 1, 2), pk AS (SELECT p."saleId", CASE WHEN p.method='transfer' AND p.status='pending_verification' THEN 'transfer_pending' ELSE p.method END AS method, CASE WHEN p.method='transfer' THEN COALESCE(NULLIF(BTRIM(p.bank),''),'Sin banco') WHEN p.method='card' THEN NULLIF(BTRIM(p.bank),'') END AS bank, SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p.status<>'rejected' AND p.method NOT IN ('credit','cod') AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1, 2, 3), cr AS (SELECT p."saleId", SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND (p.status='rejected' OR p.method IN ('credit','cod')) AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1), rd AS (SELECT r."saleId", SUM(r.total-r."refundAmount") AS debt FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cr) GROUP BY 1), owed AS (SELECT cr."saleId", cr.amt, LEAST(cr.amt, s."creditBalance"+COALESCE(rd.debt,0)) AS open FROM cr JOIN "Sale" s ON s.id=cr."saleId" LEFT JOIN rd ON rd."saleId"=cr."saleId"), sp AS (SELECT "saleId", method, bank, amt FROM pk UNION ALL SELECT "saleId", 'credit', NULL::text, open FROM owed UNION ALL SELECT "saleId", 'credit_paid', NULL::text, amt-open FROM owed UNION ALL SELECT s.id, 'unrecorded', NULL::text, GREATEST(s.total-COALESCE((SELECT SUM(amt) FROM pk WHERE pk."saleId"=s.id),0)-COALESCE((SELECT amt FROM cr WHERE cr."saleId"=s.id),0), 0) FROM "Sale" s WHERE s.id IN (SELECT "saleId" FROM cl)), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId"), rl AS (SELECT "returnId", name, SUM("lineTotal") AS rev FROM nl WHERE NOT sold GROUP BY 1, 2), mx AS (SELECT cl.name AS category, sp.method, sp.bank, cl.rev*sp.amt/NULLIF(st.tot,0) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt>0 UNION ALL SELECT rl.name, r."refundMethod", NULL::text, rl.rev*r."refundAmount"/NULLIF(r.total,0) FROM rl JOIN "SaleReturn" r ON r.id=rl."returnId" WHERE r."refundAmount">0 UNION ALL SELECT rl.name, 'credit', NULL::text, rl.rev*(r.total-r."refundAmount")/NULLIF(r.total,0) FROM rl JOIN "SaleReturn" r ON r.id=rl."returnId" WHERE r.total>r."refundAmount") SELECT category, method, bank, SUM(amount) AS amount FROM mx GROUP BY 1, 2, 3`
         : Promise.resolve(null),
       // Top 10 de cada categoría (la lista de categorías sale de los datos), por unidades y por monto.
       this.db
-        .$queryRaw`WITH t AS (SELECT c.name AS category, p.name, v.sku, SUM(${units}) AS units, SUM(${line}) AS revenue, SUM(${cost}) AS cost FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE s."branchId"=${actor.branchId} AND s.status='completed' AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} GROUP BY c.name, p.name, v.sku HAVING SUM(${units}) > 0), r AS (SELECT t.*, ROW_NUMBER() OVER (PARTITION BY category ORDER BY units DESC, revenue DESC, sku) AS ru, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, units DESC, sku) AS ra FROM t) SELECT * FROM r WHERE ru<=10 OR ra<=10`,
+        .$queryRaw`WITH t AS (SELECT c.name AS category, p.name, v.sku, SUM(l.qty) AS units, SUM(l."lineTotal") AS revenue, SUM(l.cost) AS cost FROM ${nl} GROUP BY c.name, p.name, v.sku HAVING SUM(l.qty) > 0), r AS (SELECT t.*, ROW_NUMBER() OVER (PARTITION BY category ORDER BY units DESC, revenue DESC, sku) AS ru, ROW_NUMBER() OVER (PARTITION BY category ORDER BY revenue DESC, units DESC, sku) AS ra FROM t) SELECT * FROM r WHERE ru<=10 OR ra<=10`,
       gvTotals(this.db, actor, range),
     ])) as [
       any[],
@@ -792,12 +838,13 @@ export class ReportsController {
       any[],
       { total: number; count: number },
     ];
-    // Devoluciones sin líneas (SaleReturn heredado, items vacíos) de ventas del período:
-    // el desglose no las ve por línea, así que van en una fila propia. Criterio único con el
-    // año: cada devolución se atribuye al período de la VENTA original (orden 1-nov).
-    // También bajan los cobros por forma de reembolso.
+    // Devoluciones sin líneas (SaleReturn heredado, items vacíos) hechas en el
+    // período: el desglose no las ve por línea, así que van en una fila propia.
+    // Criterio único con el año y el resumen: cada devolución se atribuye al
+    // período en que se hizo (DECISIONES 13, 18-dic). También bajan los cobros
+    // por forma de reembolso.
     const legacyRows = (await this.db
-      .$queryRaw`SELECT r."refundMethod" AS method, COALESCE(SUM(r.total),0) AS revenue, COALESCE(SUM(r."costTotal"),0) AS cost FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId" WHERE r."branchId"=${actor.branchId} AND ${saleNotGvSql()} AND s."createdAt">=${since} AND s."createdAt"<=${until} AND jsonb_typeof(r.items::jsonb)='array' AND jsonb_array_length(r.items::jsonb)=0 GROUP BY 1`) as any[];
+      .$queryRaw`SELECT r."refundMethod" AS method, COALESCE(SUM(r.total),0) AS revenue, COALESCE(SUM(r."costTotal"),0) AS cost FROM "SaleReturn" r JOIN "Sale" s ON s.id=r."saleId" WHERE r."branchId"=${actor.branchId} AND ${saleNotGvSql()} AND r."createdAt">=${since} AND r."createdAt"<=${until} AND jsonb_typeof(r.items::jsonb)='array' AND jsonb_array_length(r.items::jsonb)=0 GROUP BY 1`) as any[];
     const legacyRevenue = legacyRows.reduce((a, r) => a.plus(r.revenue), d(0));
     const legacyCost = legacyRows.reduce((a, r) => a.plus(r.cost), d(0));
     const lines = [
@@ -952,6 +999,8 @@ export class ReportsController {
       "Content-Disposition",
       `attachment; filename="${nombreArchivo(name, query.from, query.to, query.format)}"`,
     );
+    // Datos de ventas, clientes o caja: sin caché compartida.
+    res.setHeader("Cache-Control", "private, no-store");
     res.end(archivo);
   }
   // Lista de los 40 reportes que esta persona puede abrir.
@@ -1048,7 +1097,8 @@ export class ReportsController {
       // GV es otra empresa: sus ventas no entran en estos informes de Macgen.
       ...saleNotGvWhere,
     };
-    // Las devoluciones del período de esas mismas ventas (de cualquier fecha).
+    // Filtro de la venta original para las devoluciones hechas en el período
+    // (DECISIONES 13: cuentan por su fecha, sea cual sea la de la venta).
     const { createdAt: _saleDate, ...returnSaleWhere } = saleWhere;
     if (query.categoryId) parse(uuid, query.categoryId);
     // El catálogo completo sólo para los informes de inventario.
@@ -1259,6 +1309,9 @@ export class ReportsController {
       // nunca todas las ventas del período en memoria (PERF-informes).
       const sellerId = saleWhere.sellerId as string | undefined;
       const filter = saleSql(actor, range, sellerId, query.method);
+      // Lo mismo sin la fecha de la venta: con net-lines.ts, cada línea vendida
+      // o devuelta ya viene del período por la fecha de su evento.
+      const netFilter = saleSql(actor, null, sellerId, query.method);
       const inCategory = query.categoryId
         ? Prisma.sql` AND p."categoryId"::text = ${query.categoryId}`
         : Prisma.empty;
@@ -1268,7 +1321,7 @@ export class ReportsController {
         rows = group(
           await this.db.$queryRaw<
             any[]
-          >`SELECT to_char((s."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'America/Santo_Domingo','YYYY-MM') AS month, p.name, SUM(i.qty - i."returnedQty") AS units FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId" JOIN "Variant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" WHERE ${filter}${inCategory} GROUP BY 1, 2 ORDER BY MAX(s."createdAt") DESC`,
+          >`SELECT to_char((l.at AT TIME ZONE 'UTC') AT TIME ZONE 'America/Santo_Domingo','YYYY-MM') AS month, p.name, SUM(l.qty) AS units FROM ${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id = l."saleId" JOIN "Variant" v ON v.id = l."variantId" JOIN "Product" p ON p.id = v."productId" WHERE ${netFilter}${inCategory} GROUP BY 1, 2 ORDER BY MAX(l.at) DESC`,
           (i) => i.month + " · " + i.name,
           (i) => Number(i.units),
         ).map((g) => ({ Mes_Producto: g.name, Unidades: g.amount }));
@@ -1488,9 +1541,11 @@ export class ReportsController {
           legacyCost = d(0);
         for (let cursor: string | undefined; ;) {
           const page = await this.db.saleReturn.findMany({
+            // DECISIONES 13: las devoluciones hechas en el período.
             where: {
               branchId: actor.branchId,
-              sale: saleWhere,
+              createdAt: range,
+              sale: returnSaleWhere,
             },
             orderBy: { id: "asc" },
             take: RETURN_BATCH,
@@ -1741,7 +1796,7 @@ export async function mySales(
     }),
     db.$queryRaw<
       { name: string; units: unknown }[]
-    >`SELECT p.name, SUM(i.qty-i."returnedQty") AS units FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" WHERE s."branchId"=${actor.branchId} AND s."sellerId"=${actor.id}::uuid AND s.status='completed' AND s."createdAt">=${utc(range.gte)} AND s."createdAt"<=${utc(range.lte)} GROUP BY p.id,p.name HAVING SUM(i.qty-i."returnedQty")>0 ORDER BY units DESC, p.name LIMIT 1`,
+    >`SELECT p.name, SUM(l.qty) AS units FROM ${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id=l."saleId" JOIN "Variant" v ON v.id=l."variantId" JOIN "Product" p ON p.id=v."productId" WHERE s."branchId"=${actor.branchId} AND s."sellerId"=${actor.id}::uuid AND s.status='completed' GROUP BY p.id,p.name HAVING SUM(l.qty)>0 ORDER BY units DESC, p.name LIMIT 1`,
   ]);
   const methods: Record<string, ReturnType<typeof d>> = {
     cash: d(0),
@@ -1790,7 +1845,7 @@ export async function mySales(
   if (ownOpen || hiddenUntilClose) {
     const [{ units }] = await db.$queryRaw<
       { units: unknown }[]
-    >`SELECT COALESCE(SUM(i.qty-i."returnedQty"),0) AS units FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" WHERE s."branchId"=${actor.branchId} AND s."sellerId"=${actor.id}::uuid AND s.status='completed' AND s."createdAt">=${utc(range.gte)} AND s."createdAt"<=${utc(range.lte)}`;
+    >`SELECT COALESCE(SUM(l.qty),0) AS units FROM ${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id=l."saleId" WHERE s."branchId"=${actor.branchId} AND s."sellerId"=${actor.id}::uuid AND s.status='completed'`;
     return {
       day,
       from,
@@ -2311,7 +2366,7 @@ export async function storeReport(
     // Orden 18-oct: % y monto por categoría y forma de pago. Lo vendido de la
     // categoría en cada factura se reparte según la mezcla de pagos.
     const mix =
-      (await db.$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)) AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${where} GROUP BY i."saleId", c.name), sp AS (SELECT p."saleId", CASE WHEN p.status='rejected' THEN 'credit' ELSE p.method END AS method, SUM(p.amount) AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1, 2), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId") SELECT cl.name AS category, sp.method, SUM(cl.rev*sp.amt/NULLIF(st.tot,0)) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt>0 GROUP BY cl.name, sp.method ORDER BY cl.name, amount DESC`) as any[];
+      (await db.$queryRaw`WITH cl AS (SELECT i."saleId", c.name, SUM(i."lineTotal"*(1-i."returnedQty"/i.qty)) AS rev FROM "SaleItem" i JOIN "Sale" s ON s.id=i."saleId" JOIN "Variant" v ON v.id=i."variantId" JOIN "Product" p ON p.id=v."productId" JOIN "Category" c ON c.id=p."categoryId" WHERE ${where} GROUP BY i."saleId", c.name), sp AS (SELECT x."saleId", x.method, SUM(x.amt) AS amt FROM (SELECT p."saleId", CASE WHEN p.status='rejected' THEN 'credit' ELSE p.method END AS method, p.amount AS amt FROM "Payment" p WHERE p."entryType"='sale' AND p."saleId" IN (SELECT "saleId" FROM cl) UNION ALL SELECT r."saleId", r."refundMethod", -r."refundAmount" FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) UNION ALL SELECT r."saleId", COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId" = r."saleId" AND q."entryType" <> 'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), -(r.total - r."refundAmount") FROM "SaleReturn" r WHERE r."saleId" IN (SELECT "saleId" FROM cl) AND r.total > r."refundAmount") x GROUP BY x."saleId", x.method), st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY "saleId") SELECT cl.name AS category, sp.method, SUM(cl.rev*sp.amt/NULLIF(st.tot,0)) AS amount FROM cl JOIN sp ON sp."saleId"=cl."saleId" JOIN st ON st."saleId"=cl."saleId" WHERE sp.amt<>0 GROUP BY cl.name, sp.method ORDER BY cl.name, amount DESC`) as any[];
     const label: Record<string, string> = {
       cash: "Efectivo",
       card: "Tarjeta",

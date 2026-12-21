@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { canViewCashExpected, denied, type Actor } from "../common";
 import { saleNotGvSql } from "../gv-scope";
+import { netLinesSql } from "../net-lines";
 import {
   local,
   num,
@@ -17,6 +18,10 @@ const sold = (actor: Actor, range: Range) =>
   Prisma.sql`s."branchId" = ${actor.branchId} AND s.status = 'completed' AND ${saleNotGvSql()} AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}`;
 const returned = (actor: Actor, range: Range) =>
   Prisma.sql`r."branchId" = ${actor.branchId} AND r."createdAt" >= ${utc(range.gte)} AND r."createdAt" <= ${utc(range.lte)}`;
+// Devoluciones hechas en el período (DECISIONES 13: cuentan por su fecha, no
+// por la de la venta), de ventas vigentes, sin GV.
+const returnedOf = (actor: Actor, range: Range) =>
+  Prisma.sql`${returned(actor, range)} AND s.status = 'completed' AND ${saleNotGvSql()}`;
 const month = (column: Prisma.Sql) =>
   Prisma.sql`to_char(${local(column)}, 'YYYY-MM')`;
 
@@ -177,7 +182,8 @@ export const dinero: Record<string, ReportDef> = {
     title: "Formas de pago por mes",
     group: "Dinero",
     // D-05 como «by-payment»: lo cobrado de las facturas del mes (transferencia
-    // rechazada = crédito, N-4) menos lo devuelto de esas facturas (opción A): el reembolso con su
+    // rechazada = crédito, N-4) menos lo devuelto en el mes (DECISIONES 13: por
+    // la fecha de la devolución, cambiado el 18-dic): el reembolso con su
     // método y lo que redujo la deuda con el crédito/contraentrega de la venta.
     async run(db, actor, range) {
       await openCashGuard(db, actor);
@@ -186,14 +192,14 @@ export const dinero: Record<string, ReportDef> = {
           FROM "Payment" p JOIN "Sale" s ON s.id = p."saleId"
           WHERE ${sold(actor, range)} AND p."entryType" <> 'installment' GROUP BY 1, 2
         UNION ALL
-        SELECT ${month(Prisma.sql`s."createdAt"`)}, r."refundMethod", -SUM(r."refundAmount")
+        SELECT ${month(Prisma.sql`r."createdAt"`)}, r."refundMethod", -SUM(r."refundAmount")
           FROM "SaleReturn" r JOIN "Sale" s ON s.id = r."saleId"
-          WHERE ${sold(actor, range)} AND r."refundAmount" > 0 GROUP BY 1, 2
+          WHERE ${returnedOf(actor, range)} AND r."refundAmount" > 0 GROUP BY 1, 2
         UNION ALL
         SELECT mes, method, -SUM(debt) FROM (
-          SELECT ${month(Prisma.sql`s."createdAt"`)} AS mes, COALESCE((SELECT p.method FROM "Payment" p WHERE p."saleId" = r."saleId" AND p."entryType" <> 'installment' AND p.method IN ('credit', 'cod') LIMIT 1), 'credit') AS method, r.total - r."refundAmount" AS debt
+          SELECT ${month(Prisma.sql`r."createdAt"`)} AS mes, COALESCE((SELECT p.method FROM "Payment" p WHERE p."saleId" = r."saleId" AND p."entryType" <> 'installment' AND p.method IN ('credit', 'cod') LIMIT 1), 'credit') AS method, r.total - r."refundAmount" AS debt
             FROM "SaleReturn" r JOIN "Sale" s ON s.id = r."saleId"
-            WHERE ${sold(actor, range)} AND r.total > r."refundAmount") x
+            WHERE ${returnedOf(actor, range)} AND r.total > r."refundAmount") x
           GROUP BY 1, 2`;
       return mix(rows, ["Mes"]).sort((a, b) =>
         String(a.Mes).localeCompare(String(b.Mes)),
@@ -204,18 +210,31 @@ export const dinero: Record<string, ReportDef> = {
     title: "Formas de pago por categoría",
     group: "Dinero",
     // Como «ventas-categoria-forma-pago»: lo vendido de la categoría en cada
-    // factura (neto de lo devuelto) se reparte según la mezcla de pagos.
+    // factura del mes se reparte según la mezcla de pagos de la factura; lo
+    // devuelto en el mes (DECISIONES 13, por la fecha de la devolución) resta
+    // en su categoría con la forma de la devolución (reembolso con su método,
+    // lo que redujo la deuda con el crédito/contraentrega de la venta).
     async run(db, actor, range) {
       await openCashGuard(db, actor);
       const rows = await db.$queryRaw`
-        WITH cl AS (SELECT i."saleId", ${month(Prisma.sql`s."createdAt"`)} AS mes, c.name, SUM(i."lineTotal" * (1 - i."returnedQty" / i.qty)) AS rev
-          FROM "SaleItem" i JOIN "Sale" s ON s.id = i."saleId" JOIN "Variant" v ON v.id = i."variantId" JOIN "Product" p ON p.id = v."productId" JOIN "Category" c ON c.id = p."categoryId"
-          WHERE ${sold(actor, range)} GROUP BY 1, 2, 3),
+        WITH nl AS (SELECT l."saleId", l."returnId", l.sold, ${month(Prisma.sql`l.at`)} AS mes, c.name, l."lineTotal"
+          FROM ${netLinesSql(actor.branchId, range)} l JOIN "Sale" s ON s.id = l."saleId" JOIN "Variant" v ON v.id = l."variantId" JOIN "Product" p ON p.id = v."productId" JOIN "Category" c ON c.id = p."categoryId"
+          WHERE s."branchId" = ${actor.branchId} AND s.status = 'completed' AND ${saleNotGvSql()}),
+        cl AS (SELECT "saleId", mes, name, SUM("lineTotal") AS rev FROM nl WHERE sold GROUP BY 1, 2, 3),
         sp AS (SELECT p."saleId", CASE WHEN p.status = 'rejected' THEN 'credit' ELSE p.method END AS method, SUM(p.amount) AS amt
-          FROM "Payment" p WHERE p."entryType" = 'sale' AND p."saleId" IN (SELECT "saleId" FROM cl) GROUP BY 1, 2),
-        st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY 1)
-        SELECT cl.mes AS "Mes", cl.name AS "Categoría", sp.method, SUM(cl.rev * sp.amt / NULLIF(st.tot, 0)) AS amount
-          FROM cl JOIN sp ON sp."saleId" = cl."saleId" JOIN st ON st."saleId" = cl."saleId"
+          FROM "Payment" p WHERE p."entryType" = 'sale' AND p."saleId" IN (SELECT "saleId" FROM cl)
+          GROUP BY 1, 2),
+        st AS (SELECT "saleId", SUM(amt) AS tot FROM sp GROUP BY 1),
+        rl AS (SELECT "returnId", mes, name, SUM("lineTotal") AS rev FROM nl WHERE NOT sold GROUP BY 1, 2, 3),
+        rm AS (SELECT r.id, r."refundMethod" AS method, r."refundAmount" AS amt, r.total FROM "SaleReturn" r WHERE r.id IN (SELECT "returnId" FROM rl) AND r."refundAmount" > 0
+          UNION ALL SELECT r.id, COALESCE((SELECT q.method FROM "Payment" q WHERE q."saleId" = r."saleId" AND q."entryType" <> 'installment' AND q.method IN ('credit', 'cod') LIMIT 1), 'credit'), r.total - r."refundAmount", r.total
+            FROM "SaleReturn" r WHERE r.id IN (SELECT "returnId" FROM rl) AND r.total > r."refundAmount")
+        SELECT "Mes", "Categoría", method, SUM(amount) AS amount FROM (
+          SELECT cl.mes AS "Mes", cl.name AS "Categoría", sp.method, cl.rev * sp.amt / NULLIF(st.tot, 0) AS amount
+            FROM cl JOIN sp ON sp."saleId" = cl."saleId" JOIN st ON st."saleId" = cl."saleId" WHERE sp.amt <> 0
+          UNION ALL
+          SELECT rl.mes, rl.name, rm.method, rl.rev * rm.amt / NULLIF(rm.total, 0)
+            FROM rl JOIN rm ON rm.id = rl."returnId") x
           GROUP BY 1, 2, 3`;
       return mix(rows, ["Mes", "Categoría"]).sort(
         (a, b) =>
@@ -227,13 +246,15 @@ export const dinero: Record<string, ReportDef> = {
   "descuentos-cajera": {
     title: "Descuentos dados por cajera",
     group: "Dinero",
-    // % sobre su venta neta del período (facturas menos sus devoluciones, opción A).
+    // % sobre su venta neta del período: sus facturas menos las devoluciones
+    // hechas en el período de sus ventas (DECISIONES 13, por la fecha de la
+    // devolución; antes «opción A»).
     async run(db, actor, range) {
       const rows: any[] = await db.$queryRaw`
         WITH v AS (SELECT s."sellerId" AS uid, COUNT(*) FILTER (WHERE s."discountTotal" > 0) AS n, SUM(s."discountTotal") AS disc, COUNT(*) FILTER (WHERE s."discountTotal" > 0 AND s."discountApprovedBy" = s."sellerId") AS own, SUM(s.total) AS sales
           FROM "Sale" s WHERE ${sold(actor, range)} GROUP BY 1),
         d AS (SELECT s."sellerId" AS uid, SUM(r.total) AS ret
-          FROM "SaleReturn" r JOIN "Sale" s ON s.id = r."saleId" WHERE ${sold(actor, range)} GROUP BY 1)
+          FROM "SaleReturn" r JOIN "Sale" s ON s.id = r."saleId" WHERE ${returnedOf(actor, range)} GROUP BY 1)
         SELECT COALESCE(u.name, v.uid::text) AS name, v.n, v.disc, v.own, v.sales - COALESCE(d.ret, 0) AS net
           FROM v LEFT JOIN d ON d.uid = v.uid LEFT JOIN "User" u ON u.id = v.uid
           WHERE v.n > 0 ORDER BY v.disc DESC`;
@@ -253,7 +274,7 @@ export const dinero: Record<string, ReportDef> = {
     async run(db, actor, range) {
       const rows: any[] = await db.$queryRaw`
         WITH v AS (SELECT s.wholesale, COUNT(*) AS n, SUM(s.total) AS sales FROM "Sale" s WHERE ${sold(actor, range)} GROUP BY 1),
-        d AS (SELECT s.wholesale, SUM(r.total) AS ret FROM "SaleReturn" r JOIN "Sale" s ON s.id = r."saleId" WHERE ${sold(actor, range)} GROUP BY 1)
+        d AS (SELECT s.wholesale, SUM(r.total) AS ret FROM "SaleReturn" r JOIN "Sale" s ON s.id = r."saleId" WHERE ${returnedOf(actor, range)} GROUP BY 1)
         SELECT w.wholesale, COALESCE(v.n, 0) AS n, COALESCE(v.sales, 0) AS sales, COALESCE(d.ret, 0) AS ret
           FROM (VALUES (true), (false)) w(wholesale) LEFT JOIN v ON v.wholesale = w.wholesale LEFT JOIN d ON d.wholesale = w.wholesale`;
       const all = rows.reduce((a, r) => a + Number(r.sales) - Number(r.ret), 0);
@@ -294,12 +315,12 @@ export const dinero: Record<string, ReportDef> = {
     async run(db, actor, range) {
       if (!canViewCashExpected(actor)) denied();
       const rows: any[] = await db.$queryRaw`
-        SELECT COALESCE(u.name, c."userId") AS name, COUNT(*) AS n,
+        SELECT COALESCE(u.name, c."userId") AS name, c."userId" AS uid, COUNT(*) AS n,
           COALESCE(SUM(c."differenceCash"), 0) AS cash, COALESCE(SUM(c."differenceCard"), 0) AS card, COALESCE(SUM(c."differenceTransfer"), 0) AS transfer, COALESCE(SUM(c.difference), 0) AS total,
           COUNT(*) FILTER (WHERE c.difference < 0) AS short, COUNT(*) FILTER (WHERE c.difference > 0) AS over
           FROM "CashSession" c LEFT JOIN "User" u ON u.id::text = c."userId"
           WHERE c."branchId" = ${actor.branchId} AND c."closedAt" IS NOT NULL AND c."closedAt" >= ${utc(range.gte)} AND c."closedAt" <= ${utc(range.lte)}
-          GROUP BY 1 ORDER BY 6`;
+          GROUP BY c."userId", 1 ORDER BY 6, c."userId"`;
       return rows.map((r) => ({
         Cajera: r.name,
         "Cajas cerradas": Number(r.n),

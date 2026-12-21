@@ -24,6 +24,39 @@ const RH = 16; // alto de fila de tabla
 const HH = 24; // alto de encabezado (hasta dos líneas)
 const PALETA = [ACC, "#7A9AA3", "#C9D6DA", "#3D3D3D", "#9E9E9E", "#E3E8EA"];
 
+const EQUIVALENTES: Record<string, string> = {
+  "−": "-",
+  "↔": "<->",
+  "→": "->",
+  "←": "<-",
+  "≈": "~",
+  "≥": ">=",
+  "≤": "<=",
+  "×": "x",
+  "÷": "/",
+  "✓": "OK",
+  "\u00a0": " ",
+};
+// WinAnsi: Latin-1 más los signos que Helvetica sí trae (comillas, rayas, €, …).
+const WINANSI_EXTRA = "€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ";
+export function limpiaPdf(t: string) {
+  let out = "";
+  for (const ch of t.normalize("NFC")) {
+    const c = ch.codePointAt(0)!;
+    if (EQUIVALENTES[ch]) out += EQUIVALENTES[ch];
+    else if (
+      c === 9 ||
+      c === 10 ||
+      (c >= 32 && c <= 126) ||
+      (c >= 160 && c <= 255) ||
+      WINANSI_EXTRA.includes(ch)
+    )
+      out += ch;
+    // Lo demás (emojis, símbolos) no existe en la fuente: se omite.
+  }
+  return out;
+}
+
 export function renderPdf(
   m: Modelo,
   // comprimir:false solo para pruebas: deja el texto legible en el archivo.
@@ -37,6 +70,14 @@ export function renderPdf(
       compress: opciones.comprimir ?? true,
       info: { Title: m.titulo, Author: "Norexos", Creator: "Norexos" },
     });
+    // Helvetica estándar solo dibuja Latin-1/WinAnsi: sin esto «−», «↔» o un emoji
+    // salían como comillas o basura. Se cambian por su equivalente y se quita lo demás.
+    const texto = doc.text.bind(doc) as (...a: any[]) => PDFKit.PDFDocument;
+    (doc as any).text = (t: unknown, ...resto: unknown[]) =>
+      texto(typeof t === "string" ? limpiaPdf(t) : t, ...resto);
+    const ancho = doc.widthOfString.bind(doc);
+    (doc as any).widthOfString = (t: string, o?: unknown) =>
+      ancho(limpiaPdf(t), o as never);
     const trozos: Buffer[] = [];
     doc.on("data", (t: Buffer) => trozos.push(t));
     doc.on("end", () => resolve(Buffer.concat(trozos)));
@@ -326,16 +367,26 @@ function seccion(
         .lineWidth(0.8)
         .stroke();
     sec.columnas.forEach((c, i) => {
-      doc
-        .fillColor(INK)
-        .font(negrita ? "Helvetica-Bold" : "Helvetica")
-        .fontSize(letra)
-        .text(valores[i] ?? "", x + 3, getY() + 4, {
-          width: anchos[i] - 6,
-          height: RH - 4,
-          ellipsis: true,
-          align: c.formato === "texto" ? "left" : "right",
-        });
+      const valor = valores[i] ?? "";
+      const ancho = anchos[i] - 6;
+      doc.fillColor(INK).font(negrita ? "Helvetica-Bold" : "Helvetica");
+      // Nunca «RD$...» ni nombres cortados: primero se achica la letra de esa
+      // celda; si aún no cabe, se parte en dos renglones (cabe en el alto de fila).
+      let tam = letra;
+      doc.fontSize(tam);
+      while (doc.widthOfString(valor) > ancho && tam > letra * 0.7) {
+        tam -= 0.25;
+        doc.fontSize(tam);
+      }
+      const dosLineas = doc.widthOfString(valor) > ancho;
+      if (dosLineas) doc.fontSize(Math.min(tam, 6));
+      doc.text(valor, x + 3, getY() + (dosLineas ? 2 : 4), {
+        width: ancho,
+        height: RH - 2,
+        lineGap: -1,
+        ellipsis: true,
+        align: c.formato === "texto" ? "left" : "right",
+      });
       x += anchos[i];
     });
     setY(getY() + RH);
@@ -352,35 +403,38 @@ function seccion(
 function anchosDe(doc: PDFKit.PDFDocument, cols: Columna[], filas: string[][]) {
   const LETRA = 7.5;
   const TEXTO_MIN = 60;
+  const PAD = 8; // aire de la celda: NO se achica con la letra
   doc.font("Helvetica-Bold").fontSize(LETRA);
   // La cifra más larga y la palabra más larga del encabezado (no se parte).
   const mide = (i: number) =>
     Math.max(
-      40,
-      ...filas.map((f) => doc.widthOfString(f[i] ?? "") + 8),
-      ...cols[i].etiqueta.split(/[\s/]+/).map((w) => doc.widthOfString(w) + 8),
+      32,
+      ...filas.map((f) => doc.widthOfString(f[i] ?? "")),
+      ...cols[i].etiqueta.split(/[\s/]+/).map((w) => doc.widthOfString(w)),
     );
   const necesita = cols.map((c, i) => (c.formato === "texto" ? 0 : mide(i)));
   const numericas = necesita.reduce((a, b) => a + b, 0);
   const textos = cols.filter((c) => c.formato === "texto").length;
   const pide = numericas + TEXTO_MIN * textos;
-  if (pide > CW) {
-    const k = CW / pide;
+  const util = CW - PAD * cols.length;
+  if (pide > util) {
+    // La letra y el contenido se achican juntos; el aire de cada celda queda fijo.
+    const k = util / pide;
     return {
       anchos: cols.map(
-        (c, i) => (c.formato === "texto" ? TEXTO_MIN : necesita[i]) * k,
+        (c, i) => (c.formato === "texto" ? TEXTO_MIN : necesita[i]) * k + PAD,
       ),
       letra: LETRA * k,
     };
   }
-  const sobra = CW - numericas;
+  const sobra = util - pide + TEXTO_MIN * textos;
   return {
     anchos: cols.map((c, i) =>
       textos
         ? c.formato === "texto"
-          ? sobra / textos
-          : necesita[i]
-        : necesita[i] + sobra / cols.length,
+          ? sobra / textos + PAD
+          : necesita[i] + PAD
+        : necesita[i] + PAD + sobra / cols.length,
     ),
     letra: LETRA,
   };

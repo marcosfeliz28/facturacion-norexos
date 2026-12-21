@@ -27,11 +27,17 @@ describe("C2 · privacidad de arqueo por rutas indirectas", () => {
       expense: { aggregate: async () => zero },
       payment: { aggregate: async () => zero, groupBy: async () => [] },
       alert: { findMany: async () => [] },
+      user: {
+        findMany: async () => [
+          { id: "zoe", name: "Zoe" },
+          { id: "ana", name: "Ana" },
+        ],
+      },
       $queryRaw: async (strings: TemplateStringsArray) => {
         if (strings.join("").includes('JOIN "User" u ON u.id=s."sellerId"')) {
           const rows = [
-            { name: "Zoe", total: 1200 },
-            { name: "Ana", total: 1200 },
+            { id: "zoe", total: 1200 },
+            { id: "ana", total: 1200 },
           ];
           return reverse ? rows.reverse() : rows;
         }
