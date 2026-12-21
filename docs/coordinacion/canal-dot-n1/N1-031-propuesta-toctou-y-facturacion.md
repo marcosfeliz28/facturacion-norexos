@@ -68,7 +68,7 @@ Costos:
 `product-billing.ts:115-122`, cambio mínimo marcado PROPUESTA N1-031:
 1. **La foto anterior** pasa por `processTenantObjectDeletions(…, previousObjectKey)`. El disparador `nexora_billing_object_deletion` ya la encolaba, así que el cambio es solo dejar de borrarla directo.
 2. **La foto nueva en el `catch`** pasa por la cola con `objectKey`, igual que `sales.ts:5238-5240`. Si la base confirmó pero la respuesta falló, la reserva ya no está en la cola y la foto **no se borra**.
-- **CAS:** la fila ya se lee con `SELECT … FOR UPDATE` (`:101`), así que un CAS `where {id, proofObjectKey}` sería redundante y una mutación de él no pondría nada en rojo. No se agregó. Si en el futuro se quita el `FOR UPDATE`, hay que agregar el CAS.
+- **CAS:** la fila ya se lee con `SELECT … FOR UPDATE` (`:103`), así que un CAS `where {id, proofObjectKey}` sería redundante y una mutación de él no pondría nada en rojo. No se agregó. Si en el futuro se quita el `FOR UPDATE`, hay que agregar el CAS.
 
 ## 4. ¿Se pueden separar de la rama de dinero?
 - **Foto de facturación: sí.**
