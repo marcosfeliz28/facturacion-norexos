@@ -27,6 +27,7 @@ import {
   uniqueSlugs,
   type PublicProductRow,
 } from "../apps/api/src/public-catalog-core";
+import { buildHighlights } from "../apps/api/src/public-highlights";
 
 // Lo que llegaría a Sentry (el SDK real solo existe con un DSN).
 const captured = vi.hoisted(() => [] as { area: string }[]);
@@ -291,7 +292,7 @@ describe("catálogo público · rutas", () => {
   const reflector = new Reflector();
   it("solo GET y @Public en el controlador público", () => {
     const proto = PublicCatalogController.prototype as any;
-    for (const n of ["list", "one"]) {
+    for (const n of ["list", "featured", "one"]) {
       expect(Reflect.getMetadata("method", proto[n])).toBe(0); // GET
       expect(reflector.get("public", proto[n])).toBe(true);
     }
@@ -1723,5 +1724,145 @@ describe("verificación final · B5 take en findMany", () => {
     const db2 = { product: { findMany: async (a: any) => ((args = a), []) } };
     await (new PublicCatalogController(db2 as any) as any).data();
     expect(args.take).toBe(5000);
+  });
+});
+
+describe("catálogo público · destacados", () => {
+  const item = (id: string, over: Partial<PublicProductRow> = {}, stock = 5) =>
+    toPublicItem(
+      row({
+        id,
+        variants: [{ ...row({}, stock).variants[0]!, id: "v-" + id }],
+        ...over,
+      }),
+      unsellable,
+    )!;
+  const drop = (id: string, antes: unknown, ahora: unknown = "2500.00") => ({
+    productId: id,
+    variantId: "v-" + id,
+    antes,
+    ahora,
+  });
+  it("respeta el orden de venta, sin agotados ni productos no publicados, máx. 10", () => {
+    const items = [
+      item("sin", {}, 0),
+      item("gratis", {
+        variants: [{ ...row().variants[0]!, id: "v0", price: "0.00" }],
+      }),
+      ...Array.from({ length: 12 }, (_, i) => item("p" + i)),
+    ];
+    const top = [
+      "oculto",
+      "sin",
+      "gratis",
+      ...Array.from({ length: 12 }, (_, i) => "p" + (11 - i)),
+    ];
+    const out = buildHighlights(
+      items,
+      top.map((id) => ({ id })),
+      [],
+      "x",
+    );
+    expect(out.masVendidos).toEqual(
+      Array.from({ length: 10 }, (_, i) => "p" + (11 - i)),
+    );
+  });
+  it("una baja solo sale si el precio publicado es el de la baja y se puede comprar", () => {
+    const out = buildHighlights(
+      [item("a"), item("b"), item("c", {}, 0)],
+      [],
+      [
+        drop("a", "3000"),
+        drop("a", "2900"),
+        drop("b", "3000", "2400"),
+        drop("c", "3000"),
+        drop("z", "9"),
+      ],
+      "x",
+    );
+    expect(out.superEspeciales).toEqual([
+      { productId: "a", variantId: "v-a", antes: 3000, ahora: 2500 },
+    ]);
+  });
+  it("HTTP: gana a «:slug», solo da ids y precios, consulta una vez y 503 sin detalle", async () => {
+    const requireApi = createRequire(
+      new URL("../apps/api/package.json", import.meta.url),
+    );
+    const { Module } = requireApi("@nestjs/common");
+    const { NestFactory } = requireApi("@nestjs/core");
+    const { Database, ApiExceptionFilter } =
+      await import("../apps/api/src/common");
+    const r = row();
+    let calls = 0;
+    let fail = false;
+    const db = {
+      product: { findMany: async () => [r] },
+      $queryRaw: async () => {
+        if (fail) throw new Error("prisma secreto");
+        // Primera consulta: ventas; segunda: bajas. Con campos de más a propósito.
+        return calls++ % 2 === 0
+          ? [{ id: r.id, units: 99 }]
+          : [
+              {
+                productId: r.id,
+                variantId: r.variants[0]!.id,
+                antes: "3000.00",
+                ahora: "2500.00",
+                userId: "u",
+              },
+            ];
+      },
+    };
+    class TestModule {}
+    Module({
+      controllers: [PublicCatalogController],
+      providers: [{ provide: Database, useValue: db }, PublicRateLimitGuard],
+    })(TestModule);
+    const start = async () => {
+      const app = await NestFactory.create(TestModule, { logger: false });
+      app.useGlobalFilters(new ApiExceptionFilter());
+      await app.listen(0, "127.0.0.1");
+      return { app, url: (await app.getUrl()) + "/public/catalog/destacados" };
+    };
+    const now = vi.spyOn(Date, "now"); // antes de crear el controlador
+    const t0 = Date.now();
+    const one = await start();
+    const body = await (await fetch(one.url)).json();
+    expect(Object.keys(body).sort()).toEqual([
+      "masVendidos",
+      "superEspeciales",
+      "updatedAt",
+    ]);
+    expect(body.masVendidos).toEqual([r.id]);
+    expect(body.superEspeciales).toEqual([
+      {
+        productId: r.id,
+        variantId: r.variants[0]!.id,
+        antes: 3000,
+        ahora: 2500,
+      },
+    ]);
+    await fetch(one.url);
+    expect(calls).toBe(2);
+    // Falla solo la consulta de destacados: sirve la lista vieja y lo dice.
+    fail = true;
+    now.mockReturnValue(t0 + 11 * 60_000);
+    const old = await fetch(one.url);
+    expect(old.status).toBe(200);
+    expect(old.headers.get("cache-control")).toBe("public, max-age=5");
+    expect((await old.json()).updatedAt).toBe(body.updatedAt);
+    fail = false;
+    now.mockReturnValue(t0 + 12 * 60_000);
+    const fresh = await fetch(one.url);
+    expect(fresh.headers.get("cache-control")).toMatch(/max-age=30/);
+    expect((await fresh.json()).updatedAt).not.toBe(body.updatedAt);
+    now.mockRestore();
+    await one.app.close();
+    fail = true;
+    const two = await start();
+    const bad = await fetch(two.url);
+    expect(bad.status).toBe(503);
+    expect(await bad.text()).not.toMatch(/prisma|secreto/i);
+    await two.app.close();
   });
 });

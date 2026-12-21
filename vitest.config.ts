@@ -149,6 +149,7 @@ export default defineConfig({
       "tests/post-deploy-check.test.ts",
       "tests/perf-apertura.test.ts",
       "tests/perf-indexes-postgres.test.ts",
+      "tests/destacados-postgres.test.ts",
       "tests/drive-backup-core.test.ts",
       "tests/seguridad-v2.test.ts",
       "tests/caja-web-ticket.test.ts",
