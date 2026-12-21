@@ -100,3 +100,5 @@
   .caja-stage .selection-product-photo { padding:6px; }
   .caja-stage .selection-product-name { line-height:1.25; }
 }
+/* QA de Dot (17-dic): el nombre del producto en la Caja es un enlace; área táctil de 48 px. */
+.checkout-product-info a { display: flex; align-items: center; min-height: 48px; }
