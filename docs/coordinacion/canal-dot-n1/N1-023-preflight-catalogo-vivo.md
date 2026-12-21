@@ -36,7 +36,7 @@ Rama `claude/preflight-catalogo-vivo`, creada desde `cd5495d68` (la API en servi
 - **Cadencia de la tienda:**
   - Pide como mucho cada 10 min por pestaña (`CADENCIA_MS`).
   - Usa `fetch(url, { cache: "no-cache", credentials: "omit" })`. El navegador revalida solo con el ETag (respuesta 304 de pocos bytes) y no añade cabeceras propias que provoquen una preflight.
-- **Ancho de banda:** como orden de magnitud, 1.000 visitas al día con una descarga completa cada una dan unos 89 MB al día, cerca de 2,7 GB al mes. El plan de instancia es fijo; **NO COMPROBADO** cuánto ancho de banda incluye el plan actual: hay que mirarlo en el panel antes de activar.
+- **Ancho de banda:** como orden de magnitud, 1.000 visitas al día con una descarga completa cada una dan unos 89 MB al día, cerca de 2,7 GB al mes. **Corrección (Dot, 21-dic): esta cifra es alta y compartir la caché de 45 s no demuestra cero consultas nuevas: cada visita que encuentra la instantánea vencida dispara una consulta a la base (cota: mín(visitas, 1.920 al día)). Coste real pendiente del análisis N1-025.** El plan de instancia es fijo; **NO COMPROBADO** cuánto ancho de banda incluye el plan actual: hay que mirarlo en el panel antes de activar.
 - **Alternativa más barata para Render, no construida:** una Function de Pages en macgen.store que llame a la vitrina y guarde la respuesta en la caché del borde unos 5 min. Quita el CORS del navegador y absorbe las visitas, pero es otro componente en Cloudflare y requiere su propia autorización.
 
 ## 3. Respaldo seguro
@@ -103,7 +103,7 @@ Hoy la tienda es solo estática, y Ropa se inyecta en el build. El cotejo de hoy
   - Las 8 ausentes pasan a «Consultar».
   - Con el precio en vivo apagado, un precio distinto pasa a «Consultar».
 - **Las dos cosas contradicen órdenes anteriores.** Cualquier modo que cambie lo que ya se ve en fichas publicadas, sea un valor o la etiqueta «Consultar», contradice la orden de Marcos del 19-dic («No cambie lo que están, solo los nuevos…») y N1-011 («El API nunca cambia ni quita una ficha publicada»). Hace falta su autorización explícita (§8).
-- **Interacción con PC-003:** si la corrección de disponibilidad de PC-003 se publica antes, las ~135 diferencias bajan; habría que repetir el cotejo justo antes de activar.
+- **Interacción con PC-003:** si la corrección estática de disponibilidad de MACGEN (hoy sin publicar; no es PC-003) se publica antes, las ~135 diferencias bajan; habría que repetir el cotejo justo antes de activar.
 
 ## 6. Lo que NO está en la rama (y por qué)
 - **Cableado en la tienda:**
@@ -112,7 +112,7 @@ Hoy la tienda es solo estática, y Ropa se inyecta en el build. El cotejo de hoy
   - cadencia de 10 min;
   - nueva variable `VITE_STOREFRONT_CATALOG_URL`.
   
-  Debe hacerse sobre el SHA vigente de la tienda (`nexora-cloud`, que ya tiene Ropa y `catalog-live.ts` de otra forma), no sobre `cd5495d68`, y después de PC-003. El módulo usa tipos propios mínimos para llevarse tal cual.
+  Debe hacerse sobre el SHA vigente de la tienda (`nexora-cloud`, que ya tiene Ropa y `catalog-live.ts` de otra forma), no sobre `cd5495d68`, y después de publicar la corrección estática de disponibilidad de MACGEN (no PC-003). El módulo usa tipos propios mínimos para llevarse tal cual.
 - **Advertencia crítica:** **no** definir `VITE_CATALOG_API_URL` para esto. En la tienda vigente esa variable activa el modo vivo antiguo (el API reemplaza precios y fichas y trae `quantity`) y además es la base de avisos y cuentas.
 - **CSP:** `render.tienda.yaml` tiene `connect-src 'self'` y en `nexora-cloud` no hay `_headers` de Pages. NO COMPROBADO qué CSP sirve hoy macgen.store. Habrá que añadir `https://nexora-pos-web.onrender.com` a `connect-src`, o la llamada se bloquea y la tienda queda en respaldo.
 - **Límite de borde** delante de `/api/public/` (requisito de `TIENDA_PUBLICA_EXCEPCION.md`): NO COMPROBADO que exista.
@@ -139,7 +139,7 @@ Ningún paso toca la base: la ruta es de solo lectura.
 
 **Verificaciones de N1:**
 - CI 3/3 en el SHA exacto, y revisión de seguridad-20 (puntos 1, 2, 3, 10 y 16).
-- Antes de encender: cotejo nuevo, ya con lo de PC-003 publicado.
+- Antes de encender: cotejo nuevo, ya con la corrección estática de disponibilidad de MACGEN publicada (no PC-003).
 - Después de encender:
   - GET desde `https://macgen.store` y `https://www.macgen.store` con permiso;
   - otro origen sin permiso;
