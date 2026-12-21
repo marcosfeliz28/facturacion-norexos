@@ -11,7 +11,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Origen y decisiones 
 
 ## 2. Dónde está en el menú y cómo se llama cada sección
 
-- Ítem del menú de la tienda (no del producto multiempresa): **«GV Makeup Studio»**, permiso `gv:read` (`apps/web/src/App.tsx:363-366`). Título dentro de la pantalla: **«Cursos y cobros»**, antetítulo «GV MAKEUP STUDIO» (`apps/web/src/Gv.tsx:156-157`).
+- Ítem del menú de la tienda (no del producto multiempresa): **«GV Makeup Studio»**, permiso `gv:read` (`apps/web/src/App.tsx:368-371`). Título dentro de la pantalla: **«Cursos y cobros»**, antetítulo «GV MAKEUP STUDIO» (`apps/web/src/Gv.tsx:156-157`).
 - **Pestañas internas** (`apps/web/src/Gv.tsx:162-207`):
 
 | Pestaña (etiqueta exacta) | Qué es                                                                                                                                                                  | Permiso para verla                 |
@@ -22,7 +22,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Origen y decisiones 
 | **Por verificar**         | Transferencias de GV pendientes de verificar.                                                                                                                           | `gv:read` (verificar: `gv:verify`) |
 | **Reportes**              | Ingresos y pendientes.                                                                                                                                                  | `gv:reports`                       |
 
-- Una persona cuyo único permiso es de GV (`gvOnly`, todos los permisos empiezan con `gv:`) no carga el catálogo ni registra terminal (`apps/web/src/realtime.tsx:187-193`, `apps/web/src/App.tsx:1296`).
+- Una persona cuyo único permiso es de GV (`gvOnly`, todos los permisos empiezan con `gv:`) no carga el catálogo ni registra terminal (`apps/web/src/realtime.tsx:187-193`, `apps/web/src/App.tsx:1301`).
 
 ## 3. Cursos
 
@@ -88,7 +88,7 @@ Filtros **Desde** / **Hasta** (`Gv.tsx:1267-1275`). Secciones (`:970-1037`): **I
 | `gv:verify`  | Verificar o rechazar transferencias.                                              | `manager`, `admin`; **no** el rol `gv` |
 | `*`          | Importación en lote `POST /gv/import` (`apps/api/src/gv.ts:1025`).                | `admin`                                |
 
-Fuente de los permisos por rol: `packages/shared/src/index.ts:840-867`. El rol `gv` (p. ej. la empleada Clary) no tiene acceso a configuración, usuarios, costos, inventario ni datos de MacGen (`docs/coordinacion/MODULO-GV.md:43-44`).
+Fuente de los permisos por rol: `packages/shared/src/index.ts:875-902`. El rol `gv` (p. ej. la empleada Clary) no tiene acceso a configuración, usuarios, costos, inventario ni datos de MacGen (`docs/coordinacion/MODULO-GV.md:43-44`).
 
 ## 10. Datos que NO están en el sistema (no preguntar al código)
 
