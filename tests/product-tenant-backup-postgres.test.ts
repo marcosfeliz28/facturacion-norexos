@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import EmbeddedPostgres from "embedded-postgres";
 import { expect, it } from "vitest";
 import { createTenantBackup, restoreTenantBackup } from "../apps/api/src/tenant-backup";
+import { processTenantObjectDeletions } from "../apps/api/src/tenant-object-deletion";
 import { tenantObjectStore } from "../apps/api/src/tenant-object-store";
 
 const root = resolve(import.meta.dirname, "..");
@@ -79,6 +80,23 @@ it("cifra sólo una empresa y la restaura completa en otra base desechable, sin 
     await source.billingRequest.create({ data: {
       tenantId: alpha, plan: "basic", provider: "bank_transfer", amount: "100.00", proofObjectKey: billingKey, proofMime: "image/png",
     } });
+    // Foto conservada de una transferencia corregida (D3), externa y embebida.
+    // Su fila se borró y se repuso: la clave quedó en la cola y viaja en el respaldo.
+    const proofKey = "payment/20000000-0000-4000-8000-000000000013";
+    const proofBytes = Buffer.from("foto conservada original");
+    await tenantObjectStore().put(alpha, proofKey, proofBytes, "image/png");
+    const sale = await source.sale.create({ data: {
+      tenantId: alpha, number: "F-1", offlineUuid: "20000000-0000-4000-8000-000000000014",
+      sellerId: "20000000-0000-4000-8000-000000000015",
+      subtotal: "1", discountTotal: "0", taxTotal: "0", total: "1", costTotal: "0",
+    } });
+    const kept = { tenantId: alpha, branchId: "main", saleId: sale.id, paymentId: "20000000-0000-4000-8000-000000000016" };
+    const external = { ...kept, id: "20000000-0000-4000-8000-000000000017", proofUrl: `object:v1:${proofKey}:image/png:${proofBytes.length}` };
+    const embedded = { ...kept, id: "20000000-0000-4000-8000-000000000018", proofUrl: "data:image/png;base64,Zm90bw==" };
+    await source.paymentProofEvidence.createMany({ data: [external, embedded] });
+    await source.paymentProofEvidence.delete({ where: { id: external.id } });
+    await source.paymentProofEvidence.create({ data: external });
+    expect(await source.tenantObjectDeletion.count({ where: { objectKey: proofKey } })).toBe(1);
     const path = join(directory, "alpha.nxtb");
     const counts = await createTenantBackup({ prisma: source, tenantId: alpha, target: path, passphrase });
     expect(counts.Tenant).toBe(1);
@@ -133,6 +151,18 @@ it("cifra sólo una empresa y la restaura completa en otra base desechable, sin 
     expect((await target.settings.findFirst({ where: { tenantId: alpha } })).data).toEqual({ nested: ["á", { phone: "809" }] });
     expect(await tenantObjectStore().get(alpha, invoiceKey)).toEqual(invoiceBytes);
     expect(await tenantObjectStore().get(alpha, billingKey)).toEqual(billingBytes);
+    // Sesenta días después de restaurar, la foto sigue y su clave sale de la cola.
+    const later = () => processTenantObjectDeletions(target, alpha, new Date(Date.now() + 60 * 86_400_000));
+    await later();
+    expect(await tenantObjectStore().get(alpha, proofKey)).toEqual(proofBytes);
+    expect(await target.tenantObjectDeletion.count()).toBe(0);
+    expect((await target.paymentProofEvidence.findMany({ orderBy: { id: "asc" } })).map((row: any) => row.proofUrl))
+      .toEqual([external.proofUrl, embedded.proofUrl]);
+    // Borrado intencional en la base restaurada: el archivo sí se elimina.
+    await target.paymentProofEvidence.delete({ where: { id: external.id } });
+    await later();
+    await expect(tenantObjectStore().get(alpha, proofKey)).rejects.toThrow();
+    expect(await target.tenantObjectDeletion.count()).toBe(0);
     const nextEvent = await target.realtimeEvent.create({ data: { tenantId: alpha, branchId: "main", type: "stock", data: { name: "después" } } });
     expect(nextEvent.id).toBeGreaterThan(event.id);
     await expect(restoreTenantBackup({ prisma: target, source: path, passphrase, disposableConfirmation: "RESTORE_TO_DISPOSABLE_TEST_DATABASE" })).rejects.toThrow("vacía");

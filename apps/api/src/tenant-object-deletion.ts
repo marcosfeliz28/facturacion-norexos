@@ -13,6 +13,19 @@ export async function reserveTenantObject(db: Database, tenantId: string, object
   } });
 }
 
+/** ¿Alguna fila viva usa la clave? Al restaurar o reponer filas, la cola puede
+ * conservar claves que volvieron a estar en uso. */
+async function objectInUse(db: Database, tenantId: string, objectKey: string) {
+  const proofUrl = { startsWith: `object:v1:${objectKey}:` };
+  const select = { id: true };
+  return !!(
+    await db.paymentProofEvidence.findFirst({ where: { tenantId, proofUrl }, select }) ??
+    await db.payment.findFirst({ where: { tenantId, proofUrl }, select }) ??
+    await db.invoiceAttachment.findFirst({ where: { tenantId, objectKey }, select }) ??
+    await db.billingRequest.findFirst({ where: { tenantId, proofObjectKey: objectKey }, select })
+  );
+}
+
 /** Reintenta borrados confirmados por la base; incluye empresas suspendidas. */
 export async function processTenantObjectDeletions(db: Database, tenantId: string, now = new Date()) {
   return tenantScope.run({ tenantId }, async () => {
@@ -26,9 +39,11 @@ export async function processTenantObjectDeletions(db: Database, tenantId: strin
     let removed = 0;
     for (const row of due) {
       try {
-        await store.delete(tenantId, row.objectKey);
+        // En uso: sale de la cola sin borrar; el disparador la repone si se borra de verdad.
+        const used = await objectInUse(db, tenantId, row.objectKey);
+        if (!used) await store.delete(tenantId, row.objectKey);
         await db.tenantObjectDeletion.deleteMany({ where: { id: row.id } });
-        removed++;
+        if (!used) removed++;
       } catch {
         const attempts = row.attempts + 1;
         await db.tenantObjectDeletion.updateMany({ where: { id: row.id }, data: {

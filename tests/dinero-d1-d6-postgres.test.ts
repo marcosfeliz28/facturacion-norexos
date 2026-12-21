@@ -660,6 +660,36 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     await expect(open((r) => direct.getPaymentProof(liveId, as(a), r)), "del pago").rejects.toThrow();
   });
 
+  it("borrar y reponer la fila (restaurar) no pierde la foto; borrarla de verdad sí la elimina", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(100)]);
+    const id = sale.payments[0].id;
+    const url = await upload(a.owner, id);
+    const { key } = parsePaymentObjectReference(url)!;
+    expect((await correct(a, sale.id, id, "card")).status).toBe(201);
+    const row = (await evidence(id))[0];
+    await t.q(`DELETE FROM "PaymentProofEvidence" WHERE id=$1::uuid`, row.id);
+    await t.q(
+      `INSERT INTO "PaymentProofEvidence" ("tenantId",id,"branchId","saleId","paymentId","proofUrl") VALUES ($1::uuid,$2::uuid,'main',$3::uuid,$4::uuid,$5)`,
+      A, row.id, sale.id, id, url,
+    );
+    expect(await pendingDeletion(url), "la escena: quedó en cola").toEqual([{ tenant: A }]);
+    await expectKept(a, sale.id, id, "payment_method_corrected");
+    expect(await pendingDeletion(url), "la clave en uso sale de la cola").toEqual([]);
+    // Lo mismo con una foto viva colgada del pago.
+    const live = await sell(a, a.owner, s, [transfer(100)]);
+    const liveUrl = await upload(a.owner, live.payments[0].id);
+    await t.q(`INSERT INTO "TenantObjectDeletion" ("tenantId","objectKey") VALUES ($1::uuid,$2)`, A, liveUrl.split(":")[2]);
+    await cleanFiles(A);
+    expect(await tenantObjectStore().get(A, liveUrl.split(":")[2])).toEqual(PNG);
+    // Borrado intencional: vuelve a la cola y el archivo sí desaparece.
+    await t.q(`DELETE FROM "PaymentProofEvidence" WHERE id=$1::uuid`, row.id);
+    expect(await pendingDeletion(url)).toEqual([{ tenant: A }]);
+    await cleanFiles(A);
+    await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
+    expect(await pendingDeletion(url)).toEqual([]);
+  });
+
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
     const s = await ownCash(a);
     const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);
