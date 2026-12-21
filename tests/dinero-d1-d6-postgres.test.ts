@@ -498,3 +498,43 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await payments(sale.id)).toEqual(before);
   });
 });
+
+describe("D4 · corregir el lote solo desde un equipo registrado", () => {
+  const closed = async (c: Company, batchNumber: string) => {
+    const who = await cashier(c);
+    const cashId = await openCash(who);
+    await sell(c, who, cashId, [card(100)]);
+    await closeCash(c.owner, cashId, { countedCard: 100, batchNumber });
+    return cashId;
+  };
+  const body = (batchNumber: string) => ({
+    batchNumber, reason: "El voucher del verifón dice otro número",
+  });
+
+  it("sin equipo se rechaza y nada cambia; con equipo se corrige", async () => {
+    const cashId = await closed(a, "D4-1");
+    const before = await session(cashId);
+    const loose = await person(A, "Dueña sin equipo", ["*"], false);
+    const r = await t.http
+      .post(`/api/cash-sessions/${cashId}/correct-batch`)
+      .set("Authorization", loose.token)
+      .send(body("D4-2"));
+    expect(r.status, JSON.stringify(r.body)).toBe(403);
+    expect(await session(cashId)).toEqual(before);
+    expect(await audits(cashId, "batch_corrected")).toEqual([]);
+    await call(a.owner, "post", `/cash-sessions/${cashId}/correct-batch`, body("D4-2"));
+    expect((await session(cashId)).closeDetails.batchNumber).toBe("D4-2");
+  });
+
+  it("dos empresas: el mismo lote no choca y la caja ajena no se toca", async () => {
+    const mine = await closed(a, "D4-3");
+    const theirs = await closed(b, "D4-IGUAL");
+    const before = await session(theirs);
+    await call(a.owner, "post", `/cash-sessions/${mine}/correct-batch`, body("D4-IGUAL"));
+    await call(a.owner, "post", `/cash-sessions/${theirs}/correct-batch`, body("D4-9"), 404);
+    expect(await session(theirs)).toEqual(before);
+    // En la misma empresa sí choca.
+    const again = await closed(a, "D4-4");
+    await call(a.owner, "post", `/cash-sessions/${again}/correct-batch`, body("D4-IGUAL"), 400);
+  });
+});

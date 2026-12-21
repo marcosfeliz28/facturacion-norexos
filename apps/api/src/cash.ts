@@ -2018,7 +2018,9 @@ export class CashController {
   // («*»), solo el motivo, igual que en el cierre. No toca montos, esperados,
   // diferencias, alertas ni pagos: reescribe closeDetails.batchNumber y añade
   // la línea a closeDetails.batchCorrections (el valor anterior no se pierde).
+  // D4 (21-dic): desde un equipo registrado, como el cierre.
   @Post(":id/correct-batch")
+  @RequireTerminal()
   @Permit("sale:manage")
   async correctBatch(
     @Param("id") id: string,
@@ -2071,7 +2073,7 @@ export class CashController {
         bad("La caja ya tiene ese número de lote.");
       const others = (await tx.$queryRaw`
         SELECT "closeDetails"->>'batchNumber' AS batch FROM "CashSession"
-        WHERE "branchId" = ${actor.branchId} AND "closedAt" IS NOT NULL
+        WHERE "tenantId" = ${actor.tenantId}::uuid AND "branchId" = ${actor.branchId} AND "closedAt" IS NOT NULL
           AND id <> ${sessionId}::uuid AND "closeDetails"->>'batchNumber' IS NOT NULL
       `) as { batch: string }[];
       if (others.some((o) => batchKey(String(o.batch)) === batchKey(to)))

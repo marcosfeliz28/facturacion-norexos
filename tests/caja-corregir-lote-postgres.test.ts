@@ -330,6 +330,57 @@ describe("corregir el lote de una caja cerrada", () => {
   });
 });
 
+describe("producto: dos empresas con la sucursal «main»", () => {
+  it("el lote de una caja de OTRA empresa no bloquea la corrección ni se cambia", async () => {
+    const B = "00000000-0000-0000-0000-0000000000b2";
+    const bRole = id(8001);
+    const bUser = id(8002);
+    const bCash = id(8003);
+    await t.q(
+      `INSERT INTO "Tenant" (id,slug,name,"updatedAt") VALUES ($1::uuid,'lote-b','Empresa B',now())`,
+      B,
+    );
+    await t.q(
+      `INSERT INTO "Role" ("tenantId",id,name,permissions,"updatedAt") VALUES ($1::uuid,$2::uuid,'Caja B',ARRAY['cash:write'],now())`,
+      B,
+      bRole,
+    );
+    await t.q(
+      `INSERT INTO "User" ("tenantId",id,name,email,"passwordHash","pinHash","roleId","branchId","updatedAt")
+       VALUES ($1::uuid,$2::uuid,'Cajera B','cajera-b@example.invalid','test-only','test-only',$3::uuid,'main',now())`,
+      B,
+      bUser,
+      bRole,
+    );
+    await t.q(
+      `INSERT INTO "CashSession" ("tenantId",id,"userId","registerId","openingAmount","openedAt","closedAt","closeDetails")
+       VALUES ($1::uuid,$2::uuid,$3,'terminal-b',0,now()-interval '3 hours',now()-interval '2 hours',$4::jsonb)`,
+      B,
+      bCash,
+      bUser,
+      JSON.stringify({ batchNumber: "B-777" }),
+    );
+    const s = await closedCash("029");
+    const r = await correct(await newAdmin(), s, {
+      batchNumber: "B-777",
+      reason: REASON,
+    });
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    expect((await row(s)).closeDetails.batchNumber).toBe("B-777");
+    const [b] = await t.q(
+      `SELECT "closeDetails" FROM "CashSession" WHERE id=$1::uuid`,
+      bCash,
+    );
+    expect(b.closeDetails).toEqual({ batchNumber: "B-777" });
+    // La caja de B no se puede corregir desde A: 404, sin datos.
+    const cross = await correct(OWNER, bCash, {
+      batchNumber: "B-778",
+      reason: REASON,
+    });
+    expect(cross.status).toBe(404);
+  });
+});
+
 describe("aprobación por PIN de gerente", () => {
   it("un gerente sin PIN se rechaza", async () => {
     const s = await closedCash("029");
