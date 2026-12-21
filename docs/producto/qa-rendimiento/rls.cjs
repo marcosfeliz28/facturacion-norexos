@@ -1,5 +1,3 @@
-/* eslint-disable @typescript-eslint/no-require-imports */
-/* global require, __dirname, process, console */
 const { Client } = require(require.resolve("pg", { paths: [require("node:path").resolve(__dirname, "../../../node_modules/.pnpm/node_modules")] }));
 const crypto = require("node:crypto");
 const u = (t) => { const h = crypto.createHash("md5").update(t).digest("hex"); return `${h.slice(0,8)}-${h.slice(8,12)}-${h.slice(12,16)}-${h.slice(16,20)}-${h.slice(20)}`; };

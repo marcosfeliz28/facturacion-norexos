@@ -66,4 +66,13 @@ export default tseslint.config(
       },
     },
   },
+  {
+    // Scripts de QA del producto (Node, CommonJS) que se corren a mano.
+    files: ["docs/producto/qa-rendimiento/*.cjs"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: { require: "readonly", __dirname: "readonly", process: "readonly", console: "readonly" },
+    },
+    rules: { "@typescript-eslint/no-require-imports": "off" },
+  },
 );
