@@ -1,4 +1,11 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+// Carpeta temporal propia: esta prueba demora el borrado a propósito y no
+// debe confundir a las que vigilan los temporales de otras exportaciones.
+process.env.TMPDIR = mkdtempSync(join(tmpdir(), "nexora-export-qa-"));
 
 // Carrera del 409 (CI 50740684531, 21-dic): al terminar una exportación el
 // turno se liberaba después de borrar el archivo temporal, pero el cliente ya
@@ -28,6 +35,7 @@ beforeAll(async () => {
 }, 180_000);
 afterAll(async () => {
   await t?.stop();
+  rmSync(process.env.TMPDIR!, { recursive: true, force: true });
 });
 
 describe("exportación de la empresa, una detrás de otra", () => {
