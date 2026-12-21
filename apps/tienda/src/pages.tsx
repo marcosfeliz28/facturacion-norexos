@@ -197,6 +197,8 @@ function useReveal() {
   }, []);
 }
 
+const countText = (n: number) => (n ? `${n} productos` : "Ver colección");
+
 export function HomePage({ catalog }: { catalog: Catalog }) {
   useHead("MACGEN | Maquillaje, suplementos, fajas, tenis y ropa", "Elige maquillaje, suplementos, fajas, tenis y ropa y pide tu cotización por WhatsApp.");
   useReveal();
@@ -223,11 +225,11 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
         <nav className="mg-index" aria-label="Categorías de la tienda" onPointerLeave={() => setSpot(null)}>
           {INDEX.map((entry, i) => {
             const photo = capsules[i]?.imageUrl ?? INDEX_PHOTO[entry.label];
-            return <Link key={entry.n} to={entry.to} className={`mg-index-item fx-capsule${(spot ?? cycle) === i ? " is-lit" : ""}${entry.label === "Fajas" ? " fx-capsule--scene" : ""}`} ariaLabel={`${entry.label}: ${counts[i]} productos`}>
+            return <Link key={entry.n} to={entry.to} className={`mg-index-item fx-capsule${(spot ?? cycle) === i ? " is-lit" : ""}${entry.label === "Fajas" ? " fx-capsule--scene" : ""}`}>
               <span className="fx-pod" onPointerEnter={() => setSpot(i)}>
                 {photo && <img src={photo} alt="" width={320} height={320} decoding="async" fetchPriority={i < 2 ? "high" : undefined} loading={i < 2 ? undefined : "lazy"} />}
               </span>
-              <span className="mg-index-label">{entry.label}<small>{counts[i]} productos</small></span>
+              <span className="mg-index-label">{entry.label}<small>{countText(counts[i]!)}</small></span>
             </Link>;
           })}
         </nav>
@@ -256,7 +258,7 @@ export function HomePage({ catalog }: { catalog: Catalog }) {
               <h3 id={`vt-ch-${i}`}>{entry.label}</h3>
               <p>{WHY[entry.label]}</p>
               {areaBrands.length > 0 && <p className="vt-chapter-brands">{areaBrands.map((b) => b.name).join(" · ")}</p>}
-              <Link to={entry.to} className="vt-link" ariaLabel={counts[i] ? `Ver ${counts[i]} productos de ${entry.label}` : `Ver la colección de ${entry.label}`}>{counts[i] ? `Ver ${counts[i]} productos` : "Ver colección"} <span aria-hidden="true">→</span></Link>
+              <Link to={entry.to} className="vt-link" ariaLabel={counts[i] ? `Ver ${counts[i]} productos de ${entry.label}` : `Ver colección de ${entry.label}`}>{counts[i] ? `Ver ${counts[i]} productos` : "Ver colección"} <span aria-hidden="true">→</span></Link>
             </div>
           </article>;
         })}

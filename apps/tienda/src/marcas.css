@@ -228,3 +228,21 @@
     display: none;
   }
 }
+
+/* 320 a 430 px con zoom al 200 %: una columna, para que nada se salga de lado. */
+@media (max-width: 240px) {
+  main .mg-section .grid,
+  .fx-bento,
+  .brand-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fx-bento > * {
+    grid-column: 1 / -1;
+  }
+  .catalog-more .btn {
+    min-width: 0;
+  }
+  .cart-empty-kicker {
+    flex-wrap: wrap;
+  }
+}

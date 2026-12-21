@@ -2180,3 +2180,9 @@ body:has(.go-checkout) main { padding-bottom: 96px; }
 .legal-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 .legal-links a { display: inline-flex; align-items: center; min-height: 48px; text-decoration: underline; text-underline-offset: 3px; }
 .quote-legal-links a { color: #e4ddd0; }
+/* Revisión de accesibilidad (Dot, 19-dic): contraste del botón verde, vidrio de la cabecera, número de la bandeja y pie libre del botón fijo. */
+.go-checkout { background: linear-gradient(#15803d, #166534); }
+.go-checkout:hover { background: linear-gradient(#166534, #14532d); }
+.top { background: color-mix(in srgb, var(--marfil) 94%, transparent); }
+.selected-tray li > span:first-child { flex: none; white-space: nowrap; }
+body:has(.go-checkout) .foot { padding-bottom: calc(var(--bottom-bar, 0px) + 84px); }

@@ -32,7 +32,7 @@ body {
   transition: box-shadow 0.4s var(--ease), background-color 0.4s var(--ease);
 }
 .top:has(~ main .fx-hero) {
-  background: color-mix(in srgb, var(--marfil) 70%, transparent);
+  background: color-mix(in srgb, var(--marfil) 94%, transparent);
 }
 .brand {
   letter-spacing: 0.38em;
