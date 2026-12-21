@@ -297,25 +297,33 @@ describe("D1 · tarjeta anulada después del cierre", () => {
   });
 });
 
-describe("D2 · corregir el método en la caja abierta de otra persona", () => {
-  const alerts = (cashId: string) =>
-    t.q(`SELECT * FROM "Alert" WHERE type='cash_open_corrected' AND "entityId"=$1`, cashId);
-  const correct = (saleId: string, paymentId: string, body: object) =>
-    call(a.owner, "post", `/sales/${saleId}/payments/${paymentId}/correct-method`, {
+describe("D2 · corregir la forma de pago en la caja abierta de otra persona", () => {
+  let who: Person, cashId: string;
+  beforeAll(async () => {
+    who = await cashier(a);
+    cashId = await openCash(who, 0);
+  });
+  const alerts = (paymentId: string) =>
+    t.q(`SELECT * FROM "Alert" WHERE type='cash_open_corrected' AND key=$1`, "cash-open-corrected:" + paymentId);
+  const correct = (saleId: string, paymentId: string, body: object, by = a.owner, status = 201) =>
+    call(by, "post", `/sales/${saleId}/payments/${paymentId}/correct-method`, {
       reason: "Se marcó mal al cobrar",
       ...body,
-    });
+    }, status);
+  const change = async (from: object, body: object) => {
+    const sale = await sell(a, who, cashId, [from]);
+    await correct(sale.id, sale.payments[0].id, body);
+    return { sale, paymentId: sale.payments[0].id as string };
+  };
 
   it("a efectivo: avisa a gerencia, sin ninguna cifra", async () => {
-    const who = await cashier(a);
-    const cashId = await openCash(who, 0);
-    const sale = await sell(a, who, cashId, [card(700)]);
-    await correct(sale.id, sale.payments[0].id, { method: "cash" });
-    const [alert, ...rest] = await alerts(cashId);
+    const { sale, paymentId } = await change(card(700), { method: "cash" });
+    const [alert, ...rest] = await alerts(paymentId);
     expect(rest).toEqual([]);
-    expect(alert).toMatchObject({ severity: "high", status: "new", branchId: "main" });
+    expect(alert).toMatchObject({ severity: "high", status: "new", branchId: "main", entityId: cashId });
     expect(alert.message).toContain(sale.number);
     expect(alert.message).toContain(who.name);
+    expect(alert.message).toContain("de tarjeta a efectivo");
     // Caja ciega: ni el importe ni el esperado.
     expect(alert.message).not.toMatch(/RD\$|700/);
     const manager = await person(A, "Gerente", ["sale:manage", "alerts:write"]);
@@ -326,28 +334,45 @@ describe("D2 · corregir el método en la caja abierta de otra persona", () => {
     expect(await call(b.owner, "get", "/alerts?type=cash_open_corrected")).toEqual([]);
   });
 
-  it("efectivo que sale de la caja abierta ajena: también avisa", async () => {
-    const who = await cashier(a);
-    const cashId = await openCash(who, 0);
-    const sale = await sell(a, who, cashId, [cash(300)]);
-    await correct(sale.id, sale.payments[0].id, { method: "card" });
-    expect(await alerts(cashId)).toHaveLength(1);
+  it("todo cambio avisa, aunque no toque efectivo (decisión de Marcos, 21-dic)", async () => {
+    for (const [from, body, text] of [
+      [cash(300), { method: "card" }, "de efectivo a tarjeta"],
+      [card(200), { method: "transfer", bank: "Banco de prueba", reference: "R-D2" }, "de tarjeta a transferencia"],
+      [transfer(200), { method: "card" }, "de transferencia a tarjeta"],
+      [card(200), { method: "credit" }, "de tarjeta a crédito"],
+      [card(200), { method: "cod" }, "de tarjeta a contraentrega"],
+    ] as const) {
+      const { paymentId } = await change(from, body);
+      const found = await alerts(paymentId);
+      expect(found.map((x) => x.message), text).toEqual([expect.stringContaining(text)]);
+      expect(found[0].message).not.toMatch(/RD\$|[23]00/);
+    }
   });
 
-  it("caja propia abierta o sin efectivo de por medio: no avisa", async () => {
-    const own = (await t.q(
-      `SELECT id FROM "CashSession" WHERE "userId"=$1 AND "closedAt" IS NULL`, a.owner.id,
-    ))[0]?.id ?? (await openCash(a.owner, 0));
+  it("sin duplicados: el reintento no avisa y dos cambios dejan un solo aviso al día", async () => {
+    const { sale, paymentId } = await change(card(200), { method: "cash" });
+    await t.q(`UPDATE "Alert" SET status='resolved' WHERE key=$1`, "cash-open-corrected:" + paymentId);
+    // Mismo medio: no cambia nada y no reabre el aviso.
+    await correct(sale.id, paymentId, { method: "cash" });
+    expect((await alerts(paymentId)).map((x) => x.status)).toEqual(["resolved"]);
+    await correct(sale.id, paymentId, { method: "card" });
+    expect(await alerts(paymentId)).toMatchObject([
+      { status: "new", message: expect.stringContaining("de efectivo a tarjeta") },
+    ]);
+  });
+
+  it("la caja propia no avisa y la otra empresa no puede corregir", async () => {
+    const own = await openCash(a.owner, 0);
     const mine = await sell(a, a.owner, own, [card(200)]);
     await correct(mine.id, mine.payments[0].id, { method: "cash" });
-    expect(await alerts(own)).toEqual([]);
-    const who = await cashier(a);
-    const cashId = await openCash(who, 0);
+    expect(await alerts(mine.payments[0].id)).toEqual([]);
     const sale = await sell(a, who, cashId, [card(200)]);
-    await correct(sale.id, sale.payments[0].id, {
-      method: "transfer", bank: "Banco de prueba", reference: "R-D2",
-    });
-    expect(await alerts(cashId)).toEqual([]);
+    const r = await t.http
+      .post(`/api/sales/${sale.id}/payments/${sale.payments[0].id}/correct-method`)
+      .set("Authorization", b.owner.token)
+      .send({ method: "cash", reason: "Ajena de prueba" });
+    expect([400, 404]).toContain(r.status);
+    expect(await alerts(sale.payments[0].id)).toEqual([]);
   });
 });
 

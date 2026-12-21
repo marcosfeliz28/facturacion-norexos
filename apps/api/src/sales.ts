@@ -147,6 +147,14 @@ async function cardFeePercentAt(tx: any, actor: Actor, at: Date, config: any) {
   return Number((next ? next.before : config)?.cardFeePercent ?? 2.5);
 }
 
+const METHOD_WORD: Record<string, string> = {
+  cash: "efectivo",
+  card: "tarjeta",
+  transfer: "transferencia",
+  cod: "contraentrega",
+  credit: "crédito",
+};
+
 // Foto de evidencia de un cobro: hasta 2 MB.
 const PROOF_MAX_BYTES = 2 * 1024 * 1024;
 const paymentSummary = (payment: any) => {
@@ -3148,19 +3156,16 @@ export class SalesController {
             reason: data.reason,
             differences,
           });
-        } else if (
-          session.userId !== actor.id &&
-          (payment.method === "cash" || data.method === "cash")
-        ) {
-          // D2 (21-dic): el efectivo esperado de una caja abierta ajena cambió.
-          // Aviso a gerencia sin cifras (caja ciega); el detalle, en la bitácora.
+        } else if (session.userId !== actor.id) {
+          // D2 (Marcos, 21-dic): todo cambio de medio en la caja abierta de otra
+          // persona avisa. Sin cifras (caja ciega); el detalle, en la bitácora.
           const cashier = await tx.user.findUnique({
             where: { id: session.userId },
             select: { name: true },
           });
           const message =
-            `Caja abierta de ${cashier?.name ?? "otra persona"}: ${actor.name} corrigió un pago de la venta ${sale.number} ` +
-            `${data.method === "cash" ? "y pasó a efectivo" : "que estaba en efectivo"}. Revísalo antes del cierre; el detalle está en la bitácora.`;
+            `Caja abierta de ${cashier?.name ?? "otra persona"}: ${actor.name} pasó un pago de la venta ${sale.number} ` +
+            `de ${METHOD_WORD[payment.method]} a ${METHOD_WORD[data.method]}. Revísalo antes del cierre; el detalle está en la bitácora.`;
           const key = "cash-open-corrected:" + payment.id;
           await tx.alert.upsert({
             where: tenantUnique("key", key),
