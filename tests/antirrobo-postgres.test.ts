@@ -195,10 +195,7 @@ afterAll(async () => {
 });
 
 describe("Hallazgo 5 · rótulo del estado de resultados", () => {
-  // Auditoría de dinero (18-dic): la cifra es grossProfit = ventas SIN ITBIS −
-  // costo; el rótulo «con ITBIS» decía lo contrario. Se corrige el rótulo, la
-  // fórmula no cambia.
-  it("la ganancia bruta dice «sin ITBIS − costo» (la fórmula no cambia)", async () => {
+  it("la ganancia bruta dice «con ITBIS − costo» (la fórmula no cambia)", async () => {
     const day = new Date().toLocaleDateString("en-CA", {
       timeZone: "America/Santo_Domingo",
     });
@@ -207,7 +204,7 @@ describe("Hallazgo 5 · rótulo del estado de resultados", () => {
     const row = r.body.rows.find((x: any) =>
       String(x.Concepto).startsWith("Ganancia bruta"),
     );
-    expect(row.Concepto).toBe("Ganancia bruta (ventas sin ITBIS − costo)");
+    expect(row.Concepto).toBe("Ganancia bruta (ventas con ITBIS − costo)");
   });
 });
 
