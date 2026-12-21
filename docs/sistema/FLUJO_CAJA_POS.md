@@ -10,7 +10,7 @@ Resumen de pantallas que usa el cajero: **Caja** (abrir y cerrar) y **Punto de v
 
 - Entrar: pantalla de acceso con campo «Tu usuario o correo» y «Tu contraseña», botón **«Entrar a mi tienda»** (`apps/web/src/App.tsx:750`, `:512`). La contraseña temporal se cambia al entrar (`apps/web/src/App.tsx:950`).
 - El equipo (computadora) debe estar **aprobado**. Si no, sale «Este equipo necesita aprobación … un gerente debe aprobarlo: con su PIN aquí mismo o desde Configuración › Equipos» (`apps/web/src/realtime.tsx:563-566`). Sin equipo aprobado no se puede vender ni mover mercancía (`apps/api/src/common.ts` decorador `RequireTerminal`, usado en `apps/api/src/sales.ts:1765` y `apps/api/src/cash.ts:1193`).
-- Cambiar de cajera sin salir: menú de la cuenta › **«Cambiar de usuario con PIN»** (`apps/web/src/App.tsx:1159`). No se puede cambiar con PIN a alguien con más permisos (`apps/api/src/auth.ts:869-883`).
+- Cambiar de cajera sin salir: menú de la cuenta › **«Cambiar de usuario con PIN»** (`apps/web/src/App.tsx:1159`). No se puede cambiar con PIN a alguien con más permisos (`apps/api/src/auth.ts:950-964`).
 
 ## 1. Abrir la caja
 

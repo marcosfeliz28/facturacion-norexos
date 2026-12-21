@@ -46,8 +46,8 @@ Permiso `inventory:write` (`apps/web/src/App.tsx:326`).
 
 - Selector **«Almacén»**: Todos / Tienda / Casa (`Management.tsx:996-1004`). Pestañas **«Stock actual»** y **«Conteos físicos»** (`:858-870`). Columnas: Producto / Variante, Precio, Costo (solo `profit:read`), «En Tienda» o «En Casa», Total, «Lote en Tienda», Vencimiento, Acciones (`:880-945`).
 - **«Ajustar»** (`:946-950`, ventana `:1018-1090`): Almacén, **«Cantidad (+ entrada / − salida)»**, Tipo (**Ajuste**, **Merma**, **Devolución a proveedor**), Proveedor y referencia (solo devolución), «Lote de salida», «Lote de entrada», «Vencimiento de entrada», **«Motivo»** obligatorio. API `POST /inventory/adjustments`, permiso `inventory:write` (`apps/api/src/inventory.ts:739-822`). No deja negativo: «Stock insuficiente en …» (`inventory.ts:812`); pide lote/vencimiento donde corresponde (`:748-755`). Acepta una clave opcional `operationId`: si llega repetida (reenvío, doble clic) devuelve la variante sin mover existencias otra vez, y la misma clave con otros datos da error (`apps/api/src/inventory.ts:604-631`). La pantalla todavía no la manda (`Management.tsx` está protegido por el diseño de Dot).
-- **«Contar»** (`:951`, ventana `:1092-1130`): Almacén y **«Cantidad contada»**. Crea un **conteo físico pendiente** (`POST /inventory/counts`, `inventory:write`, `apps/api/src/inventory.ts:1627-1681`). Un conteo **no cambia la existencia hasta aprobarlo**.
-- **Aprobar un conteo**: pestaña «Conteos físicos» › estado «Pendiente» › **«Aprobar ajuste»** (solo `sale:manage`) → «Conteo aprobado y aplicado.» (`Management.tsx:2103-2128`; API `POST /inventory/counts/:id/apply`, `apps/api/src/inventory.ts:1710-1780`). Si el stock cambió desde el conteo: «El stock cambió. Repite el conteo.» (`inventory.ts:1792`); los productos con lote se ajustan desde su lote (`:1597`).
+- **«Contar»** (`:951`, ventana `:1092-1130`): Almacén y **«Cantidad contada»**. Crea un **conteo físico pendiente** (`POST /inventory/counts`, `inventory:write`, `apps/api/src/inventory.ts:1629-1683`). Un conteo **no cambia la existencia hasta aprobarlo**.
+- **Aprobar un conteo**: pestaña «Conteos físicos» › estado «Pendiente» › **«Aprobar ajuste»** (solo `sale:manage`) → «Conteo aprobado y aplicado.» (`Management.tsx:2103-2128`; API `POST /inventory/counts/:id/apply`, `apps/api/src/inventory.ts:1712-1782`). Si el stock cambió desde el conteo: «El stock cambió. Repite el conteo.» (`inventory.ts:1794`); los productos con lote se ajustan desde su lote (`:1597`).
 - **Kardex** (ojo): movimientos de la variante (`Management.tsx:895-914`, API `GET /inventory/movements`, `inventory.ts:720`).
 - **Compras**: ver §5.
 
@@ -95,7 +95,7 @@ Fuente: `.claude/skills/mercancia/SKILL.md`, `CLAUDE.md` punto 6. Resumen:
 | ------------------------------------- | ------------------------------ | ------------------------------------------------- |
 | Entradas/salidas (pantalla Mercancía) | `inventory:write`, no `seller` | `apps/api/src/merchandise.ts:161-163`, `:343-345` |
 | Ajustar / Contar                      | `inventory:write`              | `apps/api/src/inventory.ts:739-741`, `:1495-1496` |
-| Aprobar conteo                        | `sale:manage`                  | `inventory.ts:1710-1712`                          |
+| Aprobar conteo                        | `sale:manage`                  | `inventory.ts:1712-1714`                          |
 | Traspasar Casa↔Tienda                 | `*`                            | `apps/api/src/warehouses.ts:157-159`              |
 | Levantamiento de Casa                 | `inventory:import` (solo `*`)  | `apps/api/src/inventory-import.ts:48`, `:314-348` |
 | Órdenes de compra y recepciones       | `purchase:write`               | `inventory.ts:1084-1171`                           |
