@@ -978,7 +978,7 @@ export const GUIA_REPORTES: Record<string, Guia> = {
     paraQueSirve:
       "Para ver qué clientes compran seguido y cuáles compran pocas veces.",
     comoSeLee:
-      "Cuenta las compras del período. Las devoluciones se restan en la fecha en que se hicieron. Promedio de días entre compras es cuántos días pasan en promedio entre una compra y la siguiente. El teléfono aparece parcial si no tienes permiso para verlo completo.",
+      "Cuenta las compras del período. Las devoluciones se restan en la fecha en que se hicieron: quien solo devolvió sale con 0 compras y ventas netas negativas. Promedio de días entre compras es cuántos días pasan en promedio entre una compra y la siguiente. El teléfono aparece parcial si no tienes permiso para verlo completo.",
     columnas: {
       Cliente: c("Cliente", "Nombre del cliente."),
       Teléfono: c("Teléfono", "Teléfono del cliente."),

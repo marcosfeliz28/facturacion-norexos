@@ -159,23 +159,26 @@ export const clientes: Record<string, ReportDef> = {
     async run(db, actor, range) {
       const phone = phoneFor(actor);
       const rows = (await db.$queryRaw`
-        SELECT c.name, c.phone, COUNT(*)::int AS n,
-          SUM(s.total) - COALESCE(MAX(rt.t), 0) AS net,
+        SELECT c.name, c.phone, COUNT(s.id)::int AS n,
+          COALESCE(SUM(s.total), 0) - COALESCE(MAX(rt.t), 0) AS net,
           MIN(${local(Prisma.sql`s."createdAt"`)}::date) AS first,
           MAX(${local(Prisma.sql`s."createdAt"`)}::date) AS last,
           ${day(Prisma.sql`MAX(s."createdAt")`)} AS "lastDay"
-        FROM "Sale" s JOIN "Customer" c ON c.id = s."customerId" ${returnsByCustomer(actor, range.gte, range.lte)}
-        WHERE s."branchId" = ${actor.branchId} AND s.status = 'completed'
-          AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}
+        FROM "Customer" c
+          LEFT JOIN "Sale" s ON s."customerId" = c.id AND s."branchId" = ${actor.branchId} AND s.status = 'completed'
+            AND s."createdAt" >= ${utc(range.gte)} AND s."createdAt" <= ${utc(range.lte)}
+          ${returnsByCustomer(actor, range.gte, range.lte)}
+        WHERE s.id IS NOT NULL OR rt.t IS NOT NULL
         GROUP BY c.id, c.name, c.phone
         ORDER BY n DESC, net DESC`) as {
         name: string;
         phone: string | null;
         n: number;
         net: unknown;
-        first: Date;
-        last: Date;
-        lastDay: string;
+        first: Date | null;
+        last: Date | null;
+        // null: solo devolvió en el período (D6, 21-dic).
+        lastDay: string | null;
       }[];
       return rows.map((r) => ({
         Cliente: r.name,
@@ -184,7 +187,7 @@ export const clientes: Record<string, ReportDef> = {
         "Ventas netas": num(r.net),
         // Días entre la primera y la última compra repartidos entre los intervalos.
         "Promedio de días entre compras":
-          r.n > 1
+          r.n > 1 && r.first && r.last
             ? Math.round(((+r.last - +r.first) / 86400000 / (r.n - 1)) * 10) /
               10
             : null,

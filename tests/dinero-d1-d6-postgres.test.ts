@@ -630,3 +630,31 @@ describe("D5 · ventas por categoría y forma de pago, por la fecha de la devolu
     }
   });
 });
+
+describe("D6 · frecuencia de compra con clientes que solo devolvieron", () => {
+  it("sale con 0 compras y neto negativo; quien compró en otro mes conserva su compra", async () => {
+    const customer = await newCustomer(A, "Clienta Solo Devuelve");
+    await soldThenReturned(a, { customer, qty: 5, parts: [{ qty: 2, restock: true }] });
+    const mine = async (c: Company, range: string) =>
+      (await rowsOf(c, "frecuencia-de-compra", range)).filter(
+        (r) => r.Cliente === "Clienta Solo Devuelve",
+      );
+    expect(await mine(a, OCT)).toMatchObject([
+      { Compras: 1, "Ventas netas": 500, "Última compra": "2026-10-15" },
+    ]);
+    expect(await mine(a, NOV)).toMatchObject([
+      {
+        Compras: 0,
+        "Ventas netas": -200,
+        "Promedio de días entre compras": null,
+        "Última compra": null,
+      },
+    ]);
+    expect(await mine(a, "?from=2026-10-01&to=2026-11-30")).toMatchObject([
+      { Compras: 1, "Ventas netas": 300 },
+    ]);
+    // Sin compras ni devoluciones no aparece; y B no ve nada de A.
+    expect(await mine(a, "?from=2026-09-01&to=2026-09-30")).toEqual([]);
+    expect(await mine(b, NOV)).toEqual([]);
+  });
+});
