@@ -91,6 +91,9 @@ async function mockApp(context: BrowserContext) {
       });
     if (path === "/api/survey/summary")
       return route.fulfill({ json: { responses: 0, questions: [] } });
+    // Forma real de GET /audit-log/proofs: un [] tumba la Bitácora.
+    if (path === "/api/audit-log/proofs")
+      return route.fulfill({ json: { hasMore: false, rows: [] } });
     // Forma real de GET /ai/usage: un [] tumba la tarjeta de Configuración.
     if (path === "/api/ai/usage")
       return route.fulfill({
