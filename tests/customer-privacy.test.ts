@@ -83,6 +83,7 @@ function fixture(
       findMany: vi.fn(async () => []),
       update: vi.fn(async ({ data }: any) => data),
     },
+    paymentProofEvidence: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     saleReturn: {
       findMany: vi.fn(async () => []),
       update: vi.fn(async ({ data }: any) => data),

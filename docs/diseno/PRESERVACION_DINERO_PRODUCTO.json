@@ -36,6 +36,28 @@
     {
       "before": "              options: (cashSessionsForMove.data || [])\n",
       "after": "              options: (cashSessionMoveKind(moving) === \"owner-cash\"\n                ? openMoveDestinations(cashSessionsForMove.data || [])\n                : cashSessionsForMove.data || []\n              )\n"
+    },
+    {
+      "before": "                },\n              ]}\n",
+      "after": "                },\n                {\n                  label: en ? \"Kept proof\" : \"Comprobante conservado\",\n                  render: (l) =>\n                    (l.before?.proofEvidenceIds ?? []).map((id: string) => (\n                      <ProofThumb\n                        key={id}\n                        paymentId={id}\n                        hasProof\n                        path={\"/audit-log/proofs/\" + id}\n                      />\n                    )),\n                },\n              ]}\n"
+    }
+  ],
+  "tienda": [
+    {
+      "before": "  hasProof,\n}: {\n",
+      "after": "  hasProof,\n  path = \"/payments/\" + paymentId + \"/proof\",\n}: {\n"
+    },
+    {
+      "before": "  hasProof?: boolean;\n}) {\n",
+      "after": "  hasProof?: boolean;\n  path?: string;\n}) {\n"
+    },
+    {
+      "before": "    let url = \"\";\n    apiBlob(\"/payments/\" + paymentId + \"/proof\")\n      .then((blob) => {\n",
+      "after": "    let url = \"\";\n    apiBlob(path)\n      .then((blob) => {\n"
+    },
+    {
+      "before": "    };\n  }, [hasProof, paymentId]);\n  if (!hasProof) return null;\n",
+      "after": "    };\n  }, [hasProof, path]);\n  if (!hasProof) return null;\n"
     }
   ]
 }

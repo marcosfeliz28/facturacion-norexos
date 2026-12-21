@@ -44,6 +44,11 @@ describe("Store settings ES/EN", () => {
  });
  it("changes only StoreSettings and its imports, reversible to base hash", () => {
   let original = source;
+  // Cambios de negocio a propósito (dic-2026): se deshacen primero.
+  for(const edit of [...JSON.parse(readFileSync("docs/diseno/PRESERVACION_DINERO_PRODUCTO.json","utf8")).tienda].reverse()) {
+   expect(original.split(edit.after)).toHaveLength(2);
+   original = original.replace(edit.after,() => edit.before);
+  }
   for(const edit of [...ledger.changes].reverse()) {
    expect(original.split(edit.after)).toHaveLength(2);
    original = original.replace(edit.after,edit.before);
