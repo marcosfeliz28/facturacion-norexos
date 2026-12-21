@@ -24,3 +24,9 @@ PostgreSQL aislado. `dinero-d1-d6`: 20/20 en `292d768b`. Las mismas pruebas sobr
 2. Marcos: ¿D2 cubre solo efectivo o todo cambio de forma de pago?
 3. PC: prueba de D4 sin RLS.
 D7, la ventana histórica y GV siguen fuera. Los precios MACGEN no se mezclan con esto.
+
+## Decisión registrada (21-dic, 09:05 RD; llegó por Dot, que cita a Marcos en ChatGPT)
+- **D3:** se conserva la foto del comprobante de transferencia (archivo externo o guardado en la base, aunque ya esté verificado). Solo se retira su vínculo con el pago activo. La auditoría queda limitada a cada empresa y los permisos no se amplían.
+- **D2:** se avisa por cualquier cambio de forma de pago en una caja abierta de otra persona, sin importes y sin avisos duplicados. Si la forma de pago no cambia de verdad, no hay aviso.
+- **D4:** la PC informa una prueba sin RLS en `14260ad6` (N1 confirma que el commit existe; CI 50806877198 sigue en curso).
+- La implementa solo la PC, en una rama aislada. N1 revisará la nueva entrega cuando esté completa, sin escribir código. Esta decisión no autoriza fusionar, instalar, desplegar, tocar la caja real, D7, GV, la ventana ni los precios MACGEN.
