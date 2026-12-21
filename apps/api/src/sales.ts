@@ -18,7 +18,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { Prisma } from "@prisma/client";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { newObjectKey, parsePaymentObjectReference, paymentObjectReference, tenantObjectStore } from "./tenant-object-store";
-import { reserveTenantObject } from "./tenant-object-deletion";
+import { processTenantObjectDeletions, reserveTenantObject } from "./tenant-object-deletion";
 import { allocateCredit } from "./credit-allocation";
 import {
   expired,
@@ -5226,11 +5226,15 @@ export class SalesController {
       if (objectKey) await tx.tenantObjectDeletion.deleteMany({ where: { tenantId: actor.tenantId, objectKey } });
       return paymentSummary(row);
     });
+    // Por la cola, que comprueba que ninguna fila use el archivo; si falla, reintenta.
     const previous = parsePaymentObjectReference(payment.proofUrl);
-    if (store && previous) await store.delete(actor.tenantId, previous.key).catch(() => undefined);
+    if (store && previous)
+      await processTenantObjectDeletions(this.db, actor.tenantId, new Date(), previous.key).catch(() => undefined);
     return summary;
     } catch (error) {
-      if (store && objectKey) await store.delete(actor.tenantId, objectKey).catch(() => undefined);
+      // Si la base llegó a confirmar, la reserva ya no está en la cola y no se borra.
+      if (store && objectKey)
+        await processTenantObjectDeletions(this.db, actor.tenantId, new Date(), objectKey).catch(() => undefined);
       throw error;
     }
   }

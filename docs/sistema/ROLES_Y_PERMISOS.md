@@ -68,7 +68,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`.
 - **Contraseña de 6 números** y obligación de cambiarla al entrar (`apps/api/src/password-policy.ts:11-13`; `Management.tsx:5492-5495`). Cualquier otro rol usa contraseña fuerte (12 o más caracteres con mayúscula, minúscula, número y símbolo, `password-policy.ts:66-72`).
 - Caja ciega: no ve los montos esperados de su caja (`common.ts:70-72`, `apps/web/src/managementMessages.ts:41-44`).
 - Necesita el **PIN de gerente** para: descuentos sobre el límite, crédito/contraentrega sobre los topes, nota de crédito sin código, salidas de efectivo sobre RD$ 1,000 del turno, cerrar con descuadre, vale de caja, trasladar la caja a otro equipo, descartar una venta sin conexión en conflicto, y registrar efectivo que «ya tiene la dueña» (ver §5).
-- Solo cobra créditos **en efectivo** (`apps/api/src/sales.ts:5670-5675`). Pide anulaciones; no las ejecuta.
+- Solo cobra créditos **en efectivo** (`apps/api/src/sales.ts:5678-5683`). Pide anulaciones; no las ejecuta.
 - No puede cambiar de usuario con PIN hacia alguien con más permisos (`apps/api/src/common.ts:175-176`).
 
 ### Almacén (`warehouse`)
@@ -122,7 +122,7 @@ Nota (pendiente de comprobar en vivo): el botón «Configuración» lo ve un ger
 | Cerrar con «Vale de caja» (PIN de **otro** gerente)                                                                                    | `cash.ts:1543-1569`                                                     |
 | Trasladar la caja a otro equipo                                                                                                        | `cash.ts:1462-1512`                                                     |
 | Devolver efectivo desde la caja abierta de otra persona (PIN de su dueña o de otro gerente)                                            | `sales.ts:3622-3636`                                                    |
-| «Este efectivo ya lo tiene la dueña» al cobrar un crédito                                                                              | `sales.ts:5685-5700`                                                    |
+| «Este efectivo ya lo tiene la dueña» al cobrar un crédito                                                                              | `sales.ts:5693-5708`                                                    |
 | Descartar una venta sin conexión en conflicto (cajera)                                                                                 | `apps/web/src/Management.tsx:2427-2552`                                 |
 | Aprobar un equipo nuevo con PIN desde el propio equipo                                                                                 | `apps/api/src/realtime.ts:290-291`; `apps/web/src/realtime.tsx:563-566` |
 | Cambiar de usuario con PIN (PIN del usuario al que se cambia; solo a usuarios con permisos iguales o menores)                          | `apps/api/src/auth.ts:862-897`; `common.ts:96-97`                       |

@@ -914,6 +914,79 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await proofOf(id)).toBe(dataUrl(PNG));
   });
 
+  it("subida válida: reemplaza la foto y elimina la anterior en el momento", async () => {
+    const { id } = await newTransfer();
+    const old = await upload(a.owner, id);
+    expect((await send(id, OTHER)).status).toBe(201);
+    const url = await proofOf(id);
+    expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(OTHER);
+    await expect(tenantObjectStore().get(A, old.split(":")[2])).rejects.toThrow();
+    expect(await pendingDeletion(old)).toEqual([]);
+    expect(await pendingDeletion(url)).toEqual([]);
+  });
+
+  it("si la subida se revierte, el pago conserva su foto y la nueva no queda suelta", async () => {
+    const { id } = await newTransfer();
+    const url = await upload(a.owner, id);
+    const keys: string[] = [];
+    const store = Object.getPrototypeOf(tenantObjectStore());
+    const put = store.put;
+    store.put = function (...args: any[]) {
+      keys.push(args[1]);
+      return put.apply(this, args);
+    };
+    await t.q(`CREATE FUNCTION qa_falla_foto() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.action = 'payment_proof' THEN RAISE EXCEPTION 'falla de prueba'; END IF; RETURN NEW; END $$`);
+    await t.q(`CREATE TRIGGER qa_falla_foto BEFORE INSERT ON "AuditLog" FOR EACH ROW EXECUTE FUNCTION qa_falla_foto()`);
+    try {
+      expect((await send(id, OTHER)).status).toBeGreaterThanOrEqual(400);
+    } finally {
+      store.put = put;
+      await t.q(`DROP TRIGGER qa_falla_foto ON "AuditLog"`);
+      await t.q(`DROP FUNCTION qa_falla_foto()`);
+    }
+    expect(await proofOf(id)).toBe(url);
+    expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(PNG);
+    expect(await pendingDeletion(url)).toEqual([]);
+    expect(keys).toHaveLength(1);
+    await expect(tenantObjectStore().get(A, keys[0])).rejects.toThrow();
+    expect(await t.q(`SELECT 1 FROM "TenantObjectDeletion" WHERE "objectKey"=$1`, keys[0])).toEqual([]);
+  });
+
+  it("reemplazar la foto no borra un archivo que también es evidencia", async () => {
+    // Datos repuestos: el pago volvió a apuntar a una foto que ya estaba conservada.
+    const { sale, id } = await newTransfer();
+    const url = await upload(a.owner, id);
+    await roundTrip(sale, id);
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, url);
+    expect((await send(id, OTHER)).status).toBe(201);
+    await cleanFiles(A);
+    expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(PNG);
+  });
+
+  it("si la base confirmó pero la respuesta se perdió, la foto recién guardada no se borra", async () => {
+    const { id } = await newTransfer();
+    const real = t.app.get(Database);
+    const db = new Proxy(real, {
+      get: (target: any, key) =>
+        key === "$transaction"
+          ? async (...args: any[]) => {
+              await target.$transaction(...args);
+              throw new Error("conexión perdida después de confirmar");
+            }
+          : target[key],
+    });
+    await expect(
+      tenantScope.run({ tenantId: A }, () =>
+        new SalesController(db).paymentProof(
+          id, { buffer: PNG, size: PNG.length },
+          { id: a.owner.id, tenantId: A, branchId: "main", permissions: ["*"] } as any,
+        )),
+    ).rejects.toThrow("conexión perdida");
+    const url = await proofOf(id);
+    expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(PNG);
+  });
+
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
     const s = await ownCash(a);
     const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);

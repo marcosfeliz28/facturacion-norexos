@@ -26,28 +26,28 @@ Pasos exactos en `FLUJO_CAJA_POS.md` §5.1. Resumen:
 ### 3.1 Pantalla «Caja» › panel «Créditos pendientes»
 
 - Panel con ícono de camión y texto: «Ventas entregadas sin pago. Cualquier cajera puede cerrarlas en efectivo, de cualquier día: el dinero entra a su caja y lo entrega al cerrar. La tarjeta y la transferencia las registra la administración.» (`apps/web/src/Tienda.tsx:669-681`).
-- Pestañas **«Pendientes»** / **«Cerrados»** (`apps/web/src/Tienda.tsx:689-690`). La administración (`*`) además ve **«Por venta»** / **«Por persona»** (`:646`, `:654`); «Por persona» abre el estado de cuenta por cliente (`apps/web/src/CreditAccounts.tsx:38`; API `GET credit-accounts` en `apps/api/src/sales.ts:5326`, detalle `:4011`, PDF del estado de cuenta `:4018`).
+- Pestañas **«Pendientes»** / **«Cerrados»** (`apps/web/src/Tienda.tsx:689-690`). La administración (`*`) además ve **«Por venta»** / **«Por persona»** (`:646`, `:654`); «Por persona» abre el estado de cuenta por cliente (`apps/web/src/CreditAccounts.tsx:38`; API `GET credit-accounts` en `apps/api/src/sales.ts:5334`, detalle `:4011`, PDF del estado de cuenta `:4018`).
 - Cada fila muestra número FS-xxxxxxx, estado (Abierto / Parcial / Cerrado), tipo (Crédito o Contraentrega), días sin cobrar («Lleva N días sin cobrar», «Se cobró el mismo día») (`apps/web/src/Tienda.tsx:645-649`), «Total / Cobrado / Pendiente», lo «por verificar», y el historial de cobros con foto.
 - Botón **«Registrar cobro»** (`apps/web/src/Tienda.tsx:843`) abre **«Registrar cobro · FS-…»** (`:1052`).
 
 ### 3.2 La ventana «Registrar cobro»
 
 - Se pueden agregar varias líneas: **«Agregar otra forma de pago»** (`apps/web/src/Tienda.tsx:1306`). Cada línea: «Forma de pago» (Efectivo; Tarjeta y Transferencia solo con `sale:manage`) y «Monto entregado» (`:1124`).
-- **Efectivo** entra a la **caja abierta** de quien registra. Si no tiene caja: «No tienes caja abierta: sin ella no puedes recibir efectivo. Abre tu caja o registra solo tarjeta o transferencia.» (`apps/web/src/Tienda.tsx:1197`; API: manejador `credit-collections`, `apps/api/src/sales.ts:5887`).
-- Casilla (cajera): **«Este efectivo ya lo tiene la dueña (no entra a mi gaveta)»** + «PIN de gerente» (`apps/web/src/Tienda.tsx:1177`; API, reglas de PIN en el mismo manejador `apps/api/src/sales.ts:5887`).
+- **Efectivo** entra a la **caja abierta** de quien registra. Si no tiene caja: «No tienes caja abierta: sin ella no puedes recibir efectivo. Abre tu caja o registra solo tarjeta o transferencia.» (`apps/web/src/Tienda.tsx:1197`; API: manejador `credit-collections`, `apps/api/src/sales.ts:5895`).
+- Casilla (cajera): **«Este efectivo ya lo tiene la dueña (no entra a mi gaveta)»** + «PIN de gerente» (`apps/web/src/Tienda.tsx:1177`; API, reglas de PIN en el mismo manejador `apps/api/src/sales.ts:5895`).
 - **Tarjeta**: «Referencia del voucher» obligatoria (`apps/web/src/Tienda.tsx:1242`).
 - **Transferencia**: «Banco» (lista de cuentas de Configuración) y «Referencia» (obligatoria salvo para la dueña).
 - **Foto de la evidencia** opcional: «Subir foto de la evidencia», JPG/PNG/WebP hasta 2 MB (`apps/web/src/Tienda.tsx:1007`).
-- Botón **«Guardar cobro»** (`apps/web/src/Tienda.tsx:1336`). API `POST /sales/:id/credit-collections` (manejador en `apps/api/src/sales.ts:5887`), permiso `sale:write`. Una cajera (sin `sale:manage`) solo puede cobrar en efectivo: «Las cajeras solo cierran créditos en efectivo. La tarjeta y la transferencia las registra la administración.» (`sales.ts:5903`).
-- No se puede cobrar más que el saldo: «El cobro supera el saldo pendiente.» (`sales.ts:6067`). Se puede cobrar una parte y el resto después; el crédito se cierra cuando el saldo llega a cero (`apps/web/src/Tienda.tsx:1323-1324`).
+- Botón **«Guardar cobro»** (`apps/web/src/Tienda.tsx:1336`). API `POST /sales/:id/credit-collections` (manejador en `apps/api/src/sales.ts:5895`), permiso `sale:write`. Una cajera (sin `sale:manage`) solo puede cobrar en efectivo: «Las cajeras solo cierran créditos en efectivo. La tarjeta y la transferencia las registra la administración.» (`sales.ts:5911`).
+- No se puede cobrar más que el saldo: «El cobro supera el saldo pendiente.» (`sales.ts:6075`). Se puede cobrar una parte y el resto después; el crédito se cierra cuando el saldo llega a cero (`apps/web/src/Tienda.tsx:1323-1324`).
 - Efecto: se crea el `Payment` `installment`; efectivo/tarjeta → `ok` y descuentan el saldo al instante; transferencia → `pending_verification` y **no** descuenta hasta verificarse.
 
 ### 3.3 Otras vías de cobro (solo administración `*`)
 
 - **Ventas › «Registrar abono»** en una venta con saldo (`apps/web/src/Management.tsx:3776`): ventana «Registrar pago de crédito / contraentrega · FS-…» (`:3716`) con «Monto del abono», «Método», banco/referencia o últimos 4/aprobación. API `POST /sales/:id/installments` (`apps/api/src/sales.ts:5148`). Exige caja abierta: «Abre tu caja para registrar abonos.» (`apps/web/src/Management.tsx:3763`).
 - **Cobro de contraentrega cuando el mensajero trae el dinero**: `POST /sales/:id/cod-collections` (`apps/api/src/sales.ts:5160`); pide la referencia del voucher si es tarjeta.
-- **Cobro por persona** (varias ventas de un cliente a la vez): `POST /credit-accounts/:id/collections` (`apps/api/src/sales.ts:5563`, manejador `collectCustomerCredit` en `:4086`); usa `allocateCredit` (`apps/api/src/credit-allocation.ts:2`).
-- **Dueña (`*`)**: al registrar una transferencia se da por recibida y cierra el cobro al instante, solo indica el banco; el efectivo sin caja abierta queda como recibido por ella, fuera de cualquier caja (`apps/web/src/Tienda.tsx:1052-1054`, `:1098`, `:1216-1217`; API marca `OWNER_CASH_MARK`, `apps/api/src/sales.ts:6219`).
+- **Cobro por persona** (varias ventas de un cliente a la vez): `POST /credit-accounts/:id/collections` (`apps/api/src/sales.ts:5571`, manejador `collectCustomerCredit` en `:4086`); usa `allocateCredit` (`apps/api/src/credit-allocation.ts:2`).
+- **Dueña (`*`)**: al registrar una transferencia se da por recibida y cierra el cobro al instante, solo indica el banco; el efectivo sin caja abierta queda como recibido por ella, fuera de cualquier caja (`apps/web/src/Tienda.tsx:1052-1054`, `:1098`, `:1216-1217`; API marca `OWNER_CASH_MARK`, `apps/api/src/sales.ts:6227`).
 - **Pasar a una caja el efectivo «Recibido por la dueña»** (19-nov, caso FS-0000706): con `POST /payments/:id/move-cash-session` (por ahora sin botón en pantalla; lo hace Claude por la API con la confirmación de la dueña), la administración puede mover ese efectivo (que no estaba en ninguna caja) a la caja que de verdad lo recibió, con motivo. Se quita la marca «Recibido por la dueña», cuenta como recibido por quien tenía la caja y, si la caja ya cerró, se recalcula su diferencia con aviso y bitácora (API `POST /payments/:id/move-cash-session`, `apps/api/src/sales.ts`). En un contraentrega mixto, el efectivo lo registra la cajera que lo recibe en su caja y la transferencia la valida la dueña.
 
 ### 3.4 Venta con saldo y devolución
@@ -128,10 +128,10 @@ API solamente; **no hay pantalla** para estas dos acciones en `apps/web` (búsqu
 | Acción                                                | Permiso                                    | Cita                                                                   |
 | ----------------------------------------------------- | ------------------------------------------ | ---------------------------------------------------------------------- |
 | Vender a crédito/contraentrega                        | `sale:write` (PIN de gerente según reglas) | `apps/api/src/sales.ts:1945` (`@Post("sales")`)                        |
-| Cobrar un crédito en efectivo                         | `sale:write`                               | `apps/api/src/sales.ts:5887` (manejador), `:4423`                      |
-| Cobrar un crédito en tarjeta/transferencia            | `sale:manage`                              | `apps/api/src/sales.ts:5903`                                           |
+| Cobrar un crédito en efectivo                         | `sale:write`                               | `apps/api/src/sales.ts:5895` (manejador), `:4423`                      |
+| Cobrar un crédito en tarjeta/transferencia            | `sale:manage`                              | `apps/api/src/sales.ts:5911`                                           |
 | Abono desde «Ventas» / cobro de mensajero             | `*`                                        | `apps/api/src/sales.ts:5148`, `:3768`                                  |
-| Estado de cuenta por persona                          | `*`                                        | `apps/api/src/sales.ts:5326`, `:4018`                                  |
+| Estado de cuenta por persona                          | `*`                                        | `apps/api/src/sales.ts:5334`, `:4018`                                  |
 | Verificar / rechazar / corregir banco y referencia    | `*`                                        | `apps/api/src/sales.ts:4098`, `:3111`, `:3038`                         |
 | Des-verificar / mover un cobro de caja (sin pantalla) | `*`                                        | `apps/api/src/sales.ts:4162`, `:2942`                                  |
 | Ver la lista de transferencias pendientes             | `sale:manage`                              | `apps/api/src/sales.ts:3985`                                           |

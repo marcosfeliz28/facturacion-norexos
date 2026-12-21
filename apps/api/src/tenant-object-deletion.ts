@@ -26,11 +26,12 @@ async function objectInUse(db: Database, tenantId: string, objectKey: string) {
   );
 }
 
-/** Reintenta borrados confirmados por la base; incluye empresas suspendidas. */
-export async function processTenantObjectDeletions(db: Database, tenantId: string, now = new Date()) {
+/** Reintenta borrados confirmados por la base; incluye empresas suspendidas.
+ * Con `objectKey`, solo esa clave de la cola y sin esperar su plazo. */
+export async function processTenantObjectDeletions(db: Database, tenantId: string, now = new Date(), objectKey?: string) {
   return tenantScope.run({ tenantId }, async () => {
     const due = await db.tenantObjectDeletion.findMany({
-      where: { nextAttemptAt: { lte: now } },
+      where: objectKey ? { tenantId, objectKey } : { nextAttemptAt: { lte: now } },
       orderBy: { createdAt: "asc" }, take: 100,
       select: { id: true, objectKey: true, attempts: true },
     });

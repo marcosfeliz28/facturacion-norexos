@@ -115,7 +115,7 @@ Cuadrícula de métodos (`:2535-2574`). Se elige el método, se escribe el monto
 
 - **El recibo se genera solo** al finalizar y se muestra la ventana **«¡Una venta más, una meta más cerca!»** con el total, el número FS-xxxxxxx, el badge «Venta registrada» y el «Cambio» (`POS.tsx:2500-2543`). Si hubo crédito: «CRÉDITO · PENDIENTE DE PAGO» y el monto pendiente (`:2363-2375`).
 - **¿Se imprime solo?** Depende de Configuración › «Imprimir el recibo automáticamente al cobrar» (`apps/web/src/Management.tsx:4709-4710`; por defecto apagado, `apps/api/src/admin.ts:160`). Si está activo: `printSoon()` (`POS.tsx:2390-2391`). Si no, se pulsa **«Imprimir recibo»** (`:2381-2384`, llama `window.print()`).
-- Otros botones: **«Recibo PDF»** (`:2385-2398`; API `apps/api/src/sales.ts:5930`), **«WhatsApp»** y **«Correo»** con el texto del recibo (`:2399-2426`), **«Nueva venta»** (`:2428-2430`).
+- Otros botones: **«Recibo PDF»** (`:2385-2398`; API `apps/api/src/sales.ts:5938`), **«WhatsApp»** y **«Correo»** con el texto del recibo (`:2399-2426`), **«Nueva venta»** (`:2428-2430`).
 - Ancho del ticket 80 mm o 58 mm según Configuración (`POS.tsx:2612`; `admin.ts:120`).
 - El recibo es **«DOCUMENTO NO FISCAL – NO ES COMPROBANTE FISCAL»**; el NCF solo se imprime si la venta ya trae uno y el modo es electrónico (`apps/web/src/Prints.tsx:516-517`, `:546-553`). Con solicitud B01/B02 imprime «Solicitud NCF … · pendiente de emisión fiscal» (`:625-626`). No hay NCF real emitido por este sistema.
 - Reimpresión: pantalla **Ventas** › icono de descarga (PDF) en la fila (`Management.tsx:3640-3650`).
