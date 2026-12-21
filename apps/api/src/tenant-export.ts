@@ -345,7 +345,14 @@ export function takeExportSlot(tenantId: string): () => void {
   if (runningExports.size >= MAX_EXPORTS)
     throw new HttpException("El servidor está preparando otras exportaciones. Intenta de nuevo en unos minutos.", 409);
   runningExports.add(tenantId);
-  return () => { runningExports.delete(tenantId); };
+  // Se libera una sola vez: al terminar la respuesta y otra vez en finally no
+  // debe borrar el turno de una exportación nueva de la misma empresa.
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    runningExports.delete(tenantId);
+  };
 }
 
 @Controller("tenant")
@@ -361,6 +368,10 @@ export class TenantExportController {
       const abort = new AbortController();
       req.once("aborted", () => abort.abort());
       res.once("close", () => { if (!res.writableEnded) abort.abort(); });
+      // 409 del 21-dic: el cliente ya tiene el archivo completo cuando la
+      // respuesta termina; el borrado del temporal viene después y no debe
+      // retener el turno.
+      res.once("finish", release);
       const file = await exportTenantToFile(this.db, actor.tenantId, format, abort.signal);
       if (abort.signal.aborted) {
         await rm(file.directory, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

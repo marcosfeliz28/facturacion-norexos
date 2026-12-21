@@ -353,6 +353,7 @@ export default defineConfig({
       "tests/respaldo-externo.test.ts",
       "tests/hallazgos-qa-22nov.test.ts",
       "tests/qa-candado-base.test.ts",
+      "tests/product-export-409-postgres.test.ts",
     ],
   },
 });
