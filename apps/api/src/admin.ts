@@ -718,7 +718,10 @@ export class AdminController {
   ) {
     return this.db.expenseCategory.create({
       data: parse(
-        z.object({ name: z.string().min(2), monthlyBudget: amount }),
+        z.object({
+          name: z.string().trim().min(2).max(80),
+          monthlyBudget: amount,
+        }),
         body,
       ),
     });
@@ -1287,7 +1290,7 @@ export class AdminController {
   async user(@Body() body: unknown, @CurrentUser() actor: Actor) {
     const data = parse(
       z.object({
-        name: z.string().min(2),
+        name: z.string().trim().min(2).max(120),
         username: z.string().trim().min(2).max(80).optional(),
         email: z.string().email().optional(),
         // Sin contraseña el sistema genera una temporal y la muestra una vez.
@@ -1356,7 +1359,7 @@ export class AdminController {
   ) {
     const data = parse(
       z.object({
-        name: z.string().min(2).optional(),
+        name: z.string().trim().min(2).max(120).optional(),
         username: z.string().trim().min(2).max(80).optional(),
         roleId: uuid.optional(),
         active: z.boolean().optional(),

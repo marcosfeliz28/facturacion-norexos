@@ -355,6 +355,7 @@ export default defineConfig({
       "tests/qa-candado-base.test.ts",
       "tests/producto-port-dinero-postgres.test.ts",
       "tests/producto-port-dinero.test.ts",
+      "tests/producto-port-seguridad.test.ts",
     ],
   },
 });

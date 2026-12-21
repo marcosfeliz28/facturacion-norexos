@@ -26,6 +26,7 @@ import {
   audit,
   Permit,
 } from "./common";
+import { safeErrorSummary } from "./safe-log";
 
 import {
   LOGIN_ACCOUNT_FAILURES_PER_HOUR,
@@ -49,6 +50,18 @@ import {
   tooManyAttempts,
   clientIp,
 } from "./rate-limit";
+
+// Detección de reutilización del token de renovación. Al renovar, el token
+// usado se borra y en su lugar queda una marca con el mismo hash, su mismo
+// vencimiento y authVersion = ROTATED_REFRESH_TOKEN (createdAt = momento de la
+// renovación). Si alguien vuelve a presentar ese token (robado y ya usado por
+// su dueño, o usado por quien lo robó), se cierra la sesión entera: la fila
+// AuthSession (deja sin valor los tokens de acceso de esa sesión) y todos sus
+// tokens de renovación. Margen: dos pestañas que renuevan a la vez con la misma
+// cookie no cierran la sesión; dentro de REFRESH_REUSE_GRACE_MS la segunda
+// recibe, como antes, «La sesión ya fue renovada.».
+export const ROTATED_REFRESH_TOKEN = -1;
+export const REFRESH_REUSE_GRACE_MS = 30_000;
 
 export function normalizeUsername(value: string) {
   return value
@@ -792,11 +805,43 @@ export class AuthController implements OnModuleInit {
       [clientIp(req), saved.sessionId ?? saved.id],
       REQUEST_RATE_LIMITS.refreshSession,
     );
+    if (saved.authVersion === ROTATED_REFRESH_TOKEN) {
+      // Carrera legítima: otra pestaña renovó con esta misma cookie hace un
+      // instante. Igual que antes, sólo gana una y la sesión sigue abierta.
+      if (Date.now() - saved.createdAt.getTime() < REFRESH_REUSE_GRACE_MS)
+        bad("La sesión ya fue renovada.");
+      await this.revokeReusedSession(saved, req);
+      // Igual que al salir: el producto nombra sus cookies por instalación.
+      res.clearCookie(refreshCookieName(), { path: "/api/auth" });
+      res.clearCookie(tenantCookieName(), { path: "/api/auth" });
+      throw new HttpException(
+        "La sesión se cerró por seguridad. Inicia sesión otra vez.",
+        401,
+      );
+    }
     // deleteMany hace la rotación de uso único incluso con peticiones concurrentes.
     const consumed = await this.db.refreshToken.deleteMany({
       where: { id: saved.id },
     });
     if (!consumed.count) bad("La sesión ya fue renovada.");
+    if (saved.sessionId)
+      await this.db.refreshToken
+        .create({
+          data: {
+            userId: saved.userId,
+            authVersion: ROTATED_REFRESH_TOKEN,
+            sessionId: saved.sessionId,
+            hash: tokenHash,
+            expiresAt: saved.expiresAt,
+          },
+        })
+        // Sin la marca la renovación sigue (sólo se pierde la detección).
+        .catch((error: unknown) =>
+          console.error(
+            "[auth] no se guardó la marca del token renovado:",
+            safeErrorSummary(error),
+          ),
+        );
     const user = await this.db.user.findUnique({
       where: { id: saved.userId },
       include: { role: true },
@@ -810,6 +855,42 @@ export class AuthController implements OnModuleInit {
     )
       bad("La sesión ha expirado.");
     return this.issue(user, res, saved.sessionId);
+  }
+  // Un token de renovación ya rotado volvió a usarse: se cierra la sesión
+  // entera (acceso y renovación) y queda en la bitácora.
+  private async revokeReusedSession(
+    saved: { id: string; userId: string; sessionId: string | null },
+    req: Request,
+  ) {
+    if (saved.sessionId)
+      await this.db.authSession.deleteMany({
+        where: { id: saved.sessionId, userId: saved.userId },
+      });
+    await this.db.refreshToken.deleteMany({
+      where: saved.sessionId
+        ? { userId: saved.userId, sessionId: saved.sessionId }
+        : { id: saved.id },
+    });
+    try {
+      const user = await this.db.user.findUnique({
+        where: { id: saved.userId },
+      });
+      if (user)
+        await audit(
+          this.db,
+          { id: user.id, branchId: user.branchId, ip: clientIp(req) } as Actor,
+          "refresh_token_reused",
+          "user",
+          user.id,
+          undefined,
+          { sessionId: saved.sessionId },
+        );
+    } catch (error) {
+      console.error(
+        "[auth] no se registró la reutilización del token:",
+        safeErrorSummary(error),
+      );
+    }
   }
   @Permit("authenticated")
   @Post("logout")

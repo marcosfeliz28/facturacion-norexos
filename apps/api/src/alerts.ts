@@ -17,6 +17,7 @@ import {
   Res,
 } from "@nestjs/common";
 import type { Response } from "express";
+import { safeErrorSummary } from "./safe-log";
 import { finalize, type Observable } from "rxjs";
 import type { Prisma } from "@prisma/client";
 import {
@@ -336,7 +337,13 @@ export class AlertEngine {
     // En el producto no existe una empresa implícita para el trabajo periódico.
     if (process.env.PRODUCT_TENANCY === "required") return;
     this.timer = setInterval(
-      () => this.evaluate("main", { fresh: true }).catch(console.error),
+      () =>
+        this.evaluate("main", { fresh: true }).catch((error) =>
+          console.error(
+            "[alertas] falló la evaluación diaria:",
+            safeErrorSummary(error),
+          ),
+        ),
       24 * 3600000,
     );
     this.timer.unref();
@@ -376,7 +383,10 @@ export class AlertEngine {
           this.start(branchId, key).catch((error) => {
             // Reintenta en el próximo período, no en cada petición.
             cached.at = this.now();
-            console.error(error);
+            console.error(
+              "[alertas] falló la evaluación:",
+              safeErrorSummary(error),
+            );
           });
         return cached.candidates;
       }

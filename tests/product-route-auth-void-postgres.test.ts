@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { execFile } from "node:child_process";
 import { createServer } from "node:net";
 import { mkdtemp, rm } from "node:fs/promises";
@@ -114,6 +115,29 @@ it("login por código de empresa, refresh, cambio de clave y PIN aíslan identid
       .not.toBe(bCookies.find((value) => value.startsWith("fitstore_refresh=")));
     const reusedRefresh = await http.post("/api/auth/refresh").set("Cookie", bCookies).send({});
     expect(reusedRefresh.status).toBe(400);
+
+    // Reúso del token de renovación (seguridad, 18-dic): pasado el margen de
+    // dos pestañas, volver a presentar un token ya rotado cierra la sesión
+    // entera. Se hace en otra sesión para no tocar la de bAccess.
+    const other = await login("empresa-b", "admin", adminPassword);
+    ok(other, "POST auth/login B (segunda sesión)");
+    const otherCookies = (other.headers["set-cookie"] as unknown as string[]).map((value) => value.split(";")[0]);
+    const otherRotated = await http.post("/api/auth/refresh").set("Cookie", otherCookies).send({});
+    ok(otherRotated, "POST auth/refresh segunda sesión");
+    const oldRefresh = otherCookies.find((value) => value.startsWith("fitstore_refresh="))!.split("=")[1];
+    const oldHash = createHash("sha256").update(decodeURIComponent(oldRefresh)).digest("hex");
+    const marker = (await sql.query(`SELECT "tenantId","authVersion","sessionId" FROM "RefreshToken" WHERE hash=$1`, [oldHash])).rows;
+    expect(marker).toEqual([expect.objectContaining({ tenantId: B, authVersion: -1 })]);
+    await sql.query(`UPDATE "RefreshToken" SET "createdAt"=now()-interval '1 minute' WHERE hash=$1`, [oldHash]);
+    const stolen = await http.post("/api/auth/refresh").set("Cookie", otherCookies).send({});
+    expect(stolen.status).toBe(401);
+    const newCookies = (otherRotated.headers["set-cookie"] as unknown as string[]).map((value) => value.split(";")[0]);
+    expect((await http.post("/api/auth/refresh").set("Cookie", newCookies).send({})).status).toBe(400);
+    expect((await sql.query(`SELECT 1 FROM "AuthSession" WHERE id=$1`, [marker[0].sessionId])).rows).toEqual([]);
+    expect((await sql.query(`SELECT "tenantId" FROM "AuditLog" WHERE action='refresh_token_reused'`)).rows)
+      .toEqual([{ tenantId: B }]);
+    // La sesión de bAccess sigue viva.
+    expect((await http.get("/api/auth/me").set("Authorization", `Bearer ${bAccess}`)).status).toBe(200);
 
     const sellerLogin = await login("empresa-b", "caja", sellerTemporary);
     ok(sellerLogin, "POST auth/login clave temporal");

@@ -2014,6 +2014,8 @@ export class CashController {
     const report = await storeReport(this.db, actor, name, {
       cashSessionId: session.id,
     });
+    // Datos de la caja: ni el navegador ni un proxy los guardan.
+    res.setHeader("Cache-Control", "private, no-store");
     return sendStoreReport(res, report, query.format);
   }
 }
