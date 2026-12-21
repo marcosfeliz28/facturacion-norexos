@@ -2,6 +2,7 @@
 // PUBLIC_STOREFRONT_ENABLED. Basado en la prueba HTTP de bf876a9e (N1-006).
 import { createRequire } from "node:module";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { leerFeed } from "../apps/tienda/src/catalogo-vivo-politica";
 import { corsOptionsFor } from "../apps/api/src/cors-origin";
 import {
   PublicCatalogController,
@@ -171,6 +172,8 @@ describe("N1-023 · vitrina encendida (solo pruebas)", () => {
         for (const bad of FORBIDDEN)
           expect(keysDeep(body).has(bad), bad).toBe(false);
         expect(JSON.stringify(body)).not.toContain("INTERNO");
+        // Lo que sirve la API es lo que acepta la política de la tienda.
+        expect(leerFeed(body)).not.toBeNull();
         // La ficha solo con precio 0 no sale; la variante a 0 tampoco.
         expect(body.items).toHaveLength(1);
         const vs = body.items[0].variants;

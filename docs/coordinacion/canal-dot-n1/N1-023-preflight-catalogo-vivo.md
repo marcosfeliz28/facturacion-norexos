@@ -8,7 +8,7 @@ Rama `claude/preflight-catalogo-vivo`, creada desde `cd5495d68` (la API en servi
 - **bf876a9e** (Dot, N1-006): ruta `GET /api/public/catalog/storefront` con objeto armado campo por campo y CORS propio. Se toman sus trozos de `public-catalog.ts` y `cors-origin.ts` (sin fusionar la rama: su historia arrastra unos 150 archivos) y su prueba HTTP como modelo.
 - **48a363a5** (Dot, N1-011, «solo agregar»): `readStorefront` (un feed con una fila mala se descarta entero) y `combineStorefront` (altas solo aprobadas, sin choque de id/slug/variante, sin foto del API). Se reescriben como módulo puro, porque en `cd5495d68` la tienda no tiene el área `ropa` ni `ropa-fotos.json`.
 - **2f41fffa «sanitizado»: NO EXISTE.** No aparece en `git ls-remote`, en `gh api …/commits/2f41fffa` (422) ni en los documentos de `nexora-cloud`. Se siguió con bf876a9e y 48a363a5.
-- **823b914f** (`claude/api-destacados`), solo como referencia y NO integrado. Añade `GET /api/public/catalog/destacados`, que hace dos `$queryRaw` sobre ventas (más vendidos y bajas de precio) cada 10 min, y la rama hermana trae 17 índices. Riesgos: publica una señal derivada de ventas, suma carga a la base y necesita migración de índices. No se mezcla con la vitrina.
+- **823b914f** (`claude/api-destacados`), solo como referencia y NO integrado. Añade `GET /api/public/catalog/destacados`, que hace dos `$queryRaw` sobre ventas (más vendidos y bajas de precio) cada 10 min. El commit no trae migración; los «17 índices» que menciona Dot no están en ese commit (NO COMPROBADO dónde viven). Riesgos: publica una señal derivada de ventas y suma consultas sobre ventas a la base, sin índices propios comprobados. No se mezcla con la vitrina.
 
 ## 1. Ruta API aislada (en la rama, apagada)
 `GET /api/public/catalog/storefront` en `apps/api/src/public-catalog.ts`.
@@ -30,7 +30,7 @@ Rama `claude/preflight-catalogo-vivo`, creada desde `cd5495d68` (la API en servi
   - Respuesta de unos 89 KB comprimida con gzip (la compresión la hace el borde de Render).
   - `cf-cache-status: DYNAMIC`: el Cloudflare de Render **no** guarda copia en caché.
   - Por tanto, para la API no hay CDN; la caché es el navegador más la memoria del servidor.
-- **Medido en sintético:** con la forma de la vitrina, las 990 fichas pesan unos 400 KB sin comprimir y unos 82 KB con gzip.
+- **Calculado sobre la copia estática publicada** (`catalog.json` de `nexora-cloud`) recortada a la forma de la vitrina: las 990 fichas pesan unos 400 KB sin comprimir y unos 82 KB con gzip.
 - **Base de datos:** ningún aumento; comparte la instantánea de 45 s y el tope global ya existente.
 - **CPU:** una serialización por instantánea y por clave; las demás peticiones salen de memoria.
 - **Cadencia de la tienda:**
@@ -45,7 +45,7 @@ Módulo puro `apps/tienda/src/catalogo-vivo-politica.ts` (`fusionar`), **sin cab
   - la API falla o tarda (el tiempo máximo lo pone quien llame; hoy son 4 s, `LIVE_TIMEOUT_MS`);
   - el feed es inválido, aunque sea una sola fila;
   - el feed trae Ropa;
-  - el feed es más viejo que el último aceptado;
+  - el feed es más viejo que el último aceptado (punto abierto de diseño: quien llame debería conservar el último resultado vivo bueno, con su conjunto «consultar», en vez de volver a la estática);
   - el feed trae menos del 80 % de las fichas no-Ropa (`COBERTURA_MINIMA`). Así un feed vacío o recortado se trata como una falla, no como 990 bajas.
 - **Sin catálogo estático válido no se sirve solo el API** (regla de 48a363a5; la mantiene quien llame).
 - **Nunca se cotiza con un dato dudoso:** la variante pasa al conjunto `consultar`. La interfaz debe mostrar «Consultar por WhatsApp» y no dejar agregarla a la cesta ni a la cotización (WhatsApp o PDF). **Esa parte de la interfaz NO está hecha** (ver §6).
@@ -70,7 +70,7 @@ Hoy la tienda es solo estática, y Ropa se inyecta en el build. El cotejo de hoy
 
 - **Modo A, «solo agregar con alerta»** (`precioEnVivo` y `disponibilidadEnVivo` apagados):
   - Nada cambia de precio.
-  - Las opciones con disponibilidad distinta (unas 135 hoy) y las 8 ausentes pasan a «Consultar».
+  - Las opciones con disponibilidad distinta (hasta 135 hoy; las que solo difieren entre «pocas» y «disponible» no cuentan) y las 8 ausentes pasan a «Consultar».
   - Las 4 a RD$0 no salen y no hay altas hasta que Marcos apruebe ids.
 - **Modo B** (disponibilidad en vivo):
   - Las ~135 se corrigen solas; según el cotejo, 73 disponibles en la web ya están agotadas y 23 agotadas sí están disponibles.
