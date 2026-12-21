@@ -74,7 +74,9 @@ export const buildSummary = (area: Area, lines: CartLine[], c: Customer, orderNu
 
 /** https://wa.me/<solo dígitos>?text=<resumen codificado> */
 export function buildWhatsAppUrl(phone: string, text: string): string {
-  return `https://wa.me/${digitsOf(phone)}?text=${encodeURIComponent(text)}`;
+  // wa.me pide el número internacional: un dominicano de 10 dígitos (809/829/849) necesita el 1 delante.
+  const d = digitsOf(phone);
+  return `https://wa.me/${/^(809|829|849)\d{7}$/.test(d) ? `1${d}` : d}?text=${encodeURIComponent(text)}`;
 }
 
 /** Áreas con WhatsApp activo, en el orden de siempre: la persona elige a cuál manda su cotización. */
