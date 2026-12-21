@@ -30,3 +30,8 @@ D7, la ventana histórica y GV siguen fuera. Los precios MACGEN no se mezclan co
 - **D2:** se avisa por cualquier cambio de forma de pago en una caja abierta de otra persona, sin importes y sin avisos duplicados. Si la forma de pago no cambia de verdad, no hay aviso.
 - **D4:** la PC informa una prueba sin RLS en `14260ad6` (N1 confirma que el commit existe; CI 50806877198 sigue en curso).
 - La implementa solo la PC, en una rama aislada. N1 revisará la nueva entrega cuando esté completa, sin escribir código. Esta decisión no autoriza fusionar, instalar, desplegar, tocar la caja real, D7, GV, la ventana ni los precios MACGEN.
+
+## Criterio de aceptación D3 para la revisión N1 (precisión de Dot, 21-dic)
+- **Casos positivos:** quien tiene permiso de auditoría recupera la foto después de retirar el vínculo del pago y también después de la limpieza automática. Se comprueba con evidencia externa y con evidencia embebida, tanto en una corrección simple como en un reemplazo.
+- **Casos negativos:** la vista del pago activo sigue vacía, y ni otra empresa ni un usuario sin permiso pueden acceder a la foto.
+- Guardar los archivos sin que puedan recuperarse no basta. Si las pruebas de la PC ya cubren esto, N1 no las repite. No se amplían permisos ni se publica nada.
