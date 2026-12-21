@@ -350,3 +350,151 @@ describe("D2 · corregir el método en la caja abierta de otra persona", () => {
     expect(await alerts(cashId)).toEqual([]);
   });
 });
+
+describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
+  const PROOF = "object:v1:payment/";
+  const setFee = async (c: Company, cardFeePercent: number) => {
+    // Como la pantalla de Ajustes: la bitácora guarda el antes y el después.
+    const [row] = await t.q(
+      `SELECT data FROM "Settings" WHERE "tenantId"=$1::uuid AND id='main'`, c.tenant,
+    );
+    const data = { ...row.data, cardFeePercent };
+    await t.q(
+      `UPDATE "Settings" SET data=$2::jsonb WHERE "tenantId"=$1::uuid AND id='main'`,
+      c.tenant, JSON.stringify(data),
+    );
+    await t.q(
+      `INSERT INTO "AuditLog" ("tenantId",id,"userId",action,entity,"entityId","branchId",before,after,"createdAt")
+       VALUES ($1::uuid,gen_random_uuid(),$2,'settings','settings','main','main',$3::jsonb,$4::jsonb,clock_timestamp())`,
+      c.tenant, c.owner.id, JSON.stringify(row.data), JSON.stringify(data),
+    );
+  };
+  const attachProof = async (paymentId: string) => {
+    const url = `${PROOF}${randomUUID()}:image/png:68`;
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, paymentId, url);
+    return url;
+  };
+  const pendingDeletion = (url: string) =>
+    t.q(
+      `SELECT "tenantId"::text AS tenant FROM "TenantObjectDeletion" WHERE "objectKey"=$1`,
+      url.split(":")[2],
+    );
+  const ownCash = async (c: Company) =>
+    ((await t.q(
+      `SELECT id FROM "CashSession" WHERE "userId"=$1 AND "closedAt" IS NULL`, c.owner.id,
+    ))[0]?.id as string) ?? (await openCash(c.owner, 0));
+  const replace = (c: Company, saleId: string, rows: object[], status = 201) =>
+    call(c.owner, "post", `/sales/${saleId}/payments/replace`, {
+      payments: rows, reason: "Se cobró de otra forma", ownerConfirmed: true, allowTransfer: true,
+    }, status);
+
+  it("la comisión usa el porcentaje vigente en la venta, no el de hoy", async () => {
+    const s = await ownCash(a);
+    const one = await sell(a, a.owner, s, [cash(1000)]);
+    const two = await sell(a, a.owner, s, [cash(1000)]);
+    const other = await sell(b, b.owner, await ownCash(b), [cash(1000)]);
+    await setFee(a, 4);
+    await setFee(a, 6);
+    try {
+      await call(a.owner, "post", `/sales/${one.id}/payments/${one.payments[0].id}/correct-method`, {
+        method: "card", reason: "Fue con tarjeta",
+      });
+      await replace(a, two.id, [cash(400), card(600)]);
+      expect(n((await payments(one.id))[0].feeAmount)).toBe(25);
+      const fees = (await payments(two.id)).map((p) => [p.method, n(p.feeAmount)]);
+      expect(fees).toContainEqual(["card", 15]);
+      expect(fees).toContainEqual(["cash", 0]);
+      // La otra empresa no hereda el historial de A.
+      await replace(b, other.id, [card(1000)]);
+      expect(n((await payments(other.id))[0].feeAmount)).toBe(25);
+      // Una venta de hoy usa el de hoy.
+      const now = await sell(a, a.owner, s, [cash(1000)]);
+      await replace(a, now.id, [card(1000)]);
+      expect(n((await payments(now.id))[0].feeAmount)).toBe(60);
+    } finally {
+      await setFee(a, CARD_FEE);
+    }
+  });
+
+  it("transferencia a efectivo o tarjeta: se retira el comprobante y queda en la bitácora", async () => {
+    const s = await ownCash(a);
+    const one = await sell(a, a.owner, s, [transfer(500)]);
+    const two = await sell(a, a.owner, s, [transfer(500)]);
+    const [u1, u2] = [
+      await attachProof(one.payments[0].id),
+      await attachProof(two.payments[0].id),
+    ];
+    await call(a.owner, "post", `/sales/${one.id}/payments/${one.payments[0].id}/correct-method`, {
+      method: "cash", reason: "Pagó en efectivo",
+    });
+    await replace(a, two.id, [card(500)]);
+    expect((await payments(one.id))[0].proofUrl).toBeNull();
+    expect((await payments(two.id))[0].proofUrl).toBeNull();
+    const [corrected] = await audits(one.id, "payment_method_corrected");
+    expect(corrected.before.proofUrl).toBe(u1);
+    const [replaced] = await audits(two.id, "sale_payments_replaced");
+    expect(replaced.before.payments[0].proofUrl).toBe(u2);
+    // El archivo no queda huérfano: entra en la cola de borrado de SU empresa.
+    expect(await pendingDeletion(u1)).toEqual([{ tenant: A }]);
+    expect(await pendingDeletion(u2)).toEqual([{ tenant: A }]);
+  });
+
+  it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);
+    const id = sale.payments.find((p: any) => p.method === "transfer").id;
+    const url = await attachProof(id);
+    await replace(a, sale.id, [card(700), transfer(300, "FIJA")]);
+    const rows = await payments(sale.id);
+    expect(rows).toHaveLength(2);
+    expect(rows.find((p) => p.method === "transfer")).toMatchObject({ id, proofUrl: url });
+    expect(rows.find((p) => p.method === "card")!.proofUrl).toBeNull();
+    expect(await pendingDeletion(url)).toEqual([]);
+  });
+
+  it("un pago que sobra se borra con su comprobante en la bitácora", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(300), cash(700)]);
+    const url = await attachProof(
+      sale.payments.find((p: any) => p.method === "transfer").id,
+    );
+    await replace(a, sale.id, [cash(1000)]);
+    expect(await payments(sale.id)).toHaveLength(1);
+    const [entry] = await audits(sale.id, "sale_payments_replaced");
+    expect(entry.before.payments.map((p: any) => p.proofUrl)).toContain(url);
+    expect(await pendingDeletion(url)).toEqual([{ tenant: A }]);
+  });
+
+  it("quien recibió se conserva; solo cambia si cambia la caja", async () => {
+    const one = await cashier(a), two = await cashier(a);
+    const receiver = await cashier(a);
+    const s1 = await openCash(one), s2 = await openCash(two);
+    const sale = await sell(a, one, s1, [cash(400), card(600)]);
+    const byMethod = (m: string) => sale.payments.find((p: any) => p.method === m).id;
+    await t.q(`UPDATE "Payment" SET "receivedById"=$2::uuid WHERE "saleId"=$1::uuid`, sale.id, receiver.id);
+    // El cobro con tarjeta quedó en la caja de la segunda cajera.
+    await t.q(`UPDATE "Payment" SET "cashSessionId"=$2::uuid WHERE id=$1::uuid`, byMethod("card"), s2);
+    await closeCash(a.owner, s1, { countedCash: 400 });
+    await closeCash(a.owner, s2, { countedCard: 600 });
+    await replace(a, sale.id, [
+      { ...cash(500), cashSessionId: s1 },
+      { ...card(500), cashSessionId: s1 },
+    ]);
+    const rows = await payments(sale.id);
+    expect(rows.find((p) => p.method === "cash")!.receivedById).toBe(receiver.id);
+    expect(rows.find((p) => p.method === "card")!.receivedById).toBe(one.id);
+  });
+
+  it("dos empresas: B no reemplaza ni corrige los pagos de A", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [cash(500)]);
+    const before = await payments(sale.id);
+    await replace(b, sale.id, [card(500)], 400);
+    const r = await t.http
+      .post(`/api/sales/${sale.id}/payments/${sale.payments[0].id}/correct-method`)
+      .set("Authorization", b.owner.token)
+      .send({ method: "card", reason: "Ajena de prueba" });
+    expect([400, 404]).toContain(r.status);
+    expect(await payments(sale.id)).toEqual(before);
+  });
+});

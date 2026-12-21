@@ -129,6 +129,24 @@ function offlineSaleEvidence(attempted: any) {
   };
 }
 
+// D3 (21-dic): comisión de tarjeta vigente cuando se hizo el cobro. No se guarda
+// en la venta; sale del primer cambio de Ajustes posterior, que conserva el
+// valor anterior. Sin cambios posteriores, rige el de hoy.
+async function cardFeePercentAt(tx: any, actor: Actor, at: Date, config: any) {
+  const next = await tx.auditLog.findFirst({
+    where: {
+      action: "settings",
+      entity: "settings",
+      entityId: actor.branchId,
+      branchId: actor.branchId,
+      createdAt: { gt: at },
+    },
+    orderBy: { createdAt: "asc" },
+    select: { before: true },
+  });
+  return Number((next ? next.before : config)?.cardFeePercent ?? 2.5);
+}
+
 // Foto de evidencia de un cobro: hasta 2 MB.
 const PROOF_MAX_BYTES = 2 * 1024 * 1024;
 const paymentSummary = (payment: any) => {
@@ -3028,9 +3046,13 @@ export class SalesController {
             receivable(payment.method) ? amount : 0,
           );
       const balance = money(d(sale.creditBalance).plus(balanceChange));
+      // D3: el comprobante es de la transferencia; no sigue al pago corregido.
+      // El disparador de la base manda el archivo a la cola de borrado.
+      const dropsProof = payment.method === "transfer" && !!payment.proofUrl;
       await tx.payment.update({
         where: { id: payment.id },
         data: {
+          ...(dropsProof ? { proofUrl: null } : {}),
           method: data.method,
           tendered: payment.amount,
           change: 0,
@@ -3046,7 +3068,13 @@ export class SalesController {
           ...(ownerCash ? { receivedById: actor.id } : {}),
           feeAmount:
             data.method === "card"
-              ? money(amount.times(config?.cardFeePercent ?? 2.5).div(100))
+              ? money(
+                  amount
+                    .times(
+                      await cardFeePercentAt(tx, actor, payment.createdAt, config),
+                    )
+                    .div(100),
+                )
               : 0,
           status:
             data.method === "transfer"
@@ -3162,6 +3190,7 @@ export class SalesController {
           reference: payment.reference,
           cashSessionId: payment.cashSessionId,
           receivedById: payment.receivedById,
+          ...(dropsProof ? { proofUrl: payment.proofUrl } : {}),
           creditBalance: sale.creditBalance,
         },
         {
@@ -3360,7 +3389,27 @@ export class SalesController {
       const openBefore = new Map<string, number>();
       for (const s of open)
         openBefore.set(s.id, (await cashExpected(tx, s)).cash);
-      const fee = config?.cardFeePercent ?? 2.5;
+      const fee = await cardFeePercentAt(tx, actor, sale.createdAt, config);
+      // D3: cada pago nuevo reutiliza el que mejor le corresponde (el mismo, uno
+      // del mismo método o el primero libre), no el de su posición en la lista:
+      // así conserva a quien lo recibió y su comprobante.
+      const free = [...old];
+      const take = (match: (p: any) => boolean) => {
+        const at = free.findIndex(match);
+        return at < 0 ? undefined : free.splice(at, 1)[0];
+      };
+      const reused = rows.map((r) =>
+        take(
+          (p) =>
+            shape(p) === shape(r) &&
+            (p.reference ?? "") === (r.reference ?? ""),
+        ),
+      );
+      for (const match of [
+        (r: any) => (p: any) => p.method === r.method,
+        () => () => true,
+      ])
+        for (const [i, r] of rows.entries()) reused[i] ??= take(match(r));
       const created: any[] = [];
       for (const [i, r] of rows.entries()) {
         const fields = {
@@ -3382,10 +3431,26 @@ export class SalesController {
             r.method === "card" ? money(d(r.amount).times(fee).div(100)) : 0,
           status: r.method === "transfer" ? "pending_verification" : "ok",
         };
-        // Se reutilizan los pagos existentes en orden; los que sobran se
-        // borran (quedan completos en la bitácora) y los que faltan se crean.
-        const row = old[i]
-          ? await tx.payment.update({ where: { id: old[i].id }, data: fields })
+        // Se reutilizan los pagos existentes; los que sobran se borran
+        // (quedan en la bitácora) y los que faltan se crean.
+        const prior = reused[i];
+        const row = prior
+          ? await tx.payment.update({
+              where: { id: prior.id },
+              data: {
+                ...fields,
+                ...(prior.method === "transfer" && r.method !== "transfer"
+                  ? { proofUrl: null }
+                  : {}),
+                ...(fields.cashSessionId !== prior.cashSessionId
+                  ? {
+                      receivedById:
+                        sessions.find((s) => s.id === fields.cashSessionId)
+                          ?.userId ?? null,
+                    }
+                  : {}),
+              },
+            })
           : // Con la fecha de la venta: los informes por día la ponen allí.
             await tx.payment.create({
               data: { ...fields, saleId, createdAt: sale.createdAt },
@@ -3407,12 +3472,12 @@ export class SalesController {
             update: {},
           });
       }
-      for (const p of old.slice(rows.length))
+      for (const p of free)
         await tx.payment.delete({ where: { id: p.id } });
-      for (const [i, p] of old.entries())
+      for (const p of old)
         if (
           p.method === "transfer" &&
-          (i >= rows.length || rows[i].method !== "transfer")
+          rows[reused.indexOf(p)]?.method !== "transfer"
         )
           await resolveTransferAlert(tx, p.id);
       const describe = (list: any[]) =>
