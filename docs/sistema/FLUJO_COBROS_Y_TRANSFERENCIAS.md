@@ -59,7 +59,7 @@ Una venta con cobros válidos registrados no se puede anular, ni corregir su mé
 ### 4.1 Cómo nace una transferencia por verificar
 
 - En la caja: método **Transferencia** + «Cuenta donde cayó» (`apps/web/src/POS.tsx:2964`, bloque en `:2776`) + «Referencia». El pago queda `pending_verification` (`apps/api/src/sales.ts:1669`) y se crea una **alerta alta** «Transferencia de FS-… por RD$ … sin verificar · banco · ref.» (`sales.ts:1683-1688`, tipo `transfer_pending`).
-- El monto de una transferencia **cuenta en el esperado de la caja** (`apps/api/src/cash.ts:85-143`, función `cashExpected`), pero el cierre usa lo que el sistema suma, no lo que declara la cajera (misma función).
+- El monto de una transferencia **cuenta en el esperado de la caja** (`apps/api/src/cash.ts:115-173`, función `cashExpected`), pero el cierre usa lo que el sistema suma, no lo que declara la cajera (misma función).
 - En abonos: cobro por transferencia de una cajera/gerente → `pending_verification` hasta verificarla (manejador `installment`, `apps/api/src/sales.ts:4541`). Un abono pendiente no descuenta la deuda.
 
 ### 4.2 Verificar (solo administración `*`)
@@ -81,7 +81,7 @@ API de verificar: `POST /payments/:id/verify` (permiso `*`) (`apps/api/src/sales
 
 - `pending_verification` → `ok`; se resuelve la alerta.
 - Si era un abono: baja el saldo, cierra el crédito si llega a cero y acredita incentivos.
-- Si la caja ya cerró: **recalcula el cuadre** y deja auditoría `verified_after_close` (`apps/api/src/sales.ts:3537`; `apps/api/src/cash.ts:269`, `refreshClosedCash`).
+- Si la caja ya cerró: **recalcula el cuadre** y deja auditoría `verified_after_close` (`apps/api/src/sales.ts:3537`; `apps/api/src/cash.ts:299`, `refreshClosedCash`).
 - Una transferencia ya rechazada no se verifica: «La transferencia fue rechazada; registra un abono nuevo.» (`apps/api/src/sales.ts:3510`).
 
 ### 4.3 Rechazar (el dinero no llegó)
@@ -101,10 +101,10 @@ Qué pasa y quién lo hace:
 
 | Situación                                                                       | Qué ocurre                                                                                                                                                                          | Cita                                                                           |
 | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Se verifica una transferencia después del cierre                                | Se recalcula esperado y diferencias del cierre; auditoría `verified_after_close`.                                                                                                   | `apps/api/src/sales.ts:3537`; `apps/api/src/cash.ts:269` (`refreshClosedCash`) |
+| Se verifica una transferencia después del cierre                                | Se recalcula esperado y diferencias del cierre; auditoría `verified_after_close`.                                                                                                   | `apps/api/src/sales.ts:3537`; `apps/api/src/cash.ts:299` (`refreshClosedCash`) |
 | Se rechaza una transferencia de venta después del cierre                        | Igual: recalcula y `rejected_after_close`.                                                                                                                                          | `apps/api/src/sales.ts:3963`                                                   |
 | Se sincroniza una venta hecha sin conexión a una caja cerrada                   | Queda en conflicto: «La caja de esta venta ya cerró: gerencia debe revisarla y registrarla con una justificación.»                                                                  | `apps/api/src/sales.ts:977`; revisión en `apps/api/src/offline-sale-review.ts` |
-| Se cambia algo en una caja cerrada (método corregido, venta offline, anulación) | `closedCashChanged` crea la alerta **«Caja cerrada de X cambiada por Y»** con justificación y diferencia nueva; si hay tarjeta y el cierre no tiene lote, otra alerta «falta lote». | `apps/api/src/cash.ts:341-387`; llamada en `apps/api/src/sales.ts:1709`        |
+| Se cambia algo en una caja cerrada (método corregido, venta offline, anulación) | `closedCashChanged` crea la alerta **«Caja cerrada de X cambiada por Y»** con justificación y diferencia nueva; si hay tarjeta y el cierre no tiene lote, otra alerta «falta lote». | `apps/api/src/cash.ts:371-417`; llamada en `apps/api/src/sales.ts:1709`        |
 | Se anula una venta cuya caja cerró y hubo efectivo                              | El reembolso sale de la caja **abierta** de quien anula; si no tiene: «La caja de esta venta ya cerró. Abre tu caja para entregar el reembolso en efectivo y vuelve a anular.»      | `apps/api/src/sales.ts:3089`                                                   |
 
 ## 6. Correcciones de administración (solo `*`)

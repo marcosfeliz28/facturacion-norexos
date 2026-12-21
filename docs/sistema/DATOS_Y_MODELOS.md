@@ -78,7 +78,7 @@ Estado de fiscal: `fiscalStatus` empieza en `"not_issued"`; el sistema **no emit
 | `CashSession`  | **Una caja** (de apertura a cierre) de **una persona**. | `userId`, `registerId` (equipo), `openingAmount`, `openedAt`, `closedAt` (nulo = abierta), `expectedCash/Card/Transfer`, `countedCash/Card/Transfer`, `differenceCash/Card/Transfer`, `difference`, `notes`, `closeDetails` (JSON del cuadre: denominaciones, vales, dólares, `delivered`/`left`, lote del verifón, aprobadores) | `:673` |
 | `CashMovement` | Entrada o salida de efectivo durante el turno.          | `type`: `in` o `out`, `amount`, `reason`, `operationId`                                                                                                                                                                                                                                                                          | `:704` |
 
-Reglas: una persona solo puede tener **una caja abierta** (índice único parcial, `apps/api/src/cash.ts:1249-1276`); el esperado se calcula, no se guarda hasta el cierre (`cash.ts:85-143`); las transferencias del cierre las suma el sistema (`cash.ts:1624`).
+Reglas: una persona solo puede tener **una caja abierta** (índice único parcial, `apps/api/src/cash.ts:1279-1306`); el esperado se calcula, no se guarda hasta el cierre (`cash.ts:115-173`); las transferencias del cierre las suma el sistema (`cash.ts:1654`).
 
 ## 6. Compras
 
@@ -130,7 +130,7 @@ PurchaseOrder >─< PurchaseItem · GoodsReceipt · Supplier
 
 ## 10. Cosas que se calculan (no se guardan como están)
 
-- **Total esperado de caja** (`cashExpected`, `apps/api/src/cash.ts:85-143`).
+- **Total esperado de caja** (`cashExpected`, `apps/api/src/cash.ts:115-173`).
 - **Deuda de un cliente** = suma de `creditBalance` de sus ventas completadas (`apps/api/src/sales.ts:357` `customerOpenDebt`).
 - **Margen** = `(precio − costo) / precio × 100` sin restar ITBIS (`packages/shared/src/index.ts:564-567`).
 - **Pendiente de GV**, ver §8.
