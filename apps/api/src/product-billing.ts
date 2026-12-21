@@ -6,7 +6,7 @@ import { Actor, AllowSuspendedBilling, CurrentUser, Database, Permit, bad, confl
 import { RequestRateLimitService } from "./rate-limit";
 import { BILLING_PLANS } from "./billing-plans";
 import { newObjectKey, tenantObjectStore } from "./tenant-object-store";
-import { reserveTenantObject } from "./tenant-object-deletion";
+import { processTenantObjectDeletions, reserveTenantObject } from "./tenant-object-deletion";
 
 // Precios de referencia: la dueña debe ratificarlos antes de ofrecer cobros.
 
@@ -112,10 +112,14 @@ export class ProductBillingController {
       await tx.tenantObjectDeletion.deleteMany({ where: { tenantId: actor.tenantId, objectKey } });
       return { id: requestId, status: "pending_review", hasProof: true };
     });
-    if (previousObjectKey) await store.delete(actor.tenantId, previousObjectKey).catch(() => undefined);
+    // PROPUESTA N1-031: por la cola (el disparador ya encoló la clave anterior),
+    // que comprueba que ninguna fila use el archivo; si falla, reintenta.
+    if (previousObjectKey)
+      await processTenantObjectDeletions(this.db, actor.tenantId, new Date(), previousObjectKey).catch(() => undefined);
     return result;
     } catch (error) {
-      await store.delete(actor.tenantId, objectKey).catch(() => undefined);
+      // Si la base llegó a confirmar, la reserva ya no está en la cola y no se borra.
+      await processTenantObjectDeletions(this.db, actor.tenantId, new Date(), objectKey).catch(() => undefined);
       throw error;
     }
   }
