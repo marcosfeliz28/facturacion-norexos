@@ -5249,7 +5249,7 @@ export class SalesController {
     @Res() res: Response,
   ) {
     const kept = await this.db.paymentProofEvidence.findFirstOrThrow({
-      where: { id: parse(uuid, id), branchId: actor.branchId },
+      where: { id: parse(uuid, id), tenantId: actor.tenantId, branchId: actor.branchId },
     });
     return this.sendProof(res, actor, kept.proofUrl);
   }
@@ -5271,6 +5271,7 @@ export class SalesController {
     const payment = await this.db.payment.findFirstOrThrow({
       where: {
         id: parse(uuid, id),
+        tenantId: actor.tenantId,
         OR: [
           { entryType: "installment" },
           { method: "transfer", status: "pending_verification" },

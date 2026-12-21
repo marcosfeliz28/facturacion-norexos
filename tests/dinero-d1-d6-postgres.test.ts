@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inflateSync } from "node:zlib";
 import { Database } from "../apps/api/src/common";
+import { SalesController } from "../apps/api/src/sales";
 import { tenantScope } from "../apps/api/src/tenant-context";
 import { processTenantObjectDeletions } from "../apps/api/src/tenant-object-deletion";
 import { objectReferenceForRow } from "../apps/api/src/tenant-object-portability";
@@ -632,6 +633,33 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
   });
 
+  // Defensa en profundidad: con una conexión que se salta RLS (superusuario),
+  // el controlador mismo separa las empresas. Por HTTP ya lo impide RLS.
+  it("sin RLS, el controlador no entrega la foto de otra empresa", async () => {
+    const direct = new SalesController(t.db);
+    const as = (c: Company) =>
+      ({ id: c.owner.id, tenantId: c.tenant, branchId: "main", permissions: ["*"] }) as any;
+    const open = async (run: (res: any) => Promise<unknown>) => {
+      let sent: Buffer | undefined;
+      const res: any = { setHeader: () => res, type: () => res, send: (x: Buffer) => (sent = x) };
+      await run(res);
+      return sent;
+    };
+    const url = "data:image/png;base64," + PNG.toString("base64");
+    const s = await ownCash(b);
+    const kept = await sell(b, b.owner, s, [transfer(100)]);
+    const live = await sell(b, b.owner, s, [transfer(100)]);
+    const [keptId, liveId] = [kept, live].map((x) => x.payments[0].id as string);
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$1, status='pending_verification' WHERE id IN ($2::uuid,$3::uuid)`, url, keptId, liveId);
+    expect((await correct(b, kept.id, keptId, "card")).status).toBe(201);
+    const row = (await evidence(keptId))[0];
+    // Control: la misma conexión sí se la entrega a su dueña.
+    expect(await open((r) => direct.auditProof(row.id, as(b), r))).toEqual(PNG);
+    expect(await open((r) => direct.getPaymentProof(liveId, as(b), r))).toEqual(PNG);
+    await expect(open((r) => direct.auditProof(row.id, as(a), r)), "conservada").rejects.toThrow();
+    await expect(open((r) => direct.getPaymentProof(liveId, as(a), r)), "del pago").rejects.toThrow();
+  });
+
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
     const s = await ownCash(a);
     const sale = await sell(a, a.owner, s, [transfer(300, "FIJA"), cash(700)]);
@@ -876,6 +904,8 @@ describe("Baja y exportación de una empresa con fotos conservadas", () => {
     await t.q(`UPDATE "Tenant" SET status='suspended', "suspendedAt"=now()-interval '40 days' WHERE id=$1::uuid`, B);
     const plan = await planTenantPurge(t.db, "d1-d6-b");
     expect(plan.liveObjects).toContain(key);
-    expect(plan.counts.PaymentProofEvidence).toBe(1);
+    const [{ c }] = await t.q(`SELECT count(*) AS c FROM "PaymentProofEvidence" WHERE "tenantId"=$1::uuid`, B);
+    expect(n(c)).toBeGreaterThan(0);
+    expect(plan.counts.PaymentProofEvidence).toBe(n(c));
   });
 });
