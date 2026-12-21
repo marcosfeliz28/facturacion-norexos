@@ -501,6 +501,11 @@ export class AdminController {
             where: { saleId: { in: saleIds }, proofUrl: { not: null } },
             data: { proofUrl: null },
           });
+          // Y las conservadas al corregir una transferencia (D3); el disparador
+          // de la base manda el archivo a borrar.
+          await tx.paymentProofEvidence.deleteMany({
+            where: { saleId: { in: saleIds } },
+          });
           const payments = await tx.payment.findMany({
             where: { saleId: { in: saleIds } },
             select: { id: true, reference: true },

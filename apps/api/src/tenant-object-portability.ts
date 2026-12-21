@@ -8,7 +8,7 @@ const KEY = /^(payment|billing|invoice)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-
 
 /** The only fields that may point to the external product object store. */
 export function objectReferenceForRow(table: string, row: Record<string, unknown>): ObjectReference | null {
-  if (table === "Payment" && typeof row.proofUrl === "string" && row.proofUrl.startsWith("object:")) {
+  if ((table === "Payment" || table === "PaymentProofEvidence") && typeof row.proofUrl === "string" && row.proofUrl.startsWith("object:")) {
     const ref = parsePaymentObjectReference(row.proofUrl);
     if (!ref) throw new Error("Referencia de comprobante de pago inválida.");
     return ref;

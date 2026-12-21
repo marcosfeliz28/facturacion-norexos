@@ -5399,6 +5399,18 @@ export function Configuration() {
                   label: ot("Referencia"),
                   render: (l) => <small>{l.entityId}</small>,
                 },
+                {
+                  label: en ? "Kept proof" : "Comprobante conservado",
+                  render: (l) =>
+                    (l.before?.proofEvidenceIds ?? []).map((id: string) => (
+                      <ProofThumb
+                        key={id}
+                        paymentId={id}
+                        hasProof
+                        path={"/audit-log/proofs/" + id}
+                      />
+                    )),
+                },
               ]}
             />
           </QueryState>

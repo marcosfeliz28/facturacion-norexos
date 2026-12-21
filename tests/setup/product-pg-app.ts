@@ -190,6 +190,7 @@ export async function startProductApp(
         tenantId,
       });
     return {
+      app,
       http,
       token,
       sign,

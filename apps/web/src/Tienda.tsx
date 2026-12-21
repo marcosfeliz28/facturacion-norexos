@@ -887,9 +887,11 @@ const PROOF_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export function ProofThumb({
   paymentId,
   hasProof,
+  path = "/payments/" + paymentId + "/proof",
 }: {
   paymentId: string;
   hasProof?: boolean;
+  path?: string;
 }) {
   const [blobUrl, setBlobUrl] = useState("");
   const [failed, setFailed] = useState(false);
@@ -897,7 +899,7 @@ export function ProofThumb({
     if (!hasProof) return;
     let current = true;
     let url = "";
-    apiBlob("/payments/" + paymentId + "/proof")
+    apiBlob(path)
       .then((blob) => {
         if (!current) return;
         url = URL.createObjectURL(blob);
@@ -908,7 +910,7 @@ export function ProofThumb({
       current = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [hasProof, paymentId]);
+  }, [hasProof, path]);
   if (!hasProof) return null;
   return (
     <button

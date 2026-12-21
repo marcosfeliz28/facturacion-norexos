@@ -4,6 +4,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomUUID } from "node:crypto";
 import { inflateSync } from "node:zlib";
+import { Database } from "../apps/api/src/common";
+import { tenantScope } from "../apps/api/src/tenant-context";
+import { processTenantObjectDeletions } from "../apps/api/src/tenant-object-deletion";
+import { objectReferenceForRow } from "../apps/api/src/tenant-object-portability";
+import { planTenantPurge } from "../apps/api/src/tenant-purge";
 import { startProductApp } from "./setup/product-pg-app";
 
 const A = "00000000-0000-0000-0000-000000000001";
@@ -441,27 +446,156 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     }
   });
 
-  it("transferencia a efectivo o tarjeta: se retira el comprobante y queda en la bitácora", async () => {
+  // PNG de 1×1: la foto se sube por la API, como en la pantalla.
+  const PNG = Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  );
+  const upload = async (who: Person, paymentId: string) => {
+    const r = await t.http
+      .post(`/api/payments/${paymentId}/proof`)
+      .set("Authorization", who.token)
+      .attach("file", PNG, "comprobante.png");
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    return (await t.q(`SELECT "proofUrl" FROM "Payment" WHERE id=$1::uuid`, paymentId))[0]
+      .proofUrl as string;
+  };
+  const evidence = (paymentId: string) =>
+    t.q(`SELECT * FROM "PaymentProofEvidence" WHERE "paymentId"=$1::uuid`, paymentId);
+  const correct = (c: Company, saleId: string, paymentId: string, method: string) =>
+    t.http
+      .post(`/api/sales/${saleId}/payments/${paymentId}/correct-method`)
+      .set("Authorization", c.owner.token)
+      .send({ method, reason: "No fue transferencia" });
+  const view = (who: Person | null, id: string) => {
+    const r = t.http.get(`/api/audit-log/proofs/${id}`);
+    return who ? r.set("Authorization", who.token) : r;
+  };
+  // El limpiador de archivos, como si hubieran pasado 60 días.
+  const cleanFiles = (tenant: string) =>
+    tenantScope.run({ tenantId: tenant }, () =>
+      processTenantObjectDeletions(t.app.get(Database), tenant, new Date(Date.now() + 60 * 86_400_000)),
+    );
+  const expectKept = async (c: Company, saleId: string, paymentId: string, action: string) => {
+    const [row, ...more] = await evidence(paymentId);
+    expect(more).toEqual([]);
+    expect(row).toMatchObject({ saleId, branchId: "main", tenantId: c.tenant });
+    const [entry] = await audits(saleId, action);
+    expect(entry.before.proofEvidenceIds).toEqual([row.id]);
+    expect(JSON.stringify(entry)).not.toContain("base64");
+    await cleanFiles(c.tenant);
+    const r = await view(c.owner, row.id).buffer(true);
+    expect(r.status).toBe(200);
+    expect(r.headers["content-type"]).toContain("image/png");
+    expect(r.headers["cache-control"]).toBe("private, no-store");
+    expect(Buffer.compare(r.body as Buffer, PNG)).toBe(0);
+    return row;
+  };
+
+  it("externo: a cualquier otro medio la foto sale del pago y se conserva, aunque ya esté verificada", async () => {
+    const s = await ownCash(a);
+    for (const method of ["cash", "card", "credit", "cod"]) {
+      const sale = await sell(a, a.owner, s, [transfer(100)]);
+      const id = sale.payments[0].id;
+      const url = await upload(a.owner, id);
+      expect(url).toMatch(/^object:v1:payment/);
+      await t.q(`UPDATE "Payment" SET status='ok' WHERE id=$1::uuid`, id);
+      expect((await correct(a, sale.id, id, method)).status, method).toBe(201);
+      expect((await payments(sale.id))[0]).toMatchObject({ method, proofUrl: null });
+      expect(await pendingDeletion(url), "archivo mandado a borrar").toEqual([]);
+      const row = await expectKept(a, sale.id, id, "payment_method_corrected");
+      expect(row.proofUrl).toBe(url);
+    }
+  });
+
+  it("externo, reemplazando pagos: la que cambia de medio y la que sobra", async () => {
     const s = await ownCash(a);
     const one = await sell(a, a.owner, s, [transfer(500)]);
-    const two = await sell(a, a.owner, s, [transfer(500)]);
-    const [u1, u2] = [
-      await attachProof(one.payments[0].id),
-      await attachProof(two.payments[0].id),
-    ];
-    await call(a.owner, "post", `/sales/${one.id}/payments/${one.payments[0].id}/correct-method`, {
-      method: "cash", reason: "Pagó en efectivo",
-    });
-    await replace(a, two.id, [card(500)]);
+    await upload(a.owner, one.payments[0].id);
+    await replace(a, one.id, [card(500)]);
     expect((await payments(one.id))[0].proofUrl).toBeNull();
-    expect((await payments(two.id))[0].proofUrl).toBeNull();
-    const [corrected] = await audits(one.id, "payment_method_corrected");
-    expect(corrected.before.proofUrl).toBe(u1);
-    const [replaced] = await audits(two.id, "sale_payments_replaced");
-    expect(replaced.before.payments[0].proofUrl).toBe(u2);
-    // El archivo no queda huérfano: entra en la cola de borrado de SU empresa.
-    expect(await pendingDeletion(u1)).toEqual([{ tenant: A }]);
-    expect(await pendingDeletion(u2)).toEqual([{ tenant: A }]);
+    await expectKept(a, one.id, one.payments[0].id, "sale_payments_replaced");
+    const two = await sell(a, a.owner, s, [transfer(300), cash(700)]);
+    const id = two.payments.find((p: any) => p.method === "transfer").id;
+    await upload(a.owner, id);
+    await replace(a, two.id, [cash(1000)]);
+    expect((await payments(two.id)).map((p) => p.id)).not.toContain(id);
+    await expectKept(a, two.id, id, "sale_payments_replaced");
+  });
+
+  it("embebido (foto dentro de la base): también se conserva y no sale en la bitácora", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(100)]);
+    const id = sale.payments[0].id;
+    const url = "data:image/png;base64," + PNG.toString("base64");
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, url);
+    expect((await correct(a, sale.id, id, "card")).status).toBe(201);
+    const row = await expectKept(a, sale.id, id, "payment_method_corrected");
+    expect(row.proofUrl).toBe(url);
+  });
+
+  it("solo la ve quien ve la bitácora de esa empresa", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(100)]);
+    const id = sale.payments[0].id;
+    await upload(a.owner, id);
+    expect((await correct(a, sale.id, id, "card")).status).toBe(201);
+    const row = (await evidence(id))[0];
+    const manager = await person(A, "Gerente", ["sale:manage", "alerts:write", "reports:read"]);
+    // Sin sesión: el producto no sabe de qué empresa es y rechaza.
+    expect([400, 401]).toContain((await view(null, row.id)).status);
+    expect((await view(await cashier(a), row.id)).status).toBe(403);
+    expect((await view(manager, row.id)).status).toBe(403);
+    expect((await view(b.owner, row.id)).status).toBe(404);
+    // Ya no cuelga del pago activo, ni la lista lleva la foto.
+    expect(
+      (await t.http.get(`/api/payments/${id}/proof`).set("Authorization", a.owner.token)).status,
+    ).not.toBe(200);
+    const log = await call(a.owner, "get", "/audit-log");
+    const entry = log.find((x: any) => x.entityId === sale.id && x.action === "payment_method_corrected");
+    expect(entry.before.proofEvidenceIds).toEqual([row.id]);
+  });
+
+  it("si la corrección falla no queda nada a medias, y el reintento conserva una sola", async () => {
+    const s = await ownCash(a);
+    const sale = await sell(a, a.owner, s, [transfer(100)]);
+    const id = sale.payments[0].id;
+    const url = await upload(a.owner, id);
+    // Falla provocada en el último paso de la transacción: la bitácora.
+    await t.q(`CREATE FUNCTION qa_falla() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+      IF NEW.action = 'payment_method_corrected' THEN RAISE EXCEPTION 'falla de prueba'; END IF; RETURN NEW; END $$`);
+    await t.q(`CREATE TRIGGER qa_falla BEFORE INSERT ON "AuditLog" FOR EACH ROW EXECUTE FUNCTION qa_falla()`);
+    try {
+      expect((await correct(a, sale.id, id, "cash")).status).toBeGreaterThanOrEqual(400);
+    } finally {
+      await t.q(`DROP TRIGGER qa_falla ON "AuditLog"`);
+      await t.q(`DROP FUNCTION qa_falla()`);
+    }
+    expect((await payments(sale.id))[0]).toMatchObject({ method: "transfer", proofUrl: url });
+    expect(await evidence(id)).toEqual([]);
+    expect(await pendingDeletion(url)).toEqual([]);
+    // Dos envíos a la vez del mismo cambio.
+    const both = await Promise.all([1, 2].map(() => correct(a, sale.id, id, "cash")));
+    expect(both.some((r) => r.status === 201)).toBe(true);
+    expect((await correct(a, sale.id, id, "cash")).status).toBe(201);
+    await expectKept(a, sale.id, id, "payment_method_corrected");
+    expect(await audits(sale.id, "payment_method_corrected")).toHaveLength(1);
+  });
+
+  it("anonimizar a la clienta borra también la foto conservada", async () => {
+    const s = await ownCash(a);
+    const customer = await newCustomer(A, "Clienta Por Borrar");
+    const sale = await sell(a, a.owner, s, [transfer(100)], { customer });
+    const id = sale.payments[0].id;
+    const url = await upload(a.owner, id);
+    expect((await correct(a, sale.id, id, "card")).status).toBe(201);
+    const row = (await evidence(id))[0];
+    await call(a.owner, "post", `/customers/${customer}/anonymize`, {
+      reason: "Solicitud de prueba", requestRef: "QA-1",
+    });
+    expect(await evidence(id)).toEqual([]);
+    expect(await pendingDeletion(url)).toEqual([{ tenant: A }]);
+    expect((await view(a.owner, row.id)).status).toBe(404);
   });
 
   it("la misma transferencia conserva su comprobante aunque cambie de lugar en la lista", async () => {
@@ -475,19 +609,6 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(rows.find((p) => p.method === "transfer")).toMatchObject({ id, proofUrl: url });
     expect(rows.find((p) => p.method === "card")!.proofUrl).toBeNull();
     expect(await pendingDeletion(url)).toEqual([]);
-  });
-
-  it("un pago que sobra se borra con su comprobante en la bitácora", async () => {
-    const s = await ownCash(a);
-    const sale = await sell(a, a.owner, s, [transfer(300), cash(700)]);
-    const url = await attachProof(
-      sale.payments.find((p: any) => p.method === "transfer").id,
-    );
-    await replace(a, sale.id, [cash(1000)]);
-    expect(await payments(sale.id)).toHaveLength(1);
-    const [entry] = await audits(sale.id, "sale_payments_replaced");
-    expect(entry.before.payments.map((p: any) => p.proofUrl)).toContain(url);
-    expect(await pendingDeletion(url)).toEqual([{ tenant: A }]);
   });
 
   it("quien recibió se conserva; solo cambia si cambia la caja", async () => {
@@ -702,5 +823,25 @@ describe("C7 · la merma se queda en el costo de los reportes de margen", () => 
     expect(row).toMatchObject({
       Unidades: 4, Venta: 400, Costo: 48, Utilidad: 352, "Margen %": 88,
     });
+  });
+});
+
+describe("Baja y exportación de una empresa con fotos conservadas", () => {
+  it("el plan de baja y la exportación incluyen el archivo", async () => {
+    const cashId = await openCash(b.owner, 0).catch(async () =>
+      (await t.q(`SELECT id FROM "CashSession" WHERE "userId"=$1 AND "closedAt" IS NULL`, b.owner.id))[0].id);
+    const sale = await sell(b, b.owner, cashId, [transfer(100)]);
+    const id = sale.payments[0].id;
+    const key = "payment/" + randomUUID();
+    const proofUrl = `object:v1:${key}:image/png:68`;
+    await t.q(`UPDATE "Payment" SET "proofUrl"=$2 WHERE id=$1::uuid`, id, proofUrl);
+    await call(b.owner, "post", `/sales/${sale.id}/payments/${id}/correct-method`, {
+      method: "card", reason: "No fue transferencia",
+    });
+    expect(objectReferenceForRow("PaymentProofEvidence", { proofUrl })).toMatchObject({ key, bytes: 68 });
+    await t.q(`UPDATE "Tenant" SET status='suspended', "suspendedAt"=now()-interval '40 days' WHERE id=$1::uuid`, B);
+    const plan = await planTenantPurge(t.db, "d1-d6-b");
+    expect(plan.liveObjects).toContain(key);
+    expect(plan.counts.PaymentProofEvidence).toBe(1);
   });
 });

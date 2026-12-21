@@ -110,7 +110,8 @@ async function count(
 async function objectKeys(db: PrismaClient, tenantId: string, withLedger = true) {
   const keys = new Set<string>();
   const payments = await db.$queryRawUnsafe<{ v: string }[]>(
-    `SELECT "proofUrl" AS v FROM "Payment" WHERE "tenantId"=$1::uuid AND "proofUrl" LIKE 'object:%'`,
+    `SELECT "proofUrl" AS v FROM "Payment" WHERE "tenantId"=$1::uuid AND "proofUrl" LIKE 'object:%'
+     UNION SELECT "proofUrl" FROM "PaymentProofEvidence" WHERE "tenantId"=$1::uuid AND "proofUrl" LIKE 'object:%'`,
     tenantId,
   );
   for (const row of payments) {

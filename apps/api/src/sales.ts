@@ -147,6 +147,23 @@ async function cardFeePercentAt(tx: any, actor: Actor, at: Date, config: any) {
   return Number((next ? next.before : config)?.cardFeePercent ?? 2.5);
 }
 
+// D3 (Marcos, 21-dic): la foto de una transferencia que pasa a otro medio sale
+// del pago, pero se conserva y solo se ve desde la bitácora. Va antes de
+// cambiar el pago: así el disparador de la base no manda el archivo a borrar.
+async function keepProof(tx: any, actor: Actor, payment: any): Promise<string[]> {
+  if (!payment.proofUrl) return [];
+  const row = await tx.paymentProofEvidence.create({
+    data: {
+      tenantId: currentTenantId(),
+      branchId: actor.branchId,
+      saleId: payment.saleId,
+      paymentId: payment.id,
+      proofUrl: payment.proofUrl,
+    },
+    select: { id: true },
+  });
+  return [row.id];
+}
 const METHOD_WORD: Record<string, string> = {
   cash: "efectivo",
   card: "tarjeta",
@@ -3055,12 +3072,12 @@ export class SalesController {
           );
       const balance = money(d(sale.creditBalance).plus(balanceChange));
       // D3: el comprobante es de la transferencia; no sigue al pago corregido.
-      // El disparador de la base manda el archivo a la cola de borrado.
-      const dropsProof = payment.method === "transfer" && !!payment.proofUrl;
+      const proofEvidenceIds =
+        payment.method === "transfer" ? await keepProof(tx, actor, payment) : [];
       await tx.payment.update({
         where: { id: payment.id },
         data: {
-          ...(dropsProof ? { proofUrl: null } : {}),
+          ...(proofEvidenceIds.length ? { proofUrl: null } : {}),
           method: data.method,
           tendered: payment.amount,
           change: 0,
@@ -3195,7 +3212,7 @@ export class SalesController {
           reference: payment.reference,
           cashSessionId: payment.cashSessionId,
           receivedById: payment.receivedById,
-          ...(dropsProof ? { proofUrl: payment.proofUrl } : {}),
+          ...(proofEvidenceIds.length ? { proofEvidenceIds } : {}),
           creditBalance: sale.creditBalance,
         },
         {
@@ -3415,6 +3432,16 @@ export class SalesController {
         () => () => true,
       ])
         for (const [i, r] of rows.entries()) reused[i] ??= take(match(r));
+      // La foto de cada transferencia que deja de serlo, y la de los pagos que
+      // sobran, pasa a evidencia (D3).
+      const proofEvidenceIds: string[] = [];
+      for (const p of old)
+        if (
+          free.includes(p) ||
+          (p.method === "transfer" &&
+            rows[reused.indexOf(p)].method !== "transfer")
+        )
+          proofEvidenceIds.push(...(await keepProof(tx, actor, p)));
       const created: any[] = [];
       for (const [i, r] of rows.entries()) {
         const fields = {
@@ -3557,7 +3584,11 @@ export class SalesController {
         "sale_payments_replaced",
         "sale",
         saleId,
-        { payments: json(old), cashSessions: json(before) },
+        {
+          payments: json(old),
+          cashSessions: json(before),
+          ...(proofEvidenceIds.length ? { proofEvidenceIds } : {}),
+        },
         {
           operationId: data.operationId ?? null,
           number: sale.number,
@@ -5206,14 +5237,31 @@ export class SalesController {
   ) {
     const payment = await this.proofPayment(actor, id);
     if (!payment.proofUrl) bad("Este pago no tiene evidencia adjunta.");
-    const object = parsePaymentObjectReference(payment.proofUrl);
+    return this.sendProof(res, actor, payment.proofUrl);
+  }
+  // D3: foto conservada de una transferencia corregida. Mismo permiso que la
+  // bitácora (GET /audit-log), que es donde aparece su id.
+  @Get("audit-log/proofs/:id")
+  @Permit("*")
+  async auditProof(
+    @Param("id") id: string,
+    @CurrentUser() actor: Actor,
+    @Res() res: Response,
+  ) {
+    const kept = await this.db.paymentProofEvidence.findFirstOrThrow({
+      where: { id: parse(uuid, id), branchId: actor.branchId },
+    });
+    return this.sendProof(res, actor, kept.proofUrl);
+  }
+  private async sendProof(res: Response, actor: Actor, proofUrl: string) {
+    const object = parsePaymentObjectReference(proofUrl);
     if (object) {
       const bytes = await tenantObjectStore().get(actor.tenantId, object.key);
       res.setHeader("Cache-Control", "private, no-store");
       return res.type(object.mime).send(bytes);
     }
     const match = /^data:(image\/(?:jpeg|png|webp));base64,(.*)$/s.exec(
-      payment.proofUrl,
+      proofUrl,
     );
     if (!match) bad("La evidencia guardada no tiene un formato válido.");
     res.setHeader("Cache-Control", "private, no-store");
