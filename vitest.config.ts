@@ -125,6 +125,7 @@ export default defineConfig({
       "tests/terminal-pin-postgres.test.ts",
       "tests/terminal-refresh-postgres.test.ts",
       "tests/terminal-unicode-postgres.test.ts",
+      "tests/n1-034-verifone-compartido-postgres.test.ts",
       "tests/fidelidad-postgres.test.ts",
       "tests/fidelidad-vista-venta-postgres.test.ts",
       "tests/fidelidad-bandera-valores.test.ts",
