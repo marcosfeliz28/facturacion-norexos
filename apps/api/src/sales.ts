@@ -30,6 +30,8 @@ import {
   clearanceDiscountLimit,
   paymentTotals,
   usdToDop,
+  largeForeignPayment,
+  largeForeignMessage,
   money,
   formatMoney,
   formatAmount,
@@ -76,6 +78,7 @@ import {
   customerForActor,
   maskTail,
   RECEIVABLE_PAYMENT,
+  isReceivableSalePayment,
   assertWholeUnits,
   canViewCashExpected,
 } from "./common";
@@ -484,6 +487,26 @@ function cashCollected(
       .reduce((sum, p) => sum.plus(p.amount as any), d(0)),
   );
 }
+// Un cobro cuenta en el esperado de su caja con el mismo filtro que
+// cashExpected (cash.ts): sin rechazadas y los abonos sólo si están «ok».
+function countsInDrawer(p: { status: string; entryType: string }) {
+  return (
+    p.status !== "rejected" && (p.entryType !== "installment" || p.status === "ok")
+  );
+}
+// Cajas que toca una anulación: las de sus cobros y la de la venta, por id.
+function voidSessionIds(
+  rows: { cashSessionId: string | null }[],
+  saleSession: string | null,
+) {
+  return [
+    ...new Set(
+      [...rows.map((p) => p.cashSessionId), saleSession].filter(
+        (v): v is string => !!v,
+      ),
+    ),
+  ].sort();
+}
 // Efectivo en dólares (dueña, 25-oct): la tasa la pone Configuración, no la
 // caja. En línea la caja debe cobrar con esa misma tasa; una venta offline
 // cobrada antes de que la tasa cambiara conserva la suya si está a ±2 % (el
@@ -524,6 +547,95 @@ export function usdCashPayments<
     return { ...p, amount, usdRate: rate };
   });
 }
+// Pagos nuevos de POST /sales/:id/payments/replace (caso FS-0000999). `amount`
+// es lo aplicado a la venta en pesos; en dólares, lo entregado en pesos sale de
+// US$ × tasa y el vuelto es la diferencia. Sólo el efectivo da vuelto y la
+// suma de lo aplicado debe ser exactamente el total de la venta.
+export const replacementPayment = z.object({
+  method: z.enum(["cash", "card", "transfer"]),
+  amount: moneyAmount(),
+  currency: z.enum(["DOP", "USD"]).default("DOP"),
+  amountUsd: moneyAmount(1000000).optional(),
+  usdRate: z.number().positive().max(10000).optional(),
+  tendered: moneyAmount().optional(),
+  change: moneyAmount(100000000, true).optional(),
+  cashSessionId: uuid.optional(),
+  bank: z.string().trim().max(100).optional(),
+  reference: z.string().trim().max(100).optional(),
+  approvalCode: z.string().trim().max(100).optional(),
+  cardLast4: z
+    .string()
+    .regex(/^\d{4}$/)
+    .optional(),
+  cardBrand: z.string().trim().max(40).optional(),
+  cardType: z.enum(["credit", "debit"]).optional(),
+});
+export function normalizeReplacementPayments(
+  total: number,
+  payments: z.infer<typeof replacementPayment>[],
+  allowedRates: number[],
+) {
+  const rows = payments.map((p, i) => {
+    const n = `Pago ${i + 1}: `;
+    if (p.currency === "USD") {
+      if (p.method !== "cash")
+        bad(n + "un pago en dólares sólo puede ser en efectivo.");
+      if (p.amountUsd === undefined || p.usdRate === undefined)
+        bad(n + "el pago en dólares necesita los US$ recibidos y la tasa.");
+      const rate = d(p.usdRate).toDecimalPlaces(4).toNumber();
+      if (!allowedRates.some((r) => Math.abs(r - rate) < 0.00005))
+        bad(
+          `${n}la tasa RD$ ${rate} no es la de la venta ni la de Configuración (` +
+            (allowedRates.map((r) => "RD$ " + r).join(", ") || "sin tasa") +
+            ").",
+        );
+      const tendered = usdToDop(p.amountUsd, rate);
+      if (p.tendered !== undefined && Math.abs(p.tendered - tendered) > 0.001)
+        bad(
+          `${n}US$ ${p.amountUsd} a RD$ ${rate} son RD$ ${formatAmount(tendered)}, no RD$ ${formatAmount(p.tendered)}.`,
+        );
+      if (p.amount > tendered)
+        bad(
+          `${n}lo aplicado (RD$ ${formatAmount(p.amount)}) supera lo recibido en dólares (RD$ ${formatAmount(tendered)}).`,
+        );
+      const change = money(d(tendered).minus(p.amount));
+      if (p.change !== undefined && Math.abs(p.change - change) > 0.001)
+        bad(`${n}el vuelto es RD$ ${formatAmount(change)}.`);
+      return { ...p, amountUsd: p.amountUsd, usdRate: rate, tendered, change };
+    }
+    if (p.amountUsd !== undefined || p.usdRate !== undefined)
+      bad(n + "un pago en pesos no lleva US$ ni tasa.");
+    if (p.method !== "cash") {
+      if (
+        (p.tendered !== undefined && p.tendered !== p.amount) ||
+        (p.change !== undefined && p.change !== 0)
+      )
+        bad(n + "los pagos distintos de efectivo no dan vuelto.");
+      if (p.method === "card" && !p.approvalCode && !p.reference)
+        bad(n + "indica la aprobación o referencia de la tarjeta.");
+      if (p.method === "transfer" && (!p.bank || !p.reference))
+        bad(n + "indica banco y referencia de la transferencia.");
+      return { ...p, tendered: p.amount, change: 0 };
+    }
+    const tendered = p.tendered ?? p.amount;
+    if (tendered < p.amount)
+      bad(n + "lo entregado no puede ser menor que lo aplicado.");
+    const change = money(d(tendered).minus(p.amount));
+    if (p.change !== undefined && Math.abs(p.change - change) > 0.001)
+      bad(`${n}el vuelto es RD$ ${formatAmount(change)}.`);
+    return { ...p, tendered, change };
+  });
+  const sum = money(rows.reduce((a, r) => a.plus(r.amount), d(0)));
+  if (Math.abs(sum - total) > 0.001)
+    bad(
+      `Los pagos aplican RD$ ${formatAmount(sum)} y la venta es de RD$ ${formatAmount(total)}: deben coincidir al centavo.`,
+    );
+  return rows;
+}
+// Tope preventivo del cobro en dólares: APAGADO hasta que la caja tenga el
+// botón de confirmación y el PIN (Dot). Única lectura del ajuste.
+export const largeForeignGuardEnabled = () =>
+  process.env.LARGE_FOREIGN_GUARD === "on";
 // Decisión 38: una caja es de un usuario; nadie opera con la de otra persona.
 const OTHER_CASH =
   "Esta caja es de otra persona. Cada usuario vende y mueve dinero sólo en su propia caja; abre la tuya.";
@@ -821,8 +933,13 @@ export class SalesController {
       input.items.some(
         (item) => item.discountPercent > 0 || (item.discountAmount ?? 0) > 0,
       );
-    const { managerPin: ignored, ...fingerprint } = input;
+    const {
+      managerPin: ignored,
+      confirmLargeForeign: ignoredConfirm,
+      ...fingerprint
+    } = input;
     void ignored;
+    void ignoredConfirm;
     const originalRequestHash = createHash("sha256")
       .update(JSON.stringify(fingerprint))
       .digest("hex");
@@ -831,9 +948,13 @@ export class SalesController {
       offline,
       requestsDiscount,
     );
-    const { managerPin: normalizedPin, ...normalizedFingerprint } =
-      normalizedInput;
+    const {
+      managerPin: normalizedPin,
+      confirmLargeForeign: normalizedConfirm,
+      ...normalizedFingerprint
+    } = normalizedInput;
     void normalizedPin;
+    void normalizedConfirm;
     const requestHash = createHash("sha256")
       .update(JSON.stringify(normalizedFingerprint))
       .digest("hex");
@@ -877,6 +998,9 @@ export class SalesController {
         );
     }
     const approvedBy = await this.approve(actor, input);
+    // Tope preventivo del cobro en dólares (caso FS-0000999); quién lo aprobó.
+    const manages = can(actor.permissions, "sale:manage");
+    let largeForeignBy: string | null = null;
     const result = await moneyDb(this.db).$transaction(
       async (tx) => {
         await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${input.offlineUuid}))::text AS locked`;
@@ -1124,6 +1248,25 @@ export class SalesController {
           bad(e.message);
         }
         if (payment.pending > 0) bad("Falta completar el pago de la factura.");
+        // Apagado salvo LARGE_FOREIGN_GUARD=on. Frena también la venta sin
+        // conexión que sincroniza la cajera (queda en conflicto para
+        // revisión); solo la revisión de gerencia de una venta ya entregada
+        // no se frena. El PIN se comprueba solo si el tope aplica.
+        const largeForeign =
+          reviewed || !largeForeignGuardEnabled()
+            ? null
+            : largeForeignPayment(total, input.payments);
+        if (largeForeign) {
+          if (
+            input.confirmLargeForeign !== true ||
+            (!manages && !input.managerPin)
+          )
+            conflict(largeForeignMessage(largeForeign, !manages));
+          if (!manages)
+            largeForeignBy =
+              approvedBy ??
+              (await managerPinApproval(this.db, actor, input.managerPin!));
+        }
         for (const p of input.payments) {
           if (p.creditNoteId && p.method !== "credit_note")
             bad("La nota de crédito sólo se usa con su método de pago.");
@@ -1593,6 +1736,16 @@ export class SalesController {
             update: { message, status: "new" },
           });
         }
+        if (largeForeign)
+          await audit(
+            tx,
+            actor,
+            "large_foreign_confirmed",
+            "sale",
+            sale.id,
+            undefined,
+            { ...largeForeign, approvedBy: largeForeignBy ?? actor.id },
+          );
         if ((credit || cod) && approvedBy)
           await audit(
             tx,
@@ -2779,6 +2932,10 @@ export class SalesController {
         bank: z.string().trim().max(80).optional(),
         reference: z.string().trim().max(120).optional(),
         receivableKind: z.enum(["credit", "cod"]).optional(),
+        // D9: si el cobro no está en ninguna caja y pasa a efectivo, se dice
+        // qué caja recibió el efectivo o que lo recibió la dueña.
+        cashSessionId: uuid.optional(),
+        ownerConfirmed: z.boolean().optional(),
         reason,
       }),
       body,
@@ -2787,6 +2944,9 @@ export class SalesController {
       bad("Escribe el banco y la referencia de la transferencia.");
     const receivable = (m: string) => m === "cod" || m === "credit";
     const result = await moneyDb(this.db).$transaction(async (tx) => {
+      // Orden fijo de bloqueos: caja antes que venta.
+      if (data.method === "cash" && data.cashSessionId)
+        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${data.cashSessionId}::uuid FOR UPDATE`;
       const sale = await editableSale(tx, saleId, actor);
       const payments = await tx.payment.findMany({ where: { saleId } });
       const payment = payments.find((p) => p.id === paymentId);
@@ -2832,6 +2992,23 @@ export class SalesController {
         if (await tx.saleReturn.count({ where: { saleId } }))
           bad("La venta tiene devoluciones; no se puede corregir.");
       }
+      // D9 (auditoría 19-nov): efectivo sin caja no lo controla ningún cuadre.
+      let cashTarget: { id: string; userId: string } | null = null;
+      let ownerCash = false;
+      if (data.method === "cash" && !payment.cashSessionId) {
+        if (data.cashSessionId) {
+          cashTarget = await tx.cashSession.findFirst({
+            where: { id: data.cashSessionId, branchId: actor.branchId },
+            select: { id: true, userId: true },
+          });
+          if (!cashTarget) bad("Esa caja no existe en esta sucursal.");
+        } else if (data.ownerConfirmed === true) ownerCash = true;
+        else
+          bad(
+            "Este cobro no está en ninguna caja. Indica la caja que recibió el efectivo o márcalo como efectivo que recibió la dueña.",
+          );
+      }
+      const sessionId = payment.cashSessionId ?? cashTarget?.id ?? null;
       const settings = await tx.settings.findUnique({
         where: tenantUnique("id", actor.branchId),
       });
@@ -2853,7 +3030,15 @@ export class SalesController {
           tendered: payment.amount,
           change: 0,
           bank: data.method === "transfer" ? data.bank : null,
-          reference: data.reference || null,
+          reference: ownerCash
+            ? (
+                OWNER_CASH_MARK + (data.reference ? " · " + data.reference : "")
+              ).slice(0, 100)
+            : data.reference || null,
+          ...(cashTarget
+            ? { cashSessionId: cashTarget.id, receivedById: cashTarget.userId }
+            : {}),
+          ...(ownerCash ? { receivedById: actor.id } : {}),
           feeAmount:
             data.method === "card"
               ? money(amount.times(config?.cardFeePercent ?? 2.5).div(100))
@@ -2918,9 +3103,9 @@ export class SalesController {
           true,
         );
       let differences: unknown = null;
-      if (payment.cashSessionId) {
+      if (sessionId) {
         const session = await tx.cashSession.findUniqueOrThrow({
-          where: { id: payment.cashSessionId },
+          where: { id: sessionId },
         });
         if (session.closedAt) {
           differences = await refreshClosedCash(tx, session);
@@ -2944,6 +3129,8 @@ export class SalesController {
           status: payment.status,
           bank: payment.bank,
           reference: payment.reference,
+          cashSessionId: payment.cashSessionId,
+          receivedById: payment.receivedById,
           creditBalance: sale.creditBalance,
         },
         {
@@ -2953,7 +3140,8 @@ export class SalesController {
           method: data.method,
           amount: payment.amount,
           creditBalance: balance,
-          cashSessionId: payment.cashSessionId,
+          cashSessionId: sessionId,
+          ...(ownerCash ? { ownerCash: true } : {}),
           differences,
           reason: data.reason,
         },
@@ -2962,11 +3150,325 @@ export class SalesController {
         number: sale.number,
         method: data.method,
         creditBalance: Number(balance),
-        cashSessionId: payment.cashSessionId,
+        cashSessionId: sessionId,
         differences,
       };
     }, MONEY_TRANSACTION);
     return result;
+  }
+
+  // 20-nov (caso FS-0000999, caja ya cerrada): se tecleó US$ 2,360
+  // en vez de US$ 40 y la tarjeta no quedó en la factura. Reemplaza TODOS los
+  // pagos de una venta completada por un conjunto validado (suma de lo
+  // aplicado = total). Solo administración, con motivo; si toca una caja
+  // cerrada exige `ownerConfirmed` y recalcula su cierre con aviso y
+  // bitácora (antes/después). No toca artículos, inventario ni incentivos.
+  @Post("sales/:id/payments/replace")
+  @RequireTerminal()
+  @Permit("*")
+  async replacePayments(
+    @Param("id") id: string,
+    @Body() body: unknown,
+    @CurrentUser() actor: Actor,
+  ) {
+    const saleId = parse(uuid, id);
+    const data = parse(
+      z.object({
+        payments: z.array(replacementPayment).min(1).max(10),
+        reason,
+        ownerConfirmed: z.boolean().optional(),
+        // Las transferencias tienen su flujo (corregir, verificar, rechazar).
+        allowTransfer: z.boolean().optional(),
+        operationId: uuid.optional(),
+      }),
+      body,
+    );
+    return moneyDb(this.db).$transaction(async (tx) => {
+      if (data.operationId) {
+        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${"op:" + data.operationId}))::text AS locked`;
+        const done = await tx.auditLog.findFirst({
+          where: {
+            action: "sale_payments_replaced",
+            after: { path: ["operationId"], equals: data.operationId },
+          },
+          select: { entityId: true },
+        });
+        if (done)
+          conflict(
+            done.entityId === saleId
+              ? "Esta corrección ya se aplicó (misma clave de operación). Actualiza la venta."
+              : "La clave de la operación ya corresponde a otra venta.",
+          );
+      }
+      // Orden fijo de bloqueos: cajas (por id) antes que venta, como al
+      // corregir el método o mover de caja.
+      const peek = await tx.sale.findFirst({
+        where: { id: saleId, branchId: actor.branchId },
+        select: {
+          cashSessionId: true,
+          payments: { select: { cashSessionId: true } },
+        },
+      });
+      if (!peek) bad("Venta no encontrada.");
+      // Las cajas de la venta: las de sus pagos y la de la venta. Los pagos
+      // nuevos solo pueden ir a una de ellas.
+      const sessionIds = (
+        rows: { cashSessionId: string | null }[],
+        saleSession: string | null,
+      ) =>
+        [
+          ...new Set(
+            [...rows.map((p) => p.cashSessionId), saleSession].filter(
+              (v): v is string => !!v,
+            ),
+          ),
+        ].sort();
+      const ids = sessionIds(peek.payments, peek.cashSessionId);
+      for (const p of data.payments)
+        if (p.cashSessionId && !ids.includes(p.cashSessionId))
+          bad(
+            "Los pagos nuevos solo pueden ir a una caja de esta venta (la de la venta o la de sus pagos).",
+          );
+      for (const sessionId of ids)
+        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${sessionId}::uuid FOR UPDATE`;
+      const sale = await editableSale(tx, saleId, actor);
+      await tx.$queryRaw`SELECT id FROM "Payment" WHERE "saleId"=${saleId}::uuid FOR UPDATE`;
+      const old = await tx.payment.findMany({
+        where: { saleId },
+        orderBy: { createdAt: "asc" },
+      });
+      // Con la venta y sus pagos ya bloqueados: si cambiaron sus cajas (otra
+      // operación entre la lectura y el bloqueo), no se sigue.
+      if (sessionIds(old, sale.cashSessionId).join() !== ids.join())
+        conflict("Los pagos de la venta cambiaron. Actualiza la venta.");
+      if (old.some((p) => p.entryType !== "sale"))
+        bad(
+          "La venta tiene cobros (abonos o contraentrega cobrada); sus pagos no se reemplazan por aquí.",
+        );
+      if (old.some((p) => !["cash", "card", "transfer"].includes(p.method)))
+        bad(
+          "La venta tiene crédito, contraentrega o nota de crédito; sus pagos no se reemplazan por aquí.",
+        );
+      if (old.some((p) => p.status === "rejected"))
+        bad("La venta tiene un pago rechazado; no se reemplazan sus pagos.");
+      if (Number(sale.creditBalance) !== 0)
+        bad("La venta tiene saldo por cobrar; no se reemplazan sus pagos.");
+      if (await tx.saleReturn.count({ where: { saleId } }))
+        bad("La venta tiene devoluciones; no se reemplazan sus pagos.");
+      if (
+        !data.allowTransfer &&
+        [...old, ...data.payments].some((p) => p.method === "transfer")
+      )
+        bad(
+          "Las transferencias tienen su flujo propio (corregir, verificar o rechazar). Para incluirlas aquí envía allowTransfer: true.",
+        );
+      const settings = await tx.settings.findUnique({
+        where: tenantUnique("id", actor.branchId),
+      });
+      const config = settings?.data as any;
+      // Tasas válidas: las de los pagos en US$ de la venta y la de hoy.
+      const rates = [
+        ...old.filter((p) => p.usdRate).map((p) => Number(p.usdRate)),
+        ...(Number(config?.usdRate) > 0
+          ? [d(Number(config.usdRate)).toDecimalPlaces(4).toNumber()]
+          : []),
+      ];
+      const rows = normalizeReplacementPayments(
+        Number(sale.total),
+        data.payments,
+        [...new Set(rates)],
+      );
+      const sessions = await tx.cashSession.findMany({
+        where: { id: { in: ids } },
+      });
+      if (ids.length !== sessions.length) bad("Esa caja no existe.");
+      for (const s of sessions) {
+        if (s.branchId !== actor.branchId)
+          bad("Esa caja no existe en esta sucursal.");
+        if (!s.closedAt && s.userId !== actor.id)
+          bad(
+            "Una caja de esta venta está abierta y es de otra persona: espera a que la cierre.",
+          );
+      }
+      const closed = sessions.filter((s) => s.closedAt);
+      if (closed.length && data.ownerConfirmed !== true)
+        bad(
+          "La venta toca una caja cerrada: confirma con la dueña y envía ownerConfirmed: true.",
+        );
+      for (const r of rows)
+        if (r.method === "cash" && !(r.cashSessionId ?? sale.cashSessionId))
+          bad("El efectivo debe quedar en una caja: indica cashSessionId.");
+      const shape = (p: any) =>
+        [
+          p.method,
+          p.currency ?? "DOP",
+          money(p.amount),
+          money(p.tendered),
+          money(p.change),
+          p.amountUsd == null ? "" : money(p.amountUsd),
+          p.cashSessionId ?? sale.cashSessionId ?? "",
+        ].join("|");
+      if (old.map(shape).sort().join() === rows.map(shape).sort().join())
+        bad("Los pagos ya son esos; no hay nada que cambiar.");
+      const snapshot = (s: any) => ({
+        expectedCash: s.expectedCash,
+        countedCash: s.countedCash,
+        differenceCash: s.differenceCash,
+        expectedCard: s.expectedCard,
+        countedCard: s.countedCard,
+        differenceCard: s.differenceCard,
+        expectedTransfer: s.expectedTransfer,
+        differenceTransfer: s.differenceTransfer,
+        expectedUsd: (s.closeDetails as any)?.expectedUsd ?? null,
+        countedUsd: (s.closeDetails as any)?.countedUsd ?? null,
+        differenceUsd: (s.closeDetails as any)?.differenceUsd ?? null,
+      });
+      const before = closed.map((s) => ({ id: s.id, ...snapshot(s) }));
+      const open = sessions.filter((s) => !s.closedAt);
+      const openBefore = new Map<string, number>();
+      for (const s of open)
+        openBefore.set(s.id, (await cashExpected(tx, s)).cash);
+      const fee = config?.cardFeePercent ?? 2.5;
+      const created: any[] = [];
+      for (const [i, r] of rows.entries()) {
+        const fields = {
+          method: r.method,
+          currency: r.currency,
+          amountUsd: r.currency === "USD" ? r.amountUsd : null,
+          usdRate: r.currency === "USD" ? r.usdRate : null,
+          amount: r.amount,
+          tendered: r.tendered,
+          change: r.change,
+          cashSessionId: r.cashSessionId ?? sale.cashSessionId ?? null,
+          bank: r.method === "transfer" ? r.bank : null,
+          reference: r.reference || null,
+          approvalCode: r.method === "card" ? r.approvalCode || null : null,
+          cardLast4: r.method === "card" ? r.cardLast4 || null : null,
+          cardBrand: r.method === "card" ? r.cardBrand || null : null,
+          cardType: r.method === "card" ? r.cardType || null : null,
+          feeAmount:
+            r.method === "card" ? money(d(r.amount).times(fee).div(100)) : 0,
+          status: r.method === "transfer" ? "pending_verification" : "ok",
+        };
+        // Se reutilizan los pagos existentes en orden; los que sobran se
+        // borran (quedan completos en la bitácora) y los que faltan se crean.
+        const row = old[i]
+          ? await tx.payment.update({ where: { id: old[i].id }, data: fields })
+          : // Con la fecha de la venta: los informes por día la ponen allí.
+            await tx.payment.create({
+              data: { ...fields, saleId, createdAt: sale.createdAt },
+            });
+        created.push(row);
+        if (r.method === "transfer")
+          await tx.alert.upsert({
+            where: tenantUnique("key", "transfer:" + row.id),
+            create: {
+              key: "transfer:" + row.id,
+              type: "transfer_pending",
+              severity: "high",
+              entityId: saleId,
+              branchId: actor.branchId,
+              message:
+                `Transferencia de ${sale.number} por RD$ ${formatAmount(r.amount)} sin verificar · ` +
+                `${r.bank} · ref. ${r.reference}`,
+            },
+            update: {},
+          });
+      }
+      for (const p of old.slice(rows.length))
+        await tx.payment.delete({ where: { id: p.id } });
+      for (const [i, p] of old.entries())
+        if (
+          p.method === "transfer" &&
+          (i >= rows.length || rows[i].method !== "transfer")
+        )
+          await resolveTransferAlert(tx, p.id);
+      const describe = (list: any[]) =>
+        list
+          .map((p) =>
+            p.currency === "USD"
+              ? `efectivo US$ ${formatAmount(Number(p.amountUsd))} (RD$ ${formatAmount(Number(p.amount))})`
+              : `${p.method} RD$ ${formatAmount(Number(p.amount))}`,
+          )
+          .join(" + ");
+      const after: any[] = [];
+      for (const s of closed) {
+        const fresh = await tx.cashSession.findUniqueOrThrow({
+          where: { id: s.id },
+        });
+        const differences = await refreshClosedCash(tx, fresh);
+        await closedCashChanged(tx, actor, fresh, {
+          ref: "replace:" + saleId,
+          what: `en la venta ${sale.number} los pagos ${describe(old)} pasaron a ${describe(created)}`,
+          reason: data.reason,
+          differences,
+        });
+        after.push({
+          id: s.id,
+          ...snapshot(
+            await tx.cashSession.findUniqueOrThrow({ where: { id: s.id } }),
+          ),
+        });
+      }
+      // Caja abierta: si baja el efectivo esperado queda un aviso para la
+      // dueña, además de la bitácora.
+      const openCash: any[] = [];
+      for (const s of open) {
+        const was = openBefore.get(s.id)!;
+        const now = (await cashExpected(tx, s)).cash;
+        openCash.push({ id: s.id, expectedCashBefore: was, expectedCash: now });
+        if (now < was) {
+          const message =
+            `Caja abierta de ${actor.name}: en la venta ${sale.number} los pagos ${describe(old)} pasaron a ${describe(created)}; ` +
+            `el efectivo esperado bajó de RD$ ${formatAmount(was)} a RD$ ${formatAmount(now)}. Justificación: ${data.reason}.`;
+          await tx.alert.upsert({
+            where: tenantUnique("key", `cash-payments-replaced:${s.id}:${saleId}`),
+            create: {
+              key: `cash-payments-replaced:${s.id}:${saleId}`,
+              type: "cash_payments_replaced",
+              severity: "high",
+              entityId: s.id,
+              branchId: s.branchId,
+              message,
+            },
+            update: { message, status: "new" },
+          });
+        }
+      }
+      const result = {
+        ok: true,
+        number: sale.number,
+        total: Number(sale.total),
+        openCashSessions: openCash,
+        payments: json(created.map(paymentSummary)),
+        cashSessions: json(
+          closed.map((s, i) => ({
+            id: s.id,
+            before: before[i],
+            after: after[i],
+          })),
+        ),
+      };
+      await audit(
+        tx,
+        actor,
+        "sale_payments_replaced",
+        "sale",
+        saleId,
+        { payments: json(old), cashSessions: json(before) },
+        {
+          operationId: data.operationId ?? null,
+          number: sale.number,
+          total: sale.total,
+          payments: json(created),
+          cashSessions: json(after),
+          openCashSessions: openCash,
+          ownerConfirmed: data.ownerConfirmed === true,
+          reason: data.reason,
+        },
+      );
+      return result;
+    }, MONEY_TRANSACTION);
   }
 
   @Post("sales/:id/void")
@@ -3005,31 +3507,52 @@ export class SalesController {
     });
     if (pending?.requestedById === actor.id)
       denied("No puedes aprobar tu propia solicitud de anulación.");
+    // A1 (auditoría de dinero): cada cobro se revierte en la caja donde de
+    // verdad quedó registrado (Payment.cashSessionId), que puede no ser la de
+    // la venta si se movió con move-cash-session. Se bloquean todas esas cajas
+    // y la de la venta, en orden de id y antes que la venta, igual que al
+    // corregir el método o mover un cobro de caja.
     const saleRef = await tx.sale.findFirstOrThrow({
       where: { id: parse(uuid, id), branchId: actor.branchId },
-      select: { cashSessionId: true, payments: true },
+      select: { cashSessionId: true, payments: { select: { cashSessionId: true } } },
     });
-    let originalCash: any = null;
-    if (saleRef.cashSessionId) {
-      await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${saleRef.cashSessionId}::uuid FOR UPDATE`;
-      originalCash = await tx.cashSession.findUnique({
-        where: { id: saleRef.cashSessionId },
-      });
+    const lockedIds = voidSessionIds(saleRef.payments, saleRef.cashSessionId);
+    const sessions = new Map<string, any>();
+    for (const sessionId of lockedIds) {
+      await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${sessionId}::uuid FOR UPDATE`;
+      sessions.set(
+        sessionId,
+        await tx.cashSession.findUnique({ where: { id: sessionId } }),
+      );
     }
-    // D-02: si la caja de la venta ya cerró, el efectivo del reembolso sale
-    // de la caja abierta de quien anula. Se bloquea antes que la venta, en el
-    // mismo orden que una devolución (caja que reembolsa y luego venta).
-    // Pago en dólares: anularla con la caja cerrada recalcularía ese cierre
-    // como si los US$ nunca hubieran entrado. Se devuelve con una devolución.
+    const originalCash: any = saleRef.cashSessionId
+      ? (sessions.get(saleRef.cashSessionId) ?? null)
+      : null;
+    // Con las cajas ya bloqueadas nadie puede mover ni corregir estos cobros;
+    // si cambiaron entre la primera lectura y el bloqueo, no se sigue.
+    const lockedPayments = await tx.payment.findMany({ where: { saleId: id } });
     if (
-      originalCash?.closedAt &&
-      saleRef.payments.some((p) => p.currency === "USD")
+      voidSessionIds(lockedPayments, saleRef.cashSessionId).join() !==
+      lockedIds.join()
     )
+      conflict("Los cobros de la venta cambiaron de caja. Actualiza la venta y vuelve a anular.");
+    const inClosedCash = (p: { cashSessionId: string | null }) =>
+      !!p.cashSessionId && !!sessions.get(p.cashSessionId)?.closedAt;
+    // D-02: el efectivo que quedó en una caja ya cerrada sale de la caja
+    // abierta de quien anula. Se bloquea antes que la venta, en el mismo
+    // orden que una devolución (caja que reembolsa y luego venta).
+    // Pago en dólares: anularla con su caja cerrada recalcularía ese cierre
+    // como si los US$ nunca hubieran entrado. Se devuelve con una devolución.
+    if (lockedPayments.some((p) => p.currency === "USD" && inClosedCash(p)))
       bad(
         "Esta venta se cobró en dólares y su caja ya cerró: no se puede anular. Haz una devolución.",
       );
     let refundCash: any = null;
-    if (originalCash?.closedAt && cashCollected(saleRef.payments) > 0) {
+    if (
+      cashCollected(
+        lockedPayments.filter((p) => inClosedCash(p) && countsInDrawer(p)),
+      ) > 0
+    ) {
       const own = await tx.cashSession.findFirst({
         where: {
           branchId: actor.branchId,
@@ -3051,7 +3574,25 @@ export class SalesController {
     });
     if (sale.status !== "completed" || sale.returns.length)
       bad("La venta ya está anulada o tiene devoluciones.");
-    const refundAmount = refundCash ? cashCollected(sale.payments) : 0;
+    // Efectivo a compensar por cada caja cerrada que lo recibió.
+    const closedCashBySession = new Map<string, number>();
+    for (const sessionId of lockedIds) {
+      if (!sessions.get(sessionId)?.closedAt) continue;
+      const amount = cashCollected(
+        sale.payments.filter(
+          (p) => p.cashSessionId === sessionId && countsInDrawer(p),
+        ),
+      );
+      if (amount > 0) closedCashBySession.set(sessionId, amount);
+    }
+    const refundAmount = refundCash
+      ? money(
+          [...closedCashBySession.values()].reduce(
+            (sum, v) => sum.plus(v),
+            d(0),
+          ),
+        )
+      : 0;
     if (
       refundCash &&
       d(refundAmount).gt((await cashExpected(tx, refundCash)).cash)
@@ -3139,18 +3680,6 @@ export class SalesController {
         voidedBy: actor.id,
       },
     });
-    // La venta anulada ya no cuenta en el esperado de su caja; si esa caja
-    // sigue abierta y el efectivo ya salió (retiro, vale), quedaría negativo.
-    // La caja está bloqueada: ningún retiro se cuela entre medias. Sin cifras
-    // en el mensaje (arqueo ciego).
-    if (
-      originalCash &&
-      !originalCash.closedAt &&
-      d((await cashExpected(tx, originalCash)).cash).lt(0)
-    )
-      bad(
-        "No se puede anular: la caja ya entregó ese efectivo. Pide a un gerente que lo reponga en la caja (entrada) y vuelve a anular, o anula después del cierre.",
-      );
     // T2: una transferencia por verificar de una venta anulada no se puede
     // verificar ni rechazar (la venta ya no está completada): se cierra aquí.
     const stuck = sale.payments.filter(
@@ -3162,21 +3691,23 @@ export class SalesController {
     }
     await refreshReceivableAlert(tx, id, actor.branchId);
     await reverseIncentives(tx, actor, "void", id, id);
-    let cashDifferences: Record<string, number> | undefined;
     if (refundCash && refundAmount > 0) {
-      // D-02: el cierre aprobado no se reescribe. La caja cerrada recibió ese
-      // efectivo y lo entregó: la entrada compensa la venta que ya no cuenta
-      // y su esperado sigue igual. La caja abierta registra la salida del
-      // reembolso. Ambos movimientos nombran la venta original.
-      await tx.cashMovement.create({
-        data: {
-          sessionId: originalCash.id,
-          type: "in",
-          amount: refundAmount,
-          reason: `Venta ${sale.number} anulada después del cierre: su efectivo entró en este turno y se reembolsó desde otra caja.`,
-          userId: actor.id,
-        },
-      });
+      // D-02: el cierre aprobado no se reescribe. Cada caja cerrada que
+      // recibió efectivo de esta venta lo entregó: la entrada compensa la
+      // venta que ya no cuenta y su esperado sigue igual. La caja abierta de
+      // quien anula registra una sola salida por el total reembolsado. Ambos
+      // movimientos nombran la venta original. A1: la entrada va a la caja
+      // donde quedó el cobro, no a la de la venta (pudo moverse de caja).
+      for (const [sessionId, amount] of closedCashBySession)
+        await tx.cashMovement.create({
+          data: {
+            sessionId,
+            type: "in",
+            amount,
+            reason: `Venta ${sale.number} anulada después del cierre: su efectivo entró en este turno y se reembolsó desde otra caja.`,
+            userId: actor.id,
+          },
+        });
       await tx.cashMovement.create({
         data: {
           sessionId: refundCash.id,
@@ -3187,29 +3718,99 @@ export class SalesController {
         },
       });
     }
-    if (originalCash?.closedAt) {
-      cashDifferences = await refreshClosedCash(tx, originalCash);
+    // La venta anulada ya no cuenta en el esperado de las cajas abiertas que
+    // tenían sus cobros (la de la venta o a la que se movió el cobro): allí
+    // la reversión es la salida natural del reembolso. Si el efectivo ya
+    // salió (retiro, vale), quedaría negativo. Las cajas están bloqueadas:
+    // ningún retiro se cuela entre medias. Sin cifras en el mensaje (arqueo
+    // ciego).
+    // Se comprueba después de la salida del reembolso, por si la caja de quien
+    // anula también tenía un cobro de esta venta.
+    for (const session of [
+      ...sessions.values(),
+      ...(refundCash && !sessions.has(refundCash.id) ? [refundCash] : []),
+    ])
+      if (
+        session &&
+        !session.closedAt &&
+        d((await cashExpected(tx, session)).cash).lt(0)
+      )
+        bad(
+          "No se puede anular: la caja ya entregó ese efectivo. Pide a un gerente que lo reponga en la caja (entrada) y vuelve a anular, o anula después del cierre.",
+        );
+    // Cajas cerradas afectadas: la de la venta y las que tenían sus cobros.
+    let cashDifferences: Record<string, number> | undefined;
+    const closedDifferences: Record<string, Record<string, number>> = {};
+    for (const sessionId of lockedIds) {
+      const closed = sessions.get(sessionId);
+      if (!closed?.closedAt) continue;
+      // M1 (auditoría de dinero): la tarjeta no sale de ninguna gaveta y no
+      // hay movimiento de tarjeta con que compensarla. Lo contado en el
+      // verifón incluía este cobro; al dejar de contar la venta en el
+      // esperado, también se descuenta de lo contado, así la diferencia que
+      // dejó la cajera al cerrar no cambia (no aparece un sobrante que nunca
+      // existió). Lo contado al cierre y cada descuento quedan en
+      // closeDetails para que el cierre original siga a la vista.
+      const card = money(
+        sale.payments
+          .filter(
+            (p) =>
+              p.cashSessionId === sessionId &&
+              p.method === "card" &&
+              p.currency !== "USD" &&
+              countsInDrawer(p),
+          )
+          .reduce((sum, p) => sum.plus(p.amount as any), d(0)),
+      );
+      if (card > 0) {
+        const details = (closed.closeDetails as any) ?? {};
+        await tx.cashSession.update({
+          where: { id: sessionId },
+          data: {
+            countedCard: money(d(closed.countedCard ?? 0).minus(card)),
+            closeDetails: {
+              ...details,
+              countedCardAtClose:
+                details.countedCardAtClose ?? money(closed.countedCard ?? 0),
+              cardVoidedAfterClose: [
+                ...(Array.isArray(details.cardVoidedAfterClose)
+                  ? details.cardVoidedAfterClose
+                  : []),
+                { saleId: id, number: sale.number, amount: card },
+              ],
+            },
+          },
+        });
+      }
+      const fresh = await tx.cashSession.findUniqueOrThrow({
+        where: { id: sessionId },
+      });
+      const differences = await refreshClosedCash(tx, fresh);
+      closedDifferences[sessionId] = differences;
+      if (sessionId === originalCash?.id) cashDifferences = differences;
+      const refunded = closedCashBySession.get(sessionId) ?? 0;
       await audit(
         tx,
         actor,
         "void_after_close",
         "cash",
-        originalCash.id,
-        originalCash,
+        sessionId,
+        closed,
         {
           saleId: id,
-          ...cashDifferences,
-          ...(refundCash
-            ? { refundCashSessionId: refundCash.id, refundAmount }
+          ...differences,
+          ...(refundCash && refunded > 0
+            ? { refundCashSessionId: refundCash.id, refundAmount: refunded }
             : {}),
+          ...(card > 0 ? { cardVoided: card } : {}),
           reason: reasonText,
         },
       );
-      await closedCashChanged(tx, actor, originalCash, {
+      await closedCashChanged(tx, actor, fresh, {
         ref: "void:" + id,
         what: `se anuló la venta ${sale.number} por RD$ ${formatAmount(Number(sale.total))}`,
         reason: reasonText,
-        differences: cashDifferences,
+        differences,
       });
     }
     await audit(tx, actor, "void", "sale", id, sale, {
@@ -3219,6 +3820,9 @@ export class SalesController {
       afterCashClose: Boolean(originalCash?.closedAt),
       ...(stuck.length ? { closedTransfers: stuck.map((p) => p.id) } : {}),
       ...(cashDifferences ? { cashDifferences } : {}),
+      ...(Object.keys(closedDifferences).some((k) => k !== originalCash?.id)
+        ? { closedCashDifferences: closedDifferences }
+        : {}),
     });
     if (pending) {
       await tx.saleVoidRequest.update({
@@ -3365,7 +3969,7 @@ export class SalesController {
   @RequireTerminal()
   @Permit("*")
   async verify(@Param("id") id: string, @CurrentUser() actor: Actor) {
-    return this.db.$transaction(async (tx) => {
+    return moneyDb(this.db).$transaction(async (tx) => {
       const found = await tx.payment.findFirstOrThrow({
         where: {
           id: parse(uuid, id),
@@ -3419,7 +4023,7 @@ export class SalesController {
         status: "ok",
       });
       return { ok: true };
-    });
+    }, MONEY_TRANSACTION);
   }
   // 29-oct (caso FS-288): una transferencia de VENTA que se verificó contra el
   // depósito equivocado vuelve a «por verificar». Solo administración, con
@@ -3435,7 +4039,7 @@ export class SalesController {
   ) {
     const data = parse(z.object({ reason }), body);
     const paymentId = parse(uuid, id);
-    return this.db.$transaction(async (tx) => {
+    return moneyDb(this.db).$transaction(async (tx) => {
       const found = await tx.payment.findFirstOrThrow({
         where: {
           id: paymentId,
@@ -3677,7 +4281,7 @@ export class SalesController {
       body,
     );
     const paymentId = parse(uuid, id);
-    return this.db.$transaction(async (tx) => {
+    return moneyDb(this.db).$transaction(async (tx) => {
       const found = await tx.payment.findFirstOrThrow({
         where: {
           id: paymentId,
@@ -3722,7 +4326,7 @@ export class SalesController {
         },
       );
       return paymentSummary(updated);
-    });
+    }, MONEY_TRANSACTION);
   }
   // Un abono por transferencia que nunca llegó se rechaza: no descuenta la
   // deuda ni entra a la caja, y deja de bloquear devoluciones y abonos de la
@@ -3740,7 +4344,7 @@ export class SalesController {
     @CurrentUser() actor: Actor,
   ) {
     const data = parse(z.object({ reason }), body);
-    return this.db.$transaction(async (tx) => {
+    return moneyDb(this.db).$transaction(async (tx) => {
       const found = await tx.payment.findFirstOrThrow({
         where: {
           id: parse(uuid, id),
@@ -3847,7 +4451,7 @@ export class SalesController {
         ...(saleDebt === undefined ? {} : { saleCreditBalance: saleDebt }),
       });
       return { ok: true };
-    });
+    }, MONEY_TRANSACTION);
   }
   @Post("returns")
   @RequireTerminal()
@@ -4365,6 +4969,9 @@ export class SalesController {
     ]);
     const business = (settings?.data as any) ?? {};
     res.setHeader("Content-Type", "application/pdf");
+    // Nota de crédito con su código de canje: que ningún navegador ni proxy
+    // compartido la guarde.
+    res.setHeader("Cache-Control", "private, no-store");
     const doc = new PDFDocument({ size: "A4", margin: 48 });
     doc.pipe(res);
     doc.fontSize(22).text(business.name || "Norexos", { align: "center" });
@@ -4390,8 +4997,8 @@ export class SalesController {
             timeStyle: "short",
           }),
       )
-      .text("Importe: RD$ " + note.amount)
-      .text("Saldo: RD$ " + note.balance)
+      .text("Importe: " + formatMoney(Number(note.amount)))
+      .text("Saldo: " + formatMoney(Number(note.balance)))
       .text("Motivo de la devolución: " + returned.reason)
       .moveDown()
       .text("Código para presentar en caja:")
@@ -4583,10 +5190,13 @@ export class SalesController {
             ? { _min: { createdAt: "asc" } }
             : { _sum: { creditBalance: "desc" } },
         skip: (pageNumber - 1) * 50,
-        take: 50,
+        // P20: una fila de más dice si hay página siguiente.
+        take: 51,
       }),
       this.db.sale.aggregate({ where, _sum: { creditBalance: true } }),
     ]);
+    const hasMore = groups.length > 50;
+    groups.splice(50);
     const customers = await this.db.customer.findMany({
       where: {
         id: { in: groups.flatMap((g) => (g.customerId ? [g.customerId] : [])) },
@@ -4597,6 +5207,7 @@ export class SalesController {
     return {
       total: Number(total._sum.creditBalance ?? 0),
       page: pageNumber,
+      hasMore,
       rows: groups.flatMap((g) => {
         const customer = customers.find((c) => c.id === g.customerId);
         if (!customer) return [];
@@ -4674,8 +5285,16 @@ export class SalesController {
         total: Number(s.total),
         balance: Number(s.creditBalance),
         closedAt: s.creditClosedAt,
+        // P9 (auditoría 19-nov): también lo que se pagó al vender (no la
+        // parte a crédito), para que el saldo se explique solo.
         payments: s.payments
-          .filter((p) => p.entryType === "installment")
+          .filter(
+            (p) =>
+              p.entryType === "installment" ||
+              (p.entryType === "sale" &&
+                p.status !== "rejected" &&
+                !isReceivableSalePayment(p)),
+          )
           .map((p) => ({
             id: p.id,
             date: p.createdAt,
@@ -4684,6 +5303,7 @@ export class SalesController {
             status: p.status,
             receivedBy:
               users.find((u) => u.id === p.receivedById)?.name ?? null,
+            ...(p.entryType === "sale" ? { atSale: true } : {}),
           })),
       })),
     };
@@ -4749,7 +5369,7 @@ export class SalesController {
       for (const payment of sale.payments) {
         if (doc.y > 710) doc.addPage();
         doc.text(
-          `  ${new Date(payment.date).toLocaleString("es-DO", { timeZone: BUSINESS_TIME_ZONE })} · ${payment.method} · ${formatMoney(payment.amount)} · ${payment.receivedBy ?? ""}${payment.status === "pending_verification" ? " · Por verificar" : ""}`,
+          `  ${new Date(payment.date).toLocaleString("es-DO", { timeZone: BUSINESS_TIME_ZONE })} · ${payment.method} · ${formatMoney(payment.amount)} · ${payment.receivedBy ?? ""}${payment.status === "pending_verification" ? " · Por verificar" : ""}${"atSale" in payment ? " · Pagado al vender" : ""}`,
         );
       }
       doc.moveDown(0.4);
@@ -5391,6 +6011,8 @@ export class SalesController {
       bufferPages: true,
     });
     res.setHeader("Content-Type", "application/pdf");
+    // Recibo con datos de la venta y del cliente: sin caché compartida.
+    res.setHeader("Cache-Control", "private, no-store");
     res.setHeader(
       "Content-Disposition",
       `inline; filename="${sale.number}.pdf"`,

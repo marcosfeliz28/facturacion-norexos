@@ -138,6 +138,30 @@
     {
       "before": "<span>{stock} en stock</span>",
       "after": "<span>{posStockLabel(stock, isService(p), language)}</span>"
+    },
+    {
+      "before": "import { t, useLanguage } from \"./inicioLanguage\";\nimport { refreshAfterSale } from \"./postSaleRefresh\";\n",
+      "after": "import { t, useLanguage } from \"./inicioLanguage\";\nimport {\n  isLargeForeignConfirmationError,\n  largeForeignRetryInput,\n} from \"./largeForeignConfirmation\";\nimport { refreshAfterSale } from \"./postSaleRefresh\";\n"
+    },
+    {
+      "before": "  const [serverPinMessage, setServerPinMessage] = useState(\"\");\n  const serverAskedPin = serverPinFor === pinRequest;\n",
+      "after": "  const [serverPinMessage, setServerPinMessage] = useState(\"\");\n  const [largeForeignFor, setLargeForeignFor] = useState<string | null>(null);\n  const confirmingLargeForeign = largeForeignFor === pinRequest;\n  const serverAskedPin = serverPinFor === pinRequest;\n"
+    },
+    {
+      "before": "    const input: SaleInput = {\n",
+      "after": "    const baseInput: SaleInput = {\n"
+    },
+    {
+      "before": "    };\n    // El ticket lleva el descuento de cada línea para que cuadre con el total\n",
+      "after": "    };\n    const input: SaleInput = confirmingLargeForeign\n      ? largeForeignRetryInput(baseInput, pin)\n      : baseInput;\n    // El ticket lleva el descuento de cada línea para que cuadre con el total\n"
+    },
+    {
+      "before": "      if (/precios o promociones cambiaron/i.test(e.message))\n",
+      "after": "      if (isLargeForeignConfirmationError(e)) {\n        setLargeForeignFor(pinRequest);\n        if (!can(user!.permissions, \"sale:manage\")) {\n          setServerPinFor(pinRequest);\n          setServerPinMessage(e.message);\n        }\n        setError(\n          e.message +\n            (can(user!.permissions, \"sale:manage\")\n              ? \" Confirma el monto para reenviar el mismo cobro.\"\n              : \" Escribe el PIN de un gerente y confirma el monto.\"),\n        );\n      } else if (/precios o promociones cambiaron/i.test(e.message))\n"
+    },
+    {
+      "before": "        {busy ? \"Registrando…\" : \"Finalizar venta\"}\n",
+      "after": "        {busy\n          ? \"Registrando…\"\n          : confirmingLargeForeign\n            ? \"Sí, el monto en dólares es correcto\"\n            : \"Finalizar venta\"}\n"
     }
   ]
 }

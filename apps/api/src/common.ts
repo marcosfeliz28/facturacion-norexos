@@ -1076,3 +1076,13 @@ export const RECEIVABLE_PAYMENT: Prisma.PaymentWhereInput = {
     { method: "transfer", status: "rejected" },
   ],
 };
+
+// El mismo criterio de RECEIVABLE_PAYMENT, para un pago ya leído.
+export const isReceivableSalePayment = (p: {
+  entryType: string;
+  method: string;
+  status?: string | null;
+}) =>
+  p.entryType === "sale" &&
+  (["credit", "cod"].includes(p.method) ||
+    (p.method === "transfer" && p.status === "rejected"));

@@ -7,8 +7,10 @@ export { z, ZodError } from "zod";
 
 Decimal.set({ precision: 28, rounding: Decimal.ROUND_HALF_UP });
 export const d = (value: Decimal.Value) => new Decimal(value);
+// «+ 0» convierte el −0 (p. ej. money(−0.004)) en 0: si no, se imprimía
+// «RD$ -0.00».
 export const money = (value: Decimal.Value) =>
-  d(value).toDecimalPlaces(2).toNumber();
+  d(value).toDecimalPlaces(2).toNumber() + 0;
 export const paymentReceiptLine = (payment: {
   method: string;
   tendered: Decimal.Value;
@@ -147,7 +149,7 @@ export const returnedAt = (
 export function splitCents(total: Decimal.Value, weights: Decimal.Value[]) {
   const sum = weights.reduce<Decimal>((s, w) => s.plus(w), d(0));
   let given = d(0);
-  return weights.map((w, n) => {
+  const shares = weights.map((w, n) => {
     const share =
       n === weights.length - 1
         ? d(total).minus(given)
@@ -161,6 +163,39 @@ export function splitCents(total: Decimal.Value, weights: Decimal.Value[]) {
     given = given.plus(share);
     return share;
   });
+  // Auditoría de dinero (18-dic): con muchas partes y un total pequeño, los
+  // redondeos hacia arriba se pasaban del total y la última parte quedaba
+  // negativa (0.04 entre 6 → …, −0.01). Sólo en ese caso se reparte por el
+  // mayor resto: cada parte toma sus centavos enteros y los que faltan van a
+  // los restos más grandes (en empate, a la parte más al final). Los demás
+  // repartos no cambian, así lo ya contabilizado no se mueve un centavo.
+  const t = d(total);
+  const outside = shares.some((x) =>
+    t.gte(0) ? x.lt(0) || x.gt(t) : x.gt(0) || x.lt(t),
+  );
+  if (!outside || weights.some((w) => d(w).lt(0))) return shares;
+  return largestRemainder(t, weights, sum);
+}
+function largestRemainder(total: Decimal, weights: Decimal.Value[], sum: Decimal) {
+  const cents = total.abs().times(100);
+  const exact = weights.map((w) =>
+    sum.isZero() ? cents.div(weights.length) : cents.times(w).div(sum),
+  );
+  const base = exact.map((x) => x.floor());
+  let left = cents.minus(base.reduce((s, x) => s.plus(x), d(0)));
+  const order = exact
+    .map((x, n) => ({ n, rest: x.minus(base[n]) }))
+    .sort((a, b) => b.rest.comparedTo(a.rest) || b.n - a.n);
+  for (const { n } of order) {
+    if (left.lt(1)) break;
+    base[n] = base[n].plus(1);
+    left = left.minus(1);
+  }
+  // Un total con fracción de centavo deja ese pico en la última parte.
+  base[base.length - 1] = base[base.length - 1].plus(left);
+  return base.map((x) =>
+    total.isNeg() && !x.isZero() ? x.div(100).negated() : x.div(100),
+  );
 }
 type BookedLine = {
   id: string;
@@ -661,6 +696,10 @@ export const saleSchema = z.object({
   // «Crédito» o «Contraentrega» (dueña, 19-oct): sólo estadística; las dos van
   // con el método `cod` y las mismas reglas. Opcional: la huella offline no cambia.
   receivableKind: z.enum(["credit", "cod"]).optional(),
+  // Tope preventivo del cobro en dólares (largeForeignPayment): la caja
+  // confirma un pago en US$ muy por encima del total. No entra en la huella
+  // offline (se quita como managerPin).
+  confirmLargeForeign: z.boolean().optional(),
   payments: z
     .array(
       z
@@ -714,6 +753,50 @@ export type SaleInput = z.infer<typeof saleSchema>;
 /** Equivalente en pesos de un pago en dólares, al centavo. */
 export const usdToDop = (amountUsd: Decimal.Value, rate: Decimal.Value) =>
   money(d(amountUsd).times(rate));
+/**
+ * Tope preventivo del cobro en dólares (caso FS-0000999, 19-nov: US$ 2,360
+ * tecleados en vez de US$ 40). Si un pago en US$, en pesos, supera 3 veces el
+ * total de la venta y el vuelto pasa de RD$ 5,000, la caja debe confirmarlo
+ * (`confirmLargeForeign`) y, la cajera, con el PIN de un gerente. Los pagos en
+ * US$ se suman. La API solo lo aplica con LARGE_FOREIGN_GUARD=on (apagado
+ * hasta que la caja tenga el botón de confirmación).
+ */
+export const LARGE_FOREIGN_FACTOR = 3;
+export const LARGE_FOREIGN_MIN_CHANGE = 5000;
+export function largeForeignPayment(
+  total: number,
+  payments: {
+    amount: number;
+    currency?: string;
+    amountUsd?: number;
+    usdRate?: number;
+  }[],
+) {
+  const paid = payments.reduce((a, p) => a.plus(p.amount), d(0));
+  const change = money(Decimal.max(0, paid.minus(total)));
+  if (!(change > LARGE_FOREIGN_MIN_CHANGE)) return null;
+  // Se suman todos los pagos en US$: partir el monto no evita el tope.
+  const usd = payments.filter((p) => p.currency === "USD");
+  const amount = money(usd.reduce((a, p) => a.plus(p.amount), d(0)));
+  if (!d(amount).gt(d(total).times(LARGE_FOREIGN_FACTOR))) return null;
+  return {
+    amountUsd: money(usd.reduce((a, p) => a.plus(p.amountUsd ?? 0), d(0))),
+    usdRate: usd[0].usdRate ?? 0,
+    amount,
+    total,
+    change,
+  };
+}
+export const largeForeignMessage = (
+  hit: NonNullable<ReturnType<typeof largeForeignPayment>>,
+  needsPin: boolean,
+) =>
+  `Revisa el monto en dólares: US$ ${formatAmount(hit.amountUsd)} a RD$ ${hit.usdRate} son ` +
+  `${formatMoney(hit.amount)}, más de ${LARGE_FOREIGN_FACTOR} veces el total de la venta ` +
+  `(${formatMoney(hit.total)}); el vuelto sería ${formatMoney(hit.change)}. ` +
+  (needsPin
+    ? "Si el monto es correcto, confirma el cobro en dólares y pide el PIN de un gerente."
+    : "Si el monto es correcto, confirma el cobro en dólares.");
 
 // ── Cuadre de caja de la tienda (docs/tienda/CUADRE_REPORTES_FACTURA.md) ──
 

@@ -101,6 +101,9 @@ export const MANUAL_ALERT_TYPES = [
   "expense_high",
   // Antirrobo (23-nov): cierre con tarjeta en cero (cash.ts).
   "card_zero_close",
+  // Pagos de una venta reemplazados en una caja abierta y baja el efectivo
+  // esperado (POST /sales/:id/payments/replace, 20-nov).
+  "cash_payments_replaced",
 ];
 // CPC-10 y la tienda: avisos que sólo ve administración («*»).
 export const ADMIN_ONLY_ALERT_TYPES = [
@@ -110,6 +113,7 @@ export const ADMIN_ONLY_ALERT_TYPES = [
   "usd_rate_change",
   "usd_rate_offline",
   "cash_after_close",
+  "cash_payments_replaced",
   "card_batch_missing",
   "gv_cash_open_night",
   "gv_day_no_close",

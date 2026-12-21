@@ -398,6 +398,64 @@ it("rutas nuevas del lote 19-nov: medidor IA, sin costo, guía, exportación, re
         ).rows[0].unitCost,
       ),
     ).toBe(40);
+
+    // POST /api/cash-sessions/:id/correct-batch
+    const batch = { ...reason, batchNumber: "030" };
+    denied(
+      await send(
+        http.post(`/api/cash-sessions/${a.cashId}/correct-batch`).send(batch),
+      ),
+    );
+    const ownBatch = await send(
+      http.post(`/api/cash-sessions/${otherCashB}/correct-batch`).send(batch),
+    );
+    expect([200, 201], JSON.stringify(ownBatch.body)).toContain(
+      ownBatch.status,
+    );
+    expect(ownBatch.body.batchNumber).toBe("030");
+
+    // POST /api/sales/:id/payments/replace
+    const paymentsOf = async (saleId: string) =>
+      (
+        await sql.query(
+          `SELECT method, amount::text AS amount, "cashSessionId" FROM "Payment" WHERE "saleId"=$1 ORDER BY method`,
+          [saleId],
+        )
+      ).rows;
+    const replacement = (cashSessionId: string) => ({
+      ...reason,
+      allowTransfer: true,
+      ownerConfirmed: true,
+      payments: [{ method: "cash", amount: 100, tendered: 100, cashSessionId }],
+    });
+    const paymentsA = await paymentsOf(a.saleId);
+    // La venta de A no existe para B: 400 «Venta no encontrada».
+    const foreignReplace = await send(
+      http
+        .post(`/api/sales/${a.saleId}/payments/replace`)
+        .send(replacement(a.cashId)),
+    );
+    expect([400, 403, 404]).toContain(foreignReplace.status);
+    expect(JSON.stringify(foreignReplace.body)).not.toContain(a.tag);
+    // Ni una venta propia puede mandar su cobro a la caja de A.
+    const toForeignCash = await send(
+      http
+        .post(`/api/sales/${b.saleId}/payments/replace`)
+        .send(replacement(a.cashId)),
+    );
+    expect(toForeignCash.status).toBe(400);
+    expect(await paymentsOf(a.saleId)).toEqual(paymentsA);
+    const ownReplace = await send(
+      http
+        .post(`/api/sales/${b.saleId}/payments/replace`)
+        .send(replacement(b.cashId)),
+    );
+    expect([200, 201], JSON.stringify(ownReplace.body)).toContain(
+      ownReplace.status,
+    );
+    expect(await paymentsOf(b.saleId)).toEqual([
+      { method: "cash", amount: "100.00", cashSessionId: b.cashId },
+    ]);
   } finally {
     await app?.close().catch(() => undefined);
     await sql?.end().catch(() => undefined);

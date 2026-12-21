@@ -17,7 +17,15 @@ export const managementProductLedger = {
   operations: readLedger("docs/diseno/operaciones-4k/PRESERVACION_PRODUCTO.json"),
 };
 
+// Arreglos de dinero (dic-2026): cambian negocio a propósito y se deshacen antes
+// que cualquier capa de presentación. El hash final prueba que no falta nada.
+const money: ManagementLedger["changes"] = JSON.parse(
+  readFileSync("docs/diseno/PRESERVACION_DINERO_PRODUCTO.json", "utf8"),
+).changes;
+
 export function reverseManagement(source: string, ledger: ManagementLedger) {
+  for (const edit of [...money].reverse())
+    source = source.replace(edit.after, () => edit.before);
   for (const edit of [...ledger.changes].reverse()) {
     if (source.split(edit.after).length !== 2) {
       throw new Error(`La inversión no identifica un cambio único: ${edit.after.slice(0, 100)}`);
