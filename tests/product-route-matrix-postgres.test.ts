@@ -256,6 +256,7 @@ POST /api/brands
 POST /api/billing/requests
 POST /api/billing/requests/:id/proof
 POST /api/cash-sessions/:id/close
+POST /api/cash-sessions/:id/correct-batch
 POST /api/cash-sessions/:id/descuadre
 POST /api/cash-sessions/:id/movements
 POST /api/cash-sessions/:id/transfer
@@ -382,8 +383,9 @@ it("enumera todas las rutas reales del módulo producto y excluye respaldos glob
   // 210 del producto + 8 del lote 19-nov (casos en product-route-lote19-postgres)
   // + 1 de cuentas (POST /api/platform/tenants/:slug/plan, product-cuentas-postgres)
   // + 4 de sucursales (/api/branches, product-branches-postgres)
-  // + 13 de licencias (/api/platform/licenses*, /api/license/*; tests/licencias-emisor-postgres).
-  expect(required).toHaveLength(237);
+  // + 13 de licencias (/api/platform/licenses*, /api/license/*; tests/licencias-emisor-postgres)
+  // + 1 de caja (POST /api/cash-sessions/:id/correct-batch; tests/caja-corregir-lote-postgres).
+  expect(required).toHaveLength(238);
   expect(routes).toContain("GET /api/reports/:name");
   expect(routes).toContain("GET /api/incentives/export.xlsx");
   expect(routes).toContain("GET /api/sales/:id/receipt.pdf");
