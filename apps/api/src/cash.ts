@@ -237,6 +237,17 @@ export async function cashExpectedMany(db: any, sessions: any[]) {
   }
   return result;
 }
+// D1 (21-dic): tarjeta de ventas anuladas después del cierre. Lo contado por la
+// cajera no se reescribe; este ajuste va aparte y mantiene la diferencia.
+export const cardVoidedAfterClose = (session: any) => {
+  const list = (session.closeDetails as any)?.cardVoidedAfterClose;
+  return money(
+    (Array.isArray(list) ? list : []).reduce(
+      (sum: any, v: any) => sum.plus(v.amount),
+      d(0),
+    ),
+  );
+};
 // Diferencias de una caja cerrada: contado (+ vales) contra lo esperado.
 function closeDifferences(session: any, expected: any) {
   const vouchers = (session.closeDetails as any)?.vouchers ?? 0;
@@ -246,7 +257,11 @@ function closeDifferences(session: any, expected: any) {
         .plus(vouchers)
         .minus(expected.cash),
     ),
-    card: money(d(session.countedCard ?? 0).minus(expected.card)),
+    card: money(
+      d(session.countedCard ?? 0)
+        .minus(cardVoidedAfterClose(session))
+        .minus(expected.card),
+    ),
     transfer: money(d(session.countedTransfer ?? 0).minus(expected.transfer)),
     usd: money(
       d((session.closeDetails as any)?.countedUsd ?? 0).minus(

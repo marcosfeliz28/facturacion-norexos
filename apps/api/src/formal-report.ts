@@ -14,7 +14,7 @@ import {
   denied,
   RECEIVABLE_PAYMENT,
 } from "./common";
-import { cashExpectedMany } from "./cash";
+import { cardVoidedAfterClose, cashExpectedMany } from "./cash";
 import { gvApartado, gvTotals, saleNotGvSql } from "./gv-scope";
 import { incomeOptions, incomeSummary } from "./income-report";
 import { netLinesSql } from "./net-lines";
@@ -329,6 +329,7 @@ export class FormalReportController {
           s.differenceCash === null ? null : num(s.differenceCash),
         expectedCard: e?.card ?? 0,
         countedCard: s.countedCard === null ? null : num(s.countedCard),
+        cardVoidedAfterClose: cardVoidedAfterClose(s),
         differenceCard:
           s.differenceCard === null ? null : num(s.differenceCard),
         expectedTransfer: e?.transfer ?? 0,
@@ -645,7 +646,7 @@ export function renderFormalPdf(res: NodeJS.WritableStream, report: any) {
       `  Efectivo esperado: ${fmt(c.expectedCash)} · Efectivo contado: ${c.countedCash === null ? "Sin cierre" : fmt(c.countedCash)} · Diferencia: ${c.differenceCash === null ? "—" : fmt(c.differenceCash)}`,
     );
     line(
-      `  Tarjeta esperada: ${fmt(c.expectedCard)} · Tarjeta contada: ${c.countedCard === null ? "Sin cierre" : fmt(c.countedCard)} · Diferencia: ${c.differenceCard === null ? "—" : fmt(c.differenceCard)}`,
+      `  Tarjeta esperada: ${fmt(c.expectedCard)} · Tarjeta contada: ${c.countedCard === null ? "Sin cierre" : fmt(c.countedCard)} · ${c.cardVoidedAfterClose ? `Anulada después del cierre: ${fmt(c.cardVoidedAfterClose)} · ` : ""}Diferencia: ${c.differenceCard === null ? "—" : fmt(c.differenceCard)}`,
     );
     line(
       `  Transferencia esperada: ${fmt(c.expectedTransfer)} · Transferencia contada: ${c.countedTransfer === null ? "Sin cierre" : fmt(c.countedTransfer)} · Diferencia: ${c.differenceTransfer === null ? "—" : fmt(c.differenceTransfer)}`,

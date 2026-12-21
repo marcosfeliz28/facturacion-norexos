@@ -248,7 +248,14 @@ async function liveDifference(sessionId: string) {
   const vouchers = n((s.closeDetails as any)?.vouchers ?? 0);
   return {
     cash: (cents(s.countedCash) + cents(vouchers) - cents(exp.cash)) / 100,
-    card: (cents(s.countedCard) - cents(exp.card)) / 100,
+    card:
+      (cents(s.countedCard) -
+        ((s.closeDetails as any)?.cardVoidedAfterClose ?? []).reduce(
+          (sum: number, v: any) => sum + cents(v.amount),
+          0,
+        ) -
+        cents(exp.card)) /
+      100,
   };
 }
 const voidIt = (id: string, actor = owner) =>
@@ -1470,8 +1477,7 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
   // recalculaba la caja cerrada con el esperado de tarjeta sin esa venta,
   // pero lo contado en el verifón quedaba igual: aparecía un «sobrante» de
   // tarjeta que nunca existió (differenceCard 0 → +450). Ahora voidSaleTx
-  // (sales.ts) descuenta ese cobro también de lo contado y guarda lo contado
-  // al cierre en closeDetails.
+  // (sales.ts) lo guarda aparte en closeDetails y la diferencia lo descuenta.
   it("M1: anular con tarjeta después del cierre no inventa un sobrante de tarjeta", async () => {
     const a = await cajera("Cajera M1");
     const s = await openCash(a, 0);
@@ -1491,13 +1497,12 @@ describe("Anulación: inventario y dinero vuelven a la caja correcta", () => {
     await closeExact(s);
     await voidIt(sale.id);
     const row = await sessionRow(s);
-    // El cobro deja de contar en lo esperado y en lo contado; el verifón
-    // contado al cierre queda en closeDetails (ver HALLAZGO M1).
+    // El cobro deja de contar en lo esperado; lo contado no se reescribe y la
+    // anulación queda aparte (D1, 21-dic).
     expect(n(row.expectedCard)).toBe(0);
-    expect(n(row.countedCard)).toBe(0);
+    expect(n(row.countedCard)).toBe(450);
     expect(n(row.differenceCard)).toBe(0);
     expect((await liveDifference(s)).card).toBe(0);
-    expect((row.closeDetails as any).countedCardAtClose).toBe(450);
     expect((row.closeDetails as any).cardVoidedAfterClose).toEqual([
       expect.objectContaining({ saleId: sale.id, amount: 450 }),
     ]);

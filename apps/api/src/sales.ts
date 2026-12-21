@@ -742,7 +742,12 @@ export function cappedPromotionDiscount(promo: any, variant: any, qty: number, t
   ));
 }
 
-import { cashExpected, closedCashChanged, refreshClosedCash } from "./cash";
+import {
+  cardVoidedAfterClose,
+  cashExpected,
+  closedCashChanged,
+  refreshClosedCash,
+} from "./cash";
 import { unusualDiscountAlerts } from "./alerts";
 import {
   antirroboLimit,
@@ -3316,6 +3321,7 @@ export class SalesController {
         differenceCash: s.differenceCash,
         expectedCard: s.expectedCard,
         countedCard: s.countedCard,
+        cardVoidedAfterClose: cardVoidedAfterClose(s) || null,
         differenceCard: s.differenceCard,
         expectedTransfer: s.expectedTransfer,
         differenceTransfer: s.differenceTransfer,
@@ -3747,10 +3753,10 @@ export class SalesController {
       // M1 (auditoría de dinero): la tarjeta no sale de ninguna gaveta y no
       // hay movimiento de tarjeta con que compensarla. Lo contado en el
       // verifón incluía este cobro; al dejar de contar la venta en el
-      // esperado, también se descuenta de lo contado, así la diferencia que
+      // esperado, la diferencia lo descuenta (closeDifferences), así la que
       // dejó la cajera al cerrar no cambia (no aparece un sobrante que nunca
-      // existió). Lo contado al cierre y cada descuento quedan en
-      // closeDetails para que el cierre original siga a la vista.
+      // existió). D1 (21-dic): lo contado no se reescribe; cada anulación
+      // queda aparte en closeDetails.
       const card = money(
         sale.payments
           .filter(
@@ -3767,11 +3773,8 @@ export class SalesController {
         await tx.cashSession.update({
           where: { id: sessionId },
           data: {
-            countedCard: money(d(closed.countedCard ?? 0).minus(card)),
             closeDetails: {
               ...details,
-              countedCardAtClose:
-                details.countedCardAtClose ?? money(closed.countedCard ?? 0),
               cardVoidedAfterClose: [
                 ...(Array.isArray(details.cardVoidedAfterClose)
                   ? details.cardVoidedAfterClose

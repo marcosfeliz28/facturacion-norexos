@@ -140,6 +140,11 @@ const metrics = (english: boolean) =>
     ["expectedCard", english ? "Expected card" : "Tarjeta esperada", "DOP"],
     ["countedCard", english ? "Counted card" : "Tarjeta contada", "DOP"],
     [
+      "cardVoidedAfterClose",
+      english ? "Card voided after closing" : "Tarjeta anulada después del cierre",
+      "DOP",
+    ],
+    [
       "differenceCard",
       english ? "Card difference" : "Diferencia de tarjeta",
       "DOP",

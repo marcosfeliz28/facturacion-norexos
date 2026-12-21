@@ -26,6 +26,7 @@ import { randomUUID } from "node:crypto";
 import { formatMoney } from "@fitstore/shared";
 import { Actor, CurrentUser, Database, Permit } from "./common";
 import { saleIncentive } from "./incentives";
+import { cardVoidedAfterClose } from "./cash";
 
 // ---------------------------------------------------------------------------
 // Configuración
@@ -720,6 +721,7 @@ export async function renderEvent(
     }),
   ]);
   const vouchers = Number((session.closeDetails as any)?.vouchers ?? 0);
+  const cardVoided = cardVoidedAfterClose(session);
   return {
     branchId: session.branchId,
     text: renderCashClose({
@@ -737,7 +739,11 @@ export async function renderEvent(
           difference: Number(session.differenceCash ?? 0),
         },
         {
-          label: "Tarjeta",
+          label:
+            "Tarjeta" +
+            (cardVoided
+              ? ` (${formatMoney(Number(cardVoided))} anulada después del cierre)`
+              : ""),
           expected: Number(session.expectedCard ?? 0),
           counted: Number(session.countedCard ?? 0),
           difference: Number(session.differenceCard ?? 0),
