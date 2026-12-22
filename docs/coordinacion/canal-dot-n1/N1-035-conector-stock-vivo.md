@@ -67,9 +67,9 @@ Receptor en Cloudflare (Worker + Durable Object con SQLite, lote+estado en una t
 - **Regla del acuse (nueva en v2).** Un envío con seq (`cambios`, `latido`, `interruptor`) solo se da por aplicado con el acuse del lote ESPERADO: HTTP 200 con `ok:true`, `seq` igual al enviado, `lote` igual al SHA-256 hex del cuerpo enviado y `aplicados` igual al número de cambios enviados (catálogo + Ropa; 0 en latido e interruptor).
   - Solo entonces el lector avanza su `seq`, su `revision`, la deduplicación y, en la última parte, el cursor.
   - Un acuse ausente, de otra seq, de otro lote o parcial **no avanza nada**: el lector vuelve a saludar (`hola`), siembra desde el receptor y concilia completo. Si el receptor no había aplicado, se reenvía una vez; si sí había aplicado, no se repite nada (probado con PostgreSQL real, §9).
-  - 409 también obliga a saludar de nuevo.
+  - Un 409 o cualquier otro 4xx también obliga a saludar de nuevo (p. ej., si el mapa de Ropa del borde cambió, el lector deja de mandar esa Ropa en vez de repetir el mismo lote sin fin).
 - Solo `https`; `http` únicamente para localhost en las pruebas. Las redirecciones se rechazan.
-- **Latido:** si pasaron 60 s sin una verificación confirmada (lote con `fin` o latido). Tras un arranque o un `hola` sin diferencias que mandar, el primer latido sale en la misma vuelta.
+- **Latido:** si pasaron 60 s sin una verificación confirmada (lote con `fin` o latido) **y no quedan eventos pendientes** (la vuelta leyó menos de 500). Con atraso no hay latido: la fuente no se declara viva hasta ponerse al día. Tras un arranque o un `hola` sin diferencias que mandar, el primer latido sale en la misma vuelta.
 - **Convive con las cajas.** Cada vuelta va en `try/catch`, sin solapes y con temporizadores `unref`. `detener()` aborta el envío en curso y corta los reintentos, así el apagado de la API no espera. En el registro, los errores ajenos salen solo con `name` y `code`, porque el mensaje de Prisma copia datos de la consulta, y nunca con cantidades.
 
 ### 1.4 Conciliación
@@ -235,25 +235,29 @@ Simulación del DO con transacción todo-o-nada, tope de 128 claves por `put` y 
   - destino duplicado, variante repetida, manifiesto distinto o JSON inválido → mapa rechazado entero;
   - la huella del manifiesto no depende del orden.
 
-### 9.3 `tests/stock-vivo-postgres.test.ts` (13: 11 adaptadas + 2 nuevas; base real y receptor por HTTP local)
+### 9.3 `tests/stock-vivo-postgres.test.ts` (15: 11 adaptadas + 4 nuevas; base real y receptor por HTTP local)
 - Adaptadas: bandera apagada sin conexiones; arranque con conciliación completa sin cantidades y mismo conjunto que la ruta pública; ajuste → `stock.changed` → `agotado`; sin cambio de estado no hay envío; otra sucursal o evento forjado no se envían; dos lectores, uno envía; reinicio desde el cursor sin duplicar; vencimiento en la conciliación de las 00:05 RD; conciliación cada N horas (ahora también: el arranque sin diferencias manda `hola` + `latido`); cursor caducado.
 - Ropa ficticia ampliada: con pareja → `disponible` en `ropa` (nunca en `cambios`); inactiva → `consultar`; sin variante en Nexora, de otra sucursal o sin pareja → sin estado; al desactivarse → `consultar`; ningún id Nexora en la pestaña.
 - Nueva: **acuse ausente, de otra seq, de otro lote o parcial** (un servidor intermedio manipula la respuesta): el lector no avanza `seq`, cursor ni deduplicación; al saludar de nuevo converge sin duplicar (reenvía solo si no se había aplicado).
+- Nueva: **atraso de 500 eventos o más** (510 avisos ficticios): la vuelta manda `cambios` con `fin:false` y ningún latido, aunque ya tocara; la fuente sigue sin verificar; la vuelta siguiente, ya al día, manda el latido y queda viva.
+- Nueva: **4xx del borde** (redespliegue con el mapa de Ropa rechazado a mitad): la vuelta falla con 400, la siguiente saluda de nuevo, deja de mandar Ropa y envía el cambio del catálogo; el cursor llega al último evento.
 - Nueva: **conciliación en varias partes** (210 variantes ficticias): la primera parte va con `fin:false` y la segunda con `fin:true`; si la segunda falla, la fuente sigue «sin fuente», el cursor no avanza y no hay latido; al reanudar llega la parte final y queda viva.
 
 ### 9.4 workerd local (Miniflare 4 con workerd `2026-07-30`, instalado temporalmente fuera del repo y borrado al terminar)
 Bundle de `src/worker.ts` con esbuild y DO con SQLite. **12 comprobaciones en verde:** 101 y `todo` v2 sin fuente al abrir; origen ajeno 403; lote de 301 cambios (>128 claves) aplicado en `storage.transaction` real con acuse correcto; la pestaña recibe `todo` viva con Ropa aparte y sin id Nexora; reintento idéntico → mismo acuse con `repetido`; latido → `vigencia`; seq con hueco y latido con revisión ajena → 409; parte no final aplicada sin renovar `verificadoEn`; reconexión con snapshot completo, revisión nueva y el `verificadoEn` del último latido; `hola` con revisión y Ropa aparte; interruptor → `estatico` y 503 a las nuevas. **Alarma real:** tras un latido, `sin-fuente` llegó a los 120,0 s.
 - Hallazgo: con un cliente WebSocket real por TCP, el evento `close` con código 4000 llegó **~10 s** después del mensaje `estatico` (el cliente quedó en CLOSING). No depende de nuestro `webSocketClose` (probado quitándolo). Por eso la regla de §2.2 decide por el mensaje.
 - No es evidencia de Cloudflare: no prueba facturación, hibernación real ni límites de la cuenta.
+- Los scripts de esta prueba no quedan en el repo: no se puede repetir desde la rama ni corre en CI. Corrió sobre `4817d03` (el receptor no cambió después).
 
-### 9.5 Mutaciones (21 nuevas, todas en rojo; `git diff` limpio al terminar)
-Seq con hueco aceptado; latido con revisión ajena; parte no final marca viva; sin transacción; fuente viva pasado `caducaEn`; `caducaEn` desde la hora de conexión; sin aviso de vigencia; manifiesto sin comparar; destino duplicado; variante repetida; par retirado sin filtrar; ficha fuera del manifiesto sin filtrar; id del mapa como catálogo; Ropa fuera del mapa; Ropa retirada sale con id Nexora; lector acepta acuse de otra seq; sin huella; parcial; no vuelve a saludar tras acuse malo; `fin` en todas las partes; `hola` reinicia el reloj del latido.
+### 9.5 Mutaciones (23 nuevas, todas en rojo; `git diff` limpio al terminar)
+Seq con hueco aceptado; latido con revisión ajena; parte no final marca viva; sin transacción; fuente viva pasado `caducaEn`; `caducaEn` desde la hora de conexión; sin aviso de vigencia; manifiesto sin comparar; destino duplicado; variante repetida; par retirado sin filtrar; ficha fuera del manifiesto sin filtrar; id del mapa como catálogo; Ropa fuera del mapa; Ropa retirada sale con id Nexora; lector acepta acuse de otra seq; sin huella; parcial; no vuelve a saludar tras acuse malo; `fin` en todas las partes; `hola` reinicia el reloj del latido; latido con eventos pendientes; no saludar tras un 4xx.
 - «Acuse sin huella» sobrevivía en la primera versión de las pruebas; se añadió el caso «otro lote» y quedó en rojo.
+- Las dos últimas salieron de una revisión posterior: eran defectos reales del primer commit v2 (`4817d03`), corregidos en `112876aef17519cece7aedac777c7b0e465c40ca`.
 - Las 19 mutaciones de la versión anterior no se volvieron a correr.
 - Sin mutación: la exclusión de Ropa del catálogo en el lector (`proyectar`), porque la ruta pública ya no proyecta Ropa; queda como defensa.
 
 ### 9.6 Otras suites y comprobaciones
-`public-catalog` (69), `realtime` (6), `retencion-seguridad-postgres` (3), `fusion-banderas-apagadas` (9), `cloud-deploy`, `rutas-permiso`, `configuracion-pruebas` y `sql-sin-unsafe` en verde (177 pruebas en 11 archivos, con las de stock vivo). `pnpm typecheck` (API y web), `eslint` de los archivos tocados y `tsc --strict` del cascarón del borde, en verde.
+`public-catalog` (69), `realtime` (6), `retencion-seguridad-postgres` (3), `fusion-banderas-apagadas` (9), `cloud-deploy`, `rutas-permiso`, `configuracion-pruebas` y `sql-sin-unsafe` en verde (179 pruebas en 11 archivos, con las de stock vivo). `pnpm typecheck` (API y web), `eslint` de los archivos tocados y `tsc --strict` del cascarón del borde, en verde.
 
 **CI:** ver §11.
 
@@ -267,7 +271,7 @@ Seq con hueco aceptado; latido con revisión ajena; parte no final marca viva; s
 - El ETag de la ruta pública sigue como posible reconciliación de la tienda, no como sustituto de los avisos.
 
 ## 11. Commits y CI
-- Código v2: `ca20ce31863cb18237f3718806ebfbaf1e00d396` y `4817d03232482d803862f6d76e8d7bf07a7056cb` (último con código).
-- CI de `4817d03232482d803862f6d76e8d7bf07a7056cb`: run `51060701733`, con `verify`, `windows-installer` y `render-images` en verde. En `verify` corrieron `stock-vivo-unidad` (11), `stock-vivo-edge` (26) y `stock-vivo-postgres` (13, PostgreSQL embebido), dentro de 207 archivos en verde.
-- Este acta va en un commit aparte con `[skip ci]`.
+- Código v2: `ca20ce31863cb18237f3718806ebfbaf1e00d396`, `4817d03232482d803862f6d76e8d7bf07a7056cb` (CI run `51060701733`, 3/3 en verde) y `112876aef17519cece7aedac777c7b0e465c40ca` (último con código).
+- CI de `112876aef17519cece7aedac777c7b0e465c40ca`: run `51069230998`, con `verify`, `windows-installer` y `render-images` en verde. En `verify` corrieron `stock-vivo-unidad` (11), `stock-vivo-edge` (26) y `stock-vivo-postgres` (15, PostgreSQL embebido), dentro de 207 archivos en verde.
+- Las actas van en commits aparte con `[skip ci]`.
 - Nada desplegado ni encendido; sin Render, Cloudflare remota, POS ni base real.
