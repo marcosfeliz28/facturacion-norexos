@@ -267,7 +267,7 @@ Seq con hueco aceptado; latido con revisión ajena; parte no final marca viva; s
 - El ETag de la ruta pública sigue como posible reconciliación de la tienda, no como sustituto de los avisos.
 
 ## 11. Commits y CI
-- Código v2: `ca20ce3183` y `4817d03232482d803862f6d76e8d7bf07a7056cb` (último con código).
+- Código v2: `ca20ce31863cb18237f3718806ebfbaf1e00d396` y `4817d03232482d803862f6d76e8d7bf07a7056cb` (último con código).
 - CI de `4817d03232482d803862f6d76e8d7bf07a7056cb`: run `51060701733`, con `verify`, `windows-installer` y `render-images` en verde. En `verify` corrieron `stock-vivo-unidad` (11), `stock-vivo-edge` (26) y `stock-vivo-postgres` (13, PostgreSQL embebido), dentro de 207 archivos en verde.
 - Este acta va en un commit aparte con `[skip ci]`.
 - Nada desplegado ni encendido; sin Render, Cloudflare remota, POS ni base real.
