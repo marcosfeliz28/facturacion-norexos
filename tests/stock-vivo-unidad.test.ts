@@ -14,6 +14,7 @@ import {
   arrancarStockVivo,
   urlDedicada,
 } from "../apps/api/src/stock-vivo/worker";
+import { LectorStockVivo, motivo } from "../apps/api/src/stock-vivo/lector";
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -170,5 +171,41 @@ describe("stock vivo · núcleo", () => {
     expect(urlDedicada("postgresql://a:b@h/db")).toMatch(
       /\?connection_limit=1&pool_timeout=\d+$/,
     );
+  });
+});
+
+describe("stock vivo · vive en el proceso de las cajas", () => {
+  it("detener corta el envío en curso y no reintenta (el apagado de la API no espera)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const enviar = vi.fn(
+      (_c: string, parar?: AbortSignal) =>
+        new Promise<never>((_, ko) =>
+          parar?.addEventListener("abort", () => ko(new Error("abortado"))),
+        ),
+    );
+    const db = { $queryRaw: async () => [{ ok: true }] } as any;
+    const l = new LectorStockVivo(
+      db,
+      configStockVivo({ STOCK_VIVO_URL: "https://x.example" }),
+      {
+        enviar,
+        esperar: () => new Promise((r) => setTimeout(r, 5_000)),
+      },
+    );
+    const vuelta = l.vuelta();
+    await new Promise((r) => setTimeout(r, 20));
+    const t = Date.now();
+    await l.detener();
+    await vuelta;
+    expect(Date.now() - t).toBeLessThan(1_000);
+    expect(enviar).toHaveBeenCalledOnce();
+  });
+  it("el registro no copia el mensaje de errores ajenos (Prisma copia datos)", () => {
+    const e = Object.assign(new Error("valor secreto 42"), {
+      name: "PrismaClientKnownRequestError",
+      code: "P2002",
+    });
+    expect(motivo(e)).toBe("name=PrismaClientKnownRequestError code=P2002");
+    expect(motivo(e)).not.toContain("42");
   });
 });

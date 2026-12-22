@@ -56,8 +56,9 @@ export async function arrancarStockVivo(
   try {
     return await crear(cfg, env);
   } catch (e) {
+    const x = e as { name?: unknown; code?: unknown } | null;
     console.warn(
-      `[stock-vivo] no se pudo iniciar: ${String((e as Error)?.message ?? e).slice(0, 120)}`,
+      `[stock-vivo] no se pudo iniciar: name=${String(x?.name ?? "?").slice(0, 60)} code=${String(x?.code ?? "-").slice(0, 30)}`,
     );
     return undefined;
   }

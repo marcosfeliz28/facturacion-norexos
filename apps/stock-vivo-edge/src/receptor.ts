@@ -215,7 +215,7 @@ export class Receptor {
             estados: this.publico(cambios),
           }),
         );
-    }
+    } else this.cerrarTodo(); // apagado por variable: cierra las que queden
     return { status: 200, body: { ok: true, seq: m.seq } };
   }
 
@@ -229,6 +229,7 @@ export class Receptor {
 
   /** Alarma: sin señal de vida en más de 2 min → «sin fuente». */
   async alarma() {
+    if (!(await this.activo())) this.cerrarTodo();
     const vida = (await this.a.get<number>("vida")) ?? 0;
     const ahora = this.e.ahora();
     if (ahora - vida < SIN_FUENTE_MS) {

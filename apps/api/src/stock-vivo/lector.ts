@@ -31,7 +31,10 @@ import {
 
 type Db = Pick<PrismaClient, "$queryRaw" | "product" | "variant">;
 export type Respuesta = { status: number; json: any };
-export type Enviar = (cuerpo: string) => Promise<Respuesta>;
+export type Enviar = (
+  cuerpo: string,
+  parar?: AbortSignal,
+) => Promise<Respuesta>;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_EXTRA = 500;
@@ -59,7 +62,7 @@ export function enviarHttp(
   instancia: string,
   ahora: () => number = Date.now,
 ): Enviar {
-  return async (cuerpo) => {
+  return async (cuerpo, parar) => {
     const ts = String(ahora());
     const r = await fetch(cfg.url + RUTA_INGESTA, {
       method: "POST",
@@ -71,7 +74,9 @@ export function enviarHttp(
       },
       body: cuerpo,
       redirect: "error",
-      signal: AbortSignal.timeout(10_000),
+      signal: parar
+        ? AbortSignal.any([AbortSignal.timeout(10_000), parar])
+        : AbortSignal.timeout(10_000),
     });
     let json: any = null;
     try {
@@ -84,6 +89,13 @@ export function enviarHttp(
 }
 
 class Rechazo extends Error {}
+/** Solo nombre y código (el mensaje de Prisma copia datos); los rechazos propios sí. */
+export const motivo = (e: unknown) => {
+  const x = e as { name?: unknown; code?: unknown; message?: unknown } | null;
+  return e instanceof Rechazo
+    ? String(x?.message)
+    : `name=${String(x?.name ?? "?").slice(0, 60)} code=${String(x?.code ?? "-").slice(0, 30)}`;
+};
 
 export class LectorStockVivo {
   readonly instancia = randomUUID();
@@ -103,6 +115,7 @@ export class LectorStockVivo {
   private fallos = 0;
   private detenido = false;
   private timer?: ReturnType<typeof setTimeout>;
+  private readonly parada = new AbortController();
   private enCurso?: Promise<void>;
   private readonly enviar: Enviar;
   private readonly ahora: () => number;
@@ -128,6 +141,7 @@ export class LectorStockVivo {
   }
   async detener() {
     this.detenido = true;
+    this.parada.abort(); // no retrasa el apagado de la API con reintentos
     if (this.timer) clearTimeout(this.timer);
     await this.enCurso;
   }
@@ -149,7 +163,7 @@ export class LectorStockVivo {
       espera = Math.min(60_000, 1000 * 2 ** Math.min(this.fallos, 6));
       // Solo nombre y mensaje corto: nunca cantidades ni cuerpos.
       console.warn(
-        `[stock-vivo] vuelta fallida (${this.fallos}): ${String((e as Error)?.message ?? e).slice(0, 120)}`,
+        `[stock-vivo] vuelta fallida (${this.fallos}): ${motivo(e)}`,
       );
     } finally {
       this.programar(espera);
@@ -396,9 +410,10 @@ export class LectorStockVivo {
     const cuerpo = JSON.stringify(obj);
     let ultimoError: unknown;
     for (let intento = 0; intento < 4; intento++) {
+      if (this.detenido) throw new Rechazo("lector detenido");
       if (intento) await this.esperar(Math.min(4000, 500 * 2 ** (intento - 1)));
       try {
-        const r = await this.enviar(cuerpo);
+        const r = await this.enviar(cuerpo, this.parada.signal);
         if (r.status === 200) {
           if (conSeq) this.seq = obj.seq as number;
           this.ultimoEnvio = this.ahora();

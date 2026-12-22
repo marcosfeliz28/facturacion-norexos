@@ -215,12 +215,15 @@ describe("receptor N1-035 · estado, pestañas y Ropa", () => {
       true,
     );
   });
-  it("interruptor por variable apagado: «estático» y sin difusión", async () => {
+  it("interruptor por variable apagado: «estático», sin difusión y cierra las pestañas que queden", async () => {
     const x = montar({ encendido: false });
     expect(await x.r.conectar("https://macgen.store")).toMatchObject({
       status: 503,
     });
     await x.post(cambios(1, [[V1, "pocas"]]));
-    expect(x.enviados[0]).toEqual([]);
+    expect(x.enviados[0]!.map((t) => JSON.parse(t))).toEqual([
+      { t: "estatico" },
+    ]);
+    expect(x.sockets.map((s) => s.cerrado)).toEqual([4000, 4000]);
   });
 });
