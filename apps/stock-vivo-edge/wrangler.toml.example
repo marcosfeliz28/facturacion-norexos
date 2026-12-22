@@ -8,6 +8,9 @@ compatibility_date = "2026-12-01"
 # Interruptor por variable: solo "on" acepta pestañas. Apagado = 503 «estatico».
 STOCK_VIVO_EDGE = "off"
 ORIGENES = "https://macgen.store,https://www.macgen.store"
+# Manifiesto público de Ropa: lista JSON de las fichas publicadas (la genera la
+# tienda). Vacío = Ropa estática. Ver acta N1-035 §3.
+ROPA_FICHAS = ""
 
 [[durable_objects.bindings]]
 name = "STOCK_VIVO"
@@ -19,4 +22,4 @@ new_sqlite_classes = ["StockVivoDO"]
 
 # Secretos (nunca en el repo):
 #   wrangler secret put STOCK_VIVO_SECRET   # el mismo que STOCK_VIVO_SECRET de la API
-#   wrangler secret put ROPA_MAPA           # JSON {"<variante Nexora>": "<id de Ropa>"}
+#   wrangler secret put ROPA_MAPA           # JSON {"manifiesto":"<huella>","pares":[{"nexora":"…","ficha":"…"}]}

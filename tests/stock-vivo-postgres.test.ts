@@ -1,4 +1,4 @@
-// N1-035: lector de stock.changed contra PostgreSQL real, con las migraciones
+// N1-035/036: lector de stock.changed contra PostgreSQL real, con las migraciones
 // reales (el disparador real genera los eventos) y el receptor del borde
 // servido por HTTP local. Datos FICTICIOS. Base: NEXORA_TEST_PG_URL local o
 // PostgreSQL embebido.
@@ -24,9 +24,9 @@ import {
 } from "../apps/api/src/stock-vivo/worker";
 import {
   Receptor,
-  leerMapaRopa,
-  type Almacen,
+  huellaManifiesto,
 } from "../apps/stock-vivo-edge/src/receptor";
+import { almacenMemoria } from "./stock-vivo-sim";
 import { PublicCatalogController } from "../apps/api/src/public-catalog";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -63,8 +63,17 @@ const V = {
   B2: id(6), // otra sucursal
   R1: id(7), // Ropa con pareja (ficticia)
   R2: id(8), // Ropa sin pareja
+  R3: id(9), // Ropa con pareja pero inactiva
+  R4: id(10), // Ropa con pareja pero sin variante en Nexora
+  R5: id(11), // Ropa con pareja pero de otra sucursal
 };
 const ROPA_WEB = "ropa-ficticia-01-m";
+const FICHAS = [
+  ROPA_WEB,
+  "ropa-ficticia-02-m",
+  "ropa-ficticia-03-m",
+  "ropa-ficticia-04-m",
+];
 
 let adminUrl = "";
 let dbUrl = "";
@@ -76,25 +85,17 @@ let receptorUrl = "";
 const clientes: any[] = [];
 
 // Receptor del borde en memoria detrás de HTTP local («Cloudflare» simulado).
-const m = new Map<string, unknown>();
-const almacen: Almacen = {
-  get: async <T>(k: string) => m.get(k) as T | undefined,
-  put: async (e) => {
-    for (const [k, v] of Object.entries(e)) m.set(k, v);
-  },
-  list: async <T>(p: string) =>
-    new Map([...m].filter(([k]) => k.startsWith(p))) as Map<string, T>,
-  setAlarm: async () => {},
-};
+const almacen = almacenMemoria();
+const m = almacen.m;
 const pestaña: string[] = [];
-const receptor = new Receptor(almacen, {
-  secreto: SECRETO,
-  encendidoVar: true,
-  ropa: leerMapaRopa(JSON.stringify({ [V.R1]: ROPA_WEB })),
-  origenes: ["https://macgen.store"],
-  ahora: () => Date.now(),
-  sockets: () => [{ send: (t: string) => pestaña.push(t), close: () => {} }],
-});
+let receptor: Receptor;
+/** Manipula la respuesta del receptor (acuse equivocado, ausente o parcial). */
+let trampa:
+  | ((
+      cuerpo: any,
+      aplicar: () => Promise<{ status: number; body: any }>,
+    ) => Promise<{ status: number; body: any }>)
+  | null = null;
 const recibidos: { instancia: string; cuerpo: any; status: number }[] = [];
 const cambiosDe = (desde: number) =>
   recibidos
@@ -240,15 +241,37 @@ beforeAll(async () => {
   const pR = await prod(ropa);
   await variante(V.R1, pR, 900, 10);
   await variante(V.R2, pR, 900, 10);
+  await variante(V.R3, pR, 900, 10);
+  await sql.query(`UPDATE "Variant" SET active = false WHERE id = $1`, [V.R3]);
+  await variante(V.R5, await prod(ropa, "b2"), 900, 10, "b2");
+  receptor = new Receptor(almacen, {
+    secreto: SECRETO,
+    encendidoVar: true,
+    ropaMapa: JSON.stringify({
+      manifiesto: await huellaManifiesto(FICHAS),
+      pares: [V.R1, V.R3, V.R4, V.R5].map((nexora, i) => ({
+        nexora,
+        ficha: FICHAS[i],
+      })),
+    }),
+    ropaFichas: JSON.stringify(FICHAS),
+    origenes: ["https://macgen.store"],
+    ahora: () => Date.now(),
+    sockets: () => [{ send: (t: string) => pestaña.push(t), close: () => {} }],
+  });
 
   http = createServer(async (req, res) => {
     let cuerpo = "";
     for await (const c of req) cuerpo += c;
-    const out = await receptor.ingesta(
-      cuerpo,
-      String(req.headers["x-sv-ts"]),
-      String(req.headers["x-sv-firma"]),
-    );
+    const aplicar = () =>
+      receptor.ingesta(
+        cuerpo,
+        String(req.headers["x-sv-ts"]),
+        String(req.headers["x-sv-firma"]),
+      ) as Promise<{ status: number; body: any }>;
+    const out = trampa
+      ? await trampa(JSON.parse(cuerpo), aplicar)
+      : await aplicar();
     recibidos.push({
       instancia: String(req.headers["x-sv-instancia"]),
       cuerpo: JSON.parse(cuerpo),
@@ -438,8 +461,19 @@ describe("N1-035 · lector de stock.changed (PostgreSQL real)", () => {
   it("cada N horas: precio a 0 y despublicación (sin evento de stock) salen como «consultar»", async () => {
     await L1.db.$disconnect();
     const L6 = lector({ STOCK_VIVO_CONCILIAR_HORAS: "1" });
+    const antes = recibidos.length;
     await L6.paso(); // arranque: concilia y no hay nada nuevo
     expect(L6.conciliaciones).toBe(1);
+    // Sin diferencias, el arranque verifica la fuente con un latido coherente.
+    expect(
+      recibidos
+        .slice(antes)
+        .filter((r) => r.instancia === L6.instancia)
+        .map((r) => [r.cuerpo.tipo, r.status]),
+    ).toEqual([
+      ["hola", 200],
+      ["latido", 200],
+    ]);
     await sql.query(`UPDATE "Variant" SET price = 0 WHERE id = $1`, [V.B]);
     await sql.query(`UPDATE "Variant" SET active = false WHERE id = $1`, [V.C]);
     const desde = recibidos.length;
@@ -477,24 +511,152 @@ describe("N1-035 · lector de stock.changed (PostgreSQL real)", () => {
     L1 = L4;
   });
 
-  it("Ropa ficticia: con STOCK_VIVO_ROPA=on solo la variante con pareja; la pestaña ve el id de la ficha", async () => {
+  it("Ropa ficticia: aparte del catálogo; inactiva → consultar; sin variante, de otra sucursal o sin pareja → sin estado; nunca «disponible» sin dato", async () => {
     await L1.db.$disconnect();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const desde = recibidos.length;
     pestaña.length = 0;
     const L5 = lector({ STOCK_VIVO_ROPA: "on" });
     await L5.paso();
-    expect(cambiosDe(desde).map((e) => e.cuerpo.cambios)).toEqual([
-      [{ id: V.R1, estado: "disponible" }],
-    ]);
-    expect(estadoEdge(V.R2)).toBeUndefined();
-    const visto = pestaña.map((t) => JSON.parse(t));
-    expect(visto.at(-1)).toEqual({
-      t: "cambios",
-      seq: expect.any(Number),
-      estados: { [ROPA_WEB]: "disponible" },
+    const envios = cambiosDe(desde);
+    expect(envios.flatMap((e) => e.cuerpo.cambios)).toEqual([]);
+    const ropa = envios.flatMap((e) => e.cuerpo.ropa);
+    expect(ropa).toHaveLength(2);
+    expect(ropa).toEqual(
+      expect.arrayContaining([
+        { id: V.R1, estado: "disponible" },
+        { id: V.R3, estado: "consultar" },
+      ]),
+    );
+    for (const v of [V.R2, V.R4, V.R5]) {
+      expect(m.has("r:" + v)).toBe(false);
+      expect(m.has("e:" + v)).toBe(false);
+    }
+    expect(m.has("e:" + V.R1)).toBe(false);
+    const visto = pestaña.map((t) => JSON.parse(t)).at(-1);
+    expect(visto).toMatchObject({
+      v: 2,
+      estados: {},
+      ropa: { [ROPA_WEB]: "disponible", [FICHAS[1]!]: "consultar" },
     });
-    expect(pestaña.join()).not.toContain(V.R1);
-    expect(pestaña.join()).not.toContain(V.R2);
-    await L5.db.$disconnect();
+    // Al desactivarse la variante con pareja (con un aviso de stock), la ficha pasa a «consultar».
+    const d2 = recibidos.length;
+    await sql.query(
+      `UPDATE "Variant" SET active = false, stock = 9 WHERE id = $1`,
+      [V.R1],
+    );
+    await L5.paso();
+    expect(cambiosDe(d2).map((e) => e.cuerpo.ropa)).toEqual([
+      [{ id: V.R1, estado: "consultar" }],
+    ]);
+    expect(pestaña.join()).not.toMatch(
+      new RegExp([V.R1, V.R2, V.R3, V.R4, V.R5].join("|")),
+    );
+    warn.mockRestore();
+    L1 = L5;
+  });
+
+  it("acuse ausente, ajeno o parcial: el lector no avanza seq, cursor ni deduplicación; tras saludar, sin duplicar", async () => {
+    const casos: [string, typeof trampa][] = [
+      // El receptor no aplicó nada y respondió 200 vacío.
+      ["ausente", async () => ({ status: 200, body: {} })],
+      // Aplicó, pero el acuse es de otra seq.
+      [
+        "ajeno",
+        async (_c, aplicar) => {
+          const o = await aplicar();
+          return { status: 200, body: { ...o.body, seq: o.body.seq + 1 } };
+        },
+      ],
+      // Aplicó, pero el acuse cuenta menos de lo enviado.
+      [
+        "parcial",
+        async (_c, aplicar) => {
+          const o = await aplicar();
+          return { status: 200, body: { ...o.body, aplicados: 0 } };
+        },
+      ],
+    ];
+    let stock = 0;
+    for (const [nombre, t] of casos) {
+      stock = stock === 0 ? 10 : 0; // A alterna agotado ↔ disponible
+      const esperado = stock ? "disponible" : "agotado";
+      const seq = (L1 as any).seq;
+      const cursor = (L1 as any).cursor;
+      await sql.query(`UPDATE "Variant" SET stock = $2 WHERE id = $1`, [
+        V.A,
+        stock,
+      ]);
+      trampa = async (c, aplicar) =>
+        c.tipo === "cambios" ? t!(c, aplicar) : aplicar();
+      await expect(L1.paso(), nombre).rejects.toThrow(/acuse inesperado/);
+      trampa = null;
+      expect([(L1 as any).seq, (L1 as any).cursor], nombre).toEqual([
+        seq,
+        cursor,
+      ]);
+      expect((L1 as any).enviado.get(V.A), nombre).not.toBe(esperado);
+      const desde = recibidos.length;
+      await L1.paso(); // vuelve a saludar, siembra del receptor y concilia
+      expect(estadoEdge(V.A), nombre).toBe(esperado);
+      expect((L1 as any).enviado.get(V.A), nombre).toBe(esperado);
+      const reenvios = cambiosDe(desde).flatMap((e) => e.cuerpo.cambios);
+      // «ausente» reenvía una vez; «ajeno» y «parcial» ya estaban aplicados: nada que repetir.
+      expect(reenvios, nombre).toEqual(
+        nombre === "ausente" ? [{ id: V.A, estado: esperado }] : [],
+      );
+      expect((L1 as any).seq, nombre).toBe(m.get("seq"));
+      expect((L1 as any).cursor, nombre).toBe(await maxEvento());
+    }
+  });
+
+  it("conciliación en varias partes: solo la última lleva fin; si falla a medias la fuente no queda viva", async () => {
+    // 210 variantes ficticias nuevas: más de un envío de 200.
+    const cat = (
+      await sql.query(`SELECT id FROM "Category" WHERE name = 'Suplementos'`)
+    ).rows[0].id;
+    await sql.query(
+      `WITH p AS (
+         INSERT INTO "Product"(id,name,sku,"categoryId","branchId","updatedAt")
+         SELECT gen_random_uuid(), 'Serie ficticia ' || g, 'FICT-L-' || g, $1, 'main', now()
+           FROM generate_series(1,210) g RETURNING id, sku)
+       INSERT INTO "Variant"(id,"productId",sku,barcode,"costAvg",price,stock,"branchId","updatedAt")
+       SELECT gen_random_uuid(), p.id, p.sku || 'V', p.sku || 'V', 1, 100, 9, 'main', now() FROM p`,
+      [cat],
+    );
+    await L1.db.$disconnect();
+    // La fuente estaba caducada (p. ej., tras un reinicio largo).
+    m.delete("verificado");
+    const seq0 = m.get("seq") as number;
+    const cursor0 = m.get("cursor");
+    let partes = 0;
+    trampa = async (c, aplicar) =>
+      c.tipo === "cambios" && ++partes >= 2
+        ? { status: 503, body: {} } // la segunda parte nunca llega
+        : aplicar();
+    const L7 = lector();
+    const desde = recibidos.length;
+    await expect(L7.paso()).rejects.toThrow(/503/);
+    trampa = null;
+    const parte1 = cambiosDe(desde);
+    expect(parte1.map((e) => [e.cuerpo.fin, e.cuerpo.cambios.length])).toEqual([
+      [false, 200],
+    ]);
+    expect(m.get("seq")).toBe(seq0 + 1);
+    expect(m.get("cursor")).toBe(cursor0); // la parte no final no adelanta el cursor
+    expect(m.has("verificado")).toBe(false);
+    expect(JSON.parse(await receptor.mensajeTodo()).fuente).toBe("sin-fuente");
+    expect(recibidos.slice(desde).some((r) => r.cuerpo.tipo === "latido")).toBe(
+      false,
+    );
+    // Se reanuda: la parte final llega con fin y la fuente queda viva.
+    const d2 = recibidos.length;
+    await L7.paso();
+    const resto = cambiosDe(d2);
+    expect(resto.map((e) => e.cuerpo.fin)).toEqual([true]);
+    expect(resto[0]!.cuerpo.cambios).toHaveLength(10);
+    expect(m.get("cursor")).toBe(String(await maxEvento()));
+    expect(JSON.parse(await receptor.mensajeTodo()).fuente).toBe("viva");
+    await L7.db.$disconnect();
   });
 });

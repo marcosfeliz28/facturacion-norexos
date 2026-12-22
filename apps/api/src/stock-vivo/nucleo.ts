@@ -1,7 +1,7 @@
 // N1-035: conector de existencias en vivo de la tienda (MACGEN). Parte pura:
 // configuración, estado público, firma y horario. APAGADO por defecto: sin
 // STOCK_VIVO_ENABLED=on no se crea conexión, bucle ni nada.
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { availabilityOf } from "../public-catalog-core";
 
 /** Lo único que sale de Nexora por variante: nunca cantidades, costos ni SKU. */
@@ -19,6 +19,8 @@ export const LATIDO_MS = 60_000;
 export const LOTE_EVENTOS = 500;
 export const MAX_CAMBIOS_POR_ENVIO = 200;
 export const RUTA_INGESTA = "/ingest";
+/** Versión del protocolo lector ↔ receptor ↔ pestaña (acta N1-035 §2). */
+export const V = 2;
 
 export type ConfigStockVivo = {
   enabled: boolean;
@@ -99,6 +101,10 @@ export const textoFirmado = (ts: string, cuerpo: string) =>
   `${ts}\nPOST ${RUTA_INGESTA}\n${cuerpo}`;
 export const firmar = (secret: string, ts: string, cuerpo: string) =>
   createHmac("sha256", secret).update(textoFirmado(ts, cuerpo)).digest("hex");
+
+/** Huella de un cuerpo enviado: el acuse del receptor debe traer la misma. */
+export const huella = (cuerpo: string) =>
+  createHash("sha256").update(cuerpo).digest("hex");
 
 /**
  * Próxima conciliación diaria: 00:05 en Santo Domingo, después de `ahora`.

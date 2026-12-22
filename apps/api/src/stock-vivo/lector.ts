@@ -21,9 +21,11 @@ import {
   LOTE_EVENTOS,
   MAX_CAMBIOS_POR_ENVIO,
   RUTA_INGESTA,
+  V,
   diferencias,
   estadoDe,
   firmar,
+  huella,
   proximaConciliacionRD,
   type ConfigStockVivo,
   type Estado,
@@ -104,8 +106,12 @@ export class LectorStockVivo {
   ultimoDesde: bigint | null = null;
   conciliaciones = 0;
   private seq = 0;
+  /** seq del último lote de cambios aplicado (revisión del estado en el receptor). */
+  private revision = 0;
   private cursor = 0n;
   private enviado = new Map<string, Estado>();
+  /** Ropa aparte: ids Nexora del mapa del receptor y lo confirmado de ellos. */
+  private enviadoRopa = new Map<string, Estado>();
   private extra: string[] = [];
   private saludado = false;
   private pendienteConciliar = true;
@@ -207,19 +213,26 @@ export class LectorStockVivo {
   }
 
   private async saludar() {
-    const r = await this.post({ v: 1, tipo: "hola" }, false);
-    const seq = Number(r.seq);
-    this.seq = Number.isSafeInteger(seq) && seq >= 0 ? seq : 0;
-    this.enviado = new Map();
-    if (r.estados && typeof r.estados === "object")
-      for (const [id, e] of Object.entries(r.estados))
-        if (UUID.test(id) && ESTADOS.includes(e as Estado))
-          this.enviado.set(id, e as Estado);
+    const r = await this.post({ v: V, tipo: "hola" }, false);
+    const entero = (x: unknown) =>
+      Number.isSafeInteger(x) && (x as number) >= 0 ? (x as number) : 0;
+    this.seq = entero(r.seq);
+    this.revision = entero(r.revision);
+    const sembrar = (o: unknown) => {
+      const m = new Map<string, Estado>();
+      if (o && typeof o === "object")
+        for (const [id, e] of Object.entries(o))
+          if (UUID.test(id) && ESTADOS.includes(e as Estado))
+            m.set(id, e as Estado);
+      return m;
+    };
+    this.enviado = sembrar(r.estados);
     this.extra = this.cfg.ropa
-      ? (Array.isArray(r.extra) ? r.extra : [])
+      ? (Array.isArray(r.ropa) ? r.ropa : [])
           .filter((x: unknown) => typeof x === "string" && UUID.test(x))
           .slice(0, MAX_EXTRA)
       : [];
+    this.enviadoRopa = this.cfg.ropa ? sembrar(r.ropaEstados) : new Map();
     const [mm] = await this.db.$queryRaw<
       { min: bigint | null; max: bigint | null }[]
     >`SELECT min(id) AS min, max(id) AS max FROM "RealtimeEvent"`;
@@ -255,13 +268,24 @@ export class LectorStockVivo {
         rows.map((r) => r.v).filter((v): v is string => !!v && UUID.test(v)),
       ),
     ];
-    const nuevos = ids.length ? await this.proyectar(ids) : new Map();
-    // Ya no se publica (inactiva, de otra sucursal…) pero se había enviado.
-    for (const id of ids)
-      if (!nuevos.has(id) && this.enviado.has(id)) nuevos.set(id, "consultar");
+    const nuevos = ids.length
+      ? await this.proyectar(ids)
+      : {
+          catalogo: new Map<string, Estado>(),
+          ropa: new Map<string, Estado>(),
+        };
+    // Ya no se publica (inactiva, de otra sucursal, borrada…) pero se había enviado.
+    for (const id of ids) {
+      if (!nuevos.catalogo.has(id) && this.enviado.has(id))
+        nuevos.catalogo.set(id, "consultar");
+      if (!nuevos.ropa.has(id) && this.enviadoRopa.has(id))
+        nuevos.ropa.set(id, "consultar");
+    }
     await this.publicar(
-      diferencias(this.enviado, nuevos, false),
+      diferencias(this.enviado, nuevos.catalogo, false),
+      diferencias(this.enviadoRopa, nuevos.ropa, false),
       rows[rows.length - 1]!.id,
+      rows.length < LOTE_EVENTOS, // con más eventos pendientes, el lote no está al día
     );
     return rows.length;
   }
@@ -272,7 +296,12 @@ export class LectorStockVivo {
     const hasta =
       mm?.max != null && mm.max > this.cursor ? mm.max : this.cursor;
     const nuevos = await this.proyectar(null);
-    await this.publicar(diferencias(this.enviado, nuevos, true), hasta);
+    await this.publicar(
+      diferencias(this.enviado, nuevos.catalogo, true),
+      diferencias(this.enviadoRopa, nuevos.ropa, true),
+      hasta,
+      true,
+    );
     const ahora = this.ahora();
     this.pendienteConciliar = false;
     this.ultimaConciliacion = ahora;
@@ -284,6 +313,7 @@ export class LectorStockVivo {
   async proyectar(ids: string[] | null) {
     const rama = this.cfg.rama;
     const out = new Map<string, Estado>();
+    const ropa = new Map<string, Estado>();
     let descartadas = 0;
     const rows = await this.db.product.findMany({
       ...(ids ? {} : { take: maxProductos() }),
@@ -312,6 +342,8 @@ export class LectorStockVivo {
           if (!ids || ids.includes(v.id)) descartadas++;
           continue;
         }
+        // Procedencia: una variante del mapa de Ropa nunca sale como catálogo.
+        if (this.extra.includes(v.id)) continue;
         out.set(v.id, this.estadoSeguro(true, v, p.category));
       }
     }
@@ -350,14 +382,14 @@ export class LectorStockVivo {
           v.product.active &&
           !v.product.isKit &&
           v.product.unit !== "servicio";
-        out.set(v.id, this.estadoSeguro(publicada, v, v.product.category));
+        ropa.set(v.id, this.estadoSeguro(publicada, v, v.product.category));
       }
     }
     if (descartadas)
       console.warn(
         `[stock-vivo] ${descartadas} variante(s) descartadas: sucursal distinta de la web`,
       );
-    return out;
+    return { catalogo: out, ropa };
   }
 
   private estadoSeguro(
@@ -376,33 +408,55 @@ export class LectorStockVivo {
     }
   }
 
-  /** Envía por lotes; el cursor y la deduplicación solo avanzan con confirmación. */
+  /**
+   * Envía por lotes. Solo la última parte lleva `fin` (y solo si `alDia`): las
+   * partes previas no verifican la fuente. El cursor, la revisión y la
+   * deduplicación solo avanzan con el acuse del lote esperado.
+   */
   private async publicar(
     cambios: { id: string; estado: Estado }[],
+    ropa: { id: string; estado: Estado }[],
     hasta: bigint,
+    alDia: boolean,
   ) {
-    for (let i = 0; i < cambios.length; i += MAX_CAMBIOS_POR_ENVIO) {
-      const parte = cambios.slice(i, i + MAX_CAMBIOS_POR_ENVIO);
-      const ultimo = i + MAX_CAMBIOS_POR_ENVIO >= cambios.length;
+    const todos = [
+      ...cambios.map((c) => ({ ...c, ropa: false })),
+      ...ropa.map((c) => ({ ...c, ropa: true })),
+    ];
+    for (let i = 0; i < todos.length; i += MAX_CAMBIOS_POR_ENVIO) {
+      const parte = todos.slice(i, i + MAX_CAMBIOS_POR_ENVIO);
+      const ultimo = i + MAX_CAMBIOS_POR_ENVIO >= todos.length;
+      const solo = (r: boolean) =>
+        parte
+          .filter((c) => c.ropa === r)
+          .map(({ id, estado }) => ({ id, estado }));
+      const seq = this.seq + 1;
       await this.post({
-        v: 1,
+        v: V,
         tipo: "cambios",
-        seq: this.seq + 1,
+        seq,
         cursor: String(ultimo ? hasta : this.cursor),
-        cambios: parte,
+        fin: ultimo && alDia,
+        cambios: solo(false),
+        ropa: solo(true),
       });
-      for (const c of parte) this.enviado.set(c.id, c.estado);
+      this.revision = seq;
+      if (ultimo && alDia) this.ultimoEnvio = this.ahora();
+      for (const c of parte)
+        (c.ropa ? this.enviadoRopa : this.enviado).set(c.id, c.estado);
     }
     this.cursor = hasta;
   }
 
-  private latido() {
-    return this.post({
-      v: 1,
+  private async latido() {
+    await this.post({
+      v: V,
       tipo: "latido",
       seq: this.seq + 1,
       cursor: String(this.cursor),
+      revision: this.revision,
     });
+    this.ultimoEnvio = this.ahora();
   }
 
   /** POST firmado con reintentos y retroceso; el seq no cambia entre reintentos. */
@@ -415,9 +469,23 @@ export class LectorStockVivo {
       try {
         const r = await this.enviar(cuerpo, this.parada.signal);
         if (r.status === 200) {
-          if (conSeq) this.seq = obj.seq as number;
-          this.ultimoEnvio = this.ahora();
-          return r.json ?? {};
+          if (!conSeq) return r.json ?? {};
+          // Acuse del lote ESPERADO: mismo seq, misma huella y todo aplicado.
+          const a = r.json;
+          const n =
+            ((obj.cambios as unknown[] | undefined)?.length ?? 0) +
+            ((obj.ropa as unknown[] | undefined)?.length ?? 0);
+          if (
+            a?.ok !== true ||
+            a.seq !== obj.seq ||
+            a.lote !== huella(cuerpo) ||
+            a.aplicados !== n
+          ) {
+            this.saludado = false; // nada avanza: se vuelve a saludar y conciliar
+            throw new Rechazo("acuse inesperado");
+          }
+          this.seq = obj.seq as number;
+          return a;
         }
         if (r.status === 409) {
           // Otro lector o un envío perdido: se vuelve a saludar y a sembrar.
