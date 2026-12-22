@@ -196,7 +196,9 @@ export class LectorStockVivo {
     const leidos = await this.leerEventos();
     if (leidos < LOTE_EVENTOS && this.pendienteConciliar)
       await this.conciliar();
-    if (this.ahora() - this.ultimoEnvio >= LATIDO_MS) await this.latido();
+    // Con eventos pendientes no está al día: ningún latido la declara viva.
+    if (leidos < LOTE_EVENTOS && this.ahora() - this.ultimoEnvio >= LATIDO_MS)
+      await this.latido();
     return leidos >= LOTE_EVENTOS ? 0 : this.cfg.intervaloMs;
   }
 
@@ -492,8 +494,11 @@ export class LectorStockVivo {
           this.saludado = false;
           throw new Rechazo("seq desfasado (409)");
         }
-        if (r.status >= 400 && r.status < 500)
+        if (r.status >= 400 && r.status < 500) {
+          // P. ej., el mapa de Ropa cambió en el borde: se vuelve a saludar.
+          this.saludado = false;
           throw new Rechazo(`receptor rechazó el envío (${r.status})`);
+        }
         ultimoError = new Error(`receptor respondió ${r.status}`);
       } catch (e) {
         if (e instanceof Rechazo) throw e;

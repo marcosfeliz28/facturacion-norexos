@@ -667,4 +667,71 @@ describe("N1-035 · lector de stock.changed (PostgreSQL real)", () => {
     expect(JSON.parse(await receptor.mensajeTodo()).fuente).toBe("viva");
     await L7.db.$disconnect();
   });
+
+  it("con 500 eventos o más pendientes: lote con fin:false y ningún latido; al ponerse al día queda viva", async () => {
+    const L8 = lector();
+    await L8.paso(); // arranque al día
+    m.delete("verificado"); // fuente caducada
+    await sql.query(`UPDATE "Variant" SET stock = 2 WHERE id = $1`, [V.A]); // → pocas
+    await sql.query(
+      `INSERT INTO "RealtimeEvent"("branchId",type,data)
+       SELECT 'main','stock.changed', jsonb_build_object('variantId',$1::text)
+         FROM generate_series(1,510)`,
+      [V.C],
+    );
+    reloj += 61_000; // ya tocaría latido
+    const desde = recibidos.length;
+    expect(await L8.paso()).toBe(0); // quedan eventos: vuelve enseguida
+    const p1 = recibidos.slice(desde);
+    expect(p1.map((r) => [r.cuerpo.tipo, r.cuerpo.fin])).toEqual([
+      ["cambios", false],
+    ]);
+    expect(m.has("verificado")).toBe(false);
+    const d2 = recibidos.length;
+    await L8.paso();
+    expect(recibidos.slice(d2).map((r) => r.cuerpo.tipo)).toEqual(["latido"]);
+    expect(JSON.parse(await receptor.mensajeTodo()).fuente).toBe("viva");
+    await L8.db.$disconnect();
+  });
+
+  it("si el borde rechaza el lote (400, p. ej. su mapa de Ropa cambió), el lector vuelve a saludar y sigue", async () => {
+    const original = receptor;
+    const L9 = lector({ STOCK_VIVO_ROPA: "on" });
+    await L9.paso();
+    // Redespliegue del borde con un mapa rechazado (destino duplicado), mismo almacenamiento.
+    receptor = new Receptor(almacen, {
+      secreto: SECRETO,
+      encendidoVar: true,
+      ropaMapa: JSON.stringify({
+        manifiesto: await huellaManifiesto(FICHAS),
+        pares: [
+          { nexora: V.R1, ficha: ROPA_WEB },
+          { nexora: V.R3, ficha: ROPA_WEB },
+        ],
+      }),
+      ropaFichas: JSON.stringify(FICHAS),
+      origenes: ["https://macgen.store"],
+      ahora: () => Date.now(),
+      sockets: () => [],
+    });
+    try {
+      await sql.query(
+        `UPDATE "Variant" SET active = true, stock = 10 WHERE id = $1`,
+        [V.R1],
+      );
+      await sql.query(`UPDATE "Variant" SET stock = 0 WHERE id = $1`, [V.A]);
+      await expect(L9.paso()).rejects.toThrow(/400/);
+      const desde = recibidos.length;
+      await L9.paso(); // saluda: el borde ya no pide Ropa
+      const envios = cambiosDe(desde);
+      expect(envios.flatMap((e) => e.cuerpo.ropa)).toEqual([]);
+      expect(envios.flatMap((e) => e.cuerpo.cambios)).toEqual([
+        { id: V.A, estado: "agotado" },
+      ]);
+      expect(m.get("cursor")).toBe(String(await maxEvento()));
+    } finally {
+      receptor = original;
+      await L9.db.$disconnect();
+    }
+  });
 });
