@@ -213,6 +213,9 @@ export default defineConfig({
       "tests/decisiones-20nov-postgres.test.ts",
       "tests/venta-lote1-21nov.test.ts",
       "tests/auditoria-rendimiento.test.ts",
+      "tests/stock-vivo-unidad.test.ts",
+      "tests/stock-vivo-edge.test.ts",
+      "tests/stock-vivo-postgres.test.ts",
     ],
   },
 });

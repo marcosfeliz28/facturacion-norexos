@@ -24,6 +24,7 @@ import {
   StockAlertsService,
   StockAlertsWorker,
 } from "./stock-alerts";
+import { StockVivoWorker } from "./stock-vivo/worker";
 import { InventoryController } from "./inventory";
 import { WarehousesController } from "./warehouses";
 import { SalesController } from "./sales";
@@ -134,6 +135,7 @@ export function createAppModule(secret: string) {
       StockAlertsGuard,
       StockAlertsService,
       StockAlertsWorker,
+      StockVivoWorker,
       SecurityMaintenance,
       { provide: APP_GUARD, useClass: AuthGuard },
       { provide: APP_GUARD, useClass: AuthenticatedRateLimitGuard },

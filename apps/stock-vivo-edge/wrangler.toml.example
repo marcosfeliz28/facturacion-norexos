@@ -1,0 +1,22 @@
+# N1-035 · EJEMPLO, NO DESPLEGADO. Sin IDs de cuenta ni de zona reales.
+# Crear el Worker y el DO requiere aprobación de Marcos (ver el acta N1-035).
+name = "stock-vivo-edge"
+main = "src/worker.ts"
+compatibility_date = "2026-12-01"
+
+[vars]
+# Interruptor por variable: solo "on" acepta pestañas. Apagado = 503 «estatico».
+STOCK_VIVO_EDGE = "off"
+ORIGENES = "https://macgen.store,https://www.macgen.store"
+
+[[durable_objects.bindings]]
+name = "STOCK_VIVO"
+class_name = "StockVivoDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["StockVivoDO"]
+
+# Secretos (nunca en el repo):
+#   wrangler secret put STOCK_VIVO_SECRET   # el mismo que STOCK_VIVO_SECRET de la API
+#   wrangler secret put ROPA_MAPA           # JSON {"<variante Nexora>": "<id de Ropa>"}
