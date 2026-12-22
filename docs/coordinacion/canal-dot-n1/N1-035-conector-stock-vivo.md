@@ -63,6 +63,7 @@ Receptor en Cloudflare (Worker + Durable Object con SQLite) ──WebSocket (hib
   - El cursor y la deduplicación solo avanzan cuando el receptor confirma.
 - Solo `https`; `http` únicamente para localhost en las pruebas. Las redirecciones se rechazan.
 - **Señal de vida:** un `latido` si pasaron 60 s sin ningún envío.
+- **Convive con las cajas.** Cada vuelta va en `try/catch`, sin solapes y con temporizadores `unref`. `detener()` aborta el envío en curso y corta los reintentos, así el apagado de la API no espera. En el registro, los errores ajenos salen solo con `name` y `code`, porque el mensaje de Prisma copia datos de la consulta, y nunca con cantidades.
 
 ### 1.4 Conciliación
 Es completa. Se hace:
@@ -121,6 +122,7 @@ Calcula el estado de todo lo publicado y manda solo lo que difiere. Cubre lo que
 - **Reglas de la tienda (lado Dot):**
   - con `sin-fuente`, o con `todo` que traiga `fuente:"sin-fuente"`, todo lo no confirmado pasa a «Consultar»;
   - con `estatico`, un cierre o un error, la tienda queda estática;
+  - **reconexión:** tras el cierre 4000 (`estatico`), no se reconecta en esa visita. Tras un error o un cierre de otro tipo, se reconecta con retroceso largo y tope, por ejemplo 5 s, 30 s, 2 min y luego cada 10 min. El navegador no puede leer el cuerpo del 503 y solo ve un error; sin retroceso, las pestañas gastarían el cupo con el borde apagado;
   - lo que no aparece en `estados` sigue estático;
   - un `seq` menor o igual al último visto se ignora.
 
@@ -166,8 +168,9 @@ Las cifras de arriba son cuentas en papel. No se creó nada en Cloudflare ni se 
 ## 7. Apagado (3 niveles)
 1. **API:** `STOCK_VIVO_ENABLED` vacío o distinto de `on`. El lector no arranca: no hay conexión ni bucle. A los 2 minutos el receptor avisa «sin fuente» y las pestañas pasan a «Consultar» o a estático. Cambiar la variable en Render reinicia la API: **hacerlo con las cajas cerradas**.
 2. **Borde:**
-   - interruptor guardado, con el mensaje firmado `interruptor` y `encendido:false`. Es inmediato: cierra las pestañas con `estatico` y responde 503 a las nuevas;
-   - o la variable `STOCK_VIVO_EDGE` en un valor distinto de `on`, que obliga a redesplegar el Worker.
+   - la variable `STOCK_VIVO_EDGE` en un valor distinto de `on`. Responde 503 `estatico` a las pestañas nuevas y cierra las abiertas con el siguiente envío o alarma. Cambiarla redespliega el Worker.
+   - Interruptor guardado: el mensaje firmado `interruptor` con `encendido:false`. Es inmediato: cierra las pestañas con `estatico` y responde 503 a las nuevas.
+     - **Ningún código de esta rama lo emite todavía.** Necesita el secreto y el `seq` vigente, que se obtiene con `hola`. Hoy, los apagados reales son la variable y el nivel 1.
 3. **Tienda:** quitar la URL del WebSocket o la bandera del lado de Dot, y volver a compilar. Queda estática, como hoy.
 
 ## 8. Pasos de aprobación (cada uno con «sí» explícito de Marcos)
@@ -186,7 +189,7 @@ Las cifras de arriba son cuentas en papel. No se creó nada en Cloudflare ni se 
 - sin heredar `DATABASE_URL` ni `NEXORA_TEST_PG_URL` (fijado solo a esa base local);
 - en el CI corre con PostgreSQL embebido.
 
-**`tests/stock-vivo-unidad.test.ts` (9):**
+**`tests/stock-vivo-unidad.test.ts` (11):**
 - apagado = sin crear lector ni temporizadores;
 - encendido con configuración inválida no arranca;
 - sin controladores en el módulo;
@@ -195,7 +198,9 @@ Las cifras de arriba son cuentas en papel. No se creó nada en Cloudflare ni se 
 - corte del estado (precio 0, no publicada, NaN);
 - deduplicación;
 - 00:05 RD;
-- URL de una sola conexión.
+- URL de una sola conexión;
+- `detener()` corta un envío colgado en menos de 1 s y no reintenta;
+- el registro no copia el mensaje de un error de Prisma.
 
 **`tests/stock-vivo-edge.test.ts` (12):**
 - la firma de `node:crypto` la acepta WebCrypto;
@@ -209,7 +214,7 @@ Las cifras de arriba son cuentas en papel. No se creó nada en Cloudflare ni se 
 - origen no permitido;
 - «sin fuente» a los 2 min y vuelta con `todo`;
 - interruptor guardado;
-- interruptor por variable.
+- interruptor por variable, que también cierra las pestañas que queden.
 
 **`tests/stock-vivo-postgres.test.ts` (11, base real y receptor por HTTP local):**
 - bandera apagada sin conexiones nuevas a la base;
@@ -224,7 +229,7 @@ Las cifras de arriba son cuentas en papel. No se creó nada en Cloudflare ni se 
 - cursor caducado (eventos borrados) → conciliación completa sin duplicar;
 - Ropa ficticia: solo la variante con pareja, y la pestaña ve el id de la ficha.
 
-**Rojo/verde por mutación.** 16 mutaciones aplicadas una por una con un script. Todas dejaron al menos una prueba en **rojo**, y el código quedó restaurado (`git diff` limpio):
+**Rojo/verde por mutación.** 19 mutaciones aplicadas una por una con un script. Todas dejaron al menos una prueba en **rojo**, y el código quedó restaurado (`git diff` limpio):
 - HMAC;
 - seq viejo;
 - ventana de tiempo;
@@ -240,7 +245,10 @@ Las cifras de arriba son cuentas en papel. No se creó nada en Cloudflare ni se 
 - Ropa apagada;
 - conciliación de las 00:05 RD;
 - conciliación periódica;
-- cantidad en la carga.
+- cantidad en la carga;
+- cierre por variable;
+- abortar al detener;
+- registro sin mensaje ajeno.
 
 La de las 00:05 RD y la periódica sobrevivían en la primera versión de las pruebas; se separaron los casos hasta que ambas quedaron en rojo.
 
@@ -254,12 +262,21 @@ La de las 00:05 RD y la periódica sobrevivían en la primera versión de las pr
 - `sql-sin-unsafe`;
 - `cloud-deploy`.
 
+**«Ninguna ruta cambia con la bandera apagada»** se apoya en tres cosas, sin prueba HTTP nueva:
+- una prueba estática: no hay `@Controller`, `@Get` ni `@Post` en `stock-vivo`;
+- el arranque apagado no crea nada;
+- `fusion-banderas-apagadas` y `public-catalog` pasan sin cambios. Esas suites arrancan Nest con `app.ts`, que ya registra `StockVivoWorker`.
+
 **Otras comprobaciones:** `tsc --noEmit` de la API, `eslint` de los archivos nuevos, y `tsc --strict` del cascarón del borde.
+
+**CI** (último commit con código, `27e9f86277a6aeaf3fb56f17ed4caffad07a82be`): run `51046284197`, con `verify`, `windows-installer` y `render-images` en verde. En `verify` corrieron los tres archivos `stock-vivo-*`, con PostgreSQL embebido (11, 12 y 11 pruebas), dentro de 207 archivos en verde.
 
 ## 10. NO PROBADO / límites
 - El Worker y el DO en workerd o en Cloudflare real: hibernación, alarmas, `getWebSockets` y el código 101.
 - El costo, el CPU y la duración del DO (§5 y §6).
 - El lector contra la base de Render. Tampoco se probó el comportamiento si el pool de Prisma recicla la conexión: en ese caso se pierde el candado y se reintenta. Entre la pérdida y la siguiente vuelta, el seq evita el doble envío, pero la carrera **no** se probó.
+- **El candado de sesión exige conexión directa a PostgreSQL.** No sirve detrás de un pooler en modo transacción (PgBouncer). NO COMPROBADO qué usa la base de Render.
+- **Conexión muerta.** El latido no llega a las pestañas, así que una pestaña sin mensajes no distingue «sin cambios» de «conexión muerta». Falta un ping o un mensaje periódico del borde (lado Dot y borde). NO PROBADO.
 - El lado de la tienda: Dot probó su parte por separado en `42383957`, que no está en el remoto.
 - La lista real de las 56 de Ropa y sus parejas.
 - Una variante publicada que esté más allá del tope `PUBLIC_CATALOG_MAX_PRODUCTS` (5.000): el aviso la proyecta, pero la ruta pública no la muestra. Es irrelevante con unas 1.000 fichas.
