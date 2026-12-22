@@ -556,7 +556,7 @@ describe("N1-035 · lector de stock.changed (PostgreSQL real)", () => {
     L1 = L5;
   });
 
-  it("acuse ausente, ajeno o parcial: el lector no avanza seq, cursor ni deduplicación; tras saludar, sin duplicar", async () => {
+  it("acuse ausente, ajeno, de otro lote o parcial: el lector no avanza seq, cursor ni deduplicación; tras saludar, sin duplicar", async () => {
     const casos: [string, typeof trampa][] = [
       // El receptor no aplicó nada y respondió 200 vacío.
       ["ausente", async () => ({ status: 200, body: {} })],
@@ -566,6 +566,14 @@ describe("N1-035 · lector de stock.changed (PostgreSQL real)", () => {
         async (_c, aplicar) => {
           const o = await aplicar();
           return { status: 200, body: { ...o.body, seq: o.body.seq + 1 } };
+        },
+      ],
+      // Aplicó, pero el acuse trae la huella de otro lote.
+      [
+        "otro lote",
+        async (_c, aplicar) => {
+          const o = await aplicar();
+          return { status: 200, body: { ...o.body, lote: "0".repeat(64) } };
         },
       ],
       // Aplicó, pero el acuse cuenta menos de lo enviado.
@@ -601,7 +609,7 @@ describe("N1-035 · lector de stock.changed (PostgreSQL real)", () => {
       expect(estadoEdge(V.A), nombre).toBe(esperado);
       expect((L1 as any).enviado.get(V.A), nombre).toBe(esperado);
       const reenvios = cambiosDe(desde).flatMap((e) => e.cuerpo.cambios);
-      // «ausente» reenvía una vez; «ajeno» y «parcial» ya estaban aplicados: nada que repetir.
+      // «ausente» reenvía una vez; los demás ya estaban aplicados: nada que repetir.
       expect(reenvios, nombre).toEqual(
         nombre === "ausente" ? [{ id: V.A, estado: esperado }] : [],
       );
