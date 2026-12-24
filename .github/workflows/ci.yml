@@ -213,9 +213,13 @@ jobs:
           else
             bash deploy/render/ci-smoke.sh
           fi
+      - name: Imagen única (un solo servicio) con respaldo y restauración
+        run: |
+          docker build -f deploy/render/Dockerfile.unico -t nexora-unico:ci .
+          bash scripts/unico-smoke.sh
       - name: Limpieza de imágenes (runner propio)
         if: ${{ always() && vars.RUNNER_LINUX }}
-        run: docker image rm -f nexora-pos-api:ci nexora-pos-web:ci || true
+        run: docker image rm -f nexora-pos-api:ci nexora-pos-web:ci nexora-unico:ci || true
   windows-installer:
     runs-on: ${{ vars.RUNNER_WINDOWS && fromJSON(vars.RUNNER_WINDOWS) || 'windows-latest' }}
     if: ${{ !vars.RUNNER_WINDOWS || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
