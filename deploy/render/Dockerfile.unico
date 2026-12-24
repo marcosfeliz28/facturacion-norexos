@@ -1,0 +1,79 @@
+# syntax=docker/dockerfile:1.7
+# Web y API en UNA sola imagen, para alojamientos con un único servicio (plan
+# gratuito de Render, Railway). Las etapas de compilación son copia de
+# Dockerfile.api y Dockerfile.web: al cambiar una versión allí, cambiarla aquí.
+# La instalación normal de Render (dos servicios) NO usa este archivo.
+FROM node:24.21.0-bookworm-slim AS api-build
+
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates openssl \
+    && rm -rf /var/lib/apt/lists/* \
+    && corepack enable \
+    && corepack prepare pnpm@11.19.0 --activate
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/api/package.json apps/api/package.json
+COPY packages/shared/package.json packages/shared/package.json
+RUN pnpm install --frozen-lockfile --filter @fitstore/api...
+
+COPY tsconfig.base.json ./
+COPY apps/api apps/api
+COPY packages/shared packages/shared
+COPY deploy/render/with-cloud-env.mjs deploy/render/with-cloud-env.mjs
+COPY deploy/render/post-deploy-check.mjs deploy/render/post-deploy-check.mjs
+RUN pnpm --filter @fitstore/api db:generate \
+    && pnpm --filter @fitstore/api build
+
+FROM node:24.21.0-bookworm-slim AS web-build
+
+WORKDIR /app
+RUN corepack enable && corepack prepare pnpm@11.19.0 --activate
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
+COPY apps/web/package.json apps/web/package.json
+COPY packages/shared/package.json packages/shared/package.json
+COPY packages/ui/package.json packages/ui/package.json
+RUN pnpm install --frozen-lockfile --filter @fitstore/web...
+
+COPY tsconfig.base.json ./
+COPY apps/web apps/web
+COPY packages/shared packages/shared
+COPY packages/ui packages/ui
+# G8: Sentry de la web sólo se activa si Render entrega VITE_SENTRY_DSN al
+# compilar (las variables del servicio llegan como argumentos de compilación).
+# Sin ella la app no envía nada a Sentry.
+ARG VITE_SENTRY_DSN=""
+RUN pnpm --filter @fitstore/web build
+
+FROM postgres:17.11-bookworm@sha256:3645570cccdfa447589da9f57dd740faa29b30938e861289a5574b6ca6b03826 AS pgclient
+
+FROM node:24.21.0-bookworm-slim AS runtime
+ENV NODE_ENV=production
+WORKDIR /app
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates openssl \
+        libgssapi-krb5-2 libldap-2.5-0 libsasl2-2 libzstd1 liblz4-1 libxxhash0 zlib1g \
+        nginx-light gettext-base \
+    && rm -rf /var/lib/apt/lists/* /etc/nginx/sites-enabled/default \
+    && mkdir -p /etc/nginx/snippets /etc/nginx/nexora
+RUN --mount=from=pgclient,source=/usr/lib,target=/pg \
+    set -eux; \
+    libdir="$(ls -d /usr/lib/*-linux-gnu | head -n 1)"; \
+    install -d /usr/lib/postgresql/17/bin; \
+    install -m 755 /pg/postgresql/17/bin/pg_dump /pg/postgresql/17/bin/pg_restore /usr/lib/postgresql/17/bin/; \
+    cp -a /pg/*-linux-gnu/libpq.so.5* "$libdir"/; \
+    ldconfig; \
+    if ldd /usr/lib/postgresql/17/bin/pg_dump /usr/lib/postgresql/17/bin/pg_restore | grep "not found"; then exit 1; fi; \
+    /usr/lib/postgresql/17/bin/pg_dump --version; \
+    /usr/lib/postgresql/17/bin/pg_restore --version
+ENV PG_DUMP_BIN=/usr/lib/postgresql/17/bin/pg_dump
+COPY --from=api-build --chown=node:node /app /app
+COPY --from=web-build /app/apps/web/dist /usr/share/nginx/html
+COPY deploy/render/nginx.conf.template /etc/nginx/nexora/default.conf.template
+COPY deploy/render/security-headers.conf /etc/nginx/nexora/security-headers.conf.in
+COPY deploy/render/cloudflare-ips.txt /etc/nginx/nexora/cloudflare-ips.txt
+COPY --chmod=755 deploy/render/render-security-headers.sh /usr/local/bin/nexora-render-security-headers
+COPY --chmod=755 deploy/render/render-trusted-edge.sh /usr/local/bin/nexora-render-trusted-edge
+COPY --chmod=755 deploy/render/start-unico.sh /usr/local/bin/nexora-start-unico
+EXPOSE 10000
+CMD ["/usr/local/bin/nexora-start-unico"]
