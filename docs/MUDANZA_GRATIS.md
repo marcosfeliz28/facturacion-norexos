@@ -35,6 +35,12 @@ servicio actual. Sin `ANTHROPIC_API_KEY` la IA queda apagada.
 Los servicios de pago se suspenden, no se borran, y antes se exporta su base
 desde el panel (Recovery). Volver atrás es reanudarlos.
 
+## Pasar datos (si hiciera falta)
+
+Los roles no viajan en el respaldo: antes de restaurar hay que crear, como dueño
+de la base nueva, `nexora_tenant_runtime` y `nexora_platform_billing` (ambos
+`NOLOGIN`). Sin ellos `pg_restore` se detiene. Lo ensaya `scripts/unico-smoke.sh`.
+
 ## Prueba
 
 `docker build -f deploy/render/Dockerfile.unico -t nexora-unico:ci . && bash scripts/unico-smoke.sh`

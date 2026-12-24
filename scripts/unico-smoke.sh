@@ -8,7 +8,7 @@ CPUS=${NEXORA_SMOKE_CPUS:-1}
 PG_IMAGE=${NEXORA_PG_IMAGE:-postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3}
 PORT=${NEXORA_SMOKE_PORT:-18090}
 URL="http://127.0.0.1:${PORT}"
-s="$$"; net="nexora-unico-$s"; db="nexora-unico-db-$s"; app="nexora-unico-app-$s"
+s="$$"; net="nexora-unico-$s"; db="nexora-unico-db-$s"; db2="nexora-unico-db2-$s"; app="nexora-unico-app-$s"
 pw=$(openssl rand -hex 16); jwt=$(openssl rand -hex 32)
 base="postgresql://nexora_saas_migrator:${pw}@db:5432"
 
@@ -16,7 +16,7 @@ fail() { echo "FALLO único: $*" >&2; exit 1; }
 cleanup() {
   st=$?
   [ "$st" -eq 0 ] || docker logs --tail 60 "$app" >&2 2>&1 || true
-  docker rm -f "$app" "$db" >/dev/null 2>&1 || true
+  docker rm -f "$app" "$db" "$db2" >/dev/null 2>&1 || true
   docker network rm "$net" >/dev/null 2>&1 || true
   exit "$st"
 }
@@ -25,11 +25,12 @@ code() { curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$1" || true; }
 espera() {
   for i in $(seq 1 "$3"); do
     [ "$(code "$1")" = "$2" ] && { echo "   $1 → $2 en ${i}s"; return 0; }
+    [ "$(docker inspect -f '{{.State.Running}}' "$app")" = true ] || fail "el contenedor terminó"
     sleep 1
   done
   fail "$1 no respondió $2"
 }
-sql() { docker exec -i "$db" psql -X -v ON_ERROR_STOP=1 -U postgres "$@"; }
+sql() { docker exec -i "${SRV:-$db}" psql -X -v ON_ERROR_STOP=1 -U postgres "$@"; }
 cuentas() {
   sql -d "$1" -Atq <<'SQL'
 SELECT format('SELECT %L, count(*) FROM public.%I;', tablename, tablename)
@@ -38,16 +39,18 @@ SQL
 }
 
 docker network create "$net" >/dev/null
-docker run -d --name "$db" --network "$net" --network-alias db \
-  -e POSTGRES_PASSWORD="$pw" "$PG_IMAGE" -c ssl=on \
-  -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem \
-  -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key >/dev/null
-for _ in $(seq 1 60); do docker exec "$db" pg_isready -q -U postgres -h 127.0.0.1 && break; sleep 1; done
-sql -q -v pw="$pw" <<'SQL'
+servidor() { # nombre, alias: PostgreSQL 17 con TLS y el dueño sin superusuario
+  docker run -d --name "$1" --network "$net" --network-alias "$2" \
+    -e POSTGRES_PASSWORD="$pw" "$PG_IMAGE" -c ssl=on \
+    -c ssl_cert_file=/etc/ssl/certs/ssl-cert-snakeoil.pem \
+    -c ssl_key_file=/etc/ssl/private/ssl-cert-snakeoil.key >/dev/null
+  for _ in $(seq 1 60); do docker exec "$1" pg_isready -q -U postgres -h 127.0.0.1 && break; sleep 1; done
+  SRV=$1 sql -q -v pw="$pw" <<'SQL'
 CREATE ROLE nexora_saas_migrator LOGIN CREATEROLE PASSWORD :'pw';
 CREATE DATABASE nexora_saas OWNER nexora_saas_migrator;
-CREATE DATABASE restaurada OWNER nexora_saas_migrator;
 SQL
+}
+servidor "$db" db
 
 echo "1) Base nueva: migra, arranca y atiende por un solo puerto"
 docker run -d --name "$app" --network "$net" -p "127.0.0.1:${PORT}:10000" \
@@ -77,12 +80,16 @@ const fs=require('fs');for(const p of fs.readdirSync('/proc').filter(n=>/^\d+$/.
 for _ in $(seq 1 20); do [ "$(docker inspect -f '{{.State.Running}}' "$app")" = false ] && break; sleep 1; done
 [ "$(docker inspect -f '{{.State.Running}}' "$app")" = false ] || fail "siguió vivo sin API"
 
-echo "4) Respaldo y restauración en base nueva"
-docker run --rm --network "$net" -e DUMP="$base/nexora_saas" -e REST="$base/restaurada" "$IMAGE" sh -c '
+echo "4) Respaldo y restauración en OTRO servidor"
+servidor "$db2" db2
+# Los roles no viajan en el respaldo: se crean antes de restaurar.
+SRV=$db2 sql -q -c 'SET ROLE nexora_saas_migrator' -c 'CREATE ROLE nexora_tenant_runtime NOLOGIN' \
+  -c 'CREATE ROLE nexora_platform_billing NOLOGIN'
+docker run --rm --network "$net" -e DUMP="$base/nexora_saas" -e REST="${base/@db:/@db2:}/nexora_saas" "$IMAGE" sh -c '
   set -e; B=/usr/lib/postgresql/17/bin
   $B/pg_dump -Fc --no-owner "$DUMP" -f /tmp/r.dump
   $B/pg_restore --no-owner --exit-on-error -d "$REST" /tmp/r.dump'
-a=$(cuentas nexora_saas); b=$(cuentas restaurada)
+a=$(cuentas nexora_saas); b=$(SRV=$db2 cuentas nexora_saas)
 [ -n "$a" ] && [ "$a" = "$b" ] || fail "la restauración no cuadra"
 echo "   $(printf '%s\n' "$a" | wc -l) tablas iguales"
 echo "Prueba de humo de la imagen única: correcta."
