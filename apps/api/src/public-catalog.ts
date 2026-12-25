@@ -45,6 +45,12 @@ import {
   uniqueSlugs,
   type PublicItem,
 } from "./public-catalog-core";
+import {
+  HIGHLIGHTS_TTL_MS,
+  buildHighlights,
+  priceDropsSql,
+  topSellersSql,
+} from "./public-highlights";
 
 // Falla de la base o de la conexión (o de la propia caché): se espera y se
 // sirve el valor viejo. Cualquier otro error (TypeError por una fila rara,
@@ -133,6 +139,20 @@ export class PublicCatalogController {
     undefined,
     undefined,
     undefined,
+    undefined,
+    (e, info) => this.noteFailure(e, info),
+  );
+  // Más vendidos y bajas de precio: cambian despacio, una consulta cada 10 min.
+  private readonly highlights = new TtlCache<{
+    at: string;
+    top: { id: string }[];
+    drops: Parameters<typeof buildHighlights>[2];
+  }>(
+    HIGHLIGHTS_TTL_MS,
+    Date.now,
+    undefined,
+    undefined,
+    HIGHLIGHTS_TTL_MS * 6,
     undefined,
     (e, info) => this.noteFailure(e, info),
   );
@@ -243,13 +263,11 @@ export class PublicCatalogController {
     replies: ReplyCache,
     key: string,
     body: () => unknown,
+    stale = this.cache.stale,
   ) {
     const { text, etag } =
       replies.get(key) ?? replies.set(key, JSON.stringify(body()));
-    res.setHeader(
-      "Cache-Control",
-      this.cache.stale ? STALE_CACHE_CONTROL : CACHE_CONTROL,
-    );
+    res.setHeader("Cache-Control", stale ? STALE_CACHE_CONTROL : CACHE_CONTROL);
     res.setHeader("ETag", etag);
     if (etagMatches(req.headers["if-none-match"], etag))
       return res.status(304).end();
@@ -287,6 +305,40 @@ export class PublicCatalogController {
       updatedAt,
       items: filterItems(items, area, terms),
     }));
+  }
+
+  // Antes de «:slug»: si no, Nest lo tomaría por un producto.
+  @Public()
+  @Get("destacados")
+  async featured(@Req() req: Request, @Res() res: Response) {
+    const { items, replies } = await this.data();
+    let rows: Awaited<ReturnType<typeof this.highlights.get>>;
+    try {
+      rows = await this.highlights.get(async () => {
+        if (!this.takeLoadSlot())
+          throw new CatalogCacheError("tope global de consultas a la base");
+        const branch = process.env.PUBLIC_CATALOG_BRANCH?.trim() || "main";
+        const now = new Date();
+        const [top, drops] = await Promise.all([
+          this.db.$queryRaw<{ id: string }[]>(topSellersSql(branch, now)),
+          this.db.$queryRaw<Parameters<typeof buildHighlights>[2]>(
+            priceDropsSql(branch, now),
+          ),
+        ]);
+        return { at: now.toISOString(), top, drops };
+      });
+    } catch {
+      throw new ServiceUnavailableException("Destacados no disponibles.");
+    }
+    // La fecha es la de la lista, no la del catálogo: así se nota si quedó vieja.
+    return this.reply(
+      req,
+      res,
+      replies,
+      `destacados|${rows.at}`,
+      () => buildHighlights(items, rows.top, rows.drops, rows.at),
+      this.cache.stale || this.highlights.stale,
+    );
   }
 
   @Public()

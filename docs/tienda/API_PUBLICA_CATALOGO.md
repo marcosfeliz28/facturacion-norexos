@@ -7,6 +7,7 @@ Estado: **preparada, NO desplegada** (rama `claude/tienda-api-final`, 29-nov-202
 | Método | Ruta | Qué devuelve |
 |---|---|---|
 | GET (y HEAD) | `/api/public/catalog` | Lista de productos publicados. Filtros: `?area=maquillaje\|suplementos\|fajas-tenis`, `?q=texto` (máx. 6 palabras / 60 caracteres). |
+| GET (y HEAD) | `/api/public/catalog/destacados` | Ids de los 10 más vendidos (ventas de 30 días netas de devoluciones; sin anuladas ni GV) y bajas de precio vigentes con su precio anterior. Nunca unidades ni montos. Consulta la base cada 10 min como máximo. `updatedAt` es la fecha de la lista; si la base falla sirve la última hasta 1 h con `max-age=5`. |
 | GET (y HEAD) | `/api/public/catalog/:slug` | Un producto con todas sus variantes y su disponibilidad. |
 
 - Las rutas del catálogo (`/api/public/catalog…`) no aceptan POST/PUT/PATCH/DELETE (responden 404; hay prueba). La ÚNICA escritura pública es `POST /api/public/stock-alerts` («Avísame cuando llegue», decisión de Marcos, 30-nov-2026), apagada por defecto (404): ver `docs/tienda/AVISOS_REPOSICION.md`. Son `@Public()`: no pasan por `AuthGuard` ni por la sesión de caja ni dejan cookies.
