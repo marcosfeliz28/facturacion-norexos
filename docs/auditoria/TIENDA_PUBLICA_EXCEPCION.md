@@ -12,7 +12,7 @@ Las rutas públicas eran solo login, refresh, change-password, health y el retor
 **Controles que la compensan**
 
 1. Lista blanca con `select` explícito (`PUBLIC_PRODUCT_SELECT`), sin `include` ni `safe()`. Nunca sale costo, mayorista, lotes, proveedor, mínimos/máximos ni sucursal. De las existencias solo sale `disponible | pocas | agotado` y, por decisión de Marcos (30-nov-2026), `quantity`: entero 0..99 por variante (la tienda muestra «99+»); nada más del inventario.
-2. Solo productos y variantes `active`, solo categorías mapeadas en `public-catalog-config.ts` (Maquillaje, Suplementos, Fajas, Tenis, Calzado). Kits y servicios no se publican. Ropa deportiva y accesorios no, por ahora.
+2. Solo productos y variantes `active`, solo categorías mapeadas en `public-catalog-config.ts` (Maquillaje, Suplementos, Fajas, Tenis, Calzado y, desde el 25-dic por pedido de Marcos, Ropa deportiva). Kits y servicios no se publican. Accesorios no, por ahora.
 3. Límite por IP (`PUBLIC_CATALOG_RATE_LIMIT`, 120/min) con la IP de `trustedProxies` (main.ts).
 4. CORS solo para `PUBLIC_CATALOG_ORIGINS` (lista explícita; sin `*`; sin credenciales). Sin la variable, no hay permiso cruzado.
 5. Caché en memoria de 45 s (una sola consulta a la base por ventana y una sola en vuelo aunque tarde; el valor anterior solo sirve 10 min y luego 503), respuestas serializadas con tope de 200 claves y 8 MB, ETag solo de `items` y `Cache-Control: public, max-age=30, stale-while-revalidate=60`.

@@ -184,7 +184,8 @@ describe("catálogo público · contrato v1", () => {
     expect(a("FAJAS")).toBe("fajas-tenis");
     expect(a("Tenis")).toBe("fajas-tenis");
     expect(a("Calzado")).toBe("fajas-tenis");
-    expect(a("Ropa deportiva")).toBeNull();
+    expect(a("Ropa deportiva")).toBe("ropa");
+    expect(a("Accesorios de gym")).toBeNull();
     expect(a("Accesorios")).toBeNull();
   });
   it("disponibilidad, lotes vencidos y sin variantes", () => {

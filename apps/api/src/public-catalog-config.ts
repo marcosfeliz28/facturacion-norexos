@@ -5,6 +5,7 @@ export const PUBLIC_AREAS = [
   "maquillaje",
   "suplementos",
   "fajas-tenis",
+  "ropa",
 ] as const;
 export type PublicArea = (typeof PUBLIC_AREAS)[number];
 
@@ -15,6 +16,7 @@ export const AREA_BY_CATEGORY: Record<string, PublicArea> = {
   fajas: "fajas-tenis",
   tenis: "fajas-tenis",
   calzado: "fajas-tenis",
+  "ropa deportiva": "ropa",
 };
 
 // «pocas» cuando lo vendible es 1..LOW_STOCK_MAX unidades. No sale de
