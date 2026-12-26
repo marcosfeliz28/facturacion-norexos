@@ -220,6 +220,16 @@ jobs:
       - name: Limpieza de imágenes (runner propio)
         if: ${{ always() && vars.RUNNER_LINUX }}
         run: docker image rm -f nexora-pos-api:ci nexora-pos-web:ci nexora-unico:ci || true
+  # Mismo procesador que el servidor gratuito de Oracle (ARM).
+  oracle-arm:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - run: docker build -f deploy/render/Dockerfile.unico --build-arg VITE_PRODUCT_TENANCY=required -t nexora-unico:ci .
+      - run: NOREXOS_IMAGE=nexora-unico:ci bash deploy/oracle/prueba.sh
   windows-installer:
     runs-on: ${{ vars.RUNNER_WINDOWS && fromJSON(vars.RUNNER_WINDOWS) || 'windows-latest' }}
     if: ${{ !vars.RUNNER_WINDOWS || github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
