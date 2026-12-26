@@ -176,9 +176,18 @@ def resumen(e):
     return "%s [%s] %s · orden: «%s»" % (e.get("cuando_rd", ""), e["tipo"], q, e["orden"])
 
 
+def de_n2():
+    """Bitácora de Norexos 2 (rama claude/bitacora-n2). Si no se puede leer, falla: callar daría un «0 cambios» falso."""
+    git = lambda *c: subprocess.run(["git", "-C", AQUI, *c], check=True, capture_output=True, text=True).stdout
+    git("fetch", "-q", "origin", "claude/bitacora-n2")
+    return [json.loads(l) for l in git("show", "FETCH_HEAD:docs/operacion/bitacora-mercancia.jsonl").splitlines() if l.strip()]
+
+
 def dia(a):
     f = a.fecha or (datetime.datetime.now(RD) - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
-    hoy = [e for e in leer() if e.get("cuando_rd", "").startswith(f)]
+    propias = leer(); vistas = {e.get("id") for e in propias}
+    todas = propias + [e for e in de_n2() if e.get("id") not in vistas]
+    hoy = sorted((e for e in todas if e.get("cuando_rd", "").startswith(f)), key=lambda e: e["cuando_rd"])
     print("Cambios de mercancía del %s: %d" % (f, len(hoy)))
     for e in hoy: print(" ", resumen(e))
 
