@@ -1180,6 +1180,10 @@ export class CashController {
           },
         });
         if (own) return own;
+        // Se cerró entre la primera consulta y este candado: el faltante no se
+        // calculó contra ese cierre.
+        if (alreadyOpen)
+          bad("Tu caja se acaba de cerrar. Vuelve a intentar abrirla.");
         if (shortfall?.approvedBy) {
           // Otra caja pudo gastarlo entre la comprobación y este candado.
           if (openingPin !== (await currentOpeningPin(tx, actor.branchId)))

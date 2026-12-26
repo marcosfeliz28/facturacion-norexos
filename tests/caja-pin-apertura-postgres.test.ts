@@ -175,6 +175,32 @@ describe("PIN de apertura de un solo uso", () => {
     expect(results.filter((r) => r === null)).toHaveLength(1);
   });
 
+  it("si la caja se cierra mientras se pide abrir, no se salta el control", async () => {
+    const ivy = await cashier();
+    const current = await open(ivy, undefined, 1000);
+    // La primera consulta aún la ve abierta; al llegar al candado ya cerró.
+    const racing = new CashController(
+      new Proxy(db, {
+        get: (target, key) =>
+          key !== "$transaction"
+            ? target[key]
+            : async (work: any, options: any) => {
+                await db.cashSession.update({
+                  where: { id: current.id },
+                  data: { closedAt: new Date(), countedCash: 1000 },
+                });
+                return db.$transaction(work, options);
+              },
+      }),
+    );
+    expect(
+      await failure(
+        racing.open({ openingAmount: 400, registerId: "t" }, ivy),
+      ),
+    ).toMatch(/se acaba de cerrar/);
+    expect(await openCount(ivy)).toBe(0);
+  });
+
   it("cinco fallos bloquean aunque después llegue el PIN bueno", async () => {
     const eva = await cashier();
     for (let i = 0; i < 5; i++) await failure(open(eva, await wrong()));

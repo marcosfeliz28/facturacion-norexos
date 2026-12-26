@@ -52,7 +52,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`.
 
 - Todo el menú, incluida «Conciliar transferencias» y «Envíos del mensajero», que solo existen para `*` (`App.tsx:245-255`).
 - Es la única que: anula ventas, verifica/rechaza transferencias, registra abonos, corrige el método de pago y banco/referencia, traspasa Casa↔Tienda, cambia la configuración, administra usuarios/roles/equipos, cierra el mes de incentivos y paga al mensajero (ver §4).
-- Su propio PIN **sí** sirve para aprobarse a sí misma (`apps/api/src/security.ts:131-134`, «La dueña («*») sí puede usar su propio PIN»). Un gerente cerrando su propia caja necesita el PIN de otra persona; la dueña no (`apps/api/src/cash.ts:1499-1501`).
+- Su propio PIN **sí** sirve para aprobarse a sí misma (`apps/api/src/security.ts:131-134`, «La dueña («*») sí puede usar su propio PIN»). Un gerente cerrando su propia caja necesita el PIN de otra persona; la dueña no (`apps/api/src/cash.ts:1503-1505`).
 
 ### Gerente (`manager`)
 
@@ -117,10 +117,10 @@ Nota (pendiente de comprobar en vivo): el botón «Configuración» lo ve un ger
 | Descuento mayor al «Descuento máximo del vendedor (%)» (10 % de fábrica)                                                               | `POS.tsx:1970-1975`; `sales.ts:855-939`                                 |
 | Crédito/contraentrega sobre el umbral (RD$ 1,000), deuda del cliente, tope del turno (RD$ 3,000) o ventas a crédito deshabilitadas     | `packages/shared/src/index.ts:443-484`                                  |
 | Pagar con nota de crédito sin escribir su código impreso                                                                               | `POS.tsx:1976-1988`; `sales.ts:964-966`                                 |
-| Salida de efectivo del turno sobre el límite (RD$ 1,000 de fábrica)                                                                    | `apps/api/src/cash.ts:1266-1304`, `:1060`                                |
-| Cerrar la caja con descuadre de tarjeta, efectivo o dólares (cajera, o gerente cerrando SU caja); desde el 2.º intento fallido siempre | `cash.ts:1499-1551`                                                     |
-| Cerrar con «Vale de caja» (PIN de **otro** gerente)                                                                                    | `cash.ts:1430-1456`                                                     |
-| Trasladar la caja a otro equipo                                                                                                        | `cash.ts:1352-1366`                                                     |
+| Salida de efectivo del turno sobre el límite (RD$ 1,000 de fábrica)                                                                    | `apps/api/src/cash.ts:1270-1308`, `:1060`                                |
+| Cerrar la caja con descuadre de tarjeta, efectivo o dólares (cajera, o gerente cerrando SU caja); desde el 2.º intento fallido siempre | `cash.ts:1503-1555`                                                     |
+| Cerrar con «Vale de caja» (PIN de **otro** gerente)                                                                                    | `cash.ts:1434-1460`                                                     |
+| Trasladar la caja a otro equipo                                                                                                        | `cash.ts:1356-1370`                                                     |
 | Devolver efectivo desde la caja abierta de otra persona (PIN de su dueña o de otro gerente)                                            | `sales.ts:3606-3620`                                                    |
 | «Este efectivo ya lo tiene la dueña» al cobrar un crédito                                                                              | `sales.ts:5581-5596`                                                    |
 | Descartar una venta sin conexión en conflicto (cajera)                                                                                 | `apps/web/src/Management.tsx:2271-2396`                                 |
