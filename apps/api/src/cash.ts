@@ -1,7 +1,9 @@
+import { createHmac } from "node:crypto";
 import {
   Body,
   Controller,
   Get,
+  Header,
   Inject,
   Param,
   Post,
@@ -41,7 +43,7 @@ import {
 } from "./common";
 import { cashLock, terminalName, terminalNames } from "./sales";
 import { STORE_REPORTS, storeReport, sendStoreReport } from "./reports";
-import { managerPinApproval } from "./security";
+import { managerPinApproval, verifyPinAttempt } from "./security";
 
 // Revisión 25-oct #5: intentos de cierre sin cuadrar antes de exigir PIN.
 const CLOSE_ATTEMPTS = 2;
@@ -335,8 +337,21 @@ export async function refreshClosedCash(tx: any, session: any) {
   });
   return differences;
 }
+// PIN de apertura (Marcos, 26-dic): un solo uso y solo lo ve la cuenta de
+// OPENING_PIN_USER_ID (sin esa variable, abrir con menos pide solo la nota).
+// Sale del secreto del servidor y de un contador: al usarse, el contador sube
+// y el PIN anterior deja de valer. No se guarda ni se audita.
+const openingPinKey = (branchId: string) => "opening-pin:" + branchId;
+async function currentOpeningPin(db: any, branchId: string) {
+  const key = openingPinKey(branchId);
+  const used = (await db.counter.findUnique({ where: { key } }))?.value ?? 0;
+  const digest = createHmac("sha256", process.env.JWT_SECRET!)
+    .update(key + ":" + used)
+    .digest();
+  return String(digest.readUInt32BE(0) % 1_000_000).padStart(6, "0");
+}
 // A3 (auditoría 19-nov): abrir con menos fondo del que dejó el último cierre
-// no se bloquea (solo pide nota, dueña 15-oct), pero deja una alerta alta con
+// pide nota y PIN de apertura, y deja una alerta alta con
 // el faltante, quién abrió y la nota para que gerencia lo revise.
 export async function openingShortfallAlert(
   tx: any,
@@ -1079,6 +1094,7 @@ export class CashController {
   async open(@Body() body: unknown, @CurrentUser() actor: Actor) {
     const {
       openingNote,
+      openingPin,
       managerPin: _managerPin,
       ...data
     } = parse(
@@ -1087,6 +1103,10 @@ export class CashController {
         registerId: z.string().min(1).max(80).default("terminal-1"),
         // Solo si el fondo es menor que lo dejado en el último cierre (D-03).
         openingNote: reason.optional(),
+        openingPin: z
+          .string()
+          .regex(/^\d{6}$/, "El PIN de apertura son 6 dígitos.")
+          .optional(),
         managerPin: z
           .string()
           .regex(/^\d{4,6}$/)
@@ -1097,7 +1117,8 @@ export class CashController {
     if (actor.terminalId) data.registerId = actor.terminalId;
     // D-03: el fondo que se declara al abrir no puede ser menor que lo que el
     // último cierre de este equipo dejó en la gaveta sin que quede explicado.
-    // Menor exige solo una nota (sin PIN, orden de la dueña 15-oct); la
+    // Menor exige una nota y el PIN de apertura de un solo uso (Marcos,
+    // 26-dic; ni el PIN de un gerente ni el permiso «*» lo sustituyen); la
     // diferencia queda en la bitácora y en una alerta alta (A3). Igual o
     // mayor abre como siempre.
     let shortfall: {
@@ -1121,8 +1142,25 @@ export class CashController {
       shortfall = {
         suggested: suggestion.amount,
         fromSessionId: suggestion.fromSessionId!,
-        approvedBy: null,
+        approvedBy: process.env.OPENING_PIN_USER_ID || null,
       };
+      if (shortfall.approvedBy) {
+        if (!openingPin)
+          bad(
+            "Para abrir con menos de lo dejado en el último cierre se necesita el PIN de apertura de un solo uso. Pídeselo al dueño del negocio.",
+          );
+        // Cuenta los fallos en su propia transacción; el PIN se gasta abajo,
+        // junto con la apertura, para que una apertura fallida no lo queme.
+        await verifyPinAttempt(
+          this.db,
+          "opening-pin:" + actor.id,
+          async () =>
+            openingPin === (await currentOpeningPin(this.db, actor.branchId))
+              ? shortfall!.approvedBy
+              : null,
+          { pin: openingPin, actor },
+        );
+      }
     }
     try {
       return await this.db.$transaction(async (tx) => {
@@ -1142,6 +1180,17 @@ export class CashController {
           },
         });
         if (own) return own;
+        if (shortfall?.approvedBy) {
+          // Otra caja pudo gastarlo entre la comprobación y este candado.
+          if (openingPin !== (await currentOpeningPin(tx, actor.branchId)))
+            bad("Ese PIN de apertura ya se usó. Pide uno nuevo.");
+          const key = openingPinKey(actor.branchId);
+          await tx.counter.upsert({
+            where: { key },
+            create: { key, value: 1 },
+            update: { value: { increment: 1 } },
+          });
+        }
         // Decisión 38: otra persona puede tener su caja abierta en este mismo
         // equipo; la caja es de quien la abre, no del equipo.
         const row = await tx.cashSession.create({
@@ -1797,7 +1846,23 @@ export class CashController {
       (last?.closeDetails as any)?.left ?? last?.countedCash ?? undefined;
     return left === undefined || left === null
       ? { amount: 0, fromSessionId: null }
-      : { amount: Number(left), fromSessionId: last!.id };
+      : {
+          amount: Number(left),
+          fromSessionId: last!.id,
+          ...(process.env.OPENING_PIN_USER_ID ? { pinRequired: true } : {}),
+        };
+  }
+  // Solo la cuenta designada recibe el PIN; otro administrador recibe null.
+  @Get("opening-pin")
+  @Permit("*")
+  @Header("Cache-Control", "no-store")
+  async openingPin(@CurrentUser() actor: Actor) {
+    return {
+      pin:
+        actor.id === process.env.OPENING_PIN_USER_ID
+          ? await currentOpeningPin(this.db, actor.branchId)
+          : null,
+    };
   }
   // La cajera ve su propia caja; quien tiene sale:manage, cualquiera.
   private async ownSession(actor: Actor, id: string) {

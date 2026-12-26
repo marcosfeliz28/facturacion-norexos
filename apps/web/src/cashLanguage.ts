@@ -76,6 +76,11 @@ const EN: Record<string, string> = {
     "Suggested: the cash left at your last closing.",
   "Nota si el fondo es menor que el sugerido":
     "Note when opening cash is below the suggested amount",
+  "PIN de apertura si el fondo es menor (un solo uso; lo da el dueño)":
+    "Opening PIN when cash is below the suggested amount (single use; from the owner)",
+  "Ver PIN de apertura": "Show opening PIN",
+  "Sirve una sola vez para abrir una caja con menos de lo dejado en el último cierre. Al usarse, cambia solo.":
+    "Valid once to open a register with less cash than the last closing left. It changes by itself after use.",
   "Mis incentivos": "My incentives",
   unidades: "units",
   ventas: "sales",

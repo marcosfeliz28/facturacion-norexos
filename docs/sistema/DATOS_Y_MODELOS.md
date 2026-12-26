@@ -33,7 +33,7 @@ Convenciones: dinero en `Decimal(14,2)` (centavos exactos, nunca decimales flota
 | `InventoryCount`                     | Conteo físico (`items` JSON).                                                       | `status`: `pending` → `applied`                                                                                                                                                                                 | `:661`         |
 | `Promotion`                          | Oferta automática que aplica la caja (no cambia el precio).                         | `type`: `percent`, `amount`, `special_price`, `nxm`, `second_half`; `scope` (variante, producto, categoría o marca), `startsAt`/`endsAt`, `isClearance`                                                         | `:750`         |
 
-**Tipos de movimiento de kardex** (`InventoryMovement.type`) que escribe el código: `sale` (venta; `apps/api/src/sales.ts:1536`), `void` (anulación; `sales.ts:3748`), `return` y `return_waste` (devolución al stock o a merma; `sales.ts:4576`, `:3250`), `purchase` (recepción de compra; `apps/api/src/inventory.ts:1385`), `count` (conteo aplicado; `inventory.ts:453`, `:1648`), `adjustment`/`waste`/`supplier_return` (ajustes manuales; `inventory.ts:914`, tipos en `Management.tsx:1151`), `transfer_out` y `transfer_in` (`apps/api/src/warehouses.ts:326-358`). Las entradas y salidas de la pantalla «Mercancía» las guarda `apps/api/src/merchandise.ts:346` con el motivo elegido. DUDOSO: no se enumeró cada literal de `type`; confirmar con `grep -rn "stockChange(" apps/api/src` antes de citar uno nuevo.
+**Tipos de movimiento de kardex** (`InventoryMovement.type`) que escribe el código: `sale` (venta; `apps/api/src/sales.ts:1536`), `void` (anulación; `sales.ts:3748`), `return` y `return_waste` (devolución al stock o a merma; `sales.ts:4576`, `:3250`), `purchase` (recepción de compra; `apps/api/src/inventory.ts:1385`), `count` (conteo aplicado; `inventory.ts:453`, `:1648`), `adjustment`/`waste`/`supplier_return` (ajustes manuales; `inventory.ts:914`, tipos en `Management.tsx:1152`), `transfer_out` y `transfer_in` (`apps/api/src/warehouses.ts:326-358`). Las entradas y salidas de la pantalla «Mercancía» las guarda `apps/api/src/merchandise.ts:346` con el motivo elegido. DUDOSO: no se enumeró cada literal de `type`; confirmar con `grep -rn "stockChange(" apps/api/src` antes de citar uno nuevo.
 
 ## 3. Clientes y ventas
 
@@ -78,7 +78,7 @@ Estado de fiscal: `fiscalStatus` empieza en `"not_issued"`; el sistema **no emit
 | `CashSession`  | **Una caja** (de apertura a cierre) de **una persona**. | `userId`, `registerId` (equipo), `openingAmount`, `openedAt`, `closedAt` (nulo = abierta), `expectedCash/Card/Transfer`, `countedCash/Card/Transfer`, `differenceCash/Card/Transfer`, `difference`, `notes`, `closeDetails` (JSON del cuadre: denominaciones, vales, dólares, `delivered`/`left`, lote del verifón, aprobadores) | `:673` |
 | `CashMovement` | Entrada o salida de efectivo durante el turno.          | `type`: `in` o `out`, `amount`, `reason`, `operationId`                                                                                                                                                                                                                                                                          | `:704` |
 
-Reglas: una persona solo puede tener **una caja abierta** (índice único parcial, `apps/api/src/cash.ts:1133-1160`); el esperado se calcula, no se guarda hasta el cierre (`cash.ts:113-171`); las transferencias del cierre las suma el sistema (`cash.ts:1507`).
+Reglas: una persona solo puede tener **una caja abierta** (índice único parcial, `apps/api/src/cash.ts:1171-1198`); el esperado se calcula, no se guarda hasta el cierre (`cash.ts:115-173`); las transferencias del cierre las suma el sistema (`cash.ts:1556`).
 
 ## 6. Compras
 
@@ -130,7 +130,7 @@ PurchaseOrder >─< PurchaseItem · GoodsReceipt · Supplier
 
 ## 10. Cosas que se calculan (no se guardan como están)
 
-- **Total esperado de caja** (`cashExpected`, `apps/api/src/cash.ts:113-171`).
+- **Total esperado de caja** (`cashExpected`, `apps/api/src/cash.ts:115-173`).
 - **Deuda de un cliente** = suma de `creditBalance` de sus ventas completadas (`apps/api/src/sales.ts:362` `customerOpenDebt`).
 - **Margen** = `(precio − costo) / precio × 100` sin restar ITBIS (`packages/shared/src/index.ts:523-526`).
 - **Pendiente de GV**, ver §8.

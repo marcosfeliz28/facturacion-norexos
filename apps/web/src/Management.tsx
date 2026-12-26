@@ -16,6 +16,7 @@ import { matchesSearch } from "./customerSearch";
 import { SalesFusionStats, SalesFusionPreview } from "./SalesFusion";
 import { useLanguage } from "./inicioLanguage";
 import { cashText } from "./cashLanguage";
+import { OpeningPin } from "./OpeningPin";
 import { inventoryText } from "./inventoryLanguage";
 import { useInventoryAppearance } from "./inventoryAppearance";
 import { alertTypeLabel } from "./alertTypeLabel";
@@ -1794,6 +1795,7 @@ export function Cash() {
         )}
       </Heading>
       {elsewhere && <CashElsewhere session={active} />}
+      {can(user.permissions, "*") && <OpeningPin />}
       {active && canSeeExpected ? (
         <div className="cash-overview">
           <div className="cash-main">
@@ -2137,7 +2139,7 @@ export function Cash() {
                 : {}),
             },
             // Un fondo menor que lo dejado en el último cierre se explica con
-            // una nota; no pide PIN (D-03).
+            // una nota y, si está activo, el PIN de apertura de un solo uso.
             ...(suggestion.data?.fromSessionId
               ? [
                   {
@@ -2147,9 +2149,22 @@ export function Cash() {
                   },
                 ]
               : []),
+            ...(suggestion.data?.pinRequired
+              ? [
+                  {
+                    key: "openingPin",
+                    label: ct(
+                      "PIN de apertura si el fondo es menor (un solo uso; lo da el dueño)",
+                    ),
+                    inputMode: "numeric" as const,
+                    pattern: "[0-9]{6}",
+                    maxLength: 6,
+                  },
+                ]
+              : []),
           ]}
           onClose={() => setOpen(false)}
-          onSubmit={async ({ openingNote, ...data }) => {
+          onSubmit={async ({ openingNote, openingPin, ...data }) => {
             // La caja queda asignada a este equipo (el servidor usa su registro).
             await registerTerminal().catch(() => undefined);
             // Caja nueva, día nuevo: que este equipo use la última versión.
@@ -2159,6 +2174,7 @@ export function Cash() {
               ...(String(openingNote ?? "").trim()
                 ? { openingNote: String(openingNote).trim() }
                 : {}),
+              ...(openingPin ? { openingPin } : {}),
               registerId: terminalIdentity().name,
             });
           }}

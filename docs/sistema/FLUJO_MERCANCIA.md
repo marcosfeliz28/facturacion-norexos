@@ -5,9 +5,9 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`. Regla madre: **todo 
 ## 1. Dónde está la mercancía
 
 - Hay **dos almacenes** por sucursal: **Tienda** (`kind=store`, vendible) y **Casa** (`kind=home`, no vendible). Se crean solos con la sucursal (`apps/api/prisma/migrations/202610240401_warehouses/migration.sql:52-57`, `:70-74`); solo la Tienda puede ser vendible (`:11`, `CHECK warehouse_sellable_store`).
-- **La caja vende de Tienda.** El campo `Variant.stock` es el stock de Tienda; el de Casa está en `VariantStock` (`apps/api/prisma/schema.prisma` modelos `Variant` y `VariantStock`; la pantalla lo confirma en `apps/web/src/Management.tsx:895-906`).
+- **La caja vende de Tienda.** El campo `Variant.stock` es el stock de Tienda; el de Casa está en `VariantStock` (`apps/api/prisma/schema.prisma` modelos `Variant` y `VariantStock`; la pantalla lo confirma en `apps/web/src/Management.tsx:896-907`).
 - **Casa solo se mueve con instrucción expresa de la dueña, y cada salida dice su destino** (regalo a X / traspaso a Tienda) (`.claude/skills/mercancia/SKILL.md:33`).
-- Cada cambio de existencia deja un renglón de **kardex** (`InventoryMovement`) con tipo, cantidad, saldo después, motivo y usuario (`apps/api/prisma/schema.prisma` modelo `InventoryMovement`). Se ve con el ícono del ojo en Inventario (`apps/web/src/Management.tsx:1055-1055`, `:760`).
+- Cada cambio de existencia deja un renglón de **kardex** (`InventoryMovement`) con tipo, cantidad, saldo después, motivo y usuario (`apps/api/prisma/schema.prisma` modelo `InventoryMovement`). Se ve con el ícono del ojo en Inventario (`apps/web/src/Management.tsx:1056-1056`, `:760`).
 - Lotes: categorías con `requiresLot` y/o `requiresExpiry` exigen número de lote y vencimiento (`apps/api/prisma/schema.prisma` modelo `Category`; `apps/web/src/Merchandise.tsx:1161`, `:1172`). Un lote vencido no se recibe: «No se recibe mercancía vencida.» (`apps/api/src/merchandise.ts:635`).
 
 ## 2. Pantalla «Mercancía»: entradas y salidas
@@ -44,12 +44,12 @@ Permiso `inventory:write`; el rol `seller` queda bloqueado (`apps/api/src/mercha
 
 Permiso `inventory:write` (`apps/web/src/App.tsx:263`).
 
-- Selector **«Almacén»**: Todos / Tienda / Casa (`Management.tsx:942-950`). Pestañas **«Stock actual»** y **«Conteos físicos»** (`:858-870`). Columnas: Producto / Variante, Precio, Costo (solo `profit:read`), «En Tienda» o «En Casa», Total, «Lote en Tienda», Vencimiento, Acciones (`:880-945`).
+- Selector **«Almacén»**: Todos / Tienda / Casa (`Management.tsx:943-951`). Pestañas **«Stock actual»** y **«Conteos físicos»** (`:858-870`). Columnas: Producto / Variante, Precio, Costo (solo `profit:read`), «En Tienda» o «En Casa», Total, «Lote en Tienda», Vencimiento, Acciones (`:880-945`).
 - **«Ajustar»** (`:946-950`, ventana `:1018-1090`): Almacén, **«Cantidad (+ entrada / − salida)»**, Tipo (**Ajuste**, **Merma**, **Devolución a proveedor**), Proveedor y referencia (solo devolución), «Lote de salida», «Lote de entrada», «Vencimiento de entrada», **«Motivo»** obligatorio. API `POST /inventory/adjustments`, permiso `inventory:write` (`apps/api/src/inventory.ts:723-806`). No deja negativo: «Stock insuficiente en …» (`inventory.ts:801`); pide lote/vencimiento donde corresponde (`:748-755`). Acepta una clave opcional `operationId`: si llega repetida (reenvío, doble clic) devuelve la variante sin mover existencias otra vez, y la misma clave con otros datos da error (`apps/api/src/inventory.ts:583-610`). La pantalla todavía no la manda (`Management.tsx` está protegido por el diseño de Dot).
 - **«Contar»** (`:951`, ventana `:1092-1130`): Almacén y **«Cantidad contada»**. Crea un **conteo físico pendiente** (`POST /inventory/counts`, `inventory:write`, `apps/api/src/inventory.ts:1599-1653`). Un conteo **no cambia la existencia hasta aprobarlo**. No admite el mismo producto dos veces («Hay productos repetidos en el conteo…»), y quien cuenta sin `sale:manage` no recibe el «esperado» (conteo ciego; auditoría 19-nov, dinero-12).
-- **Aprobar un conteo**: pestaña «Conteos físicos» › estado «Pendiente» › **«Aprobar ajuste»** (solo `sale:manage`) → «Conteo aprobado y aplicado.» (`Management.tsx:1927-1952`; API `POST /inventory/counts/:id/apply`, `apps/api/src/inventory.ts:1664-1734`). Si el stock cambió desde el conteo: «El stock cambió. Repite el conteo.» (`inventory.ts:1709`); los productos con lote se ajustan desde su lote (`:1597`).
+- **Aprobar un conteo**: pestaña «Conteos físicos» › estado «Pendiente» › **«Aprobar ajuste»** (solo `sale:manage`) → «Conteo aprobado y aplicado.» (`Management.tsx:1929-1954`; API `POST /inventory/counts/:id/apply`, `apps/api/src/inventory.ts:1664-1734`). Si el stock cambió desde el conteo: «El stock cambió. Repite el conteo.» (`inventory.ts:1709`); los productos con lote se ajustan desde su lote (`:1597`).
 - La lista «Stock actual» (`GET /inventory/stock`) no incluye servicios ni cursos (unidad «servicio»), que se venden sin existencia (INV-010). Una devolución a proveedor desde Casa valida el proveedor y deja la misma alerta de crédito pendiente que desde la Tienda (dinero-11).
-- **Kardex** (ojo): movimientos de la variante (`Management.tsx:838-857`, API `GET /inventory/movements`, `inventory.ts:704`).
+- **Kardex** (ojo): movimientos de la variante (`Management.tsx:839-858`, API `GET /inventory/movements`, `inventory.ts:704`).
 - **Compras**: ver §5.
 
 ## 4. Traspasos Casa ↔ Tienda
@@ -65,12 +65,12 @@ Dentro de **Inventario**, panel **«Almacenes y traspasos»** (`apps/web/src/War
 
 ## 5. Compras y facturas de proveedor
 
-Pantalla **Compras** (`purchase:write`), `apps/web/src/Management.tsx:1267`:
+Pantalla **Compras** (`purchase:write`), `apps/web/src/Management.tsx:1268`:
 
 - **«Orden de compra»** (botón): proveedor + líneas con cantidad y costo (`apps/web/src/Purchases.tsx:186-342`; API `POST /purchase-orders`, `apps/api/src/inventory.ts:1067`). Número de orden consecutivo.
 - En la lista de órdenes, **recibir** una orden abre el editor de recepción (`Purchases.tsx:345-460`; API `POST /purchase-orders/:id/receive`, `inventory.ts:1054`): cantidad buena y dañada por línea (nunca más que lo pendiente: «Cantidad mayor que lo pendiente.»), flete y otros costos, lote y vencimiento, documento del proveedor. El flete y otros costos se **reparten** en el costo de cada línea (`apps/api/src/inventory.ts:165` `receiptCosts`, llamada en `:1165`). Se crea una `GoodsReceipt` y sube el stock de Tienda.
 - **Recepciones** (pestaña): historial con detalle y exportación (`Purchases.tsx:466-652`; API `GET /goods-receipts`, `inventory.ts:1438`, `:1441`; exportar `goods-receipts/export` requiere `reports:read`, `:1360`).
-- **Proveedores**: crear proveedor (nombre, RNC, teléfono, correo, plazo de pago, entrega) y **registrar un pago al proveedor** (monto, método, referencia) (`Management.tsx:1297`, `:1348-1370`; API `apps/api/src/admin.ts:616-648`). Las cuentas por pagar salen en el reporte «Compras y cuentas por pagar» (`Management.tsx:2844`).
+- **Proveedores**: crear proveedor (nombre, RNC, teléfono, correo, plazo de pago, entrega) y **registrar un pago al proveedor** (monto, método, referencia) (`Management.tsx:1298`, `:1348-1370`; API `apps/api/src/admin.ts:616-648`). Las cuentas por pagar salen en el reporte «Compras y cuentas por pagar» (`Management.tsx:2860`).
 - La **factura del proveedor** (foto/PDF/Excel) que se sube en Mercancía queda adjunta a la recepción y no se puede borrar (`apps/api/prisma/schema.prisma` modelo `GoodsReceipt`, campo `attachmentId`; modelos `InvoiceDraft` e `InvoiceAttachment`). Hay un tope diario de facturas sin confirmar: «Tienes muchas facturas sin confirmar hoy. Confirma o espera.» (`merchandise.ts:237`).
 - No confundir: **«FS-0000123» es el número de una VENTA de la tienda** (factura al cliente), no una factura de proveedor (`apps/api/src/sales.ts:1460`). La factura del proveedor se identifica por su propio número (`supplierInvoice`) y NCF (`supplierNcf`).
 
