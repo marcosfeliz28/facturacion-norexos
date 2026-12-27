@@ -1801,3 +1801,93 @@ describe("Numeración con más de una sucursal", () => {
     expect(sale.number).toBeTruthy();
   });
 });
+
+// H07 (ChatGPT, 26-dic): con la caja cerrada, corregir tomaba venta → caja y
+// verificar caja → venta; PostgreSQL cortaba una de las dos.
+describe("Corregir el medio de un pago y verificarlo a la vez", () => {
+  it.each([
+    ["verify", false],
+    ["verify", true],
+    ["unverify", true],
+  ] as const)(
+    "%s (caja cerrada: %s): sin interbloqueo y el pago cambia una sola vez",
+    async (action, closed) => {
+      const seller = await cajera("Cajera H07");
+      const cashId = await openCash(seller);
+      const v = await variant(40, 100);
+      const total = expectedTotal([{ v }]);
+      const sale = await sell(seller, cashId, [{ v }], [transfer(total)]);
+      if (closed) await closeExact(cashId);
+      const [p] = (await saleRow(sale.id)).payments;
+      if (action === "unverify") await sales.verify(p.id, owner);
+      const deadlocks = async () =>
+        n(
+          (
+            await db.$queryRaw`SELECT deadlocks FROM pg_stat_database WHERE datname=current_database()`
+          )[0].deadlocks,
+        );
+      const before = await deadlocks();
+      const waiting = async (count: number) => {
+        for (let i = 0; i < 250; i++) {
+          const [row] =
+            await db.$queryRaw`SELECT count(DISTINCT pid)::int AS c FROM pg_locks WHERE NOT granted`;
+          if (row.c >= count) return;
+          await new Promise((r) => setTimeout(r, 20));
+        }
+        throw new Error("La escena no llegó a su punto.");
+      };
+      // Otra transacción retiene el pago: la corrección espera ahí y la otra, detrás.
+      let release!: () => void, held!: () => void;
+      const gate = new Promise<void>((r) => (release = r));
+      const taken = new Promise<void>((r) => (held = r));
+      const holder = db.$transaction(
+        async (tx: any) => {
+          await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${p.id}::uuid FOR UPDATE`;
+          held();
+          await gate;
+        },
+        { timeout: 30_000 },
+      );
+      let correct: any, other: any;
+      try {
+        await taken;
+        const correcting = errorOf(
+          sales.correctPaymentMethod(
+            sale.id,
+            p.id,
+            { method: "card", reason: "Era tarjeta, no transferencia" },
+            owner,
+          ),
+        );
+        await waiting(1);
+        const changing = errorOf(
+          action === "verify"
+            ? sales.verify(p.id, owner)
+            : sales.unverify(p.id, { reason: "Revisión del pago" }, owner),
+        );
+        await waiting(2);
+        release();
+        [correct, other] = await Promise.all([correcting, changing]);
+      } finally {
+        release();
+        await holder;
+      }
+      // PostgreSQL publica el contador con algo de retraso.
+      await new Promise((r) => setTimeout(r, 1500));
+      expect(await deadlocks()).toBe(before);
+      expect(correct).toBeNull();
+      expect(other?.getStatus?.()).toBe(409);
+      expect(other.message).toMatch(/ya no es una transferencia/);
+      expect(
+        (await saleRow(sale.id)).payments.map((x: any) => [x.method, x.status]),
+      ).toEqual([["card", "ok"]]);
+      if (closed) {
+        const row = await sessionRow(cashId);
+        expect([n(row.expectedCard), n(row.expectedTransfer)]).toEqual([
+          total,
+          0,
+        ]);
+      }
+    },
+  );
+});

@@ -3061,9 +3061,18 @@ export class SalesController {
       bad("Escribe el banco y la referencia de la transferencia.");
     const receivable = (m: string) => m === "cod" || m === "credit";
     const result = await moneyDb(this.db).$transaction(async (tx) => {
-      // Orden fijo de bloqueos: caja antes que venta.
-      if (data.method === "cash" && data.cashSessionId)
-        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${data.cashSessionId}::uuid FOR UPDATE`;
+      // Orden fijo de bloqueos: cajas (por id) antes que venta. También la del
+      // pago: si ya cerró, su cuadre se recalcula abajo (H07, choque con verificar).
+      const peek = await tx.payment.findFirst({
+        where: { id: paymentId, saleId, sale: { branchId: actor.branchId } },
+        select: { cashSessionId: true },
+      });
+      const cashIds = [
+        peek?.cashSessionId,
+        data.method === "cash" ? data.cashSessionId : null,
+      ].filter((v): v is string => !!v);
+      for (const cashId of [...new Set(cashIds)].sort())
+        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${cashId}::uuid FOR UPDATE`;
       const sale = await editableSale(tx, saleId, actor);
       const payments = await tx.payment.findMany({ where: { saleId } });
       const payment = payments.find((p) => p.id === paymentId);
@@ -3072,6 +3081,10 @@ export class SalesController {
         (payment.entryType !== "sale" && payment.entryType !== "installment")
       )
         bad("Pago no encontrado en esta venta.");
+      if (payment.cashSessionId !== peek?.cashSessionId)
+        conflict(
+          "El pago cambió de caja. Actualiza la venta y vuelve a intentarlo.",
+        );
       // 29-oct: también un COBRO (abono o contraentrega cobrada) mal marcado,
       // p. ej. efectivo que fue transferencia (FS-328). Un cobro solo se mueve
       // entre efectivo, tarjeta y transferencia: nunca pasa a crédito ni a
@@ -4085,14 +4098,17 @@ export class SalesController {
         where: {
           id: parse(uuid, id),
           sale: { branchId: actor.branchId },
-          method: "transfer",
         },
       });
+      if (found.method !== "transfer")
+        conflict("Este pago ya no es una transferencia. Actualiza la venta.");
       if (found.cashSessionId)
         await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${found.cashSessionId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM "Sale" WHERE id=${found.saleId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${id}::uuid FOR UPDATE`;
       const payment = await tx.payment.findUniqueOrThrow({ where: { id } });
+      if (payment.method !== "transfer")
+        conflict("Este pago ya no es una transferencia. Actualiza la venta.");
       if (payment.status === "ok") return { ok: true };
       if (payment.status === "rejected")
         bad("La transferencia fue rechazada; registra un abono nuevo.");
@@ -4166,6 +4182,8 @@ export class SalesController {
       const payment = await tx.payment.findUniqueOrThrow({
         where: { id: paymentId },
       });
+      if (payment.method !== "transfer")
+        conflict("Este pago ya no es una transferencia. Actualiza la venta.");
       if (payment.entryType !== "sale")
         bad(
           "Un abono verificado ya descontó la deuda; no se devuelve a «por verificar» desde aquí.",
