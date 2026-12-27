@@ -48,6 +48,10 @@
     {
       "before": "          </QueryState>\n        )}\n        </div>\n      </div>\n      {editing && (\n",
       "after": "          </QueryState>\n        )}\n        {tab === \"audit\" && <KeptProofs english={en} />}\n        </div>\n      </div>\n      {editing && (\n"
+    },
+    {
+      "before": "await uploadProof(p.id, file);",
+      "after": "await uploadProof(p, file);"
     }
   ],
   "tienda": [
@@ -78,6 +82,22 @@
     {
       "before": "    <button\n      type=\"button\"\n      className=\"proof-thumb\"\n",
       "after": "    <button\n      ref={box}\n      type=\"button\"\n      className=\"proof-thumb\"\n"
+    },
+    {
+      "before": "/** Sube la foto de la evidencia (jpg/png/webp, 2 MB) a un pago. */\nexport async function uploadProof(paymentId: string, file: File) {\n  if (!PROOF_TYPES.includes(file.type))\n",
+      "after": "/** Sube la foto de la evidencia (jpg/png/webp, 2 MB) a un pago. */\nexport async function uploadProof(\n  payment: { id: string; amount: unknown; reference?: string | null },\n  file: File,\n) {\n  if (!PROOF_TYPES.includes(file.type))\n"
+    },
+    {
+      "before": "  const body = new FormData();\n  body.append(\"file\", file);\n",
+      "after": "  const body = new FormData();\n  // Lo que se ve al elegir la foto: si el pago ya es otro, el servidor la rechaza.\n  body.append(\"expectedAmount\", String(payment.amount));\n  body.append(\"expectedReference\", payment.reference ?? \"\");\n  body.append(\"file\", file);\n"
+    },
+    {
+      "before": "  body.append(\"file\", file);\n  return api<{ hasProof: boolean }>(\"/payments/\" + paymentId + \"/proof\", {\n    method: \"POST\",\n",
+      "after": "  body.append(\"file\", file);\n  return api<{ hasProof: boolean }>(\"/payments/\" + payment.id + \"/proof\", {\n    method: \"POST\",\n"
+    },
+    {
+      "before": "        try {\n          await uploadProof(result.payments[0].id, proof);\n        } catch (err: any) {\n",
+      "after": "        try {\n          await uploadProof(result.payments[0], proof);\n        } catch (err: any) {\n"
     }
   ]
 }

@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { Database } from "./common";
+import { conflict, Database } from "./common";
 import { tenantScope } from "./tenant-context";
 import { tenantObjectStore } from "./tenant-object-store";
 
@@ -13,14 +13,28 @@ export async function reserveTenantObject(db: Database, tenantId: string, object
   } });
 }
 
+/** En la misma transacción que guarda la clave. Sin reserva, el limpiador ya
+ * borró el archivo (H09): se rechaza en vez de guardar una foto que no existe. */
+export async function claimReservedObject(tx: any, tenantId: string, objectKey: string) {
+  const { count } = await tx.tenantObjectDeletion.deleteMany({ where: { tenantId, objectKey } });
+  if (!count) conflict("La subida tardó demasiado y se descartó. Vuelve a intentarlo.");
+}
+
+/** La subida falló: borra el archivo, salvo que la base sí llegara a guardarlo. */
+export async function discardReservedObject(db: Database, tenantId: string, objectKey: string) {
+  await db.tenantObjectDeletion.createMany({ data: [{ tenantId, objectKey }], skipDuplicates: true });
+  await processTenantObjectDeletions(db, tenantId, new Date(), objectKey);
+}
+
 /** ¿Alguna fila viva usa la clave? Al restaurar o reponer filas, la cola puede
- * conservar claves que volvieron a estar en uso. */
-async function objectInUse(db: Database, tenantId: string, objectKey: string) {
+ * conservar claves que volvieron a estar en uso. El pago va antes que la
+ * evidencia: una foto pasa del pago a la evidencia, y al revés se escaparía. */
+async function objectInUse(db: any, tenantId: string, objectKey: string) {
   const proofUrl = { startsWith: `object:v1:${objectKey}:` };
   const select = { id: true };
   return !!(
-    await db.paymentProofEvidence.findFirst({ where: { tenantId, proofUrl }, select }) ??
     await db.payment.findFirst({ where: { tenantId, proofUrl }, select }) ??
+    await db.paymentProofEvidence.findFirst({ where: { tenantId, proofUrl }, select }) ??
     await db.invoiceAttachment.findFirst({ where: { tenantId, objectKey }, select }) ??
     await db.billingRequest.findFirst({ where: { tenantId, proofObjectKey: objectKey }, select })
   );
@@ -40,11 +54,19 @@ export async function processTenantObjectDeletions(db: Database, tenantId: strin
     let removed = 0;
     for (const row of due) {
       try {
-        // En uso: sale de la cola sin borrar; el disparador la repone si se borra de verdad.
-        const used = await objectInUse(db, tenantId, row.objectKey);
-        if (!used) await store.delete(tenantId, row.objectKey);
-        await db.tenantObjectDeletion.deleteMany({ where: { id: row.id } });
-        if (!used) removed++;
+        // La fila es el candado de su clave hasta confirmar: quien guarda o suelta
+        // el archivo a la vez espera aquí (H02, H09).
+        const deleted = await db.$transaction(async (tx: any) => {
+          const [locked] = await tx.$queryRaw<{ id: string }[]>`
+            SELECT id FROM "TenantObjectDeletion" WHERE id=${row.id}::uuid FOR UPDATE`;
+          if (!locked) return false;
+          // En uso: sale de la cola sin borrar; el disparador la repone si se borra de verdad.
+          const used = await objectInUse(tx, tenantId, row.objectKey);
+          if (!used) await store.delete(tenantId, row.objectKey);
+          await tx.tenantObjectDeletion.deleteMany({ where: { id: row.id } });
+          return !used;
+        }, { timeout: 60_000 });
+        if (deleted) removed++;
       } catch {
         const attempts = row.attempts + 1;
         await db.tenantObjectDeletion.updateMany({ where: { id: row.id }, data: {

@@ -4076,7 +4076,7 @@ export function SalesHistory() {
                             const file = e.target.files?.[0];
                             if (!file) return;
                             try {
-                              await uploadProof(p.id, file);
+                              await uploadProof(p, file);
                               setSelected(null);
                               await client.invalidateQueries();
                               toast(

@@ -876,6 +876,166 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await proofOf(id)).toBeNull();
   });
 
+  // Cotejo D1–D6 (ChatGPT, 26-dic): la subida vuelve a comprobar el pago, el
+  // cliente y el permiso al guardar.
+  const sendAs = (who: Person, id: string) =>
+    t.http.post(`/api/payments/${id}/proof`)
+      .set("Authorization", who.token).attach("file", OTHER, "foto.png");
+  const expectRejected = async (id: string, r: any, status = 409) => {
+    expect(r.status, JSON.stringify(r.body)).toBe(status);
+    expect(await proofOf(id)).toBeNull();
+    expect(await evidence(id)).toEqual([]);
+  };
+
+  it("H03: anonimizar a la clienta durante la subida no le devuelve un comprobante", async () => {
+    const customer = await newCustomer(A, "Clienta En Subida");
+    const sale = await sell(a, a.owner, await ownCash(a), [transfer(100)], { customer });
+    const id = sale.payments[0].id;
+    const r = await withPut(
+      () => call(a.owner, "post", `/customers/${customer}/anonymize`, { reason: "Solicitud de prueba", requestRef: "QA-2" }),
+      () => send(id, OTHER));
+    await expectRejected(id, r);
+    expect(r.body.message).toContain("anonimizado");
+  });
+
+  it("H04: ida y vuelta durante la primera subida, sin foto previa, también la descarta", async () => {
+    const { sale, id } = await newTransfer();
+    await expectRejected(id, await withPut(() => roundTrip(sale, id), () => send(id, OTHER)));
+  });
+
+  it("H05: la foto atrasada no entra si el pago ya es de otro importe", async () => {
+    const { sale, id } = await newTransfer();
+    const r = await withPut(
+      () => replace(a, sale.id, [transfer(60, "OTRA"), cash(40)]), () => send(id, OTHER));
+    expect((await payments(sale.id)).find((p) => p.id === id)).toMatchObject({ method: "transfer", reference: "OTRA" });
+    await expectRejected(id, r);
+  });
+
+  it("H05: tampoco entra si el pago cambió antes de llegar el archivo o la pantalla era vieja", async () => {
+    const { sale, id } = await newTransfer();
+    const seen = (await payments(sale.id))[0];
+    const sendSeen = () =>
+      t.http.post(`/api/payments/${id}/proof`).set("Authorization", a.owner.token)
+        .field("expectedAmount", String(seen.amount)).field("expectedReference", seen.reference)
+        .attach("file", OTHER, "foto.png");
+    await replace(a, sale.id, [transfer(60, "OTRA"), cash(40)]);
+    await expectRejected(id, await sendSeen());
+    // Mismo importe y otra referencia: también.
+    await replace(a, sale.id, [transfer(100, "TERCERA")]);
+    await expectRejected(id, await sendSeen());
+    // Vuelve a ser el que se vio: entra.
+    await call(a.owner, "post", `/payments/${id}/correct-transfer`, {
+      bank: seen.bank, reference: seen.reference,
+      expectedBank: seen.bank, expectedReference: "TERCERA", reason: "Referencia corregida",
+    });
+    expect((await sendSeen()).status).toBe(201);
+  });
+
+  it("H06: la foto atrasada no entra si la transferencia ya se verificó", async () => {
+    const { id } = await newTransfer();
+    const r = await withPut(() => call(a.owner, "post", `/payments/${id}/verify`, {}), () => send(id, OTHER));
+    await expectRejected(id, r);
+  });
+
+  it("H08: pierde el permiso durante la subida: ni la caja que ya no es suya ni el rol retirado", async () => {
+    const who = await cashier(a);
+    const sale = await sell(a, who, await openCash(who), [transfer(100)]);
+    const id = sale.payments[0].id;
+    const other = await ownCash(a);
+    const moved = await withPut(
+      () => call(a.owner, "post", `/payments/${id}/move-cash-session`, { cashSessionId: other, reason: "Era de la otra caja" }),
+      () => sendAs(who, id));
+    await expectRejected(id, moved);
+    expect((await sendAs(who, id)).status).toBe(403);
+
+    const manager = await person(A, "Gerente", ["sale:manage"]);
+    const next = await newTransfer();
+    const revoked = await withPut(
+      () => t.q(`UPDATE "Role" SET permissions='{}' WHERE id=(SELECT "roleId" FROM "User" WHERE id=$1::uuid)`, manager.id),
+      () => sendAs(manager, next.id));
+    await expectRejected(next.id, revoked, 403);
+  });
+
+  // El limpiador, detenido justo después de una de sus consultas de uso.
+  const cleanPaused = (key: string, models: string[], between: () => Promise<unknown>) => {
+    const real = t.app.get(Database);
+    const wrap = (tx: any) => new Proxy(tx, {
+      get: (target: any, name) =>
+        !models.includes(name as string) ? target[name] : {
+          findFirst: async (args: any) => {
+            const row = await target[name].findFirst(args);
+            await between();
+            return row;
+          },
+        },
+    });
+    const db = new Proxy(wrap(real), {
+      get: (target: any, name) =>
+        name === "$transaction"
+          ? (work: any, options: any) => real.$transaction((tx: any) => work(wrap(tx)), options)
+          : target[name],
+    });
+    return processTenantObjectDeletions(db, A, new Date(), key);
+  };
+  const enqueue = (key: string) =>
+    t.q(`INSERT INTO "TenantObjectDeletion"("tenantId","objectKey") VALUES ($1::uuid,$2)`, A, key);
+
+  it("H01: el limpiador no borra la foto que pasa a evidencia entre sus dos consultas", async () => {
+    const { sale, id } = await newTransfer();
+    const { key } = parsePaymentObjectReference(await upload(a.owner, id))!;
+    await enqueue(key);
+    let once = false;
+    const correctOnce = async () => {
+      if (once) return;
+      once = true;
+      expect((await correct(a, sale.id, id, "card")).status).toBe(201);
+    };
+    // Sea cual sea el orden de sus consultas, se detiene tras la primera.
+    await cleanPaused(key, ["payment", "paymentProofEvidence"], correctOnce);
+    expect(once).toBe(true);
+    await cleanFiles(A);
+    expect(await tenantObjectStore().get(A, key)).toEqual(PNG);
+    const [row] = await evidence(id);
+    expect(Buffer.compare((await view(a.owner, row.id).buffer(true)).body, PNG)).toBe(0);
+  });
+
+  it("H02: soltar la foto mientras el limpiador la ve en uso no deja el archivo suelto", async () => {
+    const { id } = await newTransfer();
+    const { key } = parsePaymentObjectReference(await upload(a.owner, id))!;
+    await enqueue(key);
+    let drop: Promise<unknown> | undefined;
+    await cleanPaused(key, ["payment"], async () => {
+      drop = t.q(`UPDATE "Payment" SET "proofUrl"=NULL WHERE id=$1::uuid`, id);
+      // Termina (sin candado) o queda esperando al limpiador.
+      await Promise.race([drop, new Promise((r) => setTimeout(r, 500))]);
+    });
+    await drop;
+    await cleanFiles(A);
+    await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
+  });
+
+  it("H09: si la reserva venció y el limpiador pasó, la subida se rechaza y no deja archivos", async () => {
+    const { id } = await newTransfer();
+    let key = "";
+    const store = Object.getPrototypeOf(tenantObjectStore());
+    const put = store.put;
+    store.put = async function (...args: any[]) {
+      key = args[1];
+      await put.apply(this, args);
+      await cleanFiles(A);
+    };
+    let r;
+    try {
+      r = await send(id, OTHER);
+    } finally {
+      store.put = put;
+    }
+    await expectRejected(id, r);
+    expect(r.body.message).toContain("tardó demasiado");
+    await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
+    expect(await t.q(`SELECT 1 FROM "TenantObjectDeletion" WHERE "objectKey"=$1`, key)).toEqual([]);
+  });
+
   it("dos subidas a la vez, externas: gana una y la otra no la pisa ni deja archivos", async () => {
     for (const first of [false, true]) {
       const { id } = await newTransfer();

@@ -18,7 +18,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { Prisma } from "@prisma/client";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { newObjectKey, parsePaymentObjectReference, paymentObjectReference, tenantObjectStore } from "./tenant-object-store";
-import { processTenantObjectDeletions, reserveTenantObject } from "./tenant-object-deletion";
+import { claimReservedObject, discardReservedObject, reserveTenantObject } from "./tenant-object-deletion";
 import { allocateCredit } from "./credit-allocation";
 import {
   expired,
@@ -5203,14 +5203,33 @@ export class SalesController {
     @Param("id") id: string,
     @UploadedFile() file: any,
     @CurrentUser() actor: Actor,
+    @Body() body?: unknown,
   ) {
+    const expected = parse(
+      z.object({
+        expectedAmount: z.coerce.number().optional(),
+        expectedReference: z.string().max(100).optional(),
+      }),
+      body ?? {},
+    );
     if (!file?.buffer?.length) bad("Adjunta la foto de la evidencia.");
     if (file.size > PROOF_MAX_BYTES)
       bad("La foto debe pesar como máximo 2 MB.");
     const type = imageType(file.buffer);
     if (!type || type === "gif")
       bad("La evidencia debe ser una imagen JPG, PNG o WebP.");
+    // Antes de leer el pago: si algo lo toca después, la versión ya no coincide.
+    const version = await this.paymentVersion(this.db, id);
     const payment = await this.proofPayment(actor, id);
+    // El archivo llega antes de entrar aquí: lo que cambió mientras viajaba, o en
+    // una pantalla vieja, solo se nota contra lo que la persona veía (H05).
+    if (
+      (expected.expectedAmount !== undefined &&
+        !d(payment.amount).eq(expected.expectedAmount)) ||
+      (expected.expectedReference !== undefined &&
+        (payment.reference ?? "") !== expected.expectedReference)
+    )
+      conflict("El pago cambió desde que elegiste la foto. Actualiza y vuelve a intentarlo.");
     const product = process.env.PRODUCT_TENANCY === "required";
     const store = product ? tenantObjectStore() : null;
     const objectKey = store ? newObjectKey("payment") : null;
@@ -5223,17 +5242,29 @@ export class SalesController {
     const summary = await this.db.$transaction(async (tx) => {
       // Venta y luego pago, el orden de los demás flujos: la evidencia apunta a la venta.
       await tx.$queryRaw`SELECT id FROM "Sale" WHERE id=${payment.saleId}::uuid FOR UPDATE`;
-      // Si el pago cambió entretanto, el 409 de abajo también revierte esto.
+      // Cualquier cambio del pago durante la subida la descarta, también si volvió
+      // a quedar igual (H04), cambió de importe (H05) o ya se verificó (H06).
+      await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${payment.id}::uuid FOR UPDATE`;
+      if (!version || (await this.paymentVersion(tx, id)) !== version)
+        conflict("El pago cambió mientras subías la foto. Revísalo y vuelve a intentarlo.");
+      // La anonimización bloquea la venta: o ya terminó y se ve aquí, o limpia después (H03).
+      const { customer } = await tx.sale.findUniqueOrThrow({
+        where: { id: payment.saleId },
+        select: { customer: { select: { anonymizedAt: true } } },
+      });
+      if (customer?.anonymizedAt)
+        conflict("El cliente fue anonimizado; ya no se guardan comprobantes suyos.");
+      // El permiso de ahora, no el que tenía al empezar la subida (H08).
+      const user = await tx.user.findFirst({
+        where: { id: actor.id, active: true },
+        select: { role: { select: { permissions: true } } },
+      });
+      if (!user) denied();
+      await this.proofPayment({ ...actor, permissions: user.role.permissions }, id, tx);
       const proofEvidenceIds = await keepProof(tx, actor, payment);
       const row = await tx.payment.update({
-        // Solo si el pago sigue como se leyó: entretanto pudo corregirse (la foto
-        // anterior ya es evidencia, D3), aun ida y vuelta, o recibir otra foto.
-        where: { id: payment.id, method: payment.method, proofUrl: payment.proofUrl },
+        where: { id: payment.id },
         data: { proofUrl },
-      }).catch((error: any) => {
-        if (error?.code === "P2025")
-          conflict("El pago cambió mientras subías la foto. Revísalo y vuelve a intentarlo.");
-        throw error;
       });
       await audit(
         tx,
@@ -5251,14 +5282,13 @@ export class SalesController {
           proof: `(imagen de ${Math.round(file.size / 1024)} KB)`,
         },
       );
-      if (objectKey) await tx.tenantObjectDeletion.deleteMany({ where: { tenantId: actor.tenantId, objectKey } });
+      if (objectKey) await claimReservedObject(tx, actor.tenantId, objectKey);
       return paymentSummary(row);
     });
     return summary;
     } catch (error) {
-      // Si la base llegó a confirmar, la reserva ya no está en la cola y no se borra.
-      if (store && objectKey)
-        await processTenantObjectDeletions(this.db, actor.tenantId, new Date(), objectKey).catch(() => undefined);
+      if (objectKey)
+        await discardReservedObject(this.db, actor.tenantId, objectKey).catch(() => undefined);
       throw error;
     }
   }
@@ -5330,8 +5360,13 @@ export class SalesController {
     res.setHeader("Cache-Control", "private, no-store");
     return res.type(match[1]).send(Buffer.from(match[2], "base64"));
   }
-  private async proofPayment(actor: Actor, id: string) {
-    const payment = await this.db.payment.findFirstOrThrow({
+  // xmin: PostgreSQL lo cambia en cada escritura de la fila; no hace falta columna.
+  private async paymentVersion(db: any, id: string): Promise<string | undefined> {
+    const [row] = await db.$queryRaw`SELECT xmin::text AS version FROM "Payment" WHERE id=${parse(uuid, id)}::uuid`;
+    return row?.version;
+  }
+  private async proofPayment(actor: Actor, id: string, db: any = this.db) {
+    const payment = await db.payment.findFirstOrThrow({
       where: {
         id: parse(uuid, id),
         tenantId: actor.tenantId,
@@ -5344,7 +5379,7 @@ export class SalesController {
     });
     if (!can(actor.permissions, "sale:manage")) {
       const own = payment.cashSessionId
-        ? await this.db.cashSession.findFirst({
+        ? await db.cashSession.findFirst({
             where: { id: payment.cashSessionId, userId: actor.id },
             select: { id: true },
           })

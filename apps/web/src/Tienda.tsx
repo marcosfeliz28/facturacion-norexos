@@ -948,14 +948,20 @@ export function ProofThumb({
 }
 
 /** Sube la foto de la evidencia (jpg/png/webp, 2 MB) a un pago. */
-export async function uploadProof(paymentId: string, file: File) {
+export async function uploadProof(
+  payment: { id: string; amount: unknown; reference?: string | null },
+  file: File,
+) {
   if (!PROOF_TYPES.includes(file.type))
     throw new Error("La evidencia debe ser una imagen JPG, PNG o WebP.");
   if (file.size > PROOF_MAX_BYTES)
     throw new Error("La foto debe pesar como máximo 2 MB.");
   const body = new FormData();
+  // Lo que se ve al elegir la foto: si el pago ya es otro, el servidor la rechaza.
+  body.append("expectedAmount", String(payment.amount));
+  body.append("expectedReference", payment.reference ?? "");
   body.append("file", file);
-  return api<{ hasProof: boolean }>("/payments/" + paymentId + "/proof", {
+  return api<{ hasProof: boolean }>("/payments/" + payment.id + "/proof", {
     method: "POST",
     body,
   });
@@ -1125,7 +1131,7 @@ function CodCollect({
       let proofFailed = "";
       if (proof && result.payments?.[0]) {
         try {
-          await uploadProof(result.payments[0].id, proof);
+          await uploadProof(result.payments[0], proof);
         } catch (err: any) {
           proofFailed = err.message;
         }

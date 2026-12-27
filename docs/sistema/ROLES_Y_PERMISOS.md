@@ -68,7 +68,7 @@ Rama `cola-n26` (= `nexora-cloud`). Citas `archivo:línea`.
 - **Contraseña de 6 números** y obligación de cambiarla al entrar (`apps/api/src/password-policy.ts:11-13`; `Management.tsx:5492-5495`). Cualquier otro rol usa contraseña fuerte (12 o más caracteres con mayúscula, minúscula, número y símbolo, `password-policy.ts:66-72`).
 - Caja ciega: no ve los montos esperados de su caja (`common.ts:70-72`, `apps/web/src/managementMessages.ts:41-44`).
 - Necesita el **PIN de gerente** para: descuentos sobre el límite, crédito/contraentrega sobre los topes, nota de crédito sin código, salidas de efectivo sobre RD$ 1,000 del turno, cerrar con descuadre, vale de caja, trasladar la caja a otro equipo, descartar una venta sin conexión en conflicto, y registrar efectivo que «ya tiene la dueña» (ver §5).
-- Solo cobra créditos **en efectivo** (`apps/api/src/sales.ts:5702-5707`). Pide anulaciones; no las ejecuta.
+- Solo cobra créditos **en efectivo** (`apps/api/src/sales.ts:5737-5742`). Pide anulaciones; no las ejecuta.
 - No puede cambiar de usuario con PIN hacia alguien con más permisos (`apps/api/src/common.ts:175-176`).
 
 ### Almacén (`warehouse`)
@@ -122,7 +122,7 @@ Nota (pendiente de comprobar en vivo): el botón «Configuración» lo ve un ger
 | Cerrar con «Vale de caja» (PIN de **otro** gerente)                                                                                    | `cash.ts:1543-1569`                                                     |
 | Trasladar la caja a otro equipo                                                                                                        | `cash.ts:1462-1512`                                                     |
 | Devolver efectivo desde la caja abierta de otra persona (PIN de su dueña o de otro gerente)                                            | `sales.ts:3637-3651`                                                    |
-| «Este efectivo ya lo tiene la dueña» al cobrar un crédito                                                                              | `sales.ts:5717-5732`                                                    |
+| «Este efectivo ya lo tiene la dueña» al cobrar un crédito                                                                              | `sales.ts:5752-5767`                                                    |
 | Descartar una venta sin conexión en conflicto (cajera)                                                                                 | `apps/web/src/Management.tsx:2427-2552`                                 |
 | Aprobar un equipo nuevo con PIN desde el propio equipo                                                                                 | `apps/api/src/realtime.ts:290-291`; `apps/web/src/realtime.tsx:563-566` |
 | Cambiar de usuario con PIN (PIN del usuario al que se cambia; solo a usuarios con permisos iguales o menores)                          | `apps/api/src/auth.ts:862-897`; `common.ts:96-97`                       |
@@ -131,5 +131,5 @@ Nota (pendiente de comprobar en vivo): el botón «Configuración» lo ve un ger
 
 - Un equipo nuevo de vendedor/almacén **espera aprobación** de un gerente: «Este equipo necesita aprobación. Puedes consultar, pero para vender o mover mercancía un gerente debe aprobarlo» (`apps/web/src/realtime.tsx:563-566`). Se aprueba con PIN en el mismo equipo o desde Configuración › **Equipos** (`apps/api/src/realtime.ts:284-291`; modelo `Terminal`, campo `approvedAt`).
 - Las rutas que mueven dinero o inventario exigen equipo registrado y aprobado (`@RequireTerminal`, `apps/api/src/common.ts` y `sales.ts:1946`, `cash.ts:1238`).
-- La caja se asigna al equipo con nombre y número visibles en el cuadre (ej. «4012 · GPRO STORE RD») y cada cajero tiene un «No. de cajero» (ej. 1031) (`apps/web/src/Tienda.tsx:1403-1470`; `schema.prisma` `Terminal.registerNumber`, `User.cashierNumber`).
+- La caja se asigna al equipo con nombre y número visibles en el cuadre (ej. «4012 · GPRO STORE RD») y cada cajero tiene un «No. de cajero» (ej. 1031) (`apps/web/src/Tienda.tsx:1409-1476`; `schema.prisma` `Terminal.registerNumber`, `User.cashierNumber`).
 - Una sesión se cierra por inactividad según «sessionTimeoutMinutes» (30 min por defecto) (`apps/api/src/auth.ts:366-368`; `apps/api/src/admin.ts:121`).

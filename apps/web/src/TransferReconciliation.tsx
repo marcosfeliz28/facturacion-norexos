@@ -202,6 +202,8 @@ export function TransferReconciliation() {
     busyRef.current = true; setBusy(true);
     try {
       const body = new FormData();
+      body.append("expectedAmount", String(row.amount));
+      body.append("expectedReference", row.reference ?? "");
       body.append("file", file);
       await api(`/payments/${row.id}/proof`, { method: "POST", body });
       setPhotoError((old) => ({ ...old, [row.id]: "" }));

@@ -6,7 +6,7 @@ import { Actor, AllowSuspendedBilling, CurrentUser, Database, Permit, bad, confl
 import { RequestRateLimitService } from "./rate-limit";
 import { BILLING_PLANS } from "./billing-plans";
 import { newObjectKey, tenantObjectStore } from "./tenant-object-store";
-import { reserveTenantObject } from "./tenant-object-deletion";
+import { claimReservedObject, discardReservedObject, reserveTenantObject } from "./tenant-object-deletion";
 
 // Precios de referencia: la dueña debe ratificarlos antes de ofrecer cobros.
 
@@ -109,13 +109,13 @@ export class ProductBillingController {
       await tx.billingRequest.update({ where: { id: requestId }, data: {
         proof: null, proofObjectKey: objectKey, proofMime: `image/${type}`, submittedAt: new Date(), status: "pending_review",
       } });
-      await tx.tenantObjectDeletion.deleteMany({ where: { tenantId: actor.tenantId, objectKey } });
+      await claimReservedObject(tx, actor.tenantId, objectKey);
       return { id: requestId, status: "pending_review", hasProof: true };
     });
     if (previousObjectKey) await store.delete(actor.tenantId, previousObjectKey).catch(() => undefined);
     return result;
     } catch (error) {
-      await store.delete(actor.tenantId, objectKey).catch(() => undefined);
+      await discardReservedObject(this.db, actor.tenantId, objectKey).catch(() => undefined);
       throw error;
     }
   }

@@ -13,8 +13,8 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m√
 | `/api/assistant/ask` | POST | `authenticated` | `apps/api/src/assistant.ts:1505` |
 | `/api/assistant/usage` | GET | `authenticated` | `apps/api/src/assistant.ts:1499` |
 | `/api/audit-log` | GET | `*` | `apps/api/src/admin.ts:1575` |
-| `/api/audit-log/proofs` | GET | `*` | `apps/api/src/sales.ts:5278` |
-| `/api/audit-log/proofs/:id` | GET | `*` | `apps/api/src/sales.ts:5307` |
+| `/api/audit-log/proofs` | GET | `*` | `apps/api/src/sales.ts:5308` |
+| `/api/audit-log/proofs/:id` | GET | `*` | `apps/api/src/sales.ts:5337` |
 | `/api/auth/accept-invitation` | POST | `p√∫blica por dise√±o (@Public)` | `apps/api/src/registration.ts:281` |
 | `/api/auth/change-password` | POST | `p√∫blica por dise√±o (@Public)` | `apps/api/src/auth.ts:534` |
 | `/api/auth/login` | POST | `p√∫blica por dise√±o (@Public)` | `apps/api/src/auth.ts:440` |
@@ -61,14 +61,14 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m√
 | `/api/categories` | POST | `catalog:read` | `apps/api/src/catalog.ts:260` |
 | `/api/change-requests` | GET | `authenticated` | `apps/api/src/change-requests.ts:39` |
 | `/api/change-requests` | POST | `authenticated` | `apps/api/src/change-requests.ts:13` |
-| `/api/cod/pending` | GET | `sale:write` | `apps/api/src/sales.ts:5749` |
+| `/api/cod/pending` | GET | `sale:write` | `apps/api/src/sales.ts:5784` |
 | `/api/courier/payouts` | GET | `sale:manage` | `apps/api/src/courier.ts:162` |
 | `/api/courier/payouts` | POST | `*` | `apps/api/src/courier.ts:197` |
 | `/api/courier/pending` | GET | `sale:manage` | `apps/api/src/courier.ts:120` |
-| `/api/credit-accounts` | GET | `*` | `apps/api/src/sales.ts:5358` |
-| `/api/credit-accounts/:id` | GET | `*` | `apps/api/src/sales.ts:5523` |
-| `/api/credit-accounts/:id/collections` | POST | `*` | `apps/api/src/sales.ts:5595` |
-| `/api/credit-accounts/:id/statement.pdf` | GET | `*` | `apps/api/src/sales.ts:5530` |
+| `/api/credit-accounts` | GET | `*` | `apps/api/src/sales.ts:5393` |
+| `/api/credit-accounts/:id` | GET | `*` | `apps/api/src/sales.ts:5558` |
+| `/api/credit-accounts/:id/collections` | POST | `*` | `apps/api/src/sales.ts:5630` |
+| `/api/credit-accounts/:id/statement.pdf` | GET | `*` | `apps/api/src/sales.ts:5565` |
 | `/api/credit-notes` | GET | `sale:write` | `apps/api/src/sales.ts:5060` |
 | `/api/customers` | GET | `customers:write` | `apps/api/src/admin.ts:294` |
 | `/api/customers` | POST | `customers:write` | `apps/api/src/admin.ts:324` |
@@ -181,7 +181,7 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m√
 | `/api/onboarding/profile` | POST | `*` | `apps/api/src/onboarding.ts:41` |
 | `/api/payments/:id/correct-transfer` | POST | `*` | `apps/api/src/sales.ts:4415` |
 | `/api/payments/:id/move-cash-session` | POST | `*` | `apps/api/src/sales.ts:4275` |
-| `/api/payments/:id/proof` | GET | `authenticated` | `apps/api/src/sales.ts:5265` |
+| `/api/payments/:id/proof` | GET | `authenticated` | `apps/api/src/sales.ts:5295` |
 | `/api/payments/:id/proof` | POST | `authenticated` | `apps/api/src/sales.ts:5195` |
 | `/api/payments/:id/proof-review` | POST | `sale:manage` | `apps/api/src/transfer-proof-review.ts:88` |
 | `/api/payments/:id/reject` | POST | `*` | `apps/api/src/sales.ts:4488` |
@@ -238,13 +238,13 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m√
 | `/api/sales` | POST | `sale:write` | `apps/api/src/sales.ts:1946` |
 | `/api/sales/:id/cod-collections` | POST | `*` | `apps/api/src/sales.ts:5180` |
 | `/api/sales/:id/courier` | PATCH | `*` | `apps/api/src/courier.ts:68` |
-| `/api/sales/:id/credit-collections` | POST | `sale:write` | `apps/api/src/sales.ts:5919` |
+| `/api/sales/:id/credit-collections` | POST | `sale:write` | `apps/api/src/sales.ts:5954` |
 | `/api/sales/:id/installments` | POST | `*` | `apps/api/src/sales.ts:5165` |
 | `/api/sales/:id/items/:itemId/cost` | POST | `*` | `apps/api/src/sales.ts:2791` |
 | `/api/sales/:id/mark-wholesale` | POST | `*` | `apps/api/src/sales.ts:2569` |
 | `/api/sales/:id/payments/:paymentId/correct-method` | POST | `*` | `apps/api/src/sales.ts:2967` |
 | `/api/sales/:id/payments/replace` | POST | `*` | `apps/api/src/sales.ts:3263` |
-| `/api/sales/:id/receipt.pdf` | GET | `sale:write` | `apps/api/src/sales.ts:6184` |
+| `/api/sales/:id/receipt.pdf` | GET | `sale:write` | `apps/api/src/sales.ts:6219` |
 | `/api/sales/:id/seller` | POST | `*` | `apps/api/src/sales.ts:2618` |
 | `/api/sales/:id/void` | POST | `*` | `apps/api/src/sales.ts:3622` |
 | `/api/sales/:id/void-requests` | POST | `sale:write` | `apps/api/src/sales.ts:2339` |

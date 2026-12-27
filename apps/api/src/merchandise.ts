@@ -14,7 +14,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import type { Response } from "express";
 import { createHash } from "node:crypto";
 import { newObjectKey, tenantObjectStore, tenantObjectStoreConfigured } from "./tenant-object-store";
-import { reserveTenantObject } from "./tenant-object-deletion";
+import { claimReservedObject, discardReservedObject, reserveTenantObject } from "./tenant-object-deletion";
 import {
   can,
   countedQty,
@@ -353,7 +353,7 @@ export class MerchandiseController {
         undefined,
         { attachmentId: attachment.id, lineCount: lines.length },
       );
-      if (objectKey) await tx.tenantObjectDeletion.deleteMany({ where: { tenantId: actor.tenantId, objectKey } });
+      if (objectKey) await claimReservedObject(tx, actor.tenantId, objectKey);
       return {
         ...json(draft),
         skipped: "skipped" in extracted ? extracted.skipped : 0,
@@ -364,7 +364,7 @@ export class MerchandiseController {
       };
     });
     } catch (error) {
-      if (store && objectKey) await store.delete(actor.tenantId, objectKey).catch(() => undefined);
+      if (objectKey) await discardReservedObject(this.db, actor.tenantId, objectKey).catch(() => undefined);
       throw error;
     }
   }
