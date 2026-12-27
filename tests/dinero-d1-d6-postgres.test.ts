@@ -817,10 +817,11 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     });
     delete process.env.PRODUCT_TENANCY;
     try {
-      return await new SalesController(db).paymentProof(
-        id, { buffer: bytes, size: bytes.length },
-        { id: a.owner.id, tenantId: A, branchId: "main", permissions: ["*"] } as any,
-      );
+      return await tenantScope.run({ tenantId: A }, () =>
+        new SalesController(db).paymentProof(
+          id, { buffer: bytes, size: bytes.length },
+          { id: a.owner.id, tenantId: A, branchId: "main", permissions: ["*"] } as any,
+        ));
     } finally {
       process.env.PRODUCT_TENANCY = "required";
     }
@@ -898,10 +899,11 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
       const winner = parsePaymentObjectReference(await proofOf(id))!.key;
       expect(await tenantObjectStore().get(A, winner)).toEqual(both[0].status === 201 ? PNG : OTHER);
       expect(keys).toHaveLength(2);
-      for (const key of [...keys, ...(old ? [old.split(":")[2]] : [])].filter((k) => k !== winner)) {
+      for (const key of keys.filter((k) => k !== winner))
         await expect(tenantObjectStore().get(A, key)).rejects.toThrow();
-      }
-      expect(await evidence(id)).toEqual([]);
+      // La previa queda como evidencia una sola vez (26-dic); la perdedora, no.
+      expect((await evidence(id)).map((row) => row.proofUrl)).toEqual(old ? [old] : []);
+      if (old) expect(await tenantObjectStore().get(A, old.split(":")[2])).toEqual(PNG);
     }
   });
 
@@ -914,15 +916,47 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
     expect(await proofOf(id)).toBe(dataUrl(PNG));
   });
 
-  it("subida válida: reemplaza la foto y elimina la anterior en el momento", async () => {
+  // Marcos, 26-dic: la foto previa que respaldó una operación se conserva
+  // también al reemplazarla (antes se eliminaba en el momento).
+  it("reemplazar la foto conserva cada anterior, externa: tres cambios seguidos", async () => {
     const { id } = await newTransfer();
-    const old = await upload(a.owner, id);
-    expect((await send(id, OTHER)).status).toBe(201);
+    await upload(a.owner, id);
+    const THIRD = Buffer.concat([PNG, Buffer.from("tercera")]);
+    for (const bytes of [OTHER, THIRD, PNG]) expect((await send(id, bytes)).status).toBe(201);
+    await cleanFiles(A);
+    const kept = await evidence(id);
+    const bytes = await Promise.all(
+      kept.map(async (row) => (await view(a.owner, row.id).buffer(true)).body as Buffer));
+    expect(bytes).toHaveLength(3);
+    for (const expected of [PNG, OTHER, THIRD])
+      expect(bytes.some((got) => Buffer.compare(got, expected) === 0)).toBe(true);
     const url = await proofOf(id);
-    expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(OTHER);
-    await expect(tenantObjectStore().get(A, old.split(":")[2])).rejects.toThrow();
-    expect(await pendingDeletion(old)).toEqual([]);
+    expect(await tenantObjectStore().get(A, url.split(":")[2])).toEqual(PNG);
     expect(await pendingDeletion(url)).toEqual([]);
+    expect((await view(await cashier(a), kept[0].id)).status).toBe(403);
+    expect((await view(b.owner, kept[0].id)).status).toBe(404);
+    const [log] = await t.q(
+      `SELECT before FROM "AuditLog" WHERE action='payment_proof' AND after->>'paymentId'=$1 ORDER BY "createdAt" DESC LIMIT 1`, id);
+    expect(kept.map((row) => row.id)).toContain(log.before.proofEvidenceIds[0]);
+  });
+
+  it("reemplazar la foto conserva la anterior, embebida; la primera subida no crea evidencia", async () => {
+    const { id } = await newTransfer();
+    await embeddedUpload(id, PNG, async () => undefined);
+    expect(await evidence(id)).toEqual([]);
+    await embeddedUpload(id, OTHER, async () => undefined);
+    expect((await evidence(id)).map((row) => row.proofUrl)).toEqual([dataUrl(PNG)]);
+    expect(await proofOf(id)).toBe(dataUrl(OTHER));
+  });
+
+  it("reemplazar la foto no cambia monto, estado ni caja", async () => {
+    const { id } = await newTransfer();
+    await upload(a.owner, id);
+    const read = () => t.q(
+      `SELECT amount, method, status, "cashSessionId" FROM "Payment" WHERE id=$1::uuid`, id);
+    const before = await read();
+    expect((await send(id, OTHER)).status).toBe(201);
+    expect(await read()).toEqual(before);
   });
 
   it("si la subida se revierte, el pago conserva su foto y la nueva no queda suelta", async () => {
@@ -1052,7 +1086,7 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
       expect(Buffer.compare((await view(a.owner, row.id).buffer(true)).body, PNG)).toBe(0);
     });
 
-    it(`${name} y subir foto a la vez: si la subida va primero, se conserva la nueva`, async () => {
+    it(`${name} y subir foto a la vez: si la subida va primero, se conservan las dos`, async () => {
       const { sale, id } = await newTransfer();
       const old = await upload(a.owner, id);
       const [uploaded, corrected] = await paused(
@@ -1060,14 +1094,15 @@ describe("D3 · comisión, receptor y comprobante al corregir pagos", () => {
       expect([uploaded, corrected]).toEqual([
         { status: "fulfilled", value: 201 }, { status: "fulfilled", value: 201 },
       ]);
-      const [row, ...more] = await evidence(id);
-      expect(more).toEqual([]);
-      expect(row.proofUrl).not.toBe(old);
+      const kept = await evidence(id);
+      expect(kept).toHaveLength(2);
       expect(await proofOf(id)).toBeNull();
       await cleanFiles(A);
-      expect(Buffer.compare((await view(a.owner, row.id).buffer(true)).body, OTHER)).toBe(0);
-      // La que se reemplazó antes de corregir no es evidencia: sí se elimina.
-      await expect(tenantObjectStore().get(A, old.split(":")[2])).rejects.toThrow();
+      // Quedan las dos: la reemplazada (26-dic) y la que tenía al corregir (D3).
+      for (const row of kept)
+        expect(Buffer.compare(
+          (await view(a.owner, row.id).buffer(true)).body, row.proofUrl === old ? PNG : OTHER)).toBe(0);
+      expect(kept.some((row) => row.proofUrl === old)).toBe(true);
     });
   }
 
@@ -1330,5 +1365,70 @@ describe("Baja y exportación de una empresa con fotos conservadas", () => {
     const [{ c }] = await t.q(`SELECT count(*) AS c FROM "PaymentProofEvidence" WHERE "tenantId"=$1::uuid`, B);
     expect(n(c)).toBeGreaterThan(0);
     expect(plan.counts.PaymentProofEvidence).toBe(n(c));
+  });
+});
+
+describe("H07 · corregir el medio y verificar a la vez", () => {
+  it.each([
+    ["verify", "abierta", false],
+    ["verify", "cerrada", true],
+    ["unverify", "cerrada", true],
+  ])("%s con caja %s: sin interbloqueo y el pago cambia una sola vez", async (action, _, closed) => {
+    const who = await cashier(a);
+    const cashId = await openCash(who);
+    const sale = await sell(a, who, cashId, [transfer(500)]);
+    if (closed) await closeCash(who, cashId, {});
+    const [p] = await payments(sale.id);
+    if (action === "unverify") await call(a.owner, "post", `/payments/${p.id}/verify`, {});
+    const deadlocks = async () =>
+      n((await t.q(`SELECT deadlocks AS c FROM pg_stat_database WHERE datname=current_database()`))[0].c);
+    const before = await deadlocks();
+    const waiting = async (count: number) => {
+      for (let i = 0; i < 250; i++) {
+        const [row] = await t.q(`SELECT count(DISTINCT pid) AS c FROM pg_locks WHERE NOT granted`);
+        if (n(row.c) >= count) return;
+        await new Promise((r) => setTimeout(r, 20));
+      }
+      throw new Error("La escena no llegó a su punto.");
+    };
+    const send = (path: string, body: object) =>
+      t.http.post("/api" + path).set("Authorization", a.owner.token).send(body).then((r: any) => r);
+    // Otra transacción retiene el pago: la corrección espera ahí y verificar, detrás.
+    let release!: () => void, held!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const taken = new Promise<void>((r) => (held = r));
+    const holder = t.db.$transaction(async (tx: any) => {
+      await tx.$queryRawUnsafe(`SELECT id FROM "Payment" WHERE id='${p.id}'::uuid FOR UPDATE`);
+      held();
+      await gate;
+    }, { timeout: 30_000 });
+    let correct: any, verify: any;
+    try {
+      await taken;
+      const correcting = send(`/sales/${sale.id}/payments/${p.id}/correct-method`, {
+        method: "card",
+        reason: "Era tarjeta, no transferencia",
+      });
+      await waiting(1);
+      const verifying = send(`/payments/${p.id}/${action}`, { reason: "Revisión de la transferencia" });
+      await waiting(2);
+      release();
+      [correct, verify] = await Promise.all([correcting, verifying]);
+    } finally {
+      release();
+      await holder;
+    }
+    expect(correct.status).toBe(201);
+    expect(verify.status).toBe(409);
+    expect(verify.body.message).toMatch(/ya no es una transferencia/);
+    // PostgreSQL publica el contador con algo de retraso.
+    await new Promise((r) => setTimeout(r, 1500));
+    expect(await deadlocks()).toBe(before);
+    expect((await payments(sale.id)).map((x: any) => [x.method, x.status])).toEqual([["card", "ok"]]);
+    expect(await audits(sale.id, "payment_method_corrected")).toHaveLength(1);
+    if (closed) {
+      const row = await session(cashId);
+      expect([n(row.expectedCard), n(row.expectedTransfer)]).toEqual([500, 0]);
+    }
   });
 });

@@ -148,7 +148,8 @@ async function cardFeePercentAt(tx: any, actor: Actor, at: Date, config: any) {
 }
 
 // D3 (Marcos, 21-dic): la foto de una transferencia que pasa a otro medio sale
-// del pago, pero se conserva y solo se ve desde la bitácora. Va antes de
+// del pago, pero se conserva y solo se ve desde la bitácora. Desde el 26-dic
+// también la que se reemplaza por otra foto. Va antes de
 // cambiar el pago: así el disparador de la base no manda el archivo a borrar.
 async function keepProof(tx: any, actor: Actor, payment: any): Promise<string[]> {
   if (!payment.proofUrl) return [];
@@ -2992,9 +2993,18 @@ export class SalesController {
       bad("Escribe el banco y la referencia de la transferencia.");
     const receivable = (m: string) => m === "cod" || m === "credit";
     const result = await moneyDb(this.db).$transaction(async (tx) => {
-      // Orden fijo de bloqueos: caja antes que venta.
-      if (data.method === "cash" && data.cashSessionId)
-        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${data.cashSessionId}::uuid FOR UPDATE`;
+      // Orden fijo de bloqueos: cajas (por id) antes que venta. También la del
+      // pago: si ya cerró, su cuadre se recalcula abajo (H07, choque con verificar).
+      const peek = await tx.payment.findFirst({
+        where: { id: paymentId, saleId, sale: { branchId: actor.branchId } },
+        select: { cashSessionId: true },
+      });
+      const cashIds = [
+        peek?.cashSessionId,
+        data.method === "cash" ? data.cashSessionId : null,
+      ].filter((v): v is string => !!v);
+      for (const cashId of [...new Set(cashIds)].sort())
+        await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${cashId}::uuid FOR UPDATE`;
       const sale = await editableSale(tx, saleId, actor);
       // Antes de leerlo: una subida de foto a la vez no puede cambiar el pago
       // entre esta lectura y su evidencia (N1-029).
@@ -3006,6 +3016,8 @@ export class SalesController {
         (payment.entryType !== "sale" && payment.entryType !== "installment")
       )
         bad("Pago no encontrado en esta venta.");
+      if (payment.cashSessionId !== peek?.cashSessionId)
+        conflict("El pago cambió de caja. Actualiza la venta y vuelve a intentarlo.");
       // 29-oct: también un COBRO (abono o contraentrega cobrada) mal marcado,
       // p. ej. efectivo que fue transferencia (FS-328). Un cobro solo se mueve
       // entre efectivo, tarjeta y transferencia: nunca pasa a crédito ni a
@@ -4107,14 +4119,17 @@ export class SalesController {
         where: {
           id: parse(uuid, id),
           sale: { branchId: actor.branchId },
-          method: "transfer",
         },
       });
+      if (found.method !== "transfer")
+        conflict("Este pago ya no es una transferencia. Actualiza la venta.");
       if (found.cashSessionId)
         await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${found.cashSessionId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM "Sale" WHERE id=${found.saleId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${id}::uuid FOR UPDATE`;
       const payment = await tx.payment.findUniqueOrThrow({ where: { id } });
+      if (payment.method !== "transfer")
+        conflict("Este pago ya no es una transferencia. Actualiza la venta.");
       if (payment.status === "ok") return { ok: true };
       if (payment.status === "rejected")
         bad("La transferencia fue rechazada; registra un abono nuevo.");
@@ -4188,6 +4203,8 @@ export class SalesController {
       const payment = await tx.payment.findUniqueOrThrow({
         where: { id: paymentId },
       });
+      if (payment.method !== "transfer")
+        conflict("Este pago ya no es una transferencia. Actualiza la venta.");
       if (payment.entryType !== "sale")
         bad(
           "Un abono verificado ya descontó la deuda; no se devuelve a «por verificar» desde aquí.",
@@ -5204,6 +5221,10 @@ export class SalesController {
     if (store && objectKey) await store.put(actor.tenantId, objectKey, file.buffer, `image/${type}`);
     try {
     const summary = await this.db.$transaction(async (tx) => {
+      // Venta y luego pago, el orden de los demás flujos: la evidencia apunta a la venta.
+      await tx.$queryRaw`SELECT id FROM "Sale" WHERE id=${payment.saleId}::uuid FOR UPDATE`;
+      // Si el pago cambió entretanto, el 409 de abajo también revierte esto.
+      const proofEvidenceIds = await keepProof(tx, actor, payment);
       const row = await tx.payment.update({
         // Solo si el pago sigue como se leyó: entretanto pudo corregirse (la foto
         // anterior ya es evidencia, D3), aun ida y vuelta, o recibir otra foto.
@@ -5220,7 +5241,11 @@ export class SalesController {
         "payment_proof",
         "sale",
         payment.saleId,
-        { paymentId: payment.id, proof: !!payment.proofUrl },
+        {
+          paymentId: payment.id,
+          proof: !!payment.proofUrl,
+          ...(proofEvidenceIds.length ? { proofEvidenceIds } : {}),
+        },
         {
           paymentId: payment.id,
           proof: `(imagen de ${Math.round(file.size / 1024)} KB)`,
@@ -5229,10 +5254,6 @@ export class SalesController {
       if (objectKey) await tx.tenantObjectDeletion.deleteMany({ where: { tenantId: actor.tenantId, objectKey } });
       return paymentSummary(row);
     });
-    // Por la cola, que comprueba que ninguna fila use el archivo; si falla, reintenta.
-    const previous = parsePaymentObjectReference(payment.proofUrl);
-    if (store && previous)
-      await processTenantObjectDeletions(this.db, actor.tenantId, new Date(), previous.key).catch(() => undefined);
     return summary;
     } catch (error) {
       // Si la base llegó a confirmar, la reserva ya no está en la cola y no se borra.
