@@ -1541,7 +1541,7 @@ describe("Imágenes: carga diferida debajo del pliegue", () => {
       "foto en cada fila de la tabla de productos",
     ],
     ["apps/web/src/Management.tsx", 615, "foto del detalle del producto"],
-    ["apps/web/src/Management.tsx", 2607, "foto de cada tarjeta del catálogo"],
+    ["apps/web/src/Management.tsx", 2623, "foto de cada tarjeta del catálogo"],
     [
       "apps/web/src/CatalogPresentation.tsx",
       95,
@@ -1801,7 +1801,7 @@ describe("Promesas sin catch en botones", () => {
   it.each([
     [
       "apps/web/src/Management.tsx",
-      3239,
+      3255,
       "await mutate(",
       "Marcar vista y Resolver (alertas)",
     ],

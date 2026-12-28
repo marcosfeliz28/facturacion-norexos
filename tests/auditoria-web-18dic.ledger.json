@@ -33,6 +33,30 @@
     {
       "before": "                        onClick={async () => {\n                          await mutate(\n                            \"/alerts/\" + a.id,\n                            { status: \"resolved\" },\n                            \"PATCH\",\n                          );\n                          await client.invalidateQueries();\n                        }}\n",
       "after": "                        onClick={() => void setAlertStatus(a.id, \"resolved\")}\n"
+    },
+    {
+      "before": "import { cashText } from \"./cashLanguage\";\nimport { inventoryText } from \"./inventoryLanguage\";\n",
+      "after": "import { cashText } from \"./cashLanguage\";\nimport { OpeningPin } from \"./OpeningPin\";\nimport { inventoryText } from \"./inventoryLanguage\";\n"
+    },
+    {
+      "before": "      {elsewhere && <CashElsewhere session={active} />}\n      {active && canSeeExpected ? (\n",
+      "after": "      {elsewhere && <CashElsewhere session={active} />}\n      {can(user.permissions, \"*\") && <OpeningPin />}\n      {active && canSeeExpected ? (\n"
+    },
+    {
+      "before": "            // Un fondo menor que lo dejado en el último cierre se explica con\n            // una nota; no pide PIN (D-03).\n            ...(suggestion.data?.fromSessionId\n",
+      "after": "            // Un fondo menor que lo dejado en el último cierre se explica con\n            // una nota y, si está activo, el PIN de apertura de un solo uso.\n            ...(suggestion.data?.fromSessionId\n"
+    },
+    {
+      "before": "              : []),\n          ]}\n",
+      "after": "              : []),\n            ...(suggestion.data?.pinRequired\n              ? [\n                  {\n                    key: \"openingPin\",\n                    label: ct(\n                      \"PIN de apertura si el fondo es menor (un solo uso; lo da el dueño)\",\n                    ),\n                    inputMode: \"numeric\" as const,\n                    pattern: \"[0-9]{6}\",\n                    maxLength: 6,\n                  },\n                ]\n              : []),\n          ]}\n"
+    },
+    {
+      "before": "          onClose={() => setOpen(false)}\n          onSubmit={async ({ openingNote, ...data }) => {\n            // La caja queda asignada a este equipo (el servidor usa su registro).\n",
+      "after": "          onClose={() => setOpen(false)}\n          onSubmit={async ({ openingNote, openingPin, ...data }) => {\n            // La caja queda asignada a este equipo (el servidor usa su registro).\n"
+    },
+    {
+      "before": "                : {}),\n              registerId: terminalIdentity().name,\n",
+      "after": "                : {}),\n              ...(openingPin ? { openingPin } : {}),\n              registerId: terminalIdentity().name,\n"
     }
   ],
   "Tienda": [

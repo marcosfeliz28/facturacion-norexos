@@ -74,6 +74,9 @@ services:
       # IA de ventas: modelo económico; IA_VENTAS_PLAN vacío = apagada (medio | completo | main:completo,…).
       - key: ASSISTANT_MODEL
         value: claude-haiku-5-5
+      # Cuenta (uuid) que ve el PIN de apertura; vacío = apagado (.env.example).
+      - key: OPENING_PIN_USER_ID
+        sync: false
       - key: IA_VENTAS_PLAN
         sync: false
 

@@ -136,6 +136,7 @@ const FIELD_NAMES: Record<string, string> = {
   password: "contraseña",
   pin: "PIN",
   managerPin: "PIN del gerente",
+  openingPin: "PIN de apertura",
   reason: "motivo",
   description: "descripción",
   code: "código",
