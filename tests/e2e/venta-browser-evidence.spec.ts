@@ -96,7 +96,8 @@ for (const { nombre, width, height } of vistas) {
 
     // Leer atributos, no navegar a WhatsApp ni iniciar contacto.
     const whatsapp = page.locator('a[href^="https://wa.me/"]');
-    await expect(whatsapp).toHaveCount(10);
+    // 10 de siempre + 2 «Solicitar invitación» (menú y pie).
+    await expect(whatsapp).toHaveCount(12);
     const flotante = page.locator(".whatsapp-float");
     if (width < 768) {
       await expect(flotante).toBeVisible();
