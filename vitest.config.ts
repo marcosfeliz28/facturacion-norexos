@@ -367,6 +367,12 @@ export default defineConfig({
       "tests/respaldo-externo.test.ts",
       "tests/hallazgos-qa-22nov.test.ts",
       "tests/qa-candado-base.test.ts",
+      "tests/producto-port-dinero-postgres.test.ts",
+      "tests/producto-port-dinero.test.ts",
+      "tests/producto-port-seguridad.test.ts",
+      "tests/product-export-409-postgres.test.ts",
+      "tests/producto-port-rendimiento.test.ts",
+      "tests/producto-port-rendimiento-postgres.test.ts",
     ],
   },
 });

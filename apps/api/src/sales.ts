@@ -85,6 +85,7 @@ import {
 import { lockVariant, takeStock, stockChange, promotionCostFloor, kitCostOf } from "./inventory";
 import { takeNcf } from "./ncf-sequences";
 import { captureApiException } from "./monitoring";
+import { safeErrorSummary } from "./safe-log";
 import {
   databaseUnavailable,
   isDatabaseDown,
@@ -2023,10 +2024,14 @@ export class SalesController {
         // gerencia la revisa), pero ahora deja rastro: el stack va a la consola
         // y a Sentry. Sin esto sólo se veía una alerta con un mensaje genérico.
         if (isUnexpectedError(e)) {
+          // Al registro sólo va el resumen seguro (B7): el error completo
+          // puede traer datos de la venta y del cliente. Sentry recibe el
+          // error con su propio filtro (captureApiException).
           console.error(
             "[ventas/sync] Error inesperado al sincronizar la venta offline " +
-              sale.offlineUuid,
-            e,
+              sale.offlineUuid +
+              ": " +
+              safeErrorSummary(e),
           );
           captureApiException(e, "sales");
         }

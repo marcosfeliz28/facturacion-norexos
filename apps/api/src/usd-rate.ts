@@ -1,5 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
-import { businessDate } from "@fitstore/shared";
+import { businessDate, usdToDop } from "@fitstore/shared";
 import { Database } from "./common";
 import { currentTenantId, tenantScope, tenantUnique } from "./tenant-context";
 
@@ -16,10 +16,10 @@ export function parseUsdRate(body: any): number {
   return Math.round(rate * 10000) / 10000;
 }
 
-// CPC-8: en centavos y diezmilésimas enteras; usd * rate en coma flotante
-// redondeaba mal los ,5 (p. ej. 1.005 * 100).
-export const usdPrice = (usd: number, rate: number) =>
-  Math.round((Math.round(usd * 100) * Math.round(rate * 10000)) / 10000) / 100;
+// Auditoría de dinero (18-dic): el mismo redondeo que la caja (usdToDop,
+// Decimal con mitad hacia arriba). En coma flotante 3 × 58.425 daba 175.27 y
+// la caja cobraba 175.28.
+export const usdPrice = (usd: number, rate: number) => usdToDop(usd, rate);
 
 const RATE_CHANGE_LIMIT = 0.05;
 // CPC-10: un salto mayor (p. ej. 400 contra 63) no se aplica solo; queda

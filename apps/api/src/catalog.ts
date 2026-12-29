@@ -488,22 +488,23 @@ export class CatalogController {
         actor.branchId,
         codes.map((code) => ({ codes: [code] })),
       );
-      const rows = [];
-      for (let i = 0; i < combinations.length; i++)
-        rows.push(
-          await tx.variant.create({
-            data: {
-              productId: id,
-              sku: codes[i],
-              barcode: codes[i],
-              attributes: combinations[i],
-              price: data.price,
-              costAvg: data.costAvg,
-              branchId: actor.branchId,
-              createdBy: actor.id,
-            },
-          }),
-        );
+      // Un solo INSERT para toda la matriz (hasta 500 variantes): antes era
+      // un INSERT por variante dentro de la transacción. Se devuelven en el
+      // orden de `codes`, igual que antes.
+      const created = await tx.variant.createManyAndReturn({
+        data: combinations.map((attributes, i) => ({
+          productId: id,
+          sku: codes[i],
+          barcode: codes[i],
+          attributes,
+          price: data.price,
+          costAvg: data.costAvg,
+          branchId: actor.branchId,
+          createdBy: actor.id,
+        })),
+      });
+      const bySku = new Map(created.map((row) => [row.sku, row]));
+      const rows = codes.map((code) => bySku.get(code)!);
       await audit(tx, actor, "matrix", "product", id, undefined, {
         count: rows.length,
       });

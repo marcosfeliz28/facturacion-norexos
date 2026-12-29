@@ -781,6 +781,8 @@ export class GvController {
     @CurrentUser() actor: Actor,
     @Res() res: Response,
   ) {
+    // Datos de ventas, caja o comisiones: ni el navegador ni un proxy los guardan.
+    res.setHeader("Cache-Control", "private, no-store");
     if (!esFormato(query.format)) bad("Formato no válido: usa pdf o xlsx.");
     const rep: any = await this.reports(query, actor);
     const filas =

@@ -937,6 +937,8 @@ export class IncentivesController {
     @Query() query: unknown,
     @Res() res: Response,
   ) {
+    // Datos de ventas, caja o comisiones: ni el navegador ni un proxy los guardan.
+    res.setHeader("Cache-Control", "private, no-store");
     const period = await this.month(query, actor.branchId);
     const report = await this.report(actor.branchId, period);
     const entries = await this.db.incentiveEntry.findMany({
@@ -1032,6 +1034,8 @@ export class IncentivesController {
     @Query() query: Record<string, unknown>,
     @Res() res: Response,
   ) {
+    // Datos de ventas, caja o comisiones: ni el navegador ni un proxy los guardan.
+    res.setHeader("Cache-Control", "private, no-store");
     const period = await this.month({ month: query.month }, actor.branchId);
     const userId = parse(uuid, query.userId);
     const report = await this.report(actor.branchId, period, userId);

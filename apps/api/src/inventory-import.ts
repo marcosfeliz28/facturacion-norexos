@@ -39,6 +39,7 @@ import {
   readInventory,
   type ImportOptions,
   type ImportReport,
+  type Row,
 } from "./inventory-import-core";
 import { assertSafeXlsx, assertSheetCells } from "./xlsx-guard";
 
@@ -75,6 +76,190 @@ export function countReason(now = new Date()) {
 const flag = (value: unknown) => String(value) !== "false";
 const sha256 = (buffer: Buffer) =>
   createHash("sha256").update(buffer).digest("hex");
+
+/**
+ * Plan del levantamiento de Casa: qué fila cambia qué existencia y qué filas
+ * no se pueden cargar. Lee lo que necesita en un número fijo de consultas
+ * (antes eran hasta 6 por fila: con 1 500 filas, miles de idas a la base
+ * dentro de la transacción serializable de la carga). Las respuestas y el
+ * orden de los problemas son los mismos que con una consulta por fila.
+ */
+export async function planCasa(
+  tx: any,
+  rows: Row[],
+  actor: Pick<Actor, "branchId">,
+) {
+  const home = await tx.warehouse.findFirst({
+    where: { branchId: actor.branchId, kind: "home", active: true },
+  });
+  if (!home) bad("El almacén de reserva no está disponible.");
+  const ids = [...new Set(rows.map((row) => row.id))];
+  // Variant.sku es único en la empresa: una sola lectura dice si el ID es de
+  // esta sucursal (variante propia) o de otra (código ocupado).
+  const bySku = new Map<string, any>();
+  if (ids.length)
+    for (const v of await tx.variant.findMany({
+      where: { sku: { in: ids } },
+      include: { product: { include: { category: true } } },
+    }))
+      bySku.set(v.sku, v);
+  const own = (id: string) => {
+    const v = bySku.get(id);
+    return v && v.branchId === actor.branchId ? v : null;
+  };
+  const fresh = rows.filter((row) => !own(row.id));
+  const freshBarcodes = [
+    ...new Set(fresh.map((row) => row.barcode ?? row.id)),
+  ];
+  const freshProducts = [...new Set(fresh.map((row) => "INV-" + row.id))];
+  const freshCategories = [...new Set(fresh.map((row) => row.category))];
+  const ownIds = [
+    ...new Set(rows.map((row) => own(row.id)?.id).filter(Boolean)),
+  ] as string[];
+  // Una tras otra (no en paralelo): dentro de la transacción comparten la
+  // misma conexión y fuera de ella no ocupan varias del pool a la vez.
+  const barcodeRows = freshBarcodes.length
+    ? await tx.variant.findMany({
+        where: { barcode: { in: freshBarcodes } },
+        select: { barcode: true },
+      })
+    : [];
+  const productRows = freshProducts.length
+    ? await tx.product.findMany({
+        where: { sku: { in: freshProducts } },
+        select: { sku: true },
+      })
+    : [];
+  const categoryRows = freshCategories.length
+    ? await tx.category.findMany({ where: { name: { in: freshCategories } } })
+    : [];
+  const stockRows = ownIds.length
+    ? await tx.variantStock.findMany({
+        where: { warehouseId: home.id, variantId: { in: ownIds } },
+        select: { variantId: true, qty: true },
+      })
+    : [];
+  const lotRows = ownIds.length
+    ? await tx.lotStock.findMany({
+        where: { warehouseId: home.id, lot: { variantId: { in: ownIds } } },
+        select: { qty: true, lot: { select: { variantId: true } } },
+      })
+    : [];
+  const barcodeTaken = new Set(barcodeRows.map((v: any) => v.barcode));
+  const productTaken = new Set(productRows.map((p: any) => p.sku));
+  const categoryByName = new Map<string, any>(
+    categoryRows.map((c: any) => [c.name, c]),
+  );
+  const homeQty = new Map<string, unknown>(
+    stockRows.map((s: any) => [s.variantId, s.qty]),
+  );
+  // Suma exacta (decimal) por variante, como el _sum de la base.
+  const lotQty = new Map<string, ReturnType<typeof d>>();
+  for (const l of lotRows as any[])
+    lotQty.set(
+      l.lot.variantId,
+      (lotQty.get(l.lot.variantId) ?? d(0)).plus(String(l.qty)),
+    );
+  const problems: { row?: number; message: string }[] = [];
+  const changes = [];
+  const seen = new Set<string>();
+  const newBarcodes = new Set<string>();
+  for (const row of rows) {
+    if (seen.has(row.id)) {
+      problems.push({
+        row: row.line,
+        message: `El ID ${row.id} está repetido en el Excel.`,
+      });
+      continue;
+    }
+    seen.add(row.id);
+    const variant = own(row.id);
+    if (!variant) {
+      const barcode = row.barcode ?? row.id;
+      if (newBarcodes.has(barcode)) {
+        problems.push({
+          row: row.line,
+          message: `El código de barras ${barcode} está repetido en productos nuevos del Excel.`,
+        });
+        continue;
+      }
+      newBarcodes.add(barcode);
+      const skuTaken = bySku.has(row.id);
+      const category = categoryByName.get(row.category);
+      if (
+        skuTaken ||
+        barcodeTaken.has(barcode) ||
+        productTaken.has("INV-" + row.id) ||
+        (category && category.branchId !== actor.branchId)
+      ) {
+        problems.push({
+          row: row.line,
+          message: `El ID, código o categoría de ${row.id} ya está usado por otro producto o sucursal.`,
+        });
+        continue;
+      }
+      if ((category?.requiresLot || category?.requiresExpiry) && row.qty > 0) {
+        problems.push({
+          row: row.line,
+          message: `${row.id} exige lote. Registra su existencia por lote en ${home.name}.`,
+        });
+        continue;
+      }
+      changes.push({
+        row,
+        variantId: null as string | null,
+        before: 0,
+        after: row.qty,
+        store: 0,
+        costAvg: row.cost,
+      });
+      continue;
+    }
+    if (
+      (variant.product.category.requiresLot ||
+        variant.product.category.requiresExpiry) &&
+      row.qty > 0
+    ) {
+      problems.push({
+        row: row.line,
+        message: `${row.id} exige lote. Registra el conteo por lote en ${home.name}.`,
+      });
+      continue;
+    }
+    const current = Number(homeQty.get(variant.id) ?? 0);
+    const tracked = Number(lotQty.get(variant.id) ?? 0);
+    if (row.qty < tracked) {
+      problems.push({
+        row: row.line,
+        message: `${row.id}: el conteo queda por debajo de los lotes de ${home.name}.`,
+      });
+      continue;
+    }
+    changes.push({
+      row,
+      variantId: variant.id as string | null,
+      before: current,
+      after: row.qty,
+      store: Number(variant.stock),
+      costAvg: Number(variant.costAvg),
+    });
+  }
+  const state = createHash("sha256")
+    .update(
+      JSON.stringify(
+        changes.map((x) => [
+          x.variantId ?? x.row.id,
+          x.before,
+          x.after,
+          x.store,
+          x.costAvg,
+          x.row.cost,
+        ]),
+      ),
+    )
+    .digest("hex");
+  return { home, changes, problems, state };
+}
 
 @Controller()
 export class InventoryImportController {
@@ -173,143 +358,7 @@ export class InventoryImportController {
 
   private async casaPlan(buffer: Buffer, actor: Actor, tx: any = this.db) {
     const rows = await this.rows(buffer);
-    const home = await tx.warehouse.findFirst({
-      where: { branchId: actor.branchId, kind: "home", active: true },
-    });
-    if (!home) bad("El almacén de reserva no está disponible.");
-    const problems: { row?: number; message: string }[] = [];
-    const changes = [];
-    const seen = new Set<string>();
-    const newBarcodes = new Set<string>();
-    for (const row of rows) {
-      if (seen.has(row.id)) {
-        problems.push({
-          row: row.line,
-          message: `El ID ${row.id} está repetido en el Excel.`,
-        });
-        continue;
-      }
-      seen.add(row.id);
-      const variant = await tx.variant.findFirst({
-        where: { sku: row.id, branchId: actor.branchId },
-        include: { product: { include: { category: true } } },
-      });
-      if (!variant) {
-        const barcode = row.barcode ?? row.id;
-        if (newBarcodes.has(barcode)) {
-          problems.push({
-            row: row.line,
-            message: `El código de barras ${barcode} está repetido en productos nuevos del Excel.`,
-          });
-          continue;
-        }
-        newBarcodes.add(barcode);
-        const skuTaken = await tx.variant.findUnique({
-          where: { sku: row.id },
-        });
-        const barcodeTaken = await tx.variant.findUnique({
-          where: { barcode: row.barcode ?? row.id },
-        });
-        const productTaken = await tx.product.findUnique({
-          where: { sku: "INV-" + row.id },
-        });
-        const category = await tx.category.findUnique({
-          where: { name: row.category },
-        });
-        if (
-          skuTaken ||
-          barcodeTaken ||
-          productTaken ||
-          (category && category.branchId !== actor.branchId)
-        ) {
-          problems.push({
-            row: row.line,
-            message: `El ID, código o categoría de ${row.id} ya está usado por otro producto o sucursal.`,
-          });
-          continue;
-        }
-        if (
-          (category?.requiresLot || category?.requiresExpiry) &&
-          row.qty > 0
-        ) {
-          problems.push({
-            row: row.line,
-            message: `${row.id} exige lote. Registra su existencia por lote en ${home.name}.`,
-          });
-          continue;
-        }
-        changes.push({
-          row,
-          variantId: null as string | null,
-          before: 0,
-          after: row.qty,
-          store: 0,
-          costAvg: row.cost,
-        });
-        continue;
-      }
-      if (
-        (variant.product.category.requiresLot ||
-          variant.product.category.requiresExpiry) &&
-        row.qty > 0
-      ) {
-        problems.push({
-          row: row.line,
-          message: `${row.id} exige lote. Registra el conteo por lote en ${home.name}.`,
-        });
-        continue;
-      }
-      const current = Number(
-        (
-          await tx.variantStock.findUnique({
-            where: {
-              variantId_warehouseId: {
-                variantId: variant.id,
-                warehouseId: home.id,
-              },
-            },
-          })
-        )?.qty ?? 0,
-      );
-      const tracked = Number(
-        (
-          await tx.lotStock.aggregate({
-            where: { warehouseId: home.id, lot: { variantId: variant.id } },
-            _sum: { qty: true },
-          })
-        )._sum.qty ?? 0,
-      );
-      if (row.qty < tracked) {
-        problems.push({
-          row: row.line,
-          message: `${row.id}: el conteo queda por debajo de los lotes de ${home.name}.`,
-        });
-        continue;
-      }
-      changes.push({
-        row,
-        variantId: variant.id as string | null,
-        before: current,
-        after: row.qty,
-        store: Number(variant.stock),
-        costAvg: Number(variant.costAvg),
-      });
-    }
-    const state = createHash("sha256")
-      .update(
-        JSON.stringify(
-          changes.map((x) => [
-            x.variantId ?? x.row.id,
-            x.before,
-            x.after,
-            x.store,
-            x.costAvg,
-            x.row.cost,
-          ]),
-        ),
-      )
-      .digest("hex");
-    return { home, rows, changes, problems, state };
+    return { rows, ...(await planCasa(tx, rows, actor)) };
   }
 
   @Post("inventory-import/casa/preview")

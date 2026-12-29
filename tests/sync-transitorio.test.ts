@@ -237,7 +237,9 @@ describe("W9 · /sales/sync registra los errores inesperados", () => {
     expect(writes).toContain("alert.upsert");
     expect(logged).toHaveBeenCalledTimes(1);
     expect(String(logged.mock.calls[0][0])).toContain(input.offlineUuid);
-    expect(logged.mock.calls[0][1]).toBe(boom);
+    // El registro lleva un resumen sin datos (auditoría 18-dic); Sentry
+    // sigue recibiendo el error completo.
+    expect(String(logged.mock.calls[0][0])).toContain("TypeError");
     expect(captured).toEqual([{ error: boom, area: "sales" }]);
   });
 

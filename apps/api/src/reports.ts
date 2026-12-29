@@ -56,6 +56,7 @@ import {
 import { renderPdf } from "./reportes/export-pdf";
 import { GUIA_REPORTES } from "./reportes/guia";
 import { renderXlsx } from "./reportes/export-xlsx";
+import { safeErrorSummary } from "./safe-log";
 
 // Títulos en español de los PDF de los informes de siempre (salía «profit»),
 // los mismos de la pantalla de Reportes.
@@ -2237,8 +2238,9 @@ async function sendListing(
     doc.end();
   } catch (error) {
     // La descarga ya empezó: se corta para que no quede un archivo a medias
-    // que parezca completo.
-    console.error(error);
+    // que parezca completo. Al registro sólo va el resumen seguro (B7): un
+    // error de Prisma copia en su mensaje los datos de la consulta.
+    console.error("[reportes] descarga cortada:", safeErrorSummary(error));
     res.destroy(error as Error);
   }
 }

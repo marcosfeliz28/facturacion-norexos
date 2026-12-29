@@ -7,12 +7,19 @@ import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import EmbeddedPostgres from "embedded-postgres";
 import supertest from "supertest";
-import { expect, it } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { afterAll, expect, it } from "vitest";
 import { createAppModule } from "../apps/api/src/app";
 import { ApiExceptionFilter, Database } from "../apps/api/src/common";
 import { exportExcel, exportModels, exportTenant, exportTenantToFile, MAX_EXPORTS, takeExportSlot } from "../apps/api/src/tenant-export";
 import { tenantScope } from "../apps/api/src/tenant-context";
 import { tenantObjectStore } from "../apps/api/src/tenant-object-store";
+
+// Carpeta temporal propia: la comprobación de «no quedan temporales» no debe
+// ver las exportaciones de otras pruebas que corren en paralelo (CI del 21-dic).
+const sharedTmp = tmpdir();
+process.env.TMPDIR = mkdtempSync(join(sharedTmp, "nexora-export-qa-"));
+afterAll(() => rmSync(process.env.TMPDIR!, { recursive: true, force: true }));
 
 const root = resolve(import.meta.dirname, "..");
 const apiRequire = createRequire(join(root, "apps/api/package.json"));
