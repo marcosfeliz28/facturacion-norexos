@@ -4,25 +4,25 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 
 | ruta | método | permiso | archivo:línea |
 |---|---|---|---|
-| `/api/ai/usage` | GET | `*` | `apps/api/src/ai-usage.ts:128` |
-| `/api/alert-rules` | GET | `*` | `apps/api/src/alerts.ts:1014` |
-| `/api/alert-rules` | PUT | `*` | `apps/api/src/alerts.ts:1017` |
-| `/api/alerts` | GET | `alerts:write` | `apps/api/src/alerts.ts:944` |
-| `/api/alerts/:id` | PATCH | `alerts:write` | `apps/api/src/alerts.ts:981` |
-| `/api/alerts/evaluate` | POST | `alerts:write` | `apps/api/src/alerts.ts:1031` |
+| `/api/ai/usage` | GET | `*` | `apps/api/src/ai-usage.ts:132` |
+| `/api/alert-rules` | GET | `*` | `apps/api/src/alerts.ts:1024` |
+| `/api/alert-rules` | PUT | `*` | `apps/api/src/alerts.ts:1027` |
+| `/api/alerts` | GET | `alerts:write` | `apps/api/src/alerts.ts:954` |
+| `/api/alerts/:id` | PATCH | `alerts:write` | `apps/api/src/alerts.ts:991` |
+| `/api/alerts/evaluate` | POST | `alerts:write` | `apps/api/src/alerts.ts:1041` |
 | `/api/assistant/ask` | POST | `authenticated` | `apps/api/src/assistant.ts:1505` |
 | `/api/assistant/usage` | GET | `authenticated` | `apps/api/src/assistant.ts:1499` |
-| `/api/audit-log` | GET | `*` | `apps/api/src/admin.ts:1575` |
-| `/api/audit-log/proofs` | GET | `*` | `apps/api/src/sales.ts:5308` |
-| `/api/audit-log/proofs/:id` | GET | `*` | `apps/api/src/sales.ts:5337` |
+| `/api/audit-log` | GET | `*` | `apps/api/src/admin.ts:1578` |
+| `/api/audit-log/proofs` | GET | `*` | `apps/api/src/sales.ts:5313` |
+| `/api/audit-log/proofs/:id` | GET | `*` | `apps/api/src/sales.ts:5342` |
 | `/api/auth/accept-invitation` | POST | `pública por diseño (@Public)` | `apps/api/src/registration.ts:281` |
-| `/api/auth/change-password` | POST | `pública por diseño (@Public)` | `apps/api/src/auth.ts:534` |
-| `/api/auth/login` | POST | `pública por diseño (@Public)` | `apps/api/src/auth.ts:440` |
-| `/api/auth/logout` | POST | `authenticated` | `apps/api/src/auth.ts:815` |
-| `/api/auth/me` | GET | `authenticated` | `apps/api/src/auth.ts:838` |
-| `/api/auth/password` | POST | `authenticated` | `apps/api/src/auth.ts:667` |
-| `/api/auth/pin` | POST | `authenticated` | `apps/api/src/auth.ts:848` |
-| `/api/auth/refresh` | POST | `pública por diseño (@Public)` | `apps/api/src/auth.ts:777` |
+| `/api/auth/change-password` | POST | `pública por diseño (@Public)` | `apps/api/src/auth.ts:547` |
+| `/api/auth/login` | POST | `pública por diseño (@Public)` | `apps/api/src/auth.ts:453` |
+| `/api/auth/logout` | POST | `authenticated` | `apps/api/src/auth.ts:896` |
+| `/api/auth/me` | GET | `authenticated` | `apps/api/src/auth.ts:919` |
+| `/api/auth/password` | POST | `authenticated` | `apps/api/src/auth.ts:680` |
+| `/api/auth/pin` | POST | `authenticated` | `apps/api/src/auth.ts:929` |
+| `/api/auth/refresh` | POST | `pública por diseño (@Public)` | `apps/api/src/auth.ts:790` |
 | `/api/auth/register` | POST | `pública por diseño (@Public)` | `apps/api/src/registration.ts:271` |
 | `/api/auth/resend-verification` | POST | `pública por diseño (@Public)` | `apps/api/src/registration.ts:286` |
 | `/api/auth/verify-email` | POST | `pública por diseño (@Public)` | `apps/api/src/registration.ts:276` |
@@ -61,34 +61,34 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/categories` | POST | `catalog:read` | `apps/api/src/catalog.ts:260` |
 | `/api/change-requests` | GET | `authenticated` | `apps/api/src/change-requests.ts:39` |
 | `/api/change-requests` | POST | `authenticated` | `apps/api/src/change-requests.ts:13` |
-| `/api/cod/pending` | GET | `sale:write` | `apps/api/src/sales.ts:5784` |
+| `/api/cod/pending` | GET | `sale:write` | `apps/api/src/sales.ts:5789` |
 | `/api/courier/payouts` | GET | `sale:manage` | `apps/api/src/courier.ts:162` |
 | `/api/courier/payouts` | POST | `*` | `apps/api/src/courier.ts:197` |
 | `/api/courier/pending` | GET | `sale:manage` | `apps/api/src/courier.ts:120` |
-| `/api/credit-accounts` | GET | `*` | `apps/api/src/sales.ts:5393` |
-| `/api/credit-accounts/:id` | GET | `*` | `apps/api/src/sales.ts:5558` |
-| `/api/credit-accounts/:id/collections` | POST | `*` | `apps/api/src/sales.ts:5630` |
-| `/api/credit-accounts/:id/statement.pdf` | GET | `*` | `apps/api/src/sales.ts:5565` |
-| `/api/credit-notes` | GET | `sale:write` | `apps/api/src/sales.ts:5060` |
+| `/api/credit-accounts` | GET | `*` | `apps/api/src/sales.ts:5398` |
+| `/api/credit-accounts/:id` | GET | `*` | `apps/api/src/sales.ts:5563` |
+| `/api/credit-accounts/:id/collections` | POST | `*` | `apps/api/src/sales.ts:5635` |
+| `/api/credit-accounts/:id/statement.pdf` | GET | `*` | `apps/api/src/sales.ts:5570` |
+| `/api/credit-notes` | GET | `sale:write` | `apps/api/src/sales.ts:5065` |
 | `/api/customers` | GET | `customers:write` | `apps/api/src/admin.ts:294` |
 | `/api/customers` | POST | `customers:write` | `apps/api/src/admin.ts:324` |
 | `/api/customers/:id` | PATCH | `customers:write` | `apps/api/src/admin.ts:343` |
 | `/api/customers/:id/anonymize` | POST | `customers:erase` | `apps/api/src/admin.ts:399` |
-| `/api/dashboard/breakdown` | GET | `reports:read` | `apps/api/src/reports.ts:795` |
-| `/api/dashboard/summary` | GET | `reports:read` | `apps/api/src/reports.ts:385` |
-| `/api/dashboard/year` | GET | `reports:read` | `apps/api/src/reports.ts:744` |
+| `/api/dashboard/breakdown` | GET | `reports:read` | `apps/api/src/reports.ts:796` |
+| `/api/dashboard/summary` | GET | `reports:read` | `apps/api/src/reports.ts:386` |
+| `/api/dashboard/year` | GET | `reports:read` | `apps/api/src/reports.ts:745` |
 | `/api/events` | GET | `catalog:read` | `apps/api/src/realtime.ts:461` |
 | `/api/expense-categories` | GET | `expense:write` | `apps/api/src/admin.ts:718` |
 | `/api/expense-categories` | POST | `expense:write` | `apps/api/src/admin.ts:721` |
-| `/api/expense-categories/:id` | PATCH | `expense:write` | `apps/api/src/admin.ts:731` |
-| `/api/expenses` | GET | `expense:write` | `apps/api/src/admin.ts:740` |
-| `/api/expenses` | POST | `expense:write` | `apps/api/src/admin.ts:750` |
-| `/api/expenses/:id/void` | POST | `expense:write` | `apps/api/src/admin.ts:841` |
+| `/api/expense-categories/:id` | PATCH | `expense:write` | `apps/api/src/admin.ts:734` |
+| `/api/expenses` | GET | `expense:write` | `apps/api/src/admin.ts:743` |
+| `/api/expenses` | POST | `expense:write` | `apps/api/src/admin.ts:753` |
+| `/api/expenses/:id/void` | POST | `expense:write` | `apps/api/src/admin.ts:844` |
 | `/api/goods-receipts` | GET | `catalog:read` | `apps/api/src/inventory.ts:1466` |
-| `/api/goods-receipts/:id` | GET | `catalog:read` | `apps/api/src/inventory.ts:1570` |
-| `/api/goods-receipts/:id/document` | PATCH | `catalog:read` | `apps/api/src/inventory.ts:1581` |
+| `/api/goods-receipts/:id` | GET | `catalog:read` | `apps/api/src/inventory.ts:1572` |
+| `/api/goods-receipts/:id/document` | PATCH | `catalog:read` | `apps/api/src/inventory.ts:1583` |
 | `/api/goods-receipts/export` | GET | `reports:read` | `apps/api/src/inventory.ts:1489` |
-| `/api/gv/alerts` | GET | `gv:read` | `apps/api/src/gv.ts:951` |
+| `/api/gv/alerts` | GET | `gv:read` | `apps/api/src/gv.ts:953` |
 | `/api/gv/appointments` | GET | `gv:read` | `apps/api/src/gv-citas.ts:322` |
 | `/api/gv/appointments` | POST | `gv:write` | `apps/api/src/gv-citas.ts:371` |
 | `/api/gv/appointments/:id` | GET | `gv:read` | `apps/api/src/gv-citas.ts:355` |
@@ -107,9 +107,9 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/gv/courses/:id` | PATCH | `gv:write` | `apps/api/src/gv.ts:261` |
 | `/api/gv/enrollments` | POST | `gv:write` | `apps/api/src/gv.ts:330` |
 | `/api/gv/enrollments/:id` | PATCH | `gv:write` | `apps/api/src/gv.ts:377` |
-| `/api/gv/import` | POST | `*` | `apps/api/src/gv.ts:1025` |
-| `/api/gv/incentives` | GET | `sale:manage` | `apps/api/src/gv.ts:840` |
-| `/api/gv/incentives/me` | GET | `gv:read` | `apps/api/src/gv.ts:932` |
+| `/api/gv/import` | POST | `*` | `apps/api/src/gv.ts:1027` |
+| `/api/gv/incentives` | GET | `sale:manage` | `apps/api/src/gv.ts:842` |
+| `/api/gv/incentives/me` | GET | `gv:read` | `apps/api/src/gv.ts:934` |
 | `/api/gv/leads` | GET | `gv:read` | `apps/api/src/gv-citas.ts:489` |
 | `/api/gv/leads` | POST | `gv:write` | `apps/api/src/gv-citas.ts:506` |
 | `/api/gv/leads/:id` | PATCH | `gv:write` | `apps/api/src/gv-citas.ts:545` |
@@ -119,7 +119,7 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/gv/payments/:id/void` | POST | `gv:write` | `apps/api/src/gv.ts:494` |
 | `/api/gv/reports` | GET | `gv:reports` | `apps/api/src/gv.ts:618` |
 | `/api/gv/reports/export` | GET | `gv:reports` | `apps/api/src/gv.ts:777` |
-| `/api/gv/transfers/pending` | GET | `gv:read` | `apps/api/src/gv.ts:992` |
+| `/api/gv/transfers/pending` | GET | `gv:read` | `apps/api/src/gv.ts:994` |
 | `/api/health/live` | GET | `pública por diseño (@Public)` | `apps/api/src/app.ts:82` |
 | `/api/incentives` | GET | `sale:manage` | `apps/api/src/incentives.ts:749` |
 | `/api/incentives/close` | POST | `*` | `apps/api/src/incentives.ts:859` |
@@ -127,15 +127,15 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/incentives/me` | GET | `sale:write` | `apps/api/src/incentives.ts:760` |
 | `/api/incentives/rates` | GET | `sale:manage` | `apps/api/src/incentives.ts:783` |
 | `/api/incentives/rates` | PUT | `*` | `apps/api/src/incentives.ts:806` |
-| `/api/incentives/receipt.pdf` | GET | `sale:manage` | `apps/api/src/incentives.ts:1028` |
-| `/api/inventory-import/apply` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:560` |
-| `/api/inventory-import/casa/apply` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:347` |
-| `/api/inventory-import/casa/preview` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:315` |
-| `/api/inventory-import/preview` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:498` |
+| `/api/incentives/receipt.pdf` | GET | `sale:manage` | `apps/api/src/incentives.ts:1030` |
+| `/api/inventory-import/apply` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:609` |
+| `/api/inventory-import/casa/apply` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:396` |
+| `/api/inventory-import/casa/preview` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:364` |
+| `/api/inventory-import/preview` | POST | `INVENTORY_IMPORT_PERMISSION` | `apps/api/src/inventory-import.ts:547` |
 | `/api/inventory/adjustments` | POST | `inventory:write` | `apps/api/src/inventory.ts:737` |
-| `/api/inventory/counts` | GET | `inventory:write` | `apps/api/src/inventory.ts:1616` |
-| `/api/inventory/counts` | POST | `inventory:write` | `apps/api/src/inventory.ts:1625` |
-| `/api/inventory/counts/:id/apply` | POST | `sale:manage` | `apps/api/src/inventory.ts:1708` |
+| `/api/inventory/counts` | GET | `inventory:write` | `apps/api/src/inventory.ts:1618` |
+| `/api/inventory/counts` | POST | `inventory:write` | `apps/api/src/inventory.ts:1627` |
+| `/api/inventory/counts/:id/apply` | POST | `sale:manage` | `apps/api/src/inventory.ts:1710` |
 | `/api/inventory/location-report` | GET | `catalog:read` | `apps/api/src/warehouses.ts:99` |
 | `/api/inventory/movements` | GET | `catalog:read` | `apps/api/src/inventory.ts:718` |
 | `/api/inventory/stock` | GET | `catalog:read` | `apps/api/src/inventory.ts:646` |
@@ -144,8 +144,8 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/inventory/warehouses` | GET | `catalog:read` | `apps/api/src/warehouses.ts:59` |
 | `/api/inventory/warehouses/:id` | PATCH | `*` | `apps/api/src/warehouses.ts:68` |
 | `/api/inventory/without-cost` | GET | `profit:read` | `apps/api/src/inventory.ts:685` |
-| `/api/kits` | POST | `catalog:write` | `apps/api/src/catalog.ts:692` |
-| `/api/kits/:productId` | DELETE | `catalog:write` | `apps/api/src/catalog.ts:756` |
+| `/api/kits` | POST | `catalog:write` | `apps/api/src/catalog.ts:693` |
+| `/api/kits/:productId` | DELETE | `catalog:write` | `apps/api/src/catalog.ts:757` |
 | `/api/license/license-keys` | GET | `pública por diseño (@Public)` | `apps/api/src/platform-licenses.ts:83` |
 | `/api/license/licenses` | GET | `pública por diseño (@Public)` | `apps/api/src/platform-licenses.ts:76` |
 | `/api/license/licenses` | POST | `pública por diseño (@Public)` | `apps/api/src/platform-licenses.ts:90` |
@@ -159,7 +159,7 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/license/licenses/customers` | POST | `pública por diseño (@Public)` | `apps/api/src/platform-licenses.ts:64` |
 | `/api/license/renew` | POST | `pública por diseño (@Public)` | `apps/api/src/platform-licenses.ts:185` |
 | `/api/license/trial` | POST | `pública por diseño (@Public)` | `apps/api/src/platform-licenses.ts:205` |
-| `/api/local-license/usage` | GET | `*` | `apps/api/src/admin.ts:1273` |
+| `/api/local-license/usage` | GET | `*` | `apps/api/src/admin.ts:1276` |
 | `/api/mcp` | POST | `pública por diseño (@Public)` | `apps/api/src/mcp.ts:139` |
 | `/api/mcp/oauth/authorize` | POST | `*` | `apps/api/src/mcp.ts:65` |
 | `/api/mcp/oauth/client` | GET | `pública por diseño (@Public)` | `apps/api/src/mcp.ts:53` |
@@ -179,15 +179,15 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/onboarding` | GET | `*` | `apps/api/src/onboarding.ts:18` |
 | `/api/onboarding` | POST | `*` | `apps/api/src/onboarding.ts:59` |
 | `/api/onboarding/profile` | POST | `*` | `apps/api/src/onboarding.ts:41` |
-| `/api/payments/:id/correct-transfer` | POST | `*` | `apps/api/src/sales.ts:4415` |
-| `/api/payments/:id/move-cash-session` | POST | `*` | `apps/api/src/sales.ts:4275` |
-| `/api/payments/:id/proof` | GET | `authenticated` | `apps/api/src/sales.ts:5295` |
-| `/api/payments/:id/proof` | POST | `authenticated` | `apps/api/src/sales.ts:5195` |
+| `/api/payments/:id/correct-transfer` | POST | `*` | `apps/api/src/sales.ts:4420` |
+| `/api/payments/:id/move-cash-session` | POST | `*` | `apps/api/src/sales.ts:4280` |
+| `/api/payments/:id/proof` | GET | `authenticated` | `apps/api/src/sales.ts:5300` |
+| `/api/payments/:id/proof` | POST | `authenticated` | `apps/api/src/sales.ts:5200` |
 | `/api/payments/:id/proof-review` | POST | `sale:manage` | `apps/api/src/transfer-proof-review.ts:88` |
-| `/api/payments/:id/reject` | POST | `*` | `apps/api/src/sales.ts:4488` |
-| `/api/payments/:id/unverify` | POST | `*` | `apps/api/src/sales.ts:4180` |
-| `/api/payments/:id/verify` | POST | `*` | `apps/api/src/sales.ts:4113` |
-| `/api/payments/pending-transfers` | GET | `sale:manage` | `apps/api/src/sales.ts:4000` |
+| `/api/payments/:id/reject` | POST | `*` | `apps/api/src/sales.ts:4493` |
+| `/api/payments/:id/unverify` | POST | `*` | `apps/api/src/sales.ts:4185` |
+| `/api/payments/:id/verify` | POST | `*` | `apps/api/src/sales.ts:4118` |
+| `/api/payments/pending-transfers` | GET | `sale:manage` | `apps/api/src/sales.ts:4005` |
 | `/api/platform` | GET | `authenticated` | `apps/api/src/support-access.ts:18` |
 | `/api/platform/disable` | POST | `*` | `apps/api/src/support-access.ts:67` |
 | `/api/platform/enable` | POST | `*` | `apps/api/src/support-access.ts:29` |
@@ -211,52 +211,52 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/products/:id` | GET | `catalog:read` | `apps/api/src/catalog.ts:363` |
 | `/api/products/:id` | PATCH | `catalog:write` | `apps/api/src/catalog.ts:432` |
 | `/api/products/:id/variants` | POST | `catalog:write` | `apps/api/src/catalog.ts:457` |
-| `/api/products/import` | POST | `catalog:write` | `apps/api/src/catalog.ts:613` |
-| `/api/promotions` | GET | `catalog:read` | `apps/api/src/admin.ts:1586` |
-| `/api/promotions` | POST | `promotions:write` | `apps/api/src/admin.ts:1594` |
-| `/api/promotions/:id` | PATCH | `promotions:write` | `apps/api/src/admin.ts:1658` |
-| `/api/promotions/clearance-candidates` | GET | `promotions:write` | `apps/api/src/alerts.ts:1009` |
+| `/api/products/import` | POST | `catalog:write` | `apps/api/src/catalog.ts:614` |
+| `/api/promotions` | GET | `catalog:read` | `apps/api/src/admin.ts:1589` |
+| `/api/promotions` | POST | `promotions:write` | `apps/api/src/admin.ts:1597` |
+| `/api/promotions/:id` | PATCH | `promotions:write` | `apps/api/src/admin.ts:1661` |
+| `/api/promotions/clearance-candidates` | GET | `promotions:write` | `apps/api/src/alerts.ts:1019` |
 | `/api/purchase-orders` | GET | `purchase:write` | `apps/api/src/inventory.ts:1082` |
 | `/api/purchase-orders` | POST | `purchase:write` | `apps/api/src/inventory.ts:1094` |
 | `/api/purchase-orders/:id/document` | PATCH | `purchase:write` | `apps/api/src/inventory.ts:1144` |
 | `/api/purchase-orders/:id/receive` | POST | `purchase:write` | `apps/api/src/inventory.ts:1168` |
-| `/api/quotes` | GET | `sale:write` | `apps/api/src/admin.ts:858` |
-| `/api/quotes` | POST | `sale:write` | `apps/api/src/admin.ts:864` |
-| `/api/quotes/:id/convert` | POST | `sale:write` | `apps/api/src/admin.ts:931` |
-| `/api/reportes` | GET | `reports:read` | `apps/api/src/reports.ts:1007` |
-| `/api/reportes/:name/guia` | GET | `reports:read` | `apps/api/src/reports.ts:1021` |
-| `/api/reports/:name` | GET | `reports:read` | `apps/api/src/reports.ts:1030` |
-| `/api/reports/:name/export` | GET | `reports:read` | `apps/api/src/reports.ts:947` |
-| `/api/reports/cost-recalc` | GET | `profit:read` | `apps/api/src/sales.ts:2669` |
+| `/api/quotes` | GET | `sale:write` | `apps/api/src/admin.ts:861` |
+| `/api/quotes` | POST | `sale:write` | `apps/api/src/admin.ts:867` |
+| `/api/quotes/:id/convert` | POST | `sale:write` | `apps/api/src/admin.ts:934` |
+| `/api/reportes` | GET | `reports:read` | `apps/api/src/reports.ts:1008` |
+| `/api/reportes/:name/guia` | GET | `reports:read` | `apps/api/src/reports.ts:1022` |
+| `/api/reports/:name` | GET | `reports:read` | `apps/api/src/reports.ts:1031` |
+| `/api/reports/:name/export` | GET | `reports:read` | `apps/api/src/reports.ts:948` |
+| `/api/reports/cost-recalc` | GET | `profit:read` | `apps/api/src/sales.ts:2674` |
 | `/api/reports/formal` | GET | `reports:read` | `apps/api/src/formal-report.ts:50` |
 | `/api/reports/income-by-day` | GET | `reports:read` | `apps/api/src/income-report.ts:307` |
-| `/api/returns` | POST | `sale:manage` | `apps/api/src/sales.ts:4606` |
-| `/api/returns/:id/credit-note.pdf` | GET | `sale:manage` | `apps/api/src/sales.ts:5104` |
-| `/api/roles` | GET | `*` | `apps/api/src/admin.ts:1550` |
-| `/api/roles/:id` | PUT | `*` | `apps/api/src/admin.ts:1553` |
-| `/api/sales` | GET | `sale:write` | `apps/api/src/sales.ts:2138` |
-| `/api/sales` | POST | `sale:write` | `apps/api/src/sales.ts:1946` |
-| `/api/sales/:id/cod-collections` | POST | `*` | `apps/api/src/sales.ts:5180` |
+| `/api/returns` | POST | `sale:manage` | `apps/api/src/sales.ts:4611` |
+| `/api/returns/:id/credit-note.pdf` | GET | `sale:manage` | `apps/api/src/sales.ts:5109` |
+| `/api/roles` | GET | `*` | `apps/api/src/admin.ts:1553` |
+| `/api/roles/:id` | PUT | `*` | `apps/api/src/admin.ts:1556` |
+| `/api/sales` | GET | `sale:write` | `apps/api/src/sales.ts:2143` |
+| `/api/sales` | POST | `sale:write` | `apps/api/src/sales.ts:1947` |
+| `/api/sales/:id/cod-collections` | POST | `*` | `apps/api/src/sales.ts:5185` |
 | `/api/sales/:id/courier` | PATCH | `*` | `apps/api/src/courier.ts:68` |
-| `/api/sales/:id/credit-collections` | POST | `sale:write` | `apps/api/src/sales.ts:5954` |
-| `/api/sales/:id/installments` | POST | `*` | `apps/api/src/sales.ts:5165` |
-| `/api/sales/:id/items/:itemId/cost` | POST | `*` | `apps/api/src/sales.ts:2791` |
-| `/api/sales/:id/mark-wholesale` | POST | `*` | `apps/api/src/sales.ts:2569` |
-| `/api/sales/:id/payments/:paymentId/correct-method` | POST | `*` | `apps/api/src/sales.ts:2967` |
-| `/api/sales/:id/payments/replace` | POST | `*` | `apps/api/src/sales.ts:3263` |
-| `/api/sales/:id/receipt.pdf` | GET | `sale:write` | `apps/api/src/sales.ts:6219` |
-| `/api/sales/:id/seller` | POST | `*` | `apps/api/src/sales.ts:2618` |
-| `/api/sales/:id/void` | POST | `*` | `apps/api/src/sales.ts:3622` |
-| `/api/sales/:id/void-requests` | POST | `sale:write` | `apps/api/src/sales.ts:2339` |
-| `/api/sales/mine/:period` | GET | `sale:write` | `apps/api/src/reports.ts:1739` |
+| `/api/sales/:id/credit-collections` | POST | `sale:write` | `apps/api/src/sales.ts:5959` |
+| `/api/sales/:id/installments` | POST | `*` | `apps/api/src/sales.ts:5170` |
+| `/api/sales/:id/items/:itemId/cost` | POST | `*` | `apps/api/src/sales.ts:2796` |
+| `/api/sales/:id/mark-wholesale` | POST | `*` | `apps/api/src/sales.ts:2574` |
+| `/api/sales/:id/payments/:paymentId/correct-method` | POST | `*` | `apps/api/src/sales.ts:2972` |
+| `/api/sales/:id/payments/replace` | POST | `*` | `apps/api/src/sales.ts:3268` |
+| `/api/sales/:id/receipt.pdf` | GET | `sale:write` | `apps/api/src/sales.ts:6224` |
+| `/api/sales/:id/seller` | POST | `*` | `apps/api/src/sales.ts:2623` |
+| `/api/sales/:id/void` | POST | `*` | `apps/api/src/sales.ts:3627` |
+| `/api/sales/:id/void-requests` | POST | `sale:write` | `apps/api/src/sales.ts:2344` |
+| `/api/sales/mine/:period` | GET | `sale:write` | `apps/api/src/reports.ts:1740` |
 | `/api/sales/offline-resolution` | POST | `sale:write` | `apps/api/src/offline-sales.ts:41` |
 | `/api/sales/offline-review/discard` | POST | `sale:write` | `apps/api/src/offline-sale-review.ts:91` |
-| `/api/sales/sync` | POST | `sale:write` | `apps/api/src/sales.ts:1952` |
-| `/api/settings` | GET | `catalog:read` | `apps/api/src/admin.ts:950` |
-| `/api/settings` | PUT | `*` | `apps/api/src/admin.ts:986` |
-| `/api/settings/logo` | POST | `*` | `apps/api/src/admin.ts:1115` |
-| `/api/settings/usd-rate/confirm` | POST | `*` | `apps/api/src/admin.ts:1093` |
-| `/api/staff` | GET | `sale:write` | `apps/api/src/admin.ts:1220` |
+| `/api/sales/sync` | POST | `sale:write` | `apps/api/src/sales.ts:1953` |
+| `/api/settings` | GET | `catalog:read` | `apps/api/src/admin.ts:953` |
+| `/api/settings` | PUT | `*` | `apps/api/src/admin.ts:989` |
+| `/api/settings/logo` | POST | `*` | `apps/api/src/admin.ts:1118` |
+| `/api/settings/usd-rate/confirm` | POST | `*` | `apps/api/src/admin.ts:1096` |
+| `/api/staff` | GET | `sale:write` | `apps/api/src/admin.ts:1223` |
 | `/api/supplier-payments` | POST | `purchase:write` | `apps/api/src/admin.ts:659` |
 | `/api/suppliers` | GET | `purchase:write` | `apps/api/src/admin.ts:634` |
 | `/api/suppliers` | POST | `purchase:write` | `apps/api/src/admin.ts:642` |
@@ -264,22 +264,22 @@ Generado por `scripts/rutas-permisos.mjs`. 279 rutas; 0 sin @Permit cerca del m�
 | `/api/survey/mine` | GET | `sale:write` | `apps/api/src/cashier-survey.ts:13` |
 | `/api/survey/mine` | POST | `sale:write` | `apps/api/src/cashier-survey.ts:22` |
 | `/api/survey/summary` | GET | `reports:read` | `apps/api/src/cashier-survey.ts:40` |
-| `/api/tenant/export` | GET | `*` | `apps/api/src/tenant-export.ts:355` |
+| `/api/tenant/export` | GET | `*` | `apps/api/src/tenant-export.ts:362` |
 | `/api/tenant/status` | GET | `authenticated` | `apps/api/src/tenant-lifecycle-controller.ts:8` |
 | `/api/terminals` | GET | `sale:manage` | `apps/api/src/realtime.ts:395` |
 | `/api/terminals/:id/approve` | POST | `sale:manage` | `apps/api/src/realtime.ts:284` |
 | `/api/terminals/:id/approve-with-pin` | POST | `authenticated` | `apps/api/src/realtime.ts:291` |
-| `/api/terminals/:id/register` | PATCH | `*` | `apps/api/src/admin.ts:1151` |
+| `/api/terminals/:id/register` | PATCH | `*` | `apps/api/src/admin.ts:1154` |
 | `/api/terminals/:id/rename` | POST | `authenticated` | `apps/api/src/realtime.ts:352` |
 | `/api/terminals/:id/revoke` | POST | `sale:manage` | `apps/api/src/realtime.ts:443` |
 | `/api/terminals/current` | GET | `authenticated` | `apps/api/src/realtime.ts:387` |
 | `/api/terminals/register` | POST | `authenticated` | `apps/api/src/realtime.ts:168` |
-| `/api/users` | GET | `*` | `apps/api/src/admin.ts:1240` |
-| `/api/users` | POST | `*` | `apps/api/src/admin.ts:1289` |
-| `/api/users/:id` | PATCH | `*` | `apps/api/src/admin.ts:1355` |
-| `/api/users/:id/reset-password` | POST | `*` | `apps/api/src/admin.ts:1480` |
-| `/api/variants/:id` | PATCH | `catalog:write` | `apps/api/src/catalog.ts:521` |
-| `/api/void-requests` | GET | `sale:write` | `apps/api/src/sales.ts:2290` |
-| `/api/void-requests/:id/approve` | POST | `*` | `apps/api/src/sales.ts:2535` |
-| `/api/void-requests/:id/cancel` | POST | `sale:write` | `apps/api/src/sales.ts:2428` |
-| `/api/void-requests/:id/reject` | POST | `*` | `apps/api/src/sales.ts:2478` |
+| `/api/users` | GET | `*` | `apps/api/src/admin.ts:1243` |
+| `/api/users` | POST | `*` | `apps/api/src/admin.ts:1292` |
+| `/api/users/:id` | PATCH | `*` | `apps/api/src/admin.ts:1358` |
+| `/api/users/:id/reset-password` | POST | `*` | `apps/api/src/admin.ts:1483` |
+| `/api/variants/:id` | PATCH | `catalog:write` | `apps/api/src/catalog.ts:522` |
+| `/api/void-requests` | GET | `sale:write` | `apps/api/src/sales.ts:2295` |
+| `/api/void-requests/:id/approve` | POST | `*` | `apps/api/src/sales.ts:2540` |
+| `/api/void-requests/:id/cancel` | POST | `sale:write` | `apps/api/src/sales.ts:2433` |
+| `/api/void-requests/:id/reject` | POST | `*` | `apps/api/src/sales.ts:2483` |

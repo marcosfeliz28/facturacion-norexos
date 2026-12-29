@@ -11,7 +11,7 @@ import {
   Res,
 } from "@nestjs/common";
 import type { Response } from "express";
-import { compare } from "bcryptjs";
+import { compare } from "./password-hash";
 import { can, z } from "@fitstore/shared";
 import {
   Actor,
