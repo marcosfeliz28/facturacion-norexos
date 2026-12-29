@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpException, Inject, Param, Post, Req } from "@nestjs/common";
+import { Body, Controller, Get, HttpException, Inject, Logger, Param, Post, Req } from "@nestjs/common";
 import { hash } from "bcryptjs";
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Request } from "express";
@@ -7,6 +7,7 @@ import { BILLING_PLANS } from "./billing-plans";
 import { Public, parse } from "./common";
 import { clientIp, RequestRateLimitService } from "./rate-limit";
 import { createTenantWithOwner, invitationDigest, RegistrationService, TRIAL_DAYS } from "./registration";
+import { consumeTotp, issueSession, totpConfig, verifySession } from "./platform-totp";
 import { effectiveTenantStatus, tenantDueAt } from "./tenant-lifecycle";
 
 const DAY = 86400000;
@@ -53,16 +54,20 @@ const sha256Hex = (value: string | undefined) => {
   return hex && /^[a-f0-9]{64}$/.test(hex) ? hex : null;
 };
 
-/**
- * Sin PLATFORM_ADMIN_TOKEN_SHA256 válido, las rutas del operador no existen (404).
- * PLA-01: PLATFORM_ADMIN_TOKEN_SHA256_NEXT (opcional) también vale, para rotar
- * la credencial sin corte: se publica la nueva, se cambia el cliente y luego
- * se mueve a la principal y se borra la vieja.
- */
-export function authorizePlatform(req: Request, limits: RequestRateLimitService) {
+const audit = new Logger("PlatformAuth");
+/** Bitácora del segundo factor: solo evento, IP y motivo; nunca códigos, sesiones ni credenciales. */
+const auditSecondFactor = (event: "session_opened" | "code_accepted" | "failed", req: Request, reason?: string) =>
+  (event === "failed" ? audit.warn : audit.log).call(
+    audit, `platform.2fa.${event} ip=${clientIp(req)}${reason ? ` reason=${reason}` : ""}`);
+const authorized = new WeakSet<object>();
+
+function check(req: Request, limits: RequestRateLimitService, mode: "route" | "open-session") {
   const expected = sha256Hex(process.env.PLATFORM_ADMIN_TOKEN_SHA256);
-  if (process.env.PRODUCT_TENANCY !== "required" || !expected)
+  const second = totpConfig();
+  if (process.env.PRODUCT_TENANCY !== "required" || !expected || second.mode === "unavailable")
     throw new HttpException("No disponible.", 404);
+  if (mode === "open-session" && second.mode !== "on") throw new HttpException("No disponible.", 404);
+  if (mode === "route" && authorized.has(req)) return { digest: "", second };
   const accepted = [expected, sha256Hex(process.env.PLATFORM_ADMIN_TOKEN_SHA256_NEXT)].filter((hex): hex is string => !!hex);
   const ip = clientIp(req);
   if (limits.limited("platform-auth-fail", [ip], 5)) throw new HttpException("Demasiados intentos. Espera un minuto.", 429);
@@ -70,10 +75,50 @@ export function authorizePlatform(req: Request, limits: RequestRateLimitService)
   const given = createHash("sha256").update(token ?? "").digest();
   // Compara contra todas, sin cortar en la primera, para no delatar cuál coincide.
   const matches = accepted.map(hex => timingSafeEqual(given, Buffer.from(hex, "hex")));
-  if (!token || !matches.includes(true)) {
+  const fail = (reason: string): never => {
+    // Credencial y segundo factor comparten contador de fallos y respuesta: no se distingue cuál falló.
     limits.assert("platform-auth-fail", [ip], 5);
+    if (second.mode === "on") auditSecondFactor("failed", req, reason);
     throw new HttpException("No autorizado.", 401);
+  };
+  if (!token || !matches.includes(true)) return fail("credential");
+  const digest = given.toString("hex");
+  if (second.mode === "on") {
+    const header = (name: string) => {
+      const value = req.headers[name];
+      return typeof value === "string" ? value.trim() : "";
+    };
+    const session = mode === "route" ? header("x-platform-session") : "";
+    if (session) {
+      if (!verifySession(second.secret, digest, session)) return fail("session");
+    } else if (!consumeTotp(second.secret, header("x-platform-totp"))) {
+      return fail("code");
+    } else if (mode === "route") auditSecondFactor("code_accepted", req);
   }
+  if (mode === "route") authorized.add(req);
+  return { digest, second };
+}
+
+/**
+ * Sin PLATFORM_ADMIN_TOKEN_SHA256 válido, las rutas del operador no existen (404).
+ * PLA-01: PLATFORM_ADMIN_TOKEN_SHA256_NEXT (opcional) también vale, para rotar
+ * la credencial sin corte: se publica la nueva, se cambia el cliente y luego
+ * se mueve a la principal y se borra la vieja.
+ * Segundo factor: con PLATFORM_TOTP_SECRET exige además un código TOTP de un
+ * solo uso (cabecera x-platform-totp) o una sesión canjeada con él
+ * (x-platform-session, ver openPlatformSession). Con PLATFORM_REQUIRE_TOTP=true
+ * y sin secreto válido, el panel queda apagado (404).
+ */
+export function authorizePlatform(req: Request, limits: RequestRateLimitService) {
+  check(req, limits, "route");
+}
+
+/** Canjea credencial + código TOTP (un solo uso) por una sesión corta para el panel web. */
+export function openPlatformSession(req: Request, limits: RequestRateLimitService) {
+  const { digest, second } = check(req, limits, "open-session");
+  if (second.mode !== "on") throw new HttpException("No disponible.", 404);
+  auditSecondFactor("session_opened", req);
+  return issueSession(second.secret, digest);
 }
 
 /** Enlace de invitación; el token va en el fragmento: no llega a logs HTTP ni Referer. */
@@ -93,6 +138,10 @@ export class PlatformController {
   ) {}
 
   private authorize(req: Request) { authorizePlatform(req, this.limits); }
+
+  /** Canje de credencial + código por una sesión corta (solo con segundo factor activo). */
+  @Public() @Post("session")
+  openSession(@Req() req: Request) { return openPlatformSession(req, this.limits); }
 
   @Public() @Get("tenants")
   async list(@Req() req: Request) {

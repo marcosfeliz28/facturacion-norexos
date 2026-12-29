@@ -4,6 +4,9 @@
 export const isValidPlatformToken = (token: string) =>
   /^[\x21-\x7E]{64,512}$/.test(token);
 
+// Código del autenticador (TOTP): seis dígitos ASCII. Vacío vale si el servidor no lo exige.
+export const isValidTotpCode = (code: string) => /^\d{6}$/.test(code);
+
 export function isRealDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00Z`);

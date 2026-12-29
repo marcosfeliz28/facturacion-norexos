@@ -61,6 +61,14 @@ services:
       # Sin valor, /api/platform/* responde 404.
       - key: PLATFORM_ADMIN_TOKEN_SHA256
         sync: false
+      # Segundo factor del operador (TOTP, RFC 6238): secreto base32 de 160 bits o
+      # más, generado con scripts/plataforma-totp.mjs. Sin valor, el panel sigue
+      # como antes. Con PLATFORM_REQUIRE_TOTP=true y sin secreto válido, el panel
+      # queda apagado (404). Ver docs/producto/PLATAFORMA_SEGUNDO_FACTOR.md.
+      - key: PLATFORM_TOTP_SECRET
+        sync: false
+      - key: PLATFORM_REQUIRE_TOTP
+        sync: false
       # Botón «Ayuda» de cada empresa (GET /api/support-info). WhatsApp con
       # código de país, solo números (ej.: 18095551234).
       - key: SUPPORT_EMAIL

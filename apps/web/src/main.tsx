@@ -32,6 +32,13 @@ const PlatformPanel = lazy(() =>
   import("./PlatformPanel").then((m) => ({ default: m.PlatformPanel })),
 );
 const platformRoute = /^\/plataforma\/?$/.test(window.location.pathname);
+// El panel del operador no debe aparecer en buscadores aunque se exponga a Internet.
+if (platformRoute) {
+  const robots = document.createElement("meta");
+  robots.name = "robots";
+  robots.content = "noindex, nofollow";
+  document.head.appendChild(robots);
+}
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, staleTime: 30000, refetchOnWindowFocus: false },
