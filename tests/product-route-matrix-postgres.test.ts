@@ -309,6 +309,7 @@ POST /api/platform/licenses/:installationId/reissue
 POST /api/platform/licenses/:installationId/revoke
 POST /api/platform/licenses/:installationId/upgrade
 POST /api/platform/licenses/customers
+POST /api/platform/session
 POST /api/platform/tenants
 POST /api/platform/tenants/:slug/ai-packs
 POST /api/platform/tenants/:slug/payments
@@ -388,8 +389,9 @@ it("enumera todas las rutas reales del módulo producto y excluye respaldos glob
   // + 4 de sucursales (/api/branches, product-branches-postgres)
   // + 13 de licencias (/api/platform/licenses*, /api/license/*; tests/licencias-emisor-postgres)
   // + 2 de caja (corregir lote y reemplazar pagos; product-route-lote19-postgres)
-  // + 1 de comprobantes conservados (dinero-d1-d6-postgres).
-  expect(required).toHaveLength(241);
+  // + 1 de comprobantes conservados (dinero-d1-d6-postgres)
+  // + 1 del segundo factor (POST /api/platform/session, product-platform-totp-postgres).
+  expect(required).toHaveLength(242);
   expect(routes).toContain("GET /api/reports/:name");
   expect(routes).toContain("GET /api/incentives/export.xlsx");
   expect(routes).toContain("GET /api/sales/:id/receipt.pdf");

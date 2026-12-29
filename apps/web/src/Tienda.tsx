@@ -937,7 +937,7 @@ export function ProofThumb({
       disabled={!blobUrl}
     >
       {blobUrl ? (
-        <img src={blobUrl} alt="Evidencia del pago" />
+        <img src={blobUrl} alt="Evidencia del pago" loading="lazy" decoding="async" />
       ) : failed ? (
         "No disponible"
       ) : (
@@ -1014,7 +1014,7 @@ export function ProofPicker({
       </Button>
       {file ? (
         <span className="proof-preview">
-          {preview && <img src={preview} alt="" />}
+          {preview && <img src={preview} alt="" loading="lazy" decoding="async" />}
           <small>
             {file.name} · {Math.max(1, Math.round(file.size / 1024))} KB
           </small>
@@ -1390,7 +1390,7 @@ export function StoreSettings({ logoOnly = false }: { logoOnly?: boolean }) {
     <div className="store-settings">
       <div className="store-logo">
         {config.data?.logo ? (
-          <img src={config.data.logo} alt={st("Logo del negocio")} />
+          <img src={config.data.logo} alt={st("Logo del negocio")} loading="lazy" decoding="async" />
         ) : (
           <span>{st("Sin logo")}</span>
         )}

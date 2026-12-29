@@ -11,7 +11,7 @@
 | Punto | Resultado | Evidencia |
 |---|---|---|
 | Migración, base vacía | PASA | `qa_cand`: 102 migraciones aplicadas; `migrate status`: al día. |
-| Migración, copia poblada | PASA | `qa_upgrade`: se aplicó sólo `202612210001_producto_indices_rendimiento`, una vez y terminada. El 2.º `deploy` dio «No pending migrations». |
+| Migración, copia poblada | PASA | `qa_upgrade`: se aplicó sólo `202612280001_producto_indices_rendimiento`, una vez y terminada. El 2.º `deploy` dio «No pending migrations». |
 | Datos sin cambios por el DDL | PASA | Huellas md5 por clave de 13 tablas (las 11 del cambio, más Settings y Branch) iguales antes y después en `qa_upgrade`. |
 | SQL repetido directamente (IF NOT EXISTS) | PASA | 15 «already exists, skipping»; mismos OID y columnas. |
 | Catálogo de los 15 índices | PASA | 15 resueltos en 11 tablas; B-tree, valid/ready/live, no únicos, sin predicado ni INCLUDE; columnas en orden por `pg_get_indexdef(oid, k, true)`. Inventario completo base → actualización: 15 añadidos, 0 quitados o cambiados. Actualización = desde cero. |

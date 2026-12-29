@@ -1592,3 +1592,46 @@ describe("H07 · corregir el medio y verificar a la vez", () => {
     }
   });
 });
+
+describe("Mover un pago de caja mientras se verifica, se rechaza o se devuelve", () => {
+  it.each(["verify", "unverify", "reject"])("%s: responde 409 y nada cambia", async (action) => {
+    // El plan limita las cajas abiertas; las de las pruebas anteriores ya no hacen falta.
+    await t.q(`UPDATE "CashSession" SET "closedAt"=now() WHERE "tenantId"=$1::uuid AND "closedAt" IS NULL`, A);
+    const [one, two] = [await cashier(a), await cashier(a)];
+    const [from, to] = [await openCash(one), await openCash(two)];
+    const sale = await sell(a, one, from, [transfer(500)]);
+    const [p] = await payments(sale.id);
+    if (action === "unverify") await call(a.owner, "post", `/payments/${p.id}/verify`, {});
+    let release!: () => void, held!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const taken = new Promise<void>((r) => (held = r));
+    // Otra transacción mueve el pago; la acción ya leyó la caja vieja y espera.
+    const moving = t.db.$transaction(async (tx: any) => {
+      await tx.$queryRawUnsafe(`SELECT id FROM "CashSession" WHERE id='${from}'::uuid FOR UPDATE`);
+      await tx.$executeRawUnsafe(`UPDATE "Payment" SET "cashSessionId"='${to}'::uuid WHERE id='${p.id}'::uuid`);
+      held();
+      await gate;
+    }, { timeout: 30_000 });
+    let r: any;
+    try {
+      await taken;
+      const acting = t.http.post(`/api/payments/${p.id}/${action}`).set("Authorization", a.owner.token)
+        .send({ reason: "Revisión de la transferencia" }).then((x: any) => x);
+      for (let i = 0; ; i++) {
+        const [row] = await t.q(`SELECT count(*) AS c FROM pg_locks WHERE NOT granted`);
+        if (n(row.c) > 0) break;
+        if (i > 250) throw new Error("La escena no llegó a su punto.");
+        await new Promise((x) => setTimeout(x, 20));
+      }
+      release();
+      r = await acting;
+    } finally {
+      release();
+      await moving;
+    }
+    expect(r.status, JSON.stringify(r.body)).toBe(409);
+    expect((await payments(sale.id))[0]).toMatchObject({
+      status: action === "unverify" ? "ok" : "pending_verification", cashSessionId: to,
+    });
+  });
+});

@@ -162,6 +162,14 @@
     {
       "before": "        {busy ? \"Registrando…\" : \"Finalizar venta\"}\n",
       "after": "        {busy\n          ? \"Registrando…\"\n          : confirmingLargeForeign\n            ? \"Sí, el monto en dólares es correcto\"\n            : \"Finalizar venta\"}\n"
+    },
+    {
+      "before": "                  }\n                  alt=\"\"\n                />\n",
+      "after": "                  }\n                  alt=\"\" loading=\"lazy\" decoding=\"async\"\n                />\n"
+    },
+    {
+      "before": "                src={p.imageUrl || categoryImage(p.category.name)}\n                alt={p.name}\n              />\n",
+      "after": "                src={p.imageUrl || categoryImage(p.category.name)}\n                alt={p.name} loading=\"lazy\" decoding=\"async\"\n              />\n"
     }
   ]
 }

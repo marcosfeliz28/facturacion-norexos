@@ -163,7 +163,7 @@ it("segundo factor del operador con la API y la base reales: código, sesión, r
 
     // 1. Sin secreto TOTP nada cambia: basta la credencial.
     expect((await withIp(http.get("/api/platform/summary"))).status).toBe(200);
-    expect((await withIp(http.post("/api/platform/session"))).status).toBe(404);
+    expect((await withIp(http.post("/api/platform/session")).send({})).status).toBe(404);
 
     // 2. Con secreto, la credencial sola ya no alcanza y el error no dice qué falta.
     process.env.PLATFORM_TOTP_SECRET = base32Encode(secret);

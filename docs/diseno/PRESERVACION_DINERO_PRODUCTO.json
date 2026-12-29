@@ -52,6 +52,30 @@
     {
       "before": "await uploadProof(p.id, file);",
       "after": "await uploadProof(p, file);"
+    },
+    {
+      "before": "                      onError={(event) => handleCatalogImageError(event.currentTarget)}\n                      alt=\"\"\n                    />\n",
+      "after": "                      onError={(event) => handleCatalogImageError(event.currentTarget)}\n                      alt=\"\" loading=\"lazy\" decoding=\"async\"\n                    />\n"
+    },
+    {
+      "before": "            <div className=\"product-detail\">\n              <img src={detail.imageUrl} alt={detail.name} />\n              <div>\n",
+      "after": "            <div className=\"product-detail\">\n              <img src={detail.imageUrl} alt={detail.name} loading=\"lazy\" decoding=\"async\" />\n              <div>\n"
+    },
+    {
+      "before": "                <div className=\"clearance-top\">\n                  <img src={c.imageUrl || \"/products/accessories.svg\"} alt={c.name} onError={(event) => handleCatalogImageError(event.currentTarget)} />\n                  <div>\n",
+      "after": "                <div className=\"clearance-top\">\n                  <img src={c.imageUrl || \"/products/accessories.svg\"} alt={c.name} loading=\"lazy\" decoding=\"async\" onError={(event) => handleCatalogImageError(event.currentTarget)} />\n                  <div>\n"
+    },
+    {
+      "before": "  const selected = rows.find((a: any) => a.id === selectedId);\n  return (\n",
+      "after": "  const selected = rows.find((a: any) => a.id === selectedId);\n  // Interfaz optimista (solo alertas, nunca dinero): la alerta cambia al\n  // instante y, si el servidor falla, vuelve como estaba y se avisa.\n  const setAlertStatus = async (id: string, next: \"seen\" | \"resolved\") => {\n    const key = [\"alerts\", status];\n    await client.cancelQueries({ queryKey: key });\n    const previous = client.getQueryData(key);\n    client.setQueryData(key, (old: any) =>\n      Array.isArray(old)\n        ? old.map((row: any) => (row.id === id ? { ...row, status: next } : row))\n        : old,\n    );\n    try {\n      await mutate(\"/alerts/\" + id, { status: next }, \"PATCH\");\n    } catch (error: any) {\n      client.setQueryData(key, previous);\n      toast(error?.message || (en ? \"Could not update the alert.\" : \"No se pudo actualizar la alerta.\"), true);\n      return;\n    }\n    await client.invalidateQueries();\n  };\n  return (\n"
+    },
+    {
+      "before": "                        className=\"text-link\"\n                        onClick={async () => {\n                          await mutate(\n                            \"/alerts/\" + a.id,\n                            { status: \"seen\" },\n                            \"PATCH\",\n                          );\n                          await client.invalidateQueries();\n                        }}\n                      >\n",
+      "after": "                        className=\"text-link\"\n                        onClick={() => void setAlertStatus(a.id, \"seen\")}\n                      >\n"
+    },
+    {
+      "before": "                        className=\"text-link\"\n                        onClick={async () => {\n                          await mutate(\n                            \"/alerts/\" + a.id,\n                            { status: \"resolved\" },\n                            \"PATCH\",\n                          );\n                          await client.invalidateQueries();\n                        }}\n                      >\n",
+      "after": "                        className=\"text-link\"\n                        onClick={() => void setAlertStatus(a.id, \"resolved\")}\n                      >\n"
     }
   ],
   "tienda": [
@@ -98,6 +122,18 @@
     {
       "before": "        try {\n          await uploadProof(result.payments[0].id, proof);\n        } catch (err: any) {\n",
       "after": "        try {\n          await uploadProof(result.payments[0], proof);\n        } catch (err: any) {\n"
+    },
+    {
+      "before": "      {blobUrl ? (\n        <img src={blobUrl} alt=\"Evidencia del pago\" />\n      ) : failed ? (\n",
+      "after": "      {blobUrl ? (\n        <img src={blobUrl} alt=\"Evidencia del pago\" loading=\"lazy\" decoding=\"async\" />\n      ) : failed ? (\n"
+    },
+    {
+      "before": "        <span className=\"proof-preview\">\n          {preview && <img src={preview} alt=\"\" />}\n          <small>\n",
+      "after": "        <span className=\"proof-preview\">\n          {preview && <img src={preview} alt=\"\" loading=\"lazy\" decoding=\"async\" />}\n          <small>\n"
+    },
+    {
+      "before": "        {config.data?.logo ? (\n          <img src={config.data.logo} alt={st(\"Logo del negocio\")} />\n        ) : (\n",
+      "after": "        {config.data?.logo ? (\n          <img src={config.data.logo} alt={st(\"Logo del negocio\")} loading=\"lazy\" decoding=\"async\" />\n        ) : (\n"
     }
   ]
 }

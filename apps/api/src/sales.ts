@@ -4135,6 +4135,8 @@ export class SalesController {
       const payment = await tx.payment.findUniqueOrThrow({ where: { id } });
       if (payment.method !== "transfer")
         conflict("Este pago ya no es una transferencia. Actualiza la venta.");
+      if (payment.cashSessionId !== found.cashSessionId)
+        conflict("El pago cambió de caja. Actualiza la venta y vuelve a intentarlo.");
       if (payment.status === "ok") return { ok: true };
       if (payment.status === "rejected")
         bad("La transferencia fue rechazada; registra un abono nuevo.");
@@ -4210,6 +4212,8 @@ export class SalesController {
       });
       if (payment.method !== "transfer")
         conflict("Este pago ya no es una transferencia. Actualiza la venta.");
+      if (payment.cashSessionId !== found.cashSessionId)
+        conflict("El pago cambió de caja. Actualiza la venta y vuelve a intentarlo.");
       if (payment.entryType !== "sale")
         bad(
           "Un abono verificado ya descontó la deuda; no se devuelve a «por verificar» desde aquí.",
@@ -4514,6 +4518,8 @@ export class SalesController {
       await tx.$queryRaw`SELECT id FROM "Sale" WHERE id=${found.saleId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM "Payment" WHERE id=${id}::uuid FOR UPDATE`;
       const payment = await tx.payment.findUniqueOrThrow({ where: { id } });
+      if (payment.cashSessionId !== found.cashSessionId)
+        conflict("El pago cambió de caja. Actualiza la venta y vuelve a intentarlo.");
       if (payment.status === "rejected") return { ok: true };
       if (payment.status !== "pending_verification")
         bad("Sólo se rechaza una transferencia pendiente de verificar.");

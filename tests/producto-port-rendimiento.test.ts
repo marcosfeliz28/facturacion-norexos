@@ -172,7 +172,7 @@ describe("AuthSettingsCache · clave empresa:sucursal", () => {
 
 describe("índices · migración con tenantId al frente", () => {
   const dir = join(root, "apps/api/prisma/migrations");
-  const name = "202612210001_producto_indices_rendimiento";
+  const name = "202612280001_producto_indices_rendimiento";
   const sql = readFileSync(join(dir, name, "migration.sql"), "utf8");
   const schema = readFileSync(join(root, "apps/api/prisma/schema.prisma"), "utf8");
   const EXPECTED: [string, string[]][] = [

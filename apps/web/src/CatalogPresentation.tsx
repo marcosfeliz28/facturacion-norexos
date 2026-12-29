@@ -96,7 +96,7 @@ export function CatalogPresentation({
                   key={selected.id + selected.imageUrl}
                   src={failedImages.has(selected.imageUrl) ? "/products/accessories.svg" : selected.imageUrl || "/products/accessories.svg"}
                   onError={() => { if (selected.imageUrl && !failedImages.has(selected.imageUrl)) setFailedImages((current) => new Set([...current, selected.imageUrl])); }}
-                  alt={selected.name}
+                  alt={selected.name} loading="lazy" decoding="async"
                 />
               </div>
               {failedImages.has(selected.imageUrl) && <p role="status">{en ? "Photo unavailable" : "Foto no disponible"}</p>}

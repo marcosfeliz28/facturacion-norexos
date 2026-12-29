@@ -152,7 +152,7 @@ model Product {
 
   @@index([name])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, active, name])
   @@index([categoryId])
 }
@@ -199,7 +199,7 @@ model Variant {
   // Migración 202610200001_perf_indexes_links (enlaces entre tablas).
   @@index([productId])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, active])
 }
 
@@ -388,7 +388,7 @@ model Customer {
   sales        Sale[]
   creditNotes  CreditNote[]
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, active, name])
 }
 
@@ -472,7 +472,7 @@ model Sale {
   // Migración 202610200001_perf_indexes_links (enlaces entre tablas).
   @@index([cashSessionId])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, createdAt])
   @@index([tenantId, branchId, status, createdAt])
 }
@@ -607,7 +607,7 @@ model Payment {
   @@index([saleId])
   @@index([cashSessionId])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, entryType, createdAt])
 }
 
@@ -744,7 +744,7 @@ model PurchaseOrder {
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, createdAt])
 }
 
@@ -826,7 +826,7 @@ model SupplierPayment {
   operationId String? @db.Uuid
   @@unique([tenantId, operationId])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, createdAt])
 }
 
@@ -844,7 +844,7 @@ model InventoryCount {
   warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
   createdAt DateTime @default(now())
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, createdAt])
 }
 
@@ -881,7 +881,7 @@ model CashSession {
 
   @@index([userId, closedAt])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, openedAt])
   @@index([tenantId, branchId, closedAt])
 }
@@ -946,7 +946,7 @@ model Expense {
 
   @@index([date])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, date])
 }
 
@@ -1048,7 +1048,7 @@ model AuditLog {
   // anonimización).
   @@index([entityId, entity])
 
-  // Migración 202612210001_producto_indices_rendimiento (búsqueda y orden).
+  // Migración 202612280001_producto_indices_rendimiento (búsqueda y orden).
   @@index([tenantId, branchId, createdAt])
   @@index([tenantId, branchId, action, createdAt])
 }
