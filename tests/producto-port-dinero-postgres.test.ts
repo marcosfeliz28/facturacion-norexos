@@ -89,7 +89,7 @@ afterAll(async () => {
 });
 
 describe("anular después del cierre", () => {
-  it("M1: con tarjeta no inventa un sobrante y deja lo contado a la vista", async () => {
+  it("M1: con tarjeta no inventa un sobrante y no toca lo contado", async () => {
     const s = id(10);
     await openCash(s);
     const saleId = await sale("card", s, s);
@@ -98,8 +98,8 @@ describe("anular después del cierre", () => {
     expect(r.status, JSON.stringify(r.body)).toBe(201);
     const after = await row(s);
     expect(Number(after.differenceCard)).toBe(0);
-    expect(Number(after.countedCard)).toBe(0);
-    expect(after.closeDetails.countedCardAtClose).toBe(300);
+    // D1 (Marcos, 21-dic): lo contado no se reescribe; la anulación va aparte.
+    expect(Number(after.countedCard)).toBe(300);
     expect(after.closeDetails.cardVoidedAfterClose).toEqual([
       expect.objectContaining({ saleId, amount: 300 }),
     ]);
