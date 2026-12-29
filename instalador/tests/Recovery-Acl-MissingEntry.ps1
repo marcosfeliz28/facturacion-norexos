@@ -1,4 +1,4 @@
-param([string]$PgBin=$env:PGBIN,[int]$Port=55628)
+param([string]$PgBin=$env:PGBIN,[int]$Port=45628)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 if(-not $PgBin){throw '3l1 requiere PostgreSQL real: indique -PgBin o PGBIN.'}

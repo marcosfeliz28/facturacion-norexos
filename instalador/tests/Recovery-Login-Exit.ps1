@@ -1,4 +1,4 @@
-param([string]$PgBin='C:/Program Files/PostgreSQL/18/bin',[int]$Port=55613,[string]$RecoverySource)
+param([string]$PgBin='C:/Program Files/PostgreSQL/18/bin',[int]$Port=45613,[string]$RecoverySource)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot '../scripts/FitStore.Common.ps1')

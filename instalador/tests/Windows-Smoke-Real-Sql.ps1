@@ -1,4 +1,4 @@
-param([string]$PgBin='C:/Program Files/PostgreSQL/18/bin', [int]$Port=55625)
+param([string]$PgBin='C:/Program Files/PostgreSQL/18/bin', [int]$Port=45625)
 Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 if ($PSVersionTable.PSVersion.Major -ne 5) { throw 'Run this regression with Windows PowerShell 5.1.' }
