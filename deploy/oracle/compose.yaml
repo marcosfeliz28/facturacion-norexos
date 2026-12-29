@@ -1,0 +1,76 @@
+# Norexos en un servidor propio pequeño (Oracle Always Free, ARM). Ver README.md.
+# Ningún puerto queda publicado: solo entra tráfico por el túnel de Cloudflare.
+name: norexos
+services:
+  db:
+    image: postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_admin
+    secrets: [db_admin, db_app]
+    volumes:
+      - datos:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-norexos.sh:ro
+    healthcheck:
+      # Por red: durante la inicialización el servidor temporal solo usa socket.
+      test: [CMD, pg_isready, -q, -h, 127.0.0.1, -U, postgres, -d, nexora_saas]
+      interval: 5s
+      retries: 24
+    restart: unless-stopped
+  app:
+    image: ${NOREXOS_IMAGE:-norexos:local}
+    build:
+      context: ../..
+      dockerfile: deploy/render/Dockerfile.unico
+      args: { VITE_PRODUCT_TENANCY: required }
+    env_file: [.env]
+    environment:
+      PORT: "10000"
+      NODE_ENV: production
+      ENABLE_SWAGGER: "false"
+      PRODUCT_TENANCY: required
+      PRODUCT_PUBLIC_REGISTRATION: disabled
+      # El único vecino es cloudflared: su CF-Connecting-IP es la IP real.
+      NEXORA_TRUSTED_EDGE_CIDRS: 172.30.77.0/24
+      NEXORA_CLOUDFLARE_CIDRS: any
+    depends_on: { db: { condition: service_healthy } }
+    healthcheck:
+      test:
+        [
+          CMD,
+          node,
+          -e,
+          "fetch('http://127.0.0.1:10000/healthz/deep').then(r=>process.exit(r.status===204?0:1),()=>process.exit(1))",
+        ]
+      interval: 15s
+      start_period: 180s
+      start_interval: 3s
+    mem_limit: 768m
+    networks: [default, borde]
+    restart: unless-stopped
+  respaldo:
+    image: postgres:17.11@sha256:2d2b8998d31037bf721cfdf764d76ba74171b4fab3431b7f72c27c56ddbdf9e3
+    entrypoint: [bash, /respaldo.sh]
+    environment: { RESPALDO_CADA: "${RESPALDO_CADA:-86400}" }
+    secrets: [db_app]
+    volumes:
+      - ./respaldo.sh:/respaldo.sh:ro
+      - ./respaldos:/respaldos
+    # Con la app lista: así la primera copia ya incluye todas las tablas.
+    depends_on: { app: { condition: service_healthy } }
+    restart: unless-stopped
+  tunel:
+    image: cloudflare/cloudflared:2026.11.2
+    profiles: [publico]
+    command: tunnel --no-autoupdate run
+    environment: { TUNNEL_TOKEN: "${TUNNEL_TOKEN:-}" }
+    networks: [borde]
+    depends_on: [app]
+    restart: unless-stopped
+networks:
+  borde:
+    ipam: { config: [{ subnet: 172.30.77.0/24 }] }
+secrets:
+  db_admin: { file: ./secretos/db_admin }
+  db_app: { file: ./secretos/db_app }
+volumes:
+  datos:

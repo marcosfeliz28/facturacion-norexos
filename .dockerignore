@@ -15,3 +15,5 @@ playwright-report
 backups
 docs/*.png
 docs/validacion
+deploy/oracle/secretos
+deploy/oracle/respaldos
