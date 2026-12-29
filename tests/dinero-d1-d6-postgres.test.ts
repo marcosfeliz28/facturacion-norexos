@@ -1635,3 +1635,43 @@ describe("Mover un pago de caja mientras se verifica, se rechaza o se devuelve",
     });
   });
 });
+
+describe("Resolver un descuadre a la vez que se anota una anulación (D1)", () => {
+  it("la resolución no borra el ajuste de tarjeta anulada", async () => {
+    await t.q(`UPDATE "CashSession" SET "closedAt"=now() WHERE "tenantId"=$1::uuid AND "closedAt" IS NULL`, A);
+    const who = await cashier(a);
+    const cashId = await openCash(who);
+    await closeCash(who, cashId, {});
+    let release!: () => void, held!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const taken = new Promise<void>((r) => (held = r));
+    // Como la anulación: bloquea la caja y añade su ajuste al mismo JSON.
+    const voiding = t.db.$transaction(async (tx: any) => {
+      await tx.$executeRawUnsafe(
+        `UPDATE "CashSession" SET "closeDetails"=COALESCE("closeDetails",'{}')::jsonb || '{"cardVoidedAfterClose":[{"amount":700}]}'::jsonb WHERE id='${cashId}'::uuid`);
+      held();
+      await gate;
+    }, { timeout: 30_000 });
+    let r: any;
+    try {
+      await taken;
+      const resolving = t.http.post(`/api/cash-sessions/${cashId}/descuadre`).set("Authorization", a.owner.token)
+        .send({ resolution: "Se revisó con la cajera" }).then((x: any) => x);
+      for (let i = 0; ; i++) {
+        const [row] = await t.q(`SELECT count(*) AS c FROM pg_locks WHERE NOT granted`);
+        if (n(row.c) > 0) break;
+        if (i > 250) throw new Error("La escena no llegó a su punto.");
+        await new Promise((x) => setTimeout(x, 20));
+      }
+      release();
+      r = await resolving;
+    } finally {
+      release();
+      await voiding;
+    }
+    expect(r.status, JSON.stringify(r.body)).toBe(201);
+    const { closeDetails } = await session(cashId);
+    expect(closeDetails.cardVoidedAfterClose).toEqual([{ amount: 700 }]);
+    expect(closeDetails.differenceResolution.note).toBe("Se revisó con la cajera");
+  });
+});

@@ -45,11 +45,11 @@ Generado por `scripts/rutas-permisos.mjs`. 280 rutas; 0 sin @Permit cerca del m√
 | `/api/brands` | POST | `catalog:read` | `apps/api/src/catalog.ts:282` |
 | `/api/cash-sessions` | GET | `cash:write` | `apps/api/src/cash.ts:1159` |
 | `/api/cash-sessions/:id/close` | POST | `cash:write` | `apps/api/src/cash.ts:1516` |
-| `/api/cash-sessions/:id/correct-batch` | POST | `sale:manage` | `apps/api/src/cash.ts:2022` |
-| `/api/cash-sessions/:id/cuadre` | GET | `cash:write` | `apps/api/src/cash.ts:2118` |
+| `/api/cash-sessions/:id/correct-batch` | POST | `sale:manage` | `apps/api/src/cash.ts:2025` |
+| `/api/cash-sessions/:id/cuadre` | GET | `cash:write` | `apps/api/src/cash.ts:2121` |
 | `/api/cash-sessions/:id/descuadre` | POST | `*` | `apps/api/src/cash.ts:1972` |
 | `/api/cash-sessions/:id/movements` | POST | `cash:write` | `apps/api/src/cash.ts:1353` |
-| `/api/cash-sessions/:id/reports/:name` | GET | `cash:write` | `apps/api/src/cash.ts:2149` |
+| `/api/cash-sessions/:id/reports/:name` | GET | `cash:write` | `apps/api/src/cash.ts:2152` |
 | `/api/cash-sessions/:id/transfer` | POST | `cash:write` | `apps/api/src/cash.ts:1465` |
 | `/api/cash-sessions/drawer-open` | POST | `cash:drawer` | `apps/api/src/cash.ts:1107` |
 | `/api/cash-sessions/drawer-open/automatic` | POST | `sale:write` | `apps/api/src/cash.ts:1031` |

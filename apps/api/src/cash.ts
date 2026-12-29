@@ -1981,6 +1981,9 @@ export class CashController {
       body,
     );
     return this.db.$transaction(async (tx) => {
+      // Una anulación a la vez también escribe en closeDetails (D1): sin candado,
+      // esta escritura borraría su ajuste de tarjeta.
+      await tx.$queryRaw`SELECT id FROM "CashSession" WHERE id=${parse(uuid, id)}::uuid FOR UPDATE`;
       const session = await tx.cashSession.findFirstOrThrow({
         where: { id: parse(uuid, id), branchId: actor.branchId },
       });
