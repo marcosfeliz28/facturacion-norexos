@@ -321,7 +321,7 @@ def diario(dia, salida="."):
     el += [tabla(d, [120 * mm, 58 * mm], [1], True), Paragraph("Banco = tarjeta + transferencia. Efectivo: ver «Cajas». El crédito es dinero por cobrar, no recibido.", E["sm"])]
     el += [Paragraph("2. Ventas por categoría", E["h2"])]
     tc = sum(r["por_c"].values()) or 1
-    el += [tabla([["Categoría", "Monto", "%"]] + [[c, rd(v), f"{v/tc*100:.0f} %"] for c, v in r["por_c"].most_common()] + [["Total", rd(tc), "100 %"]], [90 * mm, 50 * mm, 38 * mm], [1, 2], True)]
+    el += [tabla([["Categoría", "Monto", "%"]] + [[c, rd(v), f"{v/tc*100:.0f} %"] for c, v in r["por_c"].most_common()] + [["Total", rd(sum(r["por_c"].values())), "100 %" if r["por_c"] else "—"]], [90 * mm, 50 * mm, 38 * mm], [1, 2], True)]
     el += [Paragraph("3. Por usuario", E["h2"])]
     d = [["Usuario", "Fact.", "Vendido", "Efectivo", "Transf.", "Tarjeta", "A crédito"]]
     for u, c in r["por_u"].items():
